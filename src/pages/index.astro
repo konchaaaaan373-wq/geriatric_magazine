@@ -1,0 +1,132 @@
+---
+import Base from '../layouts/Base.astro';
+import EvidenceRow from '../components/EvidenceRow.astro';
+import Status from '../components/Status.astro';
+import { evidenceList, articleList, topicList, isPreview } from '../lib/data';
+
+const evidence = evidenceList().slice(0, 6);
+const articles = articleList();
+const [feature, ...more] = articles;
+const topics = topicList();
+const topicNames = Object.fromEntries(topics.map((t) => [t.topic_id, t.name_ja]));
+const total = evidenceList().length;
+---
+<Base title="老年医学マガジン" section="home">
+  <section class="intro" aria-labelledby="mission">
+    <div class="wrap intro__grid">
+      <div>
+        <p class="kicker">老年医学を、すべての人へ。</p>
+        <h1 id="mission" class="intro__title">老年医学は、専門医だけでは完結しない。</h1>
+        <p class="intro__lead">
+          専門医以外の医師、看護師をはじめとする医療・介護に携わる人、そして市民が、それぞれの立場で理解し実践すること。それが老年医学の本質です。
+          世界の老年医学のエビデンスを集め、専門や職種、言語の壁を越えて届けます。
+        </p>
+      </div>
+      <form class="intro__search" action="/evidence/" method="get" role="search">
+        <label for="home-q">研究を探す</label>
+        <div class="intro__search-row">
+          <input id="home-q" name="q" type="search" placeholder="例：フレイル、減処方、CGA、PMID" autocomplete="off" />
+          <button class="button" type="submit">検索</button>
+        </div>
+        <p class="intro__count">{isPreview ? `試作データ ${total}件（書誌のみ・未照合）` : `公開中の研究 ${total}件`}</p>
+      </form>
+    </div>
+  </section>
+
+  <div class="wrap home-grid">
+    <section class="home-evidence" aria-labelledby="h-evidence">
+      <div class="section-head">
+        <p class="kicker kicker--pro">医療者向け</p>
+        <h2 id="h-evidence">最新エビデンス</h2>
+        <a class="section-head__more" href="/evidence/">すべての研究を見る</a>
+      </div>
+      {evidence.length > 0 ? (
+        <ol class="plain-list">{evidence.map((e) => <EvidenceRow e={e} topicNames={topicNames} />)}</ol>
+      ) : (
+        <p class="empty">人の承認を受けて公開された研究は、まだありません。</p>
+      )}
+    </section>
+
+    <section class="home-learn" aria-labelledby="h-learn">
+      <div class="section-head">
+        <p class="kicker kicker--public">一般向け</p>
+        <h2 id="h-learn">読みもの</h2>
+        <a class="section-head__more" href="/learn/">記事一覧</a>
+      </div>
+      {feature ? (
+        <article class="feature">
+          <h3 class="feature__title"><a href={`/learn/${feature.slug}/`}>{feature.title}</a></h3>
+          {feature.dek && <p class="feature__dek">{feature.dek}</p>}
+          <Status status={feature.editorial_status} />
+        </article>
+      ) : <p class="empty">公開中の記事は、まだありません。</p>}
+      {more.length > 0 && (
+        <ul class="plain-list more">
+          {more.map((a) => (
+            <li>
+              <a href={`/learn/${a.slug}/`}>{a.title}</a>
+              <Status status={a.editorial_status} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  </div>
+
+  <section class="wrap topics-strip" aria-labelledby="h-topics">
+    <h2 id="h-topics">テーマから学ぶ</h2>
+    <ul class="topics-strip__list">
+      {topics.map((t) => (
+        <li>
+          <a href={`/topics/${t.topic_id}/`}>{t.name_ja}</a>
+          <span class="num">研究 {t.evidence_ids.length}件・記事 {t.article_ids.length}本</span>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="wrap how" aria-labelledby="h-how">
+    <h2 id="h-how">このサイトのつくり方</h2>
+    <p>
+      論文の書誌情報、研究内容の構造化、編集記事を分けて管理し、医学的な内容は人が原文と照合して承認したものだけを公開します。
+      AIは収集・整理・下書きを補助しますが、監修者の代わりにはしません。<a href="/methods/">方法論を読む</a>
+    </p>
+  </section>
+</Base>
+
+<style>
+  .intro { border-bottom: 1px solid var(--rule); padding: var(--space-6) 0 var(--space-5); }
+  .intro__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-items: end; }
+  @media (min-width: 60rem) { .intro__grid { grid-template-columns: 1.5fr 1fr; gap: var(--space-7); } }
+  .intro__title { font-family: var(--font-serif); font-size: var(--fs-2xl); line-height: 1.35; letter-spacing: 0.02em; margin-bottom: var(--space-4); }
+  .intro__lead { margin: 0; max-width: 40rem; color: var(--ink); }
+  .intro__search label { display: block; font-weight: 700; margin-bottom: var(--space-2); }
+  .intro__search-row { display: flex; gap: var(--space-2); }
+  .intro__search-row input { flex: 1; min-width: 0; }
+  .intro__count { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  .home-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding-top: var(--space-6); }
+  @media (min-width: 60rem) { .home-grid { grid-template-columns: 1.6fr 1fr; gap: var(--space-7); } }
+  .section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); }
+  .section-head .kicker { width: 100%; margin: 0; }
+  .section-head h2 { font-size: var(--fs-lg); }
+  .section-head__more { margin-left: auto; font-size: var(--fs-sm); }
+  .plain-list { list-style: none; margin: 0; padding: 0; }
+  .empty { color: var(--ink-2); padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); }
+  .feature { padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); }
+  .feature__title { font-family: var(--font-serif); font-size: var(--fs-xl); line-height: 1.45; margin-bottom: var(--space-3); }
+  .feature__title a { color: var(--ink); text-decoration: none; }
+  .feature__title a:hover { text-decoration: underline; }
+  .feature__dek { margin: 0 0 var(--space-3); color: var(--ink-2); }
+  .more li { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); justify-items: start; }
+  .more a { font-family: var(--font-serif); font-weight: 700; font-size: var(--fs-md); color: var(--ink); text-decoration: none; line-height: 1.5; }
+  .more a:hover { text-decoration: underline; }
+  .topics-strip { margin-top: var(--space-7); }
+  .topics-strip h2, .how h2 { font-size: var(--fs-lg); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); }
+  .topics-strip__list { list-style: none; padding: 0; margin: var(--space-3) 0 0; display: grid; gap: 0; }
+  @media (min-width: 48rem) { .topics-strip__list { grid-template-columns: repeat(3, 1fr); column-gap: var(--space-5); } }
+  .topics-strip__list li { border-bottom: 1px solid var(--rule); padding: var(--space-3) 0; display: grid; }
+  .topics-strip__list a { font-weight: 700; font-size: var(--fs-md); }
+  .topics-strip__list span { font-size: var(--fs-sm); color: var(--ink-2); }
+  .how { margin-top: var(--space-7); }
+  .how p { max-width: 46rem; }
+</style>

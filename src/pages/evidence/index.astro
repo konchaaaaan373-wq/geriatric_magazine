@@ -1,0 +1,220 @@
+---
+import Base from '../../layouts/Base.astro';
+import EvidenceRow from '../../components/EvidenceRow.astro';
+import { evidenceList, topicList, isPreview } from '../../lib/data';
+import { LANG_LABEL } from '../../lib/labels';
+
+const PAGE = 50;
+const all = evidenceList();
+const topics = topicList();
+const topicNames = Object.fromEntries(topics.map((t) => [t.topic_id, t.name_ja]));
+const designs = [...new Map(all.filter((e) => e.design).map((e) => [e.design!.code, e.design!.label_ja])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'ja'));
+const years = [...new Set(all.map((e) => e.pub_date?.iso.slice(0, 4)).filter(Boolean))].sort().reverse() as string[];
+const langs = [...new Set(all.flatMap((e) => e.languages))];
+---
+<Base title="最新エビデンス" section="evidence" description="老年医学の研究・レビュー・ガイドラインを、研究デザイン、テーマ、出版年で絞り込めます。">
+  <div class="wrap">
+    <header class="page-head">
+      <p class="kicker kicker--pro">医療者向け</p>
+      <h1>最新エビデンス</h1>
+      <p class="page-head__lead">
+        研究・システマティックレビュー・ガイドラインを、テーマや研究デザインで探せます。
+        各研究の詳細ページで、対象集団、結果と信頼区間、限界、高齢者への適用可能性、原文へのリンクを確認できます。
+      </p>
+      {isPreview && (
+        <p class="page-head__caution">
+          試作データは PubMed の書誌情報のみです。研究内容（対象、結果、限界など）は人による原文照合の前のため表示していません。
+          研究デザインは PubMed の出版種別から機械的に付けた暫定ラベルです。
+        </p>
+      )}
+    </header>
+
+    <form class="filters" id="filters" role="search" aria-label="研究の絞り込み">
+      <div class="filters__q">
+        <label for="f-q">キーワード・識別子</label>
+        <input id="f-q" name="q" type="search" placeholder="題名、誌名、PMID、DOI" autocomplete="off" />
+      </div>
+      <div>
+        <label for="f-topic">テーマ</label>
+        <select id="f-topic" name="topic">
+          <option value="">すべて</option>
+          {topics.map((t) => <option value={t.topic_id}>{t.name_ja}</option>)}
+        </select>
+      </div>
+      <div>
+        <label for="f-design">研究デザイン</label>
+        <select id="f-design" name="design">
+          <option value="">すべて</option>
+          {designs.map(([code, label]) => <option value={code}>{label}</option>)}
+        </select>
+      </div>
+      <div>
+        <label for="f-year">出版年</label>
+        <select id="f-year" name="year">
+          <option value="">すべて</option>
+          {years.map((y) => <option value={y}>{y}年</option>)}
+        </select>
+      </div>
+      <div>
+        <label for="f-lang">原文の言語</label>
+        <select id="f-lang" name="lang">
+          <option value="">すべて</option>
+          {langs.map((l) => <option value={l}>{LANG_LABEL[l] ?? l}</option>)}
+        </select>
+      </div>
+      <div>
+        <label for="f-sort">並び順</label>
+        <select id="f-sort" name="sort">
+          <option value="new">出版日が新しい順</option>
+          <option value="old">出版日が古い順</option>
+          <option value="title">原題のアルファベット順</option>
+        </select>
+      </div>
+      <div class="filters__actions">
+        <button class="button" type="submit">絞り込む</button>
+        <button class="button button--ghost" type="reset" id="f-reset">条件を解除</button>
+      </div>
+    </form>
+
+    <p class="result-count" id="result-count" aria-live="polite">
+      {all.length}件中 {Math.min(PAGE, all.length)}件を表示
+    </p>
+    <noscript><p class="note">絞り込み・並び替えには JavaScript が必要です。一覧は出版日の新しい順に表示しています。</p></noscript>
+
+    {all.length === 0 && (
+      <p class="empty" id="empty-static">人の承認を受けて公開された研究は、まだありません。</p>
+    )}
+    <ol class="ev-list" id="ev-list">
+      {all.slice(0, PAGE).map((e) => <EvidenceRow e={e} topicNames={topicNames} />)}
+    </ol>
+    <div class="empty" id="empty-filtered" hidden>
+      <p><strong>条件に合う研究はありません。</strong></p>
+      <p>キーワードを短くするか、テーマ・研究デザイン・出版年の条件を外してください。</p>
+      <button class="button button--ghost" type="button" id="empty-reset">条件をすべて解除</button>
+    </div>
+    <nav class="pager" id="pager" aria-label="ページ送り" hidden>
+      <button class="button button--ghost" type="button" id="prev">前の50件</button>
+      <span id="page-label" class="num"></span>
+      <button class="button button--ghost" type="button" id="next">次の50件</button>
+    </nav>
+  </div>
+  <script type="application/json" id="ev-config" set:html={JSON.stringify({ topicNames, preview: isPreview, page: PAGE })} />
+</Base>
+
+<script>
+  import { filterAndSort, normalizeForSearch, type Filters, type IndexItem } from '../../lib/search';
+
+  const cfg = JSON.parse(document.getElementById('ev-config')!.textContent!) as { topicNames: Record<string, string>; preview: boolean; page: number };
+  const form = document.getElementById('filters') as HTMLFormElement;
+  const list = document.getElementById('ev-list')!;
+  const count = document.getElementById('result-count')!;
+  const empty = document.getElementById('empty-filtered')!;
+  const pager = document.getElementById('pager')!;
+  const pageLabel = document.getElementById('page-label')!;
+  const LANG: Record<string, string> = { en: '英語', ja: '日本語', zh: '中国語' };
+  let items: IndexItem[] = [];
+  let keys = new Map<string, string>();
+  let page = 0;
+
+  const read = (): Filters => {
+    const d = new FormData(form);
+    return {
+      q: String(d.get('q') ?? ''), topic: String(d.get('topic') ?? ''), design: String(d.get('design') ?? ''),
+      year: String(d.get('year') ?? ''), lang: String(d.get('lang') ?? ''), sort: (String(d.get('sort') ?? 'new') as Filters['sort']),
+    };
+  };
+
+  const el = (tag: string, cls?: string, text?: string) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+
+  function row(it: IndexItem): HTMLElement {
+    const li = el('li', 'ev-row');
+    li.dataset['id'] = it.id;
+    li.append(el('p', 'ev-row__design', it.d));
+    const h = el('h3', 'ev-row__title');
+    const a = el('a', undefined, it.t) as HTMLAnchorElement;
+    a.href = `/evidence/${it.id}/`;
+    h.append(a);
+    li.append(h);
+    if (it.t !== it.o) { const o = el('p', 'ev-row__original', it.o); o.lang = 'en'; li.append(o); }
+    const meta = el('p', 'ev-row__meta');
+    meta.append(el('span', undefined, it.j), el('span', 'num', it.dl), el('span', undefined, it.lg.map((l) => LANG[l] ?? l).join('・')));
+    for (const t of it.tp) meta.append(el('span', 'ev-row__topic', cfg.topicNames[t] ?? t));
+    li.append(meta);
+    const st = el('p', 'ev-row__state');
+    st.append(it.r ? el('span', 'status status--ok', '編集要約あり・人の承認済み') : el('span', 'status status--draft', '書誌のみ・研究内容は未照合'));
+    if (it.ai) st.append(el('span', 'status', '訳題はAI下書き'));
+    if (it.x) st.append(el('span', 'status status--warn', '撤回'));
+    li.append(st);
+    return li;
+  }
+
+  function render(pushUrl: boolean) {
+    const f = read();
+    const res = filterAndSort(items, f, keys);
+    const pages = Math.max(1, Math.ceil(res.length / cfg.page));
+    page = Math.min(page, pages - 1);
+    const slice = res.slice(page * cfg.page, (page + 1) * cfg.page);
+    list.replaceChildren(...slice.map(row));
+    empty.hidden = res.length !== 0 || items.length === 0;
+    count.textContent = res.length === 0 ? `${items.length}件中 0件` : `${items.length}件中 ${res.length}件が該当（${page * cfg.page + 1}〜${page * cfg.page + slice.length}件目を表示）`;
+    pager.hidden = pages <= 1;
+    pageLabel.textContent = `${page + 1} / ${pages}`;
+    (document.getElementById('prev') as HTMLButtonElement).disabled = page === 0;
+    (document.getElementById('next') as HTMLButtonElement).disabled = page >= pages - 1;
+    if (pushUrl) {
+      const p = new URLSearchParams();
+      for (const [k, v] of Object.entries(f)) if (v && !(k === 'sort' && v === 'new')) p.set(k, v);
+      history.replaceState(null, '', p.size ? `?${p}` : location.pathname);
+    }
+  }
+
+  async function init() {
+    const res = await fetch('/evidence/index.json');
+    items = (await res.json()) as IndexItem[];
+    keys = new Map(items.map((it) => [it.id, normalizeForSearch([it.t, it.o, it.j, it.d, it.id, ...it.ids].join(' '))]));
+    const params = new URLSearchParams(location.search);
+    for (const [k, v] of params) {
+      const field = form.elements.namedItem(k) as HTMLInputElement | HTMLSelectElement | null;
+      if (field) field.value = v;
+    }
+    render(false);
+  }
+
+  form.addEventListener('submit', (e) => { e.preventDefault(); page = 0; render(true); });
+  form.addEventListener('change', () => { page = 0; render(true); });
+  let t: number | undefined;
+  form.addEventListener('input', (e) => {
+    if ((e.target as HTMLElement).id !== 'f-q') return;
+    clearTimeout(t);
+    t = window.setTimeout(() => { page = 0; render(true); }, 200);
+  });
+  form.addEventListener('reset', () => setTimeout(() => { page = 0; render(true); }, 0));
+  document.getElementById('empty-reset')!.addEventListener('click', () => { form.reset(); });
+  document.getElementById('prev')!.addEventListener('click', () => { page--; render(false); list.scrollIntoView(); });
+  document.getElementById('next')!.addEventListener('click', () => { page++; render(false); list.scrollIntoView(); });
+  init();
+</script>
+
+<style>
+  .page-head { padding: var(--space-6) 0 var(--space-4); }
+  .page-head h1 { font-size: var(--fs-2xl); font-family: var(--font-serif); margin-bottom: var(--space-3); }
+  .page-head__lead { max-width: 46rem; margin: 0; }
+  .page-head__caution { max-width: 46rem; margin: var(--space-3) 0 0; padding: var(--space-3); background: var(--status-draft-bg); color: var(--status-draft-ink); font-size: var(--fs-sm); }
+  .filters { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); padding: var(--space-4) 0; border-top: 2px solid var(--rule-strong); border-bottom: 1px solid var(--rule); align-items: end; }
+  .filters label { display: block; font-size: var(--fs-sm); font-weight: 700; margin-bottom: var(--space-1); }
+  .filters input, .filters select { width: 100%; }
+  .filters__q { grid-column: 1 / -1; }
+  @media (min-width: 60rem) { .filters__q { grid-column: span 2; } }
+  .filters__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+  .result-count { font-size: var(--fs-sm); color: var(--ink-2); margin: var(--space-3) 0 0; font-variant-numeric: tabular-nums; }
+  .ev-list { list-style: none; margin: 0; padding: 0; }
+  .empty { color: var(--ink-2); padding: var(--space-5) 0; border-bottom: 1px solid var(--rule); }
+  .empty p { margin: 0 0 var(--space-2); }
+  .note { font-size: var(--fs-sm); color: var(--ink-2); }
+  .pager { display: flex; align-items: center; justify-content: center; gap: var(--space-4); padding: var(--space-5) 0; }
+</style>
