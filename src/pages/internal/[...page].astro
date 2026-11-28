@@ -1,0 +1,186 @@
+---
+/**
+ * 最小の内部編集・レビュー画面（preview チャンネルのみ生成。public ビルドでは 1 ページも出力しない）。
+ * 静的サイトのため操作はできない。承認などの操作は CLI（npm run review）で行い、ここは状態の確認に使う。
+ */
+import Base from '../../layouts/Base.astro';
+import Status from '../../components/Status.astro';
+import { snapshot, isPreview } from '../../lib/data';
+import { formatUpdated } from '../../lib/labels';
+
+export function getStaticPaths() {
+  if (!isPreview) return [];
+  return [{ params: { page: undefined } }, { params: { page: 'sources' } }, { params: { page: 'design' } }];
+}
+const page = Astro.params.page ?? 'queue';
+const snap = snapshot();
+const internal = snap.internal;
+if (!internal) throw new Error('internal view requires preview snapshot');
+const KIND: Record<string, string> = { article: '一般向け記事', topic_page: 'テーマ解説', evidence_summary: '研究要約' };
+const tabs = [
+  { href: '/internal/', key: 'queue', label: 'レビュー待ち・取込' },
+  { href: '/internal/sources/', key: 'sources', label: '情報源と権利' },
+  { href: '/internal/design/', key: 'design', label: 'デザイン見本' },
+];
+const evidenceCount = snap.evidence.length;
+const unverifiedFields = snap.evidence.reduce((n, e) => n + Object.values(e.fields).filter((f) => !f.human_verified).length, 0);
+const perm = (s: string | null) => {
+  const [acq, store, pub, ai] = (s ?? 'unknown/unknown/unknown/unknown').split('/');
+  return { acq, store, pub, ai };
+};
+const PERM_LABEL: Record<string, string> = { allowed: '可', conditional: '条件付', denied: '不可', unknown: '未確認' };
+---
+<Base title="編集・レビュー（内部）" section="internal" description="内部用">
+  <div class="wrap">
+    <header class="page-head">
+      <p class="kicker">内部画面・非公開</p>
+      <h1>編集・レビュー</h1>
+      <p class="page-head__lead">状態の確認用です。承認・差戻し・公開・緊急停止は CLI（<code>npm run review</code>）で記録します。承認者は人として登録されたレビュアーに限られ、AIは登録できません。</p>
+    </header>
+    <nav class="tabs" aria-label="内部画面">
+      {tabs.map((t) => <a href={t.href} aria-current={page === t.key ? 'page' : undefined}>{t.label}</a>)}
+    </nav>
+
+    {page === 'queue' && (
+      <>
+        <dl class="kpis">
+          <div><dt>研究（書誌）</dt><dd class="num">{evidenceCount}</dd></div>
+          <div><dt>未照合の項目</dt><dd class="num">{unverifiedFields}</dd></div>
+          <div><dt>レビュー待ち・下書き</dt><dd class="num">{internal.review_queue.length}</dd></div>
+          <div><dt>識別子の衝突</dt><dd class="num">{internal.identity_conflicts}</dd></div>
+          <div><dt>訂正・撤回の検出</dt><dd class="num">{internal.integrity_events.length}</dd></div>
+        </dl>
+
+        <section aria-labelledby="h-q">
+          <h2 id="h-q" class="h2">レビュー待ちと下書き</h2>
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="h-q">
+            <table>
+              <thead><tr><th scope="col">種類</th><th scope="col">題名</th><th scope="col">状態</th><th scope="col" class="r">版</th><th scope="col">保留理由</th></tr></thead>
+              <tbody>
+                {internal.review_queue.map((r) => (
+                  <tr>
+                    <td>{KIND[r.asset_kind] ?? r.asset_kind}</td>
+                    <td>{r.title}<br /><code class="id">{r.asset_id}</code></td>
+                    <td><Status status={r.editorial_status} /></td>
+                    <td class="r num">{r.version_no}</td>
+                    <td>{r.hold_reason ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section aria-labelledby="h-runs">
+          <h2 id="h-runs" class="h2">取込の記録</h2>
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="h-runs">
+            <table>
+              <thead><tr><th scope="col">#</th><th scope="col">情報源</th><th scope="col">結果</th><th scope="col">開始（UTC）</th><th scope="col" class="r">取得</th><th scope="col" class="r">新規</th><th scope="col" class="r">重複</th><th scope="col" class="r">衝突</th><th scope="col">エラー</th></tr></thead>
+              <tbody>
+                {internal.ingestion_runs.map((r) => (
+                  <tr>
+                    <td class="num">{r.run_id}</td><td>{r.source_id}</td>
+                    <td><span class={`status status--${r.status === 'succeeded' ? 'ok' : r.status === 'failed' ? 'warn' : 'neutral'}`}>{r.status}</span></td>
+                    <td class="num">{r.started_at.slice(0, 16).replace('T', ' ')}</td>
+                    <td class="r num">{r.fetched}</td><td class="r num">{r.inserted}</td><td class="r num">{r.duplicates}</td><td class="r num">{r.conflicts}</td>
+                    <td>{r.error_kind ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p class="note">取得済み期間の終端：{internal.source_state.map((s) => `${s.source_id} ${s.last_success_window_end?.slice(0, 16).replace('T', ' ') ?? '未取得'}`).join('、')}（UTC）</p>
+        </section>
+
+        <section aria-labelledby="h-ai">
+          <h2 id="h-ai" class="h2">AI利用の記録</h2>
+          <ul class="plain-list ai-list">
+            {internal.ai_runs.map((r) => <li><code class="id">#{r.ai_run_id}</code> {r.provider}・{r.purpose}・<span class="status">{r.status}</span><p>{r.note}</p></li>)}
+          </ul>
+        </section>
+      </>
+    )}
+
+    {page === 'sources' && (
+      <section aria-labelledby="h-src">
+        <h2 id="h-src" class="h2">情報源と利用権限</h2>
+        <p class="note">権限は「取得／保存／公開／AI処理」の順。未確認の情報源からは収集しません。</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="h-src">
+          <table>
+            <thead><tr><th scope="col">ID</th><th scope="col">名称</th><th scope="col">種類</th><th scope="col">優先</th><th scope="col">取得</th><th scope="col">保存</th><th scope="col">公開</th><th scope="col">AI</th><th scope="col">収集</th></tr></thead>
+            <tbody>
+              {internal.sources.map((s) => { const p = perm(s.metadata_permission); return (
+                <tr>
+                  <td><code class="id">{s.source_id}</code></td><td>{s.name}</td><td>{s.source_type}</td><td>{s.priority ?? '—'}</td>
+                  {[p.acq, p.store, p.pub, p.ai].map((v) => <td><span class={`perm perm--${v}`}>{PERM_LABEL[v ?? 'unknown'] ?? v}</span></td>)}
+                  <td>{s.enabled ? '有効' : '無効'}</td>
+                </tr>
+              ); })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )}
+
+    {page === 'design' && (
+      <section aria-labelledby="h-ds" class="specimen">
+        <h2 id="h-ds" class="h2">デザイン見本</h2>
+        <p class="page-head__caution">この節の数値と文言はすべて表示確認用の<strong>模式データ</strong>です。実在の研究結果ではありません。</p>
+        <h3>文字の階層</h3>
+        <p class="sp-2xl">見出し2XL 明朝：老年医学は、専門医だけでは完結しない。</p>
+        <p class="sp-xl">見出しXL 明朝：多剤併用と減処方</p>
+        <p>本文 1rem・行間1.75：長い医学用語の折り返し確認 — 抗コリン作用負荷スコア、多職種連携型包括的高齢者評価介入、Comprehensive Geriatric Assessment、https://doi.org/10.1000/example-very-long-identifier-0000000000</p>
+        <h3>状態ラベル</h3>
+        <p class="byline">
+          <Status status="published" /><Status status="approved" /><Status status="in_review" /><Status status="draft" /><Status status="changes_requested" /><Status status="needs_recheck" /><span class="status status--warn">撤回</span><span class="status">AIによる下書き</span>
+        </p>
+        <h3>結果の表（模式）</h3>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="模式の結果表">
+          <table>
+            <thead><tr><th scope="col">アウトカム</th><th scope="col">指標</th><th scope="col" class="r">推定値</th><th scope="col">95%信頼区間</th><th scope="col">データ状態</th></tr></thead>
+            <tbody>
+              <tr><td>模式アウトカムA</td><td>リスク比</td><td class="r num">0.00</td><td class="num">0.00〜0.00</td><td><span class="status status--draft">未照合</span></td></tr>
+              <tr><td>模式アウトカムB</td><td>平均差</td><td class="r num">—</td><td>原文に記載なし</td><td><span class="status">原文に記載なし</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>色</h3>
+        <ul class="swatches plain-list">
+          {['--paper', '--paper-sunk', '--ink', '--ink-2', '--rule', '--link', '--focus', '--accent', '--pro', '--public'].map((c) => <li><span class="sw" style={`background: var(${c})`}></span><code>{c}</code></li>)}
+        </ul>
+        <h3>操作</h3>
+        <p class="byline"><button class="button" type="button">主ボタン</button><button class="button button--ghost" type="button">副ボタン</button></p>
+        <p class="note">更新：{formatUpdated(snap.meta.generated_at)}</p>
+      </section>
+    )}
+  </div>
+</Base>
+<style>
+  .tabs { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); border-top: 2px solid var(--rule-strong); border-bottom: 1px solid var(--rule); }
+  .tabs a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; font-size: var(--fs-sm); color: var(--ink); text-decoration: none; border-bottom: 2px solid transparent; }
+  .tabs a[aria-current='page'] { border-bottom-color: var(--ink); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-3); margin: var(--space-5) 0; }
+  .kpis div { border-top: 1px solid var(--rule-strong); padding-top: var(--space-2); }
+  .kpis dt { font-size: var(--fs-sm); color: var(--ink-2); }
+  .kpis dd { margin: 0; font-size: var(--fs-xl); font-weight: 700; }
+  .h2 { font-size: var(--fs-lg); margin: var(--space-6) 0 var(--space-3); }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); }
+  th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3) var(--space-2) 0; border-bottom: 1px solid var(--rule); }
+  thead th { border-bottom: 1px solid var(--rule-strong); white-space: nowrap; }
+  .r { text-align: right; }
+  .id { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--ink-2); }
+  .note { font-size: var(--fs-sm); color: var(--ink-2); }
+  .ai-list li { border-bottom: 1px solid var(--rule); padding: var(--space-2) 0; font-size: var(--fs-sm); }
+  .ai-list p { margin: var(--space-1) 0 0; color: var(--ink-2); }
+  .perm { font-weight: 700; }
+  .perm--allowed { color: var(--status-ok-ink); }
+  .perm--denied { color: var(--status-warn-ink); }
+  .perm--unknown { color: var(--ink-3); font-weight: 400; }
+  .specimen h3 { font-size: var(--fs-md); margin: var(--space-5) 0 var(--space-2); }
+  .sp-2xl { font-family: var(--font-serif); font-size: var(--fs-2xl); font-weight: 700; line-height: 1.35; margin: 0; }
+  .sp-xl { font-family: var(--font-serif); font-size: var(--fs-xl); font-weight: 700; margin: 0; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: var(--space-2); }
+  .swatches li { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); }
+  .sw { width: 2rem; height: 2rem; border: 1px solid var(--rule); display: inline-block; }
+</style>

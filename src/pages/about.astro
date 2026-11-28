@@ -1,0 +1,87 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="理念と編集方針" section="about" description="老年医学マガジンの理念、編集方針、運営と監修の体制、訂正の方針。">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>理念と編集方針</h1>
+    </header>
+    <div class="about-grid">
+      <nav class="toc" aria-label="このページの目次">
+        <ol>
+          <li><a href="#mission">理念</a></li>
+          <li><a href="#readers">誰に向けて書くか</a></li>
+          <li><a href="#policy">編集方針</a></li>
+          <li><a href="#status">表示する状態の意味</a></li>
+          <li><a href="#operator">運営者と監修体制</a></li>
+          <li><a href="#corrections">訂正と撤回の方針</a></li>
+        </ol>
+      </nav>
+      <div class="prose">
+        <section id="mission">
+          <h2>理念</h2>
+          <p class="statement">老年医学は、専門医だけでは完結しない。</p>
+          <p>高齢の患者を診るのは、老年科の専門医だけではありません。内科や外科、整形外科、精神科などの医師、病棟や訪問の看護師、薬剤師、リハビリテーション職、介護職、そして本人と家族が、それぞれの場面で判断を重ねています。</p>
+          <p>老年医学の知見は、その一人ひとりが理解し実践してはじめて意味をもちます。このサイトは、世界の老年医学の研究を集めて整理し、専門や職種、言語の壁を越えて届けることを目的としています。</p>
+        </section>
+        <section id="readers">
+          <h2>誰に向けて書くか</h2>
+          <p>読者を二つに分け、書き方を変えています。</p>
+          <ul>
+            <li><strong>医療者向け（最新エビデンス）</strong>：医師、看護師などの医療職。研究デザイン、対象集団、結果と信頼区間、限界、高齢者への適用可能性を、原文に沿って示します。</li>
+            <li><strong>一般向け（読みもの）</strong>：高齢の家族がいる方、ご自身の健康が気になる方。専門用語を避け、研究で分かっていることと分かっていないことを区別して説明します。</li>
+          </ul>
+        </section>
+        <section id="policy">
+          <h2>編集方針</h2>
+          <ul>
+            <li>実在する一次資料（論文、ガイドライン、公的機関の資料）だけを根拠にします。研究結果、数値、出典を推測で補いません。</li>
+            <li>研究の書誌情報、研究内容の構造化データ、編集した記事を分けて管理し、どの記述がどの資料のどこに基づくかを追跡できるようにします。</li>
+            <li>原文に記載がない項目は「原文に記載なし」、まだ確認していない項目は「未照合」と表示し、空欄を推測で埋めません。</li>
+            <li>AIは収集、整理、翻訳と要約の下書きに使いますが、医学的内容の確認と公開の判断は人が行います。詳しくは<a href="/methods/">方法論</a>に記載しています。</li>
+            <li>広告・資金提供・利益相反の方針は、運営体制とあわせて決定し、このページに掲載します。</li>
+          </ul>
+        </section>
+        <section id="status">
+          <h2>表示する状態の意味</h2>
+          <dl class="states">
+            <dt><span class="status status--ok">公開中（人の承認済み）</span></dt>
+            <dd>担当者が原文と照合し、承認した版です。</dd>
+            <dt><span class="status status--draft">下書き（未監修）</span></dt>
+            <dd>人の確認前の内容です。公開版には表示しません。</dd>
+            <dt><span class="status status--warn">要再確認</span></dt>
+            <dd>元の論文の訂正や撤回などが見つかり、内容の再確認が必要になった状態です。確認が終わるまで公開を止めます。</dd>
+            <dt><span class="status status--warn">撤回</span></dt>
+            <dd>元の論文が撤回されたことを示します。記録として残しますが、根拠としては扱いません。</dd>
+          </dl>
+        </section>
+        <section id="operator">
+          <h2>運営者と監修体制</h2>
+          <p class="pending"><strong>未定です。</strong>運営者の名称、編集責任者、医学監修者、利益相反の開示は、体制が決まった時点でこのページに掲載します。監修者が決まるまで、医学的内容を「監修済み」として公開することはありません。</p>
+        </section>
+        <section id="corrections">
+          <h2>訂正と撤回の方針</h2>
+          <ul>
+            <li>誤りが見つかった場合は、訂正した版を新たに作り、人が確認してから公開します。過去の版と訂正の理由は記録として残します。</li>
+            <li>元の論文に訂正、懸念表明、撤回が出た場合は、その論文を参照するすべての要約と記事を自動的に「要再確認」にし、確認が終わるまで公開を止めます。</li>
+            <li>重大な誤りの場合は、通常の更新を待たずに該当ページの公開を停止します。</li>
+            <li>誤りのご指摘の受付窓口は、運営体制とあわせて設置します。</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </div>
+</Base>
+<style>
+  .about-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); border-top: 2px solid var(--rule-strong); padding-top: var(--space-4); }
+  @media (min-width: 60rem) { .about-grid { grid-template-columns: 14rem minmax(0, 1fr); gap: var(--space-7); } .toc { position: sticky; top: var(--space-4); align-self: start; } }
+  .toc ol { margin: 0; padding-left: 1.4em; font-size: var(--fs-sm); }
+  .toc li { padding: 0.2rem 0; }
+  .prose section:first-child h2 { margin-top: 0; }
+  section { scroll-margin-top: var(--space-4); }
+  .statement { font-family: var(--font-serif); font-size: var(--fs-xl); font-weight: 700; line-height: 1.5; }
+  .states { margin: 0; }
+  .states dt { margin-top: var(--space-3); }
+  .states dd { margin: var(--space-1) 0 0; }
+  .pending { background: var(--paper-sunk); padding: var(--space-3) var(--space-4); border-left: 3px solid var(--ink-3); }
+</style>

@@ -1,0 +1,38 @@
+---
+import Base from '../../layouts/Base.astro';
+import Status from '../../components/Status.astro';
+import { articleList, topicList, isPreview } from '../../lib/data';
+const articles = articleList();
+const topicNames = Object.fromEntries(topicList().map((t) => [t.topic_id, t.name_ja]));
+---
+<Base title="読みもの" section="learn" description="高齢期の健康と医療について、一般の方向けに研究にもとづいて解説します。">
+  <div class="wrap">
+    <header class="page-head">
+      <p class="kicker kicker--public">一般向け</p>
+      <h1>読みもの</h1>
+      <p class="page-head__lead">高齢の家族がいる方、ご自身の健康が気になる方に向けて、老年医学の考え方と研究で分かっていることを、専門用語をできるだけ使わずに説明します。</p>
+      {isPreview && <p class="page-head__caution">試作の記事はすべてAIによる下書きで、専門家の監修を受けていません。公開版には表示されません。</p>}
+    </header>
+    {articles.length > 0 ? (
+      <ol class="plain-list learn-list">
+        {articles.map((a) => (
+          <li class="learn-item">
+            {a.topic_id && <p class="learn-item__topic">{topicNames[a.topic_id] ?? a.topic_id}</p>}
+            <h2><a href={`/learn/${a.slug}/`}>{a.title}</a></h2>
+            {a.dek && <p class="learn-item__dek">{a.dek}</p>}
+            {isPreview && <p class="byline"><Status status={a.editorial_status} />{a.created_by_kind === 'ai' && <span class="status">AIによる下書き</span>}</p>}
+          </li>
+        ))}
+      </ol>
+    ) : <p class="empty">人の監修を受けて公開された記事は、まだありません。</p>}
+  </div>
+</Base>
+<style>
+  .learn-list { border-top: 2px solid var(--rule-strong); }
+  .learn-item { padding: var(--space-5) 0; border-bottom: 1px solid var(--rule); max-width: 46rem; }
+  .learn-item__topic { margin: 0 0 var(--space-1); font-size: var(--fs-xs); font-weight: 700; color: var(--public); }
+  .learn-item h2 { font-family: var(--font-serif); font-size: var(--fs-xl); line-height: 1.45; }
+  .learn-item h2 a { color: var(--ink); text-decoration: none; }
+  .learn-item h2 a:hover { text-decoration: underline; }
+  .learn-item__dek { margin: var(--space-2) 0 0; color: var(--ink-2); }
+</style>

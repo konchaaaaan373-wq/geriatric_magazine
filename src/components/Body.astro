@@ -1,0 +1,20 @@
+---
+import type { BodySectionView } from '../../pipeline/snapshot-types';
+interface Props { sections: BodySectionView[]; }
+const { sections } = Astro.props;
+---
+{sections.map((s) => (
+  <section>
+    <h2>{s.heading}</h2>
+    {s.blocks.map((b) =>
+      b.type === 'paragraphs' ? b.text?.map((t) => <p>{t}</p>)
+      : b.type === 'questions' ? <ol class="questions">{b.items?.map((i) => <li>{i}</li>)}</ol>
+      : <ul>{b.items?.map((i) => <li>{i}</li>)}</ul>
+    )}
+  </section>
+))}
+<style>
+  .questions { list-style: none; padding: 0; counter-reset: q; }
+  .questions li { counter-increment: q; padding: var(--space-2) 0 var(--space-2) 2.2em; border-top: 1px solid var(--rule); position: relative; }
+  .questions li::before { content: 'Q' counter(q); position: absolute; left: 0; font-weight: 700; color: var(--pro); font-variant-numeric: tabular-nums; }
+</style>

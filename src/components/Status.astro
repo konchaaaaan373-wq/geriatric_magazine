@@ -1,0 +1,7 @@
+---
+import { EDITORIAL_LABEL, editorialTone } from '../lib/labels';
+import type { EditorialStatus } from '../../pipeline/types';
+interface Props { status: EditorialStatus; }
+const { status } = Astro.props;
+---
+<span class={`status status--${editorialTone(status)}`}>{EDITORIAL_LABEL[status]}</span>

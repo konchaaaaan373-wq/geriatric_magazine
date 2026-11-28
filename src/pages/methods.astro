@@ -1,0 +1,80 @@
+---
+import Base from '../layouts/Base.astro';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { snapshot } from '../lib/data';
+
+// 情報源の一覧は公開可能な台帳（名称・種類・地域）のみ。権利確認の詳細は内部画面に限る。
+const ledger = JSON.parse(readFileSync(resolve(process.cwd(), 'data/seed/sources.json'), 'utf8')) as { sources: { source_id: string; name: string; source_type: string; country_region: string | null }[] };
+const TYPE_LABEL: Record<string, string> = {
+  database: '文献データベース', journal: '学術誌', guideline: '診療ガイドライン', society: '学会・専門団体',
+  evidence_education: 'エビデンス解説・教育', methodology: '研究方法論', education_program: '教育プログラム',
+  integrity: '研究公正（撤回情報など）', trial_registry: '臨床試験登録',
+};
+const byType = Object.entries(ledger.sources.reduce<Record<string, number>>((m, s) => { m[s.source_type] = (m[s.source_type] ?? 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]);
+const meta = snapshot().meta;
+---
+<Base title="方法論" section="about" description="研究の収集、整理、AIの使い方、人による確認、訂正と撤回の扱い。">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>方法論</h1>
+      <p class="page-head__lead">研究をどこから集め、どのように整理し、誰が確認して公開しているかを説明します。</p>
+    </header>
+    <div class="prose methods">
+      <section>
+        <h2>1. 研究の流れ</h2>
+        <ol class="flow">
+          <li><strong>収集</strong>：利用条件を確認した情報源から、書誌情報（題名、著者、誌名、出版日、識別子）を取得します。</li>
+          <li><strong>重複の統合</strong>：DOI、PMID などの識別子で同じ研究をまとめ、サイト内で変わらない番号（「GME-」で始まる6桁の番号）を付けます。</li>
+          <li><strong>構造化</strong>：研究デザイン、対象集団、結果と信頼区間、限界などを項目ごとに記録します。すべての項目は「未照合」から始まります。</li>
+          <li><strong>下書き</strong>：要約や記事の下書きを作ります。AIを使う場合は、その記録を残します。</li>
+          <li><strong>原文照合とレビュー</strong>：人が原文と照合し、修正を求めるか承認します。承認は版ごとに記録し、内容が変わると承認は無効になります。</li>
+          <li><strong>公開</strong>：承認された版だけを公開用データに書き出し、静的なページとして配信します。</li>
+        </ol>
+      </section>
+      <section>
+        <h2>2. 情報源</h2>
+        <p>現在、自動収集に使っているのは <strong>PubMed</strong>（米国国立医学図書館）の書誌情報のみです。抄録の本文は取得・掲載していません。</p>
+        <p>このほか、利用条件と権利を確認中の候補として {ledger.sources.length} の情報源を台帳で管理しています。利用条件を確認し、許可された範囲でのみ収集を始めます。</p>
+        <table class="types">
+          <caption>候補情報源の種類</caption>
+          <thead><tr><th scope="col">種類</th><th scope="col" class="r">数</th></tr></thead>
+          <tbody>{byType.map(([t, n]) => <tr><td>{TYPE_LABEL[t] ?? t}</td><td class="r num">{n}</td></tr>)}</tbody>
+        </table>
+      </section>
+      <section>
+        <h2>3. 研究デザインの表示</h2>
+        <p>研究デザインは、原文を確認した担当者が判断したものを表示します。原文照合の前は、PubMed の出版種別（Publication Type）から機械的に推定した暫定ラベルであることを明記します。</p>
+      </section>
+      <section>
+        <h2>4. AIの使い方</h2>
+        <ul>
+          <li>AIは、題名の翻訳、項目の抽出、要約と記事の下書きに使います。AIが作った内容には「AIによる下書き」と表示します。</li>
+          <li>AIは承認者になれません。この制約はデータベースの仕組みで強制しています。</li>
+          <li>AIに渡す資料は、情報源の利用条件がAI処理を認めている範囲に限ります。</li>
+          <li>有料のAI APIの利用は、運営者の承認を得るまで無効にしています。</li>
+        </ul>
+      </section>
+      <section>
+        <h2>5. 訂正・撤回の追跡</h2>
+        <p>元の論文の訂正、懸念表明、撤回を検出すると、その論文を参照するすべての要約と記事を「要再確認」にし、人の確認が終わるまで公開を止めます。詳しくは<a href="/about/#corrections">訂正と撤回の方針</a>をご覧ください。</p>
+      </section>
+      <section>
+        <h2>6. 更新</h2>
+        <p>書誌情報の収集は1日1回を想定しています。内容に変更がない日は、サイトを再配信しません。</p>
+        <p class="meta">このページのデータ生成：<span class="num">{meta.generated_at.slice(0, 10)}</span></p>
+      </section>
+    </div>
+  </div>
+</Base>
+<style>
+  .methods { border-top: 2px solid var(--rule-strong); padding-top: var(--space-2); max-width: 46rem; }
+  .methods section:first-child h2 { margin-top: var(--space-4); }
+  .flow li { margin: var(--space-2) 0; }
+  .types { border-collapse: collapse; width: 100%; max-width: 28rem; font-size: var(--fs-sm); margin: var(--space-3) 0; }
+  .types caption { text-align: left; font-weight: 700; padding-bottom: var(--space-2); }
+  .types th, .types td { border-bottom: 1px solid var(--rule); padding: var(--space-2) var(--space-2) var(--space-2) 0; text-align: left; }
+  .types thead th { border-bottom: 1px solid var(--rule-strong); }
+  .types .r { text-align: right; }
+  .meta { font-size: var(--fs-sm); color: var(--ink-2); }
+</style>
