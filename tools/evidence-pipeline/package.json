@@ -15,7 +15,8 @@
     "validate:data": "node scripts/validate-data.ts",
     "briefs": "node scripts/generate-briefs.ts",
     "prototype": "node scripts/build-prototype.ts",
-    "benchmark:framework": "node benchmarks/run-framework.mjs"
+    "benchmark:framework": "node benchmarks/run-framework.mjs",
+    "export:inbox": "node scripts/export-inbox.ts"
   },
   "dependencies": {
     "fast-xml-parser": "5.12.1"

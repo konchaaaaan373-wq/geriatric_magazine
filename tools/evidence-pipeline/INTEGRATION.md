@@ -44,3 +44,14 @@ OPERAMとSENATORに訂正通知がある。OPERAM訂正はMMAS計算と一部の
 ## ソースの現在地
 
 3 APIの小規模書誌取得だけを実証。J-STAGEには保存制限があり、医中誌・SinoMedは本用途の契約条件が未確定。これらを未確認のまま有効にしない。地域・言語の捕捉率は未測定。API件数を公開記事数や世界の全研究数と表示しない。
+
+
+## 共同仕様 PR #1 との照合（追加）
+
+2026-11-28、Claude Code PR #1 `a10c367577439bb5a7e33c4740570a4da8e77a28` の AGENTS.md、README、docs/status.md、docs/data-spec.md、pipeline/types.ts と snapshot-types.ts を確認した。正本DBはPostgreSQL、IDはGME-6桁、医療者audienceはprofessionalである。Workのev-PMIDをそのまま投入しない。
+
+`src/claude-adapter.ts` と `scripts/export-inbox.ts` は §6 のInboxDraftを生成するファイル出力専用の受渡しで、DB・schema・owned pipeline・サイトを編集しない。実DBからエクスポートしたPMID→GME mappingを引数に要求し、未解決・重複・DOI不整合なら生成を止める。`data/canonical-mapping.template.json` のGMEは全件nullで、IDを捏造していない。本文の段落・数値ごとにclaimsと出典位置を付け、created_by.kind=aiを保持する。モデルIDは取得できていないためnot_recordedとする。
+
+既存OutcomeViewには片側・無限境界がないため、OPTiMISEは本文とbody.extra.work.original_metricsに保持し、警告を返す。共通outcomesへの変換は合意待ちで行わない。6本の編集記事はMarkdown＋manifestで渡し、段落別の主張・根拠割付を人間が確認するまで自動Inbox変換しない。
+
+収集RawRecordへの直結もまだ行わない。Workの省略したauthors等を空配列/nullの完全レコードとして既存upsertに渡すと、既存書誌を消すおそれがある。取得項目の拡張またはfield-presence-awareな補完の設計を統合側と合意する。

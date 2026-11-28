@@ -1,0 +1,33 @@
+--- a/src/lib/labels.ts
++++ b/src/lib/labels.ts
+@@ -68,7 +68,7 @@
+   if (o.value == null) return null;
+   const m = o.measure && o.measure !== 'other' ? `${o.measure} ` : '';
+   const u = o.unit ? ` ${o.unit}` : '';
+-  const ci = o.ci_low != null && o.ci_high != null ? `（${Math.round(o.ci_level * 100)}%CI ${o.ci_low}〜${o.ci_high}）` : '（信頼区間の記載なし）';
++  const ci = o.ci_low != null && o.ci_high != null ? `（${Number((o.ci_level * 100).toFixed(6))}%CI ${o.ci_low}〜${o.ci_high}）` : '（信頼区間の記載なし）';
+   return `${m}${o.value}${u}${ci}`;
+ }
+ 
+--- a/src/pages/evidence/[id].astro
++++ b/src/pages/evidence/[id].astro
+@@ -70,7 +70,7 @@
+         </section>
+ 
+         <section aria-labelledby="h-results">
+-          <h2 id="h-results">主要な結果（効果量と95%信頼区間）</h2>
++          <h2 id="h-results">主要な結果（効果量と信頼区間）</h2>
+           {e.outcomes.length > 0 ? (
+             <div class="table-scroll" tabindex="0" role="region" aria-label="主要な結果の表">
+               <table class="outcomes">
+--- a/src/pages/internal/[...page].astro
++++ b/src/pages/internal/[...page].astro
+@@ -137,7 +137,7 @@
+         <h3>結果の表（模式）</h3>
+         <div class="table-wrap" tabindex="0" role="region" aria-label="模式の結果表">
+           <table>
+-            <thead><tr><th scope="col">アウトカム</th><th scope="col">指標</th><th scope="col" class="r">推定値</th><th scope="col">95%信頼区間</th><th scope="col">データ状態</th></tr></thead>
++            <thead><tr><th scope="col">アウトカム</th><th scope="col">指標</th><th scope="col" class="r">推定値</th><th scope="col">信頼区間</th><th scope="col">データ状態</th></tr></thead>
+             <tbody>
+               <tr><td>模式アウトカムA</td><td>リスク比</td><td class="r num">0.00</td><td class="num">0.00〜0.00</td><td><span class="status status--draft">未照合</span></td></tr>
+               <tr><td>模式アウトカムB</td><td>平均差</td><td class="r num">—</td><td>原文に記載なし</td><td><span class="status">原文に記載なし</span></td></tr>

@@ -61,3 +61,13 @@ npm run benchmark
 ## 統合前に読む
 
 [INTEGRATION.md](INTEGRATION.md) に、スキーマの写像、担当境界、未実装部分、受入条件を記載しました。調査報告・72枚の参考サイト画像はプロジェクト資料で管理し、参照先の画像や個人用の運用文書を公開コードへ含めません。この実装の自己検証は独立監査ではありません。
+
+## Claude Code PR #1 への受け渡し
+
+正本PostgreSQLのPMID→GME IDの実エクスポートを受け取ってから、次を実行します。`data/canonical-mapping.template.json` は未割当の確認用で、そのまま投入するものではありません。
+
+```sh
+npm run export:inbox -- /absolute/path/canonical-mapping.json runtime/inbox-new
+```
+
+生成先は新規または空ディレクトリに限ります。未解決IDはmanifestにblockedを記録し終了コード1を返します。出力はAI下書きのみでDBへ書き込みません。共通スキーマにない片側信頼区間等は警告と原型を保持します。6本の編集記事の自動変換は、段落別の根拠対応を確認するまで保留です。詳しくはINTEGRATION.mdを参照してください。
