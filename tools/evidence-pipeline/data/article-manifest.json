@@ -1,0 +1,118 @@
+[
+  {
+    "asset_id": "clinician-cga-setting-and-delivery",
+    "version": 1,
+    "audience": "clinician",
+    "language": "ja",
+    "path": "articles/clinician/cga-setting-and-delivery.md",
+    "evidence_ids": [
+      "ev-28898390",
+      "ev-34741815",
+      "ev-42348848"
+    ],
+    "metadata_record_ids": [
+      "pubmed:28898390",
+      "pubmed:34741815",
+      "pubmed:42348848"
+    ],
+    "review_state": "needs_human_review",
+    "human_reviewer_id": null,
+    "rights": "needs_review"
+  },
+  {
+    "asset_id": "clinician-optimise-interval-and-followup",
+    "version": 1,
+    "audience": "clinician",
+    "language": "ja",
+    "path": "articles/clinician/optimise-interval-and-followup.md",
+    "evidence_ids": [
+      "ev-32453368",
+      "ev-39094592",
+      "ev-30422193"
+    ],
+    "metadata_record_ids": [
+      "pubmed:32453368",
+      "pubmed:39094592",
+      "pubmed:30422193"
+    ],
+    "review_state": "needs_human_review",
+    "human_reviewer_id": null,
+    "rights": "needs_review"
+  },
+  {
+    "asset_id": "clinician-sprintt-analysis-population",
+    "version": 1,
+    "audience": "clinician",
+    "language": "ja",
+    "path": "articles/clinician/sprintt-analysis-population.md",
+    "evidence_ids": [
+      "ev-35545258",
+      "ev-24866862",
+      "ev-43091438"
+    ],
+    "metadata_record_ids": [
+      "pubmed:35545258",
+      "pubmed:24866862",
+      "pubmed:43091438"
+    ],
+    "review_state": "needs_human_review",
+    "human_reviewer_id": null,
+    "rights": "needs_review"
+  },
+  {
+    "asset_id": "public-a-longer-walk-home",
+    "version": 1,
+    "audience": "public",
+    "language": "ja",
+    "path": "articles/public/a-longer-walk-home.md",
+    "evidence_ids": [
+      "ev-24866862",
+      "ev-35545258"
+    ],
+    "metadata_record_ids": [
+      "pubmed:24866862",
+      "pubmed:35545258"
+    ],
+    "review_state": "needs_human_review",
+    "human_reviewer_id": null,
+    "rights": "needs_review"
+  },
+  {
+    "asset_id": "public-going-home-and-living",
+    "version": 1,
+    "audience": "public",
+    "language": "ja",
+    "path": "articles/public/going-home-and-living.md",
+    "evidence_ids": [
+      "ev-28898390",
+      "ev-33872045"
+    ],
+    "metadata_record_ids": [
+      "pubmed:28898390",
+      "pubmed:33872045"
+    ],
+    "review_state": "needs_human_review",
+    "human_reviewer_id": null,
+    "rights": "needs_review"
+  },
+  {
+    "asset_id": "public-what-your-medicines-do",
+    "version": 1,
+    "audience": "public",
+    "language": "ja",
+    "path": "articles/public/what-your-medicines-do.md",
+    "evidence_ids": [
+      "ev-30422193",
+      "ev-32453368",
+      "ev-39094592"
+    ],
+    "metadata_record_ids": [
+      "pubmed:30422193",
+      "pubmed:32453368",
+      "pubmed:39094592"
+    ],
+    "review_state": "needs_human_review",
+    "human_reviewer_id": null,
+    "rights": "needs_review"
+  }
+]

@@ -1,0 +1,47 @@
+[
+  {
+    "guideline_id": "jp-cga-2024",
+    "title": "高齢者総合機能評価（CGA）に基づく診療・ケアガイドライン2024",
+    "organization": "日本老年医学会・国立長寿医療研究センター等",
+    "year": 2024,
+    "url": "https://www.jpn-geriat-soc.or.jp/publications/other/cga_guideline2024.html",
+    "checked_on": "2026-11-28",
+    "scope": "公式の刊行・全文公開案内を確認。推奨・CQ・根拠表の精読は未完",
+    "role": "日本のCGA実践との照合先。海外の個別RCTから推奨を生成しない",
+    "rights": "公開閲覧と転載を区別。転載は学会・出版社への申請案内あり。本文・図表・評価尺度の再配布はしない"
+  },
+  {
+    "guideline_id": "who-icope-2025",
+    "title": "ICOPE: guidance for person-centred assessment and pathways in primary care, 2nd ed",
+    "organization": "WHO",
+    "year": 2025,
+    "url": "https://www.who.int/publications/i/item/9789240103726",
+    "checked_on": "2026-11-28",
+    "scope": "公式概要・第2版の存在・権利案内を確認。155頁本文の推奨別検証は未完",
+    "role": "地域での本人中心の評価・ケア経路の参照。単一研究のGRADEと混同しない",
+    "rights": "CC BY-NC-SA 3.0 IGOの案内。営利利用・翻訳・翻案の条件は個別確認。転載しない"
+  },
+  {
+    "guideline_id": "nice-ng56",
+    "title": "Multimorbidity: clinical assessment and management (NG56)",
+    "organization": "NICE",
+    "year": 2016,
+    "url": "https://www.nice.org.uk/guidance/ng56/chapter/Recommendations",
+    "checked_on": "2026-11-28",
+    "scope": "公式推奨ページの多疾患・frailty・本人の優先事項に関する記載を確認。推奨の再評価・日本向け翻訳は未実施",
+    "role": "多疾患と治療負担、個別計画の文脈を確認する",
+    "rights": "リンクと独自記述のみ。本文の転載・翻訳の包括許諾は未確認"
+  },
+  {
+    "guideline_id": "ags-beers-2023",
+    "title": "2023 updated AGS Beers Criteria for potentially inappropriate medication use in older adults",
+    "organization": "American Geriatrics Society",
+    "year": 2023,
+    "url": "https://pubmed.ncbi.nlm.nih.gov/37139824/",
+    "doi": "10.1111/jgs.18372",
+    "checked_on": "2026-11-28",
+    "scope": "原著抄録とAGS公式ツール一覧を確認。個別の薬剤リストは未転載・未実装",
+    "role": "米国向け基準。PIM指定を個別患者の絶対的な禁忌として扱わない",
+    "rights": "AGSの著作権。リストのデータ化・再配布・翻訳は許諾未確認。初期コネクターに含めない"
+  }
+]
