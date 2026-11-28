@@ -1,0 +1,47 @@
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { verifyPublicBuild } from '../../scripts/verify-public-build.ts';
+import type { Snapshot } from '../../pipeline/snapshot-types.ts';
+
+const snap = { meta: { schema_version: 1, channel: 'public', generated_at: '', content_hash: '', counts: { evidence: 0, topics: 0, articles: 0 } }, evidence: [], topics: [], articles: [], internal: null } as Snapshot;
+const page = (body: string) => `<html><head><meta name="robots" content="noindex, nofollow"></head><body>${body}</body></html>`;
+
+function dist(files: Record<string, string>) {
+  const d = mkdtempSync(join(tmpdir(), 'gm-dist-'));
+  for (const [p, c] of Object.entries({ 'robots.txt': 'User-agent: *\nDisallow: /\n', ...files })) {
+    mkdirSync(join(d, p, '..'), { recursive: true });
+    writeFileSync(join(d, p), c);
+  }
+  return d;
+}
+const rules = (d: string) => verifyPublicBuild(d, snap, false).map((v) => v.rule);
+
+describe('verifyPublicBuild', () => {
+  it('passes a clean build', () => {
+    expect(rules(dist({ 'index.html': page('ok'), 'evidence/index.json': '[]' }))).toEqual([]);
+  });
+  it('catches each leak class', () => {
+    const d = dist({
+      'index.html': page('<div class="preview-bar"></div><a href="/internal/">x</a><span class="status status--draft">下書き</span> GME-000009'),
+      'internal/index.html': page(''),
+      'learn/draft/index.html': page(''),
+      'evidence/index.json': JSON.stringify([{ id: 'GME-000009', r: false }]),
+      'other.html': '<html>no meta postgres://u:p@h/db</html>',
+      'sitemap.xml': '<urlset><url><loc>https://x/evidence/GME-000009/</loc></url></urlset>',
+    });
+    const r = rules(d);
+    for (const k of ['internal-pages', 'preview-banner', 'internal-link', 'draft-badge', 'unapproved-evidence-ref', 'unapproved-article-page', 'search-index-unapproved', 'missing-noindex', 'secret-like', 'sitemap-unapproved']) expect(r).toContain(k);
+  });
+  it('flags inline executable scripts but allows external and JSON data scripts', () => {
+    expect(rules(dist({ 'a.html': page('<script>alert(1)</script>') }))).toContain('inline-script');
+    expect(rules(dist({ 'a.html': page('<script type="module" src="/x.js"></script><script type="application/json" id="c">{}</script>') }))).toEqual([]);
+  });
+  it('requires robots to disallow before launch approval', () => {
+    expect(rules(dist({ 'robots.txt': 'User-agent: *\nAllow: /\n' }))).toContain('robots-open');
+  });
+  it('rejects a preview snapshot', () => {
+    expect(verifyPublicBuild(dist({}), { ...snap, meta: { ...snap.meta, channel: 'preview' } }, false).map((v) => v.rule)).toContain('channel');
+  });
+});
