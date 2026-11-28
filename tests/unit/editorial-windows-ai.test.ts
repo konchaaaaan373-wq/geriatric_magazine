@@ -14,7 +14,7 @@ describe('editorial state machine', () => {
     expect(canTransition('archived', 'draft')).toBe(false);
   });
   it('version hash changes with content and ignores key order', () => {
-    const base = { title: 'a', dek: null, body: [], extra: { x: 1, y: 2 }, evidence: ['GME-000001'] };
+    const base = { title: 'a', dek: null, body: [], extra: { x: 1, y: 2 }, evidence: [{ evidenceId: 'GME-000001', role: 'primary' as const }] };
     expect(versionHash(base)).toBe(versionHash({ ...base, extra: { y: 2, x: 1 } }));
     expect(versionHash(base)).not.toBe(versionHash({ ...base, title: 'b' }));
   });
