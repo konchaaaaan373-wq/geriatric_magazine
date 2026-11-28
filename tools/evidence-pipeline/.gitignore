@@ -1,8 +1,0 @@
-node_modules/
-dist/
-runtime/
-private/
-*.env
-*.env.*
-!.env.example
-*.log

@@ -12,3 +12,18 @@
    `docs/design-system.md` の表（Quanta、OWID、AIDB、スポーツ栄養Web、昭和医大、McMaster、PaperLens、健康長寿ネット）を、実際のページを見て更新する。画面の構成要素と、取り入れる／取り入れない理由を具体的に。
 
 しないでほしいこと：レビュアーとしての承認、公開操作、移行ファイルの変更、有料サービスの登録、個人名の記載。
+
+## 統合後の置き場所（2026-11-28、ADR-0009）
+
+`tools/evidence-pipeline/` は廃止し、次へ移しました。今後の修正はこちらへの PR でお願いします。
+
+| 以前 | 現在 |
+|---|---|
+| `src/{http,sources,util,pubmed,crossref,europepmc,merge,queries}.ts` | `pipeline/collect/` |
+| `src/validate.ts` / 臨床の型 | `pipeline/import/work-clinical-validate.ts` / `work-types.ts` |
+| `data/` と `articles/{clinician,public}` | `data/work-import/` |
+| `tests/{connectors,http,clinical}.test.ts` | `tests/unit/collect-*.test.ts` / `work-clinical.test.ts`（vitest） |
+| `npm run validate:data` | `npm run validate:work` |
+| 状態ファイル・公開判定・Inbox 出力・試作サイト・ブリーフ生成 | 削除（DB と共通パイプラインで代替。対応表は ADR-0009） |
+
+臨床データを更新したら `npm run validate:work` を通してから PR にしてください。取込（`npm run import:work`）は人の照合前の下書きとして入り、人が照合した値は上書きされません。

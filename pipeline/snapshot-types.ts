@@ -26,7 +26,11 @@ export interface OutcomeView {
   value: number | null;
   ci_low: number | null;
   ci_high: number | null;
+  /** 0〜1（例：0.95、0.975） */
   ci_level: number;
+  ci_sided: 'two_sided' | 'lower_one_sided' | 'upper_one_sided';
+  ci_lower_unbounded: boolean;
+  ci_upper_unbounded: boolean;
   unit: string | null;
   absolute_effect: string | null;
   adjusted: boolean | null;
@@ -104,6 +108,8 @@ export interface EvidenceView {
   related_articles: string[];
   integrity: { kind: string; status: string; detail: string | null; detected_at: string }[];
   retracted: boolean;
+  /** 未裁定または確定の訂正・撤回・懸念表明がある（public には出さない） */
+  notice_open: boolean;
   source_id: string;
   retrieved_at: string;
   record_version_hash: string;

@@ -3,7 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Db } from '../../pipeline/db.ts';
 import { AlreadyRunningError, PermissionError, recoverStaleRuns, runIngestion } from '../../pipeline/ingest.ts';
 import { seedAll } from '../../pipeline/seed.ts';
-import { FetchError, parseEsummaryDoc, type EsummaryDoc } from '../../pipeline/sources/pubmed.ts';
+import { parseEsummaryDoc, type EsummaryDoc } from '../../pipeline/collect/esummary-file.ts';
+import { DeferredRetryError } from '../../pipeline/collect/http.ts';
 import { freshDb } from './helpers.ts';
 
 let db: Db;
@@ -51,7 +52,7 @@ describe('ingestion', () => {
 
   it('a failed fetch is recorded and does not advance the success window', async () => {
     const before = (await db.query(`SELECT last_success_window_end FROM source_state WHERE source_id='DB-PUBMED'`)).rows[0].last_success_window_end;
-    const r = await runIngestion(db, { sourceId: 'DB-PUBMED', queryVersion: 't', window: { start: win.start, end: new Date('2030-01-01') }, mode: 'manual_import', fetchRecords: async () => { throw new FetchError('rate_limited', '429'); } });
+    const r = await runIngestion(db, { sourceId: 'DB-PUBMED', queryVersion: 't', window: { start: win.start, end: new Date('2030-01-01') }, mode: 'manual_import', fetchRecords: async () => { throw new DeferredRetryError('2026-11-28T01:00:00Z'); } });
     expect(r.status).toBe('failed');
     expect(r.error).toBe('rate_limited');
     const after = (await db.query(`SELECT last_success_window_end FROM source_state WHERE source_id='DB-PUBMED'`)).rows[0].last_success_window_end;

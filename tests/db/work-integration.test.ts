@@ -1,0 +1,198 @@
+/**
+ * 結合試験：Work の収集コネクタ・臨床データ下書きと、共通DBの重複排除・既存書誌の保護・
+ * 訂正/撤回の候補・公開ゲートが一緒に働くことを確かめる。
+ */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Db } from '../../pipeline/db.ts';
+import { runIngestion } from '../../pipeline/ingest.ts';
+import { importWorkClinical, loadWorkImport, type WorkImportResult } from '../../pipeline/import/work-clinical.ts';
+import { pubmedFetcher } from '../../pipeline/daily.ts';
+import { publish, recordReview, submitForReview } from '../../pipeline/editorial.ts';
+import { loadModel, selectForChannel } from '../../pipeline/snapshot.ts';
+import { makeIdentifier, type Identifier } from '../../pipeline/ids.ts';
+import { addHumanReviewer, freshDb } from './helpers.ts';
+import { json, mockHttp, xml } from '../unit/collect-helpers.ts';
+
+let db: Db;
+let first: WorkImportResult;
+const n = async (sql: string, p: unknown[] = []) => Number((await db.query(sql, p)).rows[0].n);
+const OPERAM = '34257088';
+const SENATOR = '32484850';
+const OPTIMISE = '32453368';
+const OVERLAP = '34741815'; // 種データ（ESummary：著者・巻号あり）と Work の20件の両方にある
+
+beforeAll(async () => {
+  db = await freshDb();
+  first = await importWorkClinical(db);
+});
+afterAll(async () => { await db.end(); });
+
+describe('importing the 20 real study drafts', () => {
+  it('every study resolves to exactly one GME record; overlapping seed records are not duplicated', async () => {
+    expect(Object.keys(first.evidence)).toHaveLength(20);
+    expect(new Set(Object.values(first.evidence)).size).toBe(20);
+    expect(first.ingestion.conflicts).toBe(0);
+    expect(first.ingestion.inserted).toBe(18); // 2件は種データと同じ論文
+    expect(await n(`SELECT count(*)::int n FROM records`)).toBe(21 + 18);
+  });
+
+  it('re-importing is idempotent (records, outcomes, fields, summaries, notices)', async () => {
+    const counts = async () => Promise.all(['records', 'outcomes', 'study_fields', 'asset_versions', 'integrity_events'].map((t) => n(`SELECT count(*)::int n FROM ${t}`)));
+    const before = await counts();
+    const again = await importWorkClinical(db);
+    expect(again.ingestion.inserted).toBe(0);
+    expect(again.summaries).toBe(0);
+    expect(await counts()).toEqual(before);
+  });
+
+  it('everything imported is an unverified AI draft; nothing is approved or live', async () => {
+    expect(await n(`SELECT count(*)::int n FROM outcomes WHERE import_key IS NOT NULL AND (verified_by IS NOT NULL OR data_status <> 'not_verified' OR extracted_by_kind <> 'ai')`)).toBe(0);
+    expect(await n(`SELECT count(*)::int n FROM study_fields WHERE extracted_by_kind='ai' AND verified_by IS NOT NULL`)).toBe(0);
+    expect(await n(`SELECT count(*)::int n FROM review_events`)).toBe(0);
+    expect(await n(`SELECT count(*)::int n FROM live_assets`)).toBe(0);
+    expect(await n(`SELECT count(*)::int n FROM asset_versions v JOIN editorial_assets a USING (asset_id) WHERE a.asset_kind='evidence_summary' AND v.created_by_kind <> 'ai'`)).toBe(0);
+  });
+
+  it('OPTiMISE keeps a 97.5% lower one-sided interval with no upper bound value', async () => {
+    const r = (await db.query(`SELECT ci_level, ci_sided, ci_low, ci_high, ci_upper_unbounded FROM outcomes WHERE evidence_id=$1`, [first.evidence[OPTIMISE]])).rows[0];
+    expect({ ...r, ci_level: Number(r.ci_level), ci_low: Number(r.ci_low) }).toEqual({ ci_level: 0.975, ci_sided: 'lower_one_sided', ci_low: 0.92, ci_high: null, ci_upper_unbounded: true });
+  });
+});
+
+describe('interval and verification constraints', () => {
+  const ins = (cols: string) => db.query(`INSERT INTO outcomes (evidence_id, name, value, data_status, ${cols.split('=')[0]}) VALUES ($1,'x',1,'reported',${cols.split('=')[1]})`, [first.evidence[OPTIMISE]]);
+  it('rejects an unbounded side that still carries a value, and mismatched sidedness', async () => {
+    await expect(db.query(`INSERT INTO outcomes (evidence_id, name, value, data_status, ci_low, ci_high, ci_sided, ci_upper_unbounded) VALUES ($1,'x',1,'reported',0.9,999,'lower_one_sided',true)`, [first.evidence[OPTIMISE]])).rejects.toThrow(/unbounded_has_no_value/);
+    await expect(db.query(`INSERT INTO outcomes (evidence_id, name, value, data_status, ci_low, ci_sided, ci_upper_unbounded) VALUES ($1,'x',1,'reported',0.9,'two_sided',true)`, [first.evidence[OPTIMISE]])).rejects.toThrow(/sidedness/);
+    await expect(ins('ci_level=95')).rejects.toThrow(/ci_level_range/);
+  });
+  it('requires verified_by and verified_at together', async () => {
+    const rev = await addHumanReviewer(db);
+    await expect(db.query(`UPDATE outcomes SET verified_by=$1 WHERE evidence_id=$2`, [rev, first.evidence[OPTIMISE]])).rejects.toThrow(/verified_pair/);
+  });
+});
+
+describe('protecting existing bibliographic data', () => {
+  it('the Work import (no authors/volume) left the seed authors, volume and pages in place', async () => {
+    const r = (await db.query(`SELECT authors, volume, pages, primary_source_id FROM records WHERE evidence_id=$1`, [first.evidence[OVERLAP]])).rows[0];
+    expect(r.authors.length).toBeGreaterThan(0);
+    expect(r.volume).toBeTruthy();
+    expect(r.primary_source_id).toBe('DB-PUBMED');
+  });
+
+  it('a non-primary source only fills blanks and never overwrites the primary source', async () => {
+    await db.query(`UPDATE source_permissions SET acquire='allowed', store='allowed' WHERE source_id='DB-CROSSREF' AND data_kind='metadata'`);
+    const id = first.evidence[OPTIMISE]!;
+    const before = (await db.query(`SELECT title_original, journal, volume FROM records WHERE evidence_id=$1`, [id])).rows[0];
+    expect(before.volume).toBeNull();
+    const ident = makeIdentifier('pmid', OPTIMISE) as Identifier;
+    const r = await runIngestion(db, {
+      sourceId: 'DB-CROSSREF', queryVersion: 't', window: { start: new Date('2026-11-01'), end: new Date('2026-11-02') }, mode: 'manual_import',
+      fetchRecords: async () => [{ sourceId: 'DB-CROSSREF', retrievedAt: '2026-11-28T00:00:00Z', identifiers: [ident], documentType: 'journal_article', titleOriginal: 'DIFFERENT TITLE FROM ANOTHER SOURCE', journal: 'Other', volume: '323', topicHints: [] }],
+    });
+    expect(r.status).toBe('succeeded');
+    const after = (await db.query(`SELECT title_original, journal, volume FROM records WHERE evidence_id=$1`, [id])).rows[0];
+    expect(after.title_original).toBe(before.title_original);
+    expect(after.journal).toBe(before.journal);
+    expect(after.volume).toBe('323');
+  });
+
+  it('a human-verified value is not overwritten by a re-import', async () => {
+    const rev = await addHumanReviewer(db);
+    const id = first.evidence[OPTIMISE]!;
+    await db.query(`UPDATE study_fields SET value='"人が照合した値"', verified_by=$1, verified_at=now() WHERE evidence_id=$2 AND field_key='question'`, [rev, id]);
+    await db.query(`UPDATE outcomes SET value=0.97, verified_by=$1, verified_at=now() WHERE evidence_id=$2`, [rev, id]);
+    const r = await importWorkClinical(db, await loadWorkImport());
+    expect(r.skippedVerified).toBeGreaterThan(0);
+    expect((await db.query(`SELECT value FROM study_fields WHERE evidence_id=$1 AND field_key='question'`, [id])).rows[0].value).toBe('人が照合した値');
+    expect(Number((await db.query(`SELECT value FROM outcomes WHERE evidence_id=$1`, [id])).rows[0].value)).toBe(0.97);
+  });
+});
+
+describe('corrections, retractions and the publication gate', () => {
+  it('OPERAM and SENATOR carry correction candidates and their summaries are held', async () => {
+    for (const p of [OPERAM, SENATOR]) {
+      const id = first.evidence[p]!;
+      expect(await n(`SELECT count(*)::int n FROM integrity_events WHERE evidence_id=$1 AND kind='correction' AND status='candidate'`, [id])).toBe(1);
+      const a = (await db.query(`SELECT editorial_status, hold_reason FROM editorial_assets WHERE asset_id=$1`, [`summary-${id}`])).rows[0];
+      expect(a.hold_reason).toMatch(/correction candidate/);
+    }
+  });
+
+  it('an older-version link whose target is not in the DB is not attached to some other study', async () => {
+    expect(await n(`SELECT count(*)::int n FROM integrity_events WHERE detail LIKE 'UpdateOf%'`)).toBe(0);
+  });
+
+  it('a held summary cannot be published even after a human approval', async () => {
+    const rev = await addHumanReviewer(db);
+    const asset = `summary-${first.evidence[OPERAM]}`;
+    await db.query(`UPDATE editorial_assets SET editorial_status='draft' WHERE asset_id=$1`, [asset]);
+    await submitForReview(db, asset, 'editor');
+    await recordReview(db, { assetId: asset, reviewerId: rev, action: 'approve' });
+    await expect(publish(db, asset, rev)).rejects.toThrow(/unresolved correction\/retraction notice/);
+    expect(await n(`SELECT count(*)::int n FROM live_assets WHERE asset_id=$1`, [asset])).toBe(0);
+    const pub = selectForChannel(await loadModel(db), 'public');
+    expect(pub.evidence.map((e) => e.evidence_id)).not.toContain(first.evidence[OPERAM]);
+  });
+
+  it('after a human dismisses the notice and re-approves, it can be published (never automatically)', async () => {
+    const rev = await addHumanReviewer(db);
+    const id = first.evidence[OPERAM]!;
+    const asset = `summary-${id}`;
+    await db.query(`UPDATE integrity_events SET status='resolved', confirmed_by=$1, confirmed_at=now() WHERE evidence_id=$2 AND kind='correction'`, [rev, id]);
+    expect(await n(`SELECT count(*)::int n FROM live_assets WHERE asset_id=$1`, [asset])).toBe(0); // 裁定だけでは公開されない
+    await publish(db, asset, rev);
+    expect(await n(`SELECT count(*)::int n FROM live_assets WHERE asset_id=$1`, [asset])).toBe(1);
+  });
+
+  it('an approved, unaffected summary does publish, and the preview shows every draft with its status', async () => {
+    const rev = await addHumanReviewer(db);
+    const id = first.evidence['28898390']!;
+    await db.query(`INSERT INTO study_fields (evidence_id, field_key, value, data_status, extracted_by_kind, verified_by, verified_at)
+                    VALUES ($1,'study_design','"systematic_review"','reported','human',$2,now())
+                    ON CONFLICT (evidence_id, field_key) DO UPDATE SET verified_by=$2, verified_at=now()`, [id, rev]);
+    await submitForReview(db, `summary-${id}`, 'editor');
+    await recordReview(db, { assetId: `summary-${id}`, reviewerId: rev, action: 'approve' });
+    await publish(db, `summary-${id}`, rev);
+    const model = await loadModel(db);
+    const pub = selectForChannel(model, 'public');
+    const e = pub.evidence.find((x) => x.evidence_id === id)!;
+    expect(e.summary?.human_approved).toBe(true);
+    expect(e.outcomes).toHaveLength(0); // 結果の数値は人の照合前なので公開しない
+    expect(e.title_ja).toBeNull();
+    const pre = selectForChannel(model, 'preview');
+    expect(pre.evidence.filter((x) => Object.values(first.evidence).includes(x.evidence_id))).toHaveLength(20);
+    expect(pre.evidence.find((x) => x.evidence_id === first.evidence[OPTIMISE])!.outcomes[0]).toMatchObject({ ci_sided: 'lower_one_sided', ci_upper_unbounded: true });
+  });
+});
+
+describe('the scheduled PubMed path (EFetch connector, network mocked)', () => {
+  it('collects by topic, dedupes across topics, and records a RetractionIn notice once', async () => {
+    const rev = await addHumanReviewer(db); // 情報源の有効化は人だけができる（DB制約）
+    await db.query(`UPDATE sources SET enabled=true, enabled_by=$1, enabled_at=now() WHERE source_id='DB-PUBMED'`, [rev]);
+    const { http } = mockHttp('pubmed', (u) =>
+      u.pathname.endsWith('esearch.fcgi')
+        ? json({ esearchresult: { count: '1', idlist: ['900001'], querytranslation: 'fixture' } })
+        : new Response(xml(['900001'], 'RetractionIn'), { status: 200 }));
+    const w = { start: new Date('2026-11-20T00:00:00Z'), end: new Date('2026-11-27T00:00:00Z') };
+    const r = await runIngestion(db, { sourceId: 'DB-PUBMED', queryVersion: 'pubmed-topics-v2', window: w, mode: 'connector', fetchRecords: pubmedFetcher(http, w) }, true);
+    expect(r).toMatchObject({ status: 'succeeded', fetched: 3, inserted: 1, duplicates: 2 });
+    const id = r.evidenceIds[0]!;
+    expect(await n(`SELECT count(*)::int n FROM record_topics WHERE evidence_id=$1`, [id])).toBe(3);
+    expect(await n(`SELECT count(*)::int n FROM integrity_events WHERE evidence_id=$1 AND kind='retraction' AND status='candidate'`, [id])).toBe(1);
+    expect(JSON.stringify((await db.query(`SELECT metadata FROM record_versions WHERE evidence_id=$1`, [id])).rows)).not.toContain('PROTECTED-TEXT');
+  });
+
+  it('a malformed or incomplete batch fails the run without advancing the success window', async () => {
+    const before = (await db.query(`SELECT last_success_window_end FROM source_state WHERE source_id='DB-PUBMED'`)).rows[0].last_success_window_end;
+    const { http } = mockHttp('pubmed', (u) =>
+      u.pathname.endsWith('esearch.fcgi')
+        ? json({ esearchresult: { count: '2', idlist: ['900002', '900003'] } })
+        : new Response(xml(['900002']), { status: 200 }));
+    const w = { start: new Date('2026-11-27T00:00:00Z'), end: new Date('2030-01-01T00:00:00Z') };
+    const r = await runIngestion(db, { sourceId: 'DB-PUBMED', queryVersion: 'pubmed-topics-v2', window: w, mode: 'connector', fetchRecords: pubmedFetcher(http, w) }, true);
+    expect(r).toMatchObject({ status: 'failed', error: 'truncated' });
+    const after = (await db.query(`SELECT last_success_window_end FROM source_state WHERE source_id='DB-PUBMED'`)).rows[0].last_success_window_end;
+    expect(after.toISOString()).toBe(before.toISOString());
+  });
+});

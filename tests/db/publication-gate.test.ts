@@ -57,12 +57,14 @@ describe('publication gate (enforced in the database)', () => {
     expect(pub.articles.map((a) => a.asset_id)).toContain(ART);
   });
 
-  it('confirmed retraction holds every dependent asset and removes it from live', async () => {
+  it('a retraction candidate already holds every dependent asset; confirming keeps it held', async () => {
     const rev = await addHumanReviewer(db);
     const evId = (await db.query(`SELECT evidence_id FROM asset_version_evidence e JOIN asset_versions v USING (version_id) WHERE v.asset_id=$1 LIMIT 1`, [ART])).rows[0]?.evidence_id;
     expect(evId).toBeTruthy();
     const iid = await recordIntegrityCandidate(db, evId, 'retraction', 'test');
-    expect(await live(ART)).not.toBeNull(); // 候補段階では止めない
+    // 訂正・撤回・懸念表明は候補の段階で保留する（人が裁定し再承認するまで公開しない）
+    expect(await live(ART)).toBeNull();
+    expect((await status(ART)).hold_reason).toMatch(/retraction candidate/);
     const impacted = await confirmIntegrity(db, iid, rev);
     expect(impacted).toContain(ART);
     expect((await status(ART)).editorial_status).toBe('needs_recheck');

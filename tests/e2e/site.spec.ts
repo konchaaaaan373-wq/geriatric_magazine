@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { readFileSync } from 'node:fs';
+
+// 件数はプレビュー用スナップショットから求める（取込件数が変わってもテストを書き換えない）
+const SNAP = JSON.parse(readFileSync(new URL('../../data/snapshots/preview/snapshot.json', import.meta.url), 'utf8')) as { evidence: { topics: string[] }[] };
+const TOTAL = SNAP.evidence.length;
+const CGA = SNAP.evidence.filter((e) => e.topics.includes('cga')).length;
 
 const PAGES = ['/', '/evidence/', '/evidence/GME-000001/', '/topics/', '/topics/polypharmacy/', '/learn/', '/learn/too-many-medicines/', '/about/', '/methods/', '/internal/', '/internal/sources/', '/internal/design/'];
 const WIDTHS = [320, 375, 390, 768, 1280, 1440];
@@ -52,20 +58,20 @@ test('search: zero results shows guidance and reset restores all', async ({ page
   await page.goto('/evidence/');
   await page.fill('#f-q', '該当しないはずの語句xyz');
   await expect(page.locator('#empty-filtered')).toBeVisible();
-  await expect(page.locator('#result-count')).toHaveText('21件中 0件');
+  await expect(page.locator('#result-count')).toHaveText(`${TOTAL}件中 0件`);
   await page.click('#empty-reset');
   await expect(page.locator('#empty-filtered')).toBeHidden();
-  await expect(page.locator('#ev-list > li')).toHaveCount(21);
+  await expect(page.locator('#ev-list > li')).toHaveCount(TOTAL);
 });
 
 test('search: URL parameters apply on load and filters are reflected in the URL', async ({ page }) => {
   await page.goto('/evidence/?topic=cga');
   await expect(page.locator('#f-topic')).toHaveValue('cga');
-  await expect(page.locator('#result-count')).toContainText('21件中 7件');
+  await expect(page.locator('#result-count')).toContainText(`${TOTAL}件中 ${CGA}件`);
   await page.selectOption('#f-sort', 'old');
   await expect(page).toHaveURL(/sort=old/);
   const dates = await page.locator('#ev-list .ev-row__meta .num').allTextContents();
-  expect(dates.length).toBe(7);
+  expect(dates.length).toBe(CGA);
 });
 
 test('search from the home page carries the query', async ({ page }) => {

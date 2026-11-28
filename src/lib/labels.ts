@@ -63,13 +63,36 @@ export function pubYear(d: PartialDate | null): string {
   return d ? d.iso.slice(0, 4) : '';
 }
 
+export interface IntervalLike {
+  ci_low: number | null;
+  ci_high: number | null;
+  ci_level: number;
+  ci_sided: 'two_sided' | 'lower_one_sided' | 'upper_one_sided';
+  ci_lower_unbounded: boolean;
+  ci_upper_unbounded: boolean;
+}
+
+/** 0.975 → "97.5"。丸めて別の水準（98%）に見せない。 */
+export function formatCiLevel(level: number): string {
+  return String(Number((level * 100).toFixed(6)));
+}
+
+/** 信頼区間："95%CI 0.70〜0.96" / "97.5%片側CI 0.92〜∞"。区間がなければ null。 */
+export function formatInterval(o: IntervalLike): string | null {
+  const lo = o.ci_lower_unbounded ? '−∞' : o.ci_low;
+  const hi = o.ci_upper_unbounded ? '∞' : o.ci_high;
+  if (lo == null || hi == null) return null;
+  const side = o.ci_sided === 'two_sided' ? '' : '片側';
+  return `${formatCiLevel(o.ci_level)}%${side}CI ${lo}〜${hi}`;
+}
+
 /** 効果量の表示："HR 0.82（95%CI 0.70〜0.96）"。値がなければ null。 */
-export function formatEstimate(o: { measure: string | null; value: number | null; ci_low: number | null; ci_high: number | null; ci_level: number; unit: string | null }): string | null {
+export function formatEstimate(o: IntervalLike & { measure: string | null; value: number | null; unit: string | null }): string | null {
   if (o.value == null) return null;
   const m = o.measure && o.measure !== 'other' ? `${o.measure} ` : '';
   const u = o.unit ? ` ${o.unit}` : '';
-  const ci = o.ci_low != null && o.ci_high != null ? `（${Math.round(o.ci_level * 100)}%CI ${o.ci_low}〜${o.ci_high}）` : '（信頼区間の記載なし）';
-  return `${m}${o.value}${u}${ci}`;
+  const ci = formatInterval(o);
+  return `${m}${o.value}${u}${ci ? `（${ci}）` : '（信頼区間の記載なし）'}`;
 }
 
 /** ISO 日時 → 「2026年11月28日」（日本時間） */
