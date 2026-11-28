@@ -1,0 +1,1231 @@
+[
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:28898390",
+    "aliases": [
+      "crossref:10.1002/14651858.cd006211.pub3"
+    ],
+    "identifiers": {
+      "doi": "10.1002/14651858.cd006211.pub3",
+      "pmid": "28898390",
+      "pmcid": "PMC6484374"
+    },
+    "title_original": "Comprehensive geriatric assessment for older adults admitted to hospital.",
+    "journal": "The Cochrane database of systematic reviews",
+    "publication_date": {
+      "value": "2017-09-12",
+      "precision": "day",
+      "raw": "2017 09 12"
+    },
+    "languages": [
+      "eng",
+      "en"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Meta-Analysis",
+      "Research Support, Non-U.S. Gov't",
+      "Systematic Review",
+      "journal-article"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "28898390",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/28898390/",
+        "retrieved_at": "2026-11-28T02:38:08.513Z",
+        "created_date": null,
+        "indexed_date": "2017-09-13",
+        "modified_date": "2025-06-23"
+      },
+      {
+        "provider": "crossref",
+        "provider_id": "10.1002/14651858.cd006211.pub3",
+        "url": "https://doi.org/10.1002/14651858.cd006211.pub3",
+        "retrieved_at": "2026-11-28T02:38:15.634Z",
+        "created_date": "2017-09-12T19:51:19Z",
+        "indexed_date": "2026-11-28T01:45:56Z",
+        "modified_date": "2025-03-03T07:47:47Z"
+      }
+    ],
+    "integrity_events": [
+      {
+        "kind": "update",
+        "status": "candidate",
+        "target": {
+          "pmid": "21735403"
+        },
+        "evidence_url": "https://pubmed.ncbi.nlm.nih.gov/28898390/",
+        "relation": "UpdateOf"
+      },
+      {
+        "kind": "update",
+        "status": "candidate",
+        "target": {
+          "doi": "10.1002/14651858.cd006211.pub2"
+        },
+        "evidence_url": "https://doi.org/10.1002/14651858.cd006211.pub3",
+        "relation": "Crossref update-to: new_version"
+      }
+    ],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:33872045",
+    "aliases": [
+      "crossref:10.7326/m20-5688"
+    ],
+    "identifiers": {
+      "doi": "10.7326/m20-5688",
+      "pmid": "33872045",
+      "pmcid": "PMC7612132"
+    },
+    "title_original": "Is Comprehensive Geriatric Assessment Admission Avoidance Hospital at Home an Alternative to Hospital Admission for Older Persons? : A Randomized Trial.",
+    "journal": "Annals of internal medicine",
+    "publication_date": {
+      "value": "2021-04-20",
+      "precision": "day",
+      "raw": "2021 04 20"
+    },
+    "languages": [
+      "eng",
+      "en"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Multicenter Study",
+      "Randomized Controlled Trial",
+      "Research Support, Non-U.S. Gov't",
+      "journal-article"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "33872045",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/33872045/",
+        "retrieved_at": "2026-11-28T02:38:08.513Z",
+        "created_date": null,
+        "indexed_date": "2021-04-19",
+        "modified_date": "2024-05-30"
+      },
+      {
+        "provider": "crossref",
+        "provider_id": "10.7326/m20-5688",
+        "url": "https://doi.org/10.7326/m20-5688",
+        "retrieved_at": "2026-11-28T02:38:15.734Z",
+        "created_date": "2021-04-19T20:54:32Z",
+        "indexed_date": "2026-11-17T21:14:27Z",
+        "modified_date": "2021-07-23T16:33:30Z"
+      }
+    ],
+    "integrity_events": [],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:33828260",
+    "aliases": [
+      "crossref:10.1038/s41416-021-01367-0"
+    ],
+    "identifiers": {
+      "doi": "10.1038/s41416-021-01367-0",
+      "pmid": "33828260",
+      "pmcid": "PMC8185087"
+    },
+    "title_original": "The effect of geriatric intervention in frail older patients receiving chemotherapy for colorectal cancer: a randomised trial (GERICO).",
+    "journal": "British journal of cancer",
+    "publication_date": {
+      "value": "2021-04-07",
+      "precision": "day",
+      "raw": "2021 04 07"
+    },
+    "languages": [
+      "eng",
+      "en"
+    ],
+    "publication_types": [
+      "Clinical Trial, Phase III",
+      "Journal Article",
+      "Multicenter Study",
+      "Randomized Controlled Trial",
+      "Research Support, Non-U.S. Gov't",
+      "journal-article"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "33828260",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/33828260/",
+        "retrieved_at": "2026-11-28T02:38:08.513Z",
+        "created_date": null,
+        "indexed_date": "2021-04-08",
+        "modified_date": "2022-04-19"
+      },
+      {
+        "provider": "crossref",
+        "provider_id": "10.1038/s41416-021-01367-0",
+        "url": "https://doi.org/10.1038/s41416-021-01367-0",
+        "retrieved_at": "2026-11-28T02:38:16.837Z",
+        "created_date": "2021-04-07T04:19:50Z",
+        "indexed_date": "2026-11-15T11:10:28Z",
+        "modified_date": "2022-04-18T00:08:49Z"
+      }
+    ],
+    "integrity_events": [],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:34741815",
+    "aliases": [
+      "crossref:10.1016/s0140-6736(21)01789-x"
+    ],
+    "identifiers": {
+      "doi": "10.1016/s0140-6736(21)01789-x",
+      "pmid": "34741815",
+      "pmcid": "PMC8647163"
+    },
+    "title_original": "Evaluation of geriatric assessment and management on the toxic effects of cancer treatment (GAP70+): a cluster-randomised study.",
+    "journal": "Lancet (London, England)",
+    "publication_date": {
+      "value": "2021-11-03",
+      "precision": "day",
+      "raw": "2021 11 03"
+    },
+    "languages": [
+      "eng",
+      "en"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Multicenter Study",
+      "Randomized Controlled Trial",
+      "journal-article"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "34741815",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/34741815/",
+        "retrieved_at": "2026-11-28T02:38:08.513Z",
+        "created_date": null,
+        "indexed_date": "2021-11-06",
+        "modified_date": "2023-12-22"
+      },
+      {
+        "provider": "crossref",
+        "provider_id": "10.1016/s0140-6736(21)01789-x",
+        "url": "https://doi.org/10.1016/s0140-6736(21)01789-x",
+        "retrieved_at": "2026-11-28T02:38:17.943Z",
+        "created_date": "2021-11-03T19:27:36Z",
+        "indexed_date": "2026-11-24T20:55:00Z",
+        "modified_date": "2025-09-26T00:27:28Z"
+      }
+    ],
+    "integrity_events": [],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:42348848",
+    "aliases": [
+      "crossref:10.1093/ageing/afag180"
+    ],
+    "identifiers": {
+      "doi": "10.1093/ageing/afag180",
+      "pmid": "42348848",
+      "pmcid": "PMC13298639"
+    },
+    "title_original": "Geriatric team support in the emergency department-a randomised trial investigating the effects on hospital admission and community care in older adults (GerED-21).",
+    "journal": "Age and ageing",
+    "publication_date": {
+      "value": "2026-06-01",
+      "precision": "day",
+      "raw": "2026 Jun 01"
+    },
+    "languages": [
+      "eng",
+      "en"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Randomized Controlled Trial",
+      "Multicenter Study",
+      "journal-article"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "42348848",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/42348848/",
+        "retrieved_at": "2026-11-28T02:38:08.513Z",
+        "created_date": null,
+        "indexed_date": "2026-06-25",
+        "modified_date": "2026-08-13"
+      },
+      {
+        "provider": "crossref",
+        "provider_id": "10.1093/ageing/afag180",
+        "url": "https://doi.org/10.1093/ageing/afag180",
+        "retrieved_at": "2026-11-28T02:38:19.048Z",
+        "created_date": "2026-06-24T11:54:53Z",
+        "indexed_date": "2026-06-25T20:02:26Z",
+        "modified_date": "2026-06-25T19:30:48Z"
+      }
+    ],
+    "integrity_events": [],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:24866862",
+    "aliases": [
+      "crossref:10.1001/jama.2014.5616"
+    ],
+    "identifiers": {
+      "doi": "10.1001/jama.2014.5616",
+      "pmid": "24866862",
+      "pmcid": "PMC4266388"
+    },
+    "title_original": "Effect of structured physical activity on prevention of major mobility disability in older adults: the LIFE study randomized clinical trial.",
+    "journal": "JAMA",
+    "publication_date": {
+      "value": "2014-06-18",
+      "precision": "day",
+      "raw": "2014 Jun 18"
+    },
+    "languages": [
+      "eng",
+      "en"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Multicenter Study",
+      "Randomized Controlled Trial",
+      "Research Support, N.I.H., Extramural",
+      "Research Support, N.I.H., Intramural",
+      "Research Support, U.S. Gov't, Non-P.H.S.",
+      "journal-article"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "24866862",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/24866862/",
+        "retrieved_at": "2026-11-28T02:38:08.513Z",
+        "created_date": null,
+        "indexed_date": "2014-05-29",
+        "modified_date": "2026-11-09"
+      },
+      {
+        "provider": "crossref",
+        "provider_id": "10.1001/jama.2014.5616",
+        "url": "https://doi.org/10.1001/jama.2014.5616",
+        "retrieved_at": "2026-11-28T02:38:20.168Z",
+        "created_date": "2014-05-27T15:44:57Z",
+        "indexed_date": "2026-11-27T20:53:57Z",
+        "modified_date": "2016-12-15T13:19:46Z"
+      }
+    ],
+    "integrity_events": [],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:35545258",
+    "aliases": [
+      "crossref:10.1136/bmj-2021-068788"
+    ],
+    "identifiers": {
+      "doi": "10.1136/bmj-2021-068788",
+      "pmid": "35545258",
+      "pmcid": "PMC9092831"
+    },
+    "title_original": "Multicomponent intervention to prevent mobility disability in frail older adults: randomised controlled trial (SPRINTT project).",
+    "journal": "BMJ (Clinical research ed.)",
+    "publication_date": {
+      "value": "2022-05-11",
+      "precision": "day",
+      "raw": "2022 05 11"
+    },
+    "languages": [
+      "eng",
+      "en"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Randomized Controlled Trial",
+      "Research Support, Non-U.S. Gov't",
+      "journal-article"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "35545258",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/35545258/",
+        "retrieved_at": "2026-11-28T02:38:08.513Z",
+        "created_date": null,
+        "indexed_date": "2022-05-11",
+        "modified_date": "2026-05-18"
+      },
+      {
+        "provider": "crossref",
+        "provider_id": "10.1136/bmj-2021-068788",
+        "url": "https://doi.org/10.1136/bmj-2021-068788",
+        "retrieved_at": "2026-11-28T02:38:21.254Z",
+        "created_date": "2022-05-19T15:13:59Z",
+        "indexed_date": "2026-11-26T03:15:03Z",
+        "modified_date": "2025-11-01T08:48:04Z"
+      }
+    ],
+    "integrity_events": [],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:33999544",
+    "aliases": [
+      "crossref:10.1056/nejmoa2026141"
+    ],
+    "identifiers": {
+      "doi": "10.1056/nejmoa2026141",
+      "pmid": "33999544",
+      "pmcid": "PMC8353658"
+    },
+    "title_original": "Physical Rehabilitation for Older Patients Hospitalized for Heart Failure.",
+    "journal": "The New England journal of medicine",
+    "publication_date": {
+      "value": "2021-05-16",
+      "precision": "day",
+      "raw": "2021 05 16"
+    },
+    "languages": [
+      "eng",
+      "en"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Multicenter Study",
+      "Randomized Controlled Trial",
+      "Research Support, N.I.H., Extramural",
+      "Research Support, Non-U.S. Gov't",
+      "journal-article"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "33999544",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/33999544/",
+        "retrieved_at": "2026-11-28T02:38:08.513Z",
+        "created_date": null,
+        "indexed_date": "2021-05-17",
+        "modified_date": "2023-11-07"
+      },
+      {
+        "provider": "crossref",
+        "provider_id": "10.1056/nejmoa2026141",
+        "url": "https://doi.org/10.1056/nejmoa2026141",
+        "retrieved_at": "2026-11-28T02:38:22.375Z",
+        "created_date": "2021-05-16T08:00:51Z",
+        "indexed_date": "2026-11-27T11:57:09Z",
+        "modified_date": "2025-06-11T19:31:56Z"
+      }
+    ],
+    "integrity_events": [],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:31016897",
+    "aliases": [
+      "crossref:10.1002/jcsm.12432"
+    ],
+    "identifiers": {
+      "doi": "10.1002/jcsm.12432",
+      "pmid": "31016897",
+      "pmcid": "PMC6711410"
+    },
+    "title_original": "Effectiveness of a multimodal intervention in functionally impaired older people with type 2 diabetes mellitus.",
+    "journal": "Journal of cachexia, sarcopenia and muscle",
+    "publication_date": {
+      "value": "2019-04-23",
+      "precision": "day",
+      "raw": "2019 04 23"
+    },
+    "languages": [
+      "eng",
+      "en"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Multicenter Study",
+      "Randomized Controlled Trial",
+      "journal-article"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "31016897",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/31016897/",
+        "retrieved_at": "2026-11-28T02:38:08.513Z",
+        "created_date": null,
+        "indexed_date": "2019-04-25",
+        "modified_date": "2021-01-09"
+      },
+      {
+        "provider": "crossref",
+        "provider_id": "10.1002/jcsm.12432",
+        "url": "https://doi.org/10.1002/jcsm.12432",
+        "retrieved_at": "2026-11-28T02:38:23.461Z",
+        "created_date": "2019-04-23T22:04:17Z",
+        "indexed_date": "2026-11-10T21:09:34Z",
+        "modified_date": "2023-09-09T23:45:58Z"
+      }
+    ],
+    "integrity_events": [],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:42584791",
+    "aliases": [
+      "crossref:10.1007/s41999-026-01579-8"
+    ],
+    "identifiers": {
+      "doi": "10.1007/s41999-026-01579-8",
+      "pmid": "42584791",
+      "pmcid": "PMC13755087"
+    },
+    "title_original": "Effect of bodyweight interval training on frailty status in older adults: a randomized controlled trial.",
+    "journal": "European geriatric medicine",
+    "publication_date": {
+      "value": "2026-08-12",
+      "precision": "day",
+      "raw": "2026 08 12"
+    },
+    "languages": [
+      "eng",
+      "en"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Randomized Controlled Trial",
+      "journal-article"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "42584791",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/42584791/",
+        "retrieved_at": "2026-11-28T02:38:08.513Z",
+        "created_date": null,
+        "indexed_date": "2026-08-12",
+        "modified_date": "2026-11-13"
+      },
+      {
+        "provider": "crossref",
+        "provider_id": "10.1007/s41999-026-01579-8",
+        "url": "https://doi.org/10.1007/s41999-026-01579-8",
+        "retrieved_at": "2026-11-28T02:38:24.565Z",
+        "created_date": "2026-08-12T09:32:01Z",
+        "indexed_date": "2026-11-11T14:09:38Z",
+        "modified_date": "2026-11-11T10:52:19Z"
+      }
+    ],
+    "integrity_events": [],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:43091438",
+    "aliases": [
+      "crossref:10.3390/medsci14070800"
+    ],
+    "identifiers": {
+      "doi": "10.3390/medsci14070800",
+      "pmid": "43091438",
+      "pmcid": "PMC13805642"
+    },
+    "title_original": "Effects of Supervised Multicomponent Exercise Versus Health Education on Functional Capacity, Fall Risk, Frailty, and Clinical-Functional Vulnerability in Prefrail and Frail Older Women: A Randomized Controlled Trial.",
+    "journal": "Medical sciences (Basel, Switzerland)",
+    "publication_date": {
+      "value": "2026-11-19",
+      "precision": "day",
+      "raw": "2026 11 19"
+    },
+    "languages": [
+      "eng",
+      "en"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Randomized Controlled Trial",
+      "journal-article"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "43091438",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/43091438/",
+        "retrieved_at": "2026-11-28T02:38:08.513Z",
+        "created_date": null,
+        "indexed_date": "2026-11-26",
+        "modified_date": "2026-11-26"
+      },
+      {
+        "provider": "crossref",
+        "provider_id": "10.3390/medsci14070800",
+        "url": "https://doi.org/10.3390/medsci14070800",
+        "retrieved_at": "2026-11-28T02:38:25.656Z",
+        "created_date": "2026-11-19T11:54:41Z",
+        "indexed_date": "2026-11-19T12:24:08Z",
+        "modified_date": "2026-11-19T12:07:28Z"
+      }
+    ],
+    "integrity_events": [],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:32453368",
+    "aliases": [
+      "crossref:10.1001/jama.2020.4871"
+    ],
+    "identifiers": {
+      "doi": "10.1001/jama.2020.4871",
+      "pmid": "32453368",
+      "pmcid": "PMC7251449"
+    },
+    "title_original": "Effect of Antihypertensive Medication Reduction vs Usual Care on Short-term Blood Pressure Control in Patients With Hypertension Aged 80 Years and Older: The OPTIMISE Randomized Clinical Trial.",
+    "journal": "JAMA",
+    "publication_date": {
+      "value": "2020-05-26",
+      "precision": "day",
+      "raw": "2020 May 26"
+    },
+    "languages": [
+      "eng",
+      "en"
+    ],
+    "publication_types": [
+      "Equivalence Trial",
+      "Journal Article",
+      "Multicenter Study",
+      "Pragmatic Clinical Trial",
+      "Randomized Controlled Trial",
+      "Research Support, Non-U.S. Gov't",
+      "journal-article"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "32453368",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/32453368/",
+        "retrieved_at": "2026-11-28T02:38:08.513Z",
+        "created_date": null,
+        "indexed_date": "2020-05-27",
+        "modified_date": "2026-11-09"
+      },
+      {
+        "provider": "crossref",
+        "provider_id": "10.1001/jama.2020.4871",
+        "url": "https://doi.org/10.1001/jama.2020.4871",
+        "retrieved_at": "2026-11-28T02:38:26.781Z",
+        "created_date": "2020-05-26T15:02:26Z",
+        "indexed_date": "2026-11-27T08:39:17Z",
+        "modified_date": "2020-05-26T15:02:39Z"
+      }
+    ],
+    "integrity_events": [],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:39094592",
+    "aliases": [
+      "crossref:10.1016/s2666-7568(24)00131-4"
+    ],
+    "identifiers": {
+      "doi": "10.1016/s2666-7568(24)00131-4",
+      "pmid": "39094592",
+      "pmcid": "PMC11327766"
+    },
+    "title_original": "Effect of antihypertensive deprescribing on hospitalisation and mortality: long-term follow-up of the OPTiMISE randomised controlled trial.",
+    "journal": "The lancet. Healthy longevity",
+    "publication_date": {
+      "value": "2024-07-30",
+      "precision": "day",
+      "raw": "2024 07 30"
+    },
+    "languages": [
+      "eng",
+      "en"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Randomized Controlled Trial",
+      "Research Support, Non-U.S. Gov't",
+      "journal-article"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "39094592",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/39094592/",
+        "retrieved_at": "2026-11-28T02:38:08.513Z",
+        "created_date": null,
+        "indexed_date": "2024-08-02",
+        "modified_date": "2026-03-17"
+      },
+      {
+        "provider": "crossref",
+        "provider_id": "10.1016/s2666-7568(24)00131-4",
+        "url": "https://doi.org/10.1016/s2666-7568(24)00131-4",
+        "retrieved_at": "2026-11-28T02:38:27.863Z",
+        "created_date": "2024-07-30T19:04:02Z",
+        "indexed_date": "2026-11-18T07:37:48Z",
+        "modified_date": "2024-10-10T00:42:54Z"
+      }
+    ],
+    "integrity_events": [],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:34257088",
+    "aliases": [
+      "crossref:10.1136/bmj.n1585"
+    ],
+    "identifiers": {
+      "doi": "10.1136/bmj.n1585",
+      "pmid": "34257088",
+      "pmcid": "PMC8276068"
+    },
+    "title_original": "Optimizing Therapy to Prevent Avoidable Hospital Admissions in Multimorbid Older Adults (OPERAM): cluster randomised controlled trial.",
+    "journal": "BMJ (Clinical research ed.)",
+    "publication_date": {
+      "value": "2021-07-13",
+      "precision": "day",
+      "raw": "2021 07 13"
+    },
+    "languages": [
+      "eng",
+      "en"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Multicenter Study",
+      "Randomized Controlled Trial",
+      "Research Support, Non-U.S. Gov't",
+      "journal-article"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "34257088",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/34257088/",
+        "retrieved_at": "2026-11-28T02:38:08.513Z",
+        "created_date": null,
+        "indexed_date": "2021-07-14",
+        "modified_date": "2022-12-01"
+      },
+      {
+        "provider": "crossref",
+        "provider_id": "10.1136/bmj.n1585",
+        "url": "https://doi.org/10.1136/bmj.n1585",
+        "retrieved_at": "2026-11-28T02:38:28.990Z",
+        "created_date": "2021-07-13T06:46:24Z",
+        "indexed_date": "2026-11-27T18:21:37Z",
+        "modified_date": "2022-12-01T13:51:15Z"
+      }
+    ],
+    "integrity_events": [
+      {
+        "kind": "correction",
+        "status": "candidate",
+        "target": {
+          "pmid": "34257088"
+        },
+        "evidence_url": "https://pubmed.ncbi.nlm.nih.gov/34257088/",
+        "relation": "ErratumIn"
+      }
+    ],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:32484850",
+    "aliases": [
+      "crossref:10.1093/ageing/afaa072"
+    ],
+    "identifiers": {
+      "doi": "10.1093/ageing/afaa072",
+      "pmid": "32484850",
+      "pmcid": null
+    },
+    "title_original": "Prevention of adverse drug reactions in hospitalized older patients with multi-morbidity and polypharmacy: the SENATOR* randomized controlled clinical trial.",
+    "journal": "Age and ageing",
+    "publication_date": {
+      "value": "2020-07-01",
+      "precision": "day",
+      "raw": "2020 Jul 01"
+    },
+    "languages": [
+      "eng",
+      "en"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Randomized Controlled Trial",
+      "Research Support, Non-U.S. Gov't",
+      "Pragmatic Clinical Trial",
+      "journal-article"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "32484850",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/32484850/",
+        "retrieved_at": "2026-11-28T02:38:08.513Z",
+        "created_date": null,
+        "indexed_date": "2020-06-03",
+        "modified_date": "2026-01-08"
+      },
+      {
+        "provider": "crossref",
+        "provider_id": "10.1093/ageing/afaa072",
+        "url": "https://doi.org/10.1093/ageing/afaa072",
+        "retrieved_at": "2026-11-28T02:38:30.069Z",
+        "created_date": "2020-03-31T15:13:46Z",
+        "indexed_date": "2026-11-19T04:08:29Z",
+        "modified_date": "2021-06-24T12:29:21Z"
+      }
+    ],
+    "integrity_events": [
+      {
+        "kind": "correction",
+        "status": "candidate",
+        "target": {
+          "pmid": "32484850"
+        },
+        "evidence_url": "https://pubmed.ncbi.nlm.nih.gov/32484850/",
+        "relation": "ErratumIn"
+      }
+    ],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:30422193",
+    "aliases": [
+      "crossref:10.1001/jama.2018.16131"
+    ],
+    "identifiers": {
+      "doi": "10.1001/jama.2018.16131",
+      "pmid": "30422193",
+      "pmcid": "PMC6248132"
+    },
+    "title_original": "Effect of a Pharmacist-Led Educational Intervention on Inappropriate Medication Prescriptions in Older Adults: The D-PRESCRIBE Randomized Clinical Trial.",
+    "journal": "JAMA",
+    "publication_date": {
+      "value": "2018-11-13",
+      "precision": "day",
+      "raw": "2018 Nov 13"
+    },
+    "languages": [
+      "eng",
+      "en"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Randomized Controlled Trial",
+      "Research Support, Non-U.S. Gov't",
+      "journal-article"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "30422193",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/30422193/",
+        "retrieved_at": "2026-11-28T02:38:08.513Z",
+        "created_date": null,
+        "indexed_date": "2018-11-14",
+        "modified_date": "2026-01-27"
+      },
+      {
+        "provider": "crossref",
+        "provider_id": "10.1001/jama.2018.16131",
+        "url": "https://doi.org/10.1001/jama.2018.16131",
+        "retrieved_at": "2026-11-28T02:38:31.166Z",
+        "created_date": "2018-11-13T12:47:58Z",
+        "indexed_date": "2026-11-18T22:55:51Z",
+        "modified_date": "2018-11-13T12:49:07Z"
+      }
+    ],
+    "integrity_events": [],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:41609788",
+    "aliases": [
+      "crossref:10.1001/jama.2025.26967"
+    ],
+    "identifiers": {
+      "doi": "10.1001/jama.2025.26967",
+      "pmid": "41609788",
+      "pmcid": "PMC12856743"
+    },
+    "title_original": "Electronic Health Record Intervention and Deprescribing for Older Adults: A Randomized Clinical Trial.",
+    "journal": "JAMA",
+    "publication_date": {
+      "value": "2026-03-24",
+      "precision": "day",
+      "raw": "2026 Mar 24"
+    },
+    "languages": [
+      "eng",
+      "en"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Randomized Controlled Trial",
+      "journal-article"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "41609788",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/41609788/",
+        "retrieved_at": "2026-11-28T02:38:08.513Z",
+        "created_date": null,
+        "indexed_date": "2026-01-29",
+        "modified_date": "2026-09-20"
+      },
+      {
+        "provider": "crossref",
+        "provider_id": "10.1001/jama.2025.26967",
+        "url": "https://doi.org/10.1001/jama.2025.26967",
+        "retrieved_at": "2026-11-28T02:38:32.272Z",
+        "created_date": "2026-01-29T16:30:31Z",
+        "indexed_date": "2026-11-25T08:00:53Z",
+        "modified_date": "2026-03-24T15:00:51Z"
+      }
+    ],
+    "integrity_events": [],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:42472621",
+    "aliases": [
+      "crossref:10.1093/ageing/afag209"
+    ],
+    "identifiers": {
+      "doi": "10.1093/ageing/afag209",
+      "pmid": "42472621",
+      "pmcid": "PMC13381036"
+    },
+    "title_original": "Deprescribing in older patients with hyperpolypharmacy: a cluster-randomised trial in primary care.",
+    "journal": "Age and ageing",
+    "publication_date": {
+      "value": "2026-07-02",
+      "precision": "day",
+      "raw": "2026 Jul 02"
+    },
+    "languages": [
+      "eng",
+      "en"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Randomized Controlled Trial",
+      "Multicenter Study",
+      "Research Support, Non-U.S. Gov't",
+      "journal-article"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "42472621",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/42472621/",
+        "retrieved_at": "2026-11-28T02:38:08.513Z",
+        "created_date": null,
+        "indexed_date": "2026-07-19",
+        "modified_date": "2026-09-22"
+      },
+      {
+        "provider": "crossref",
+        "provider_id": "10.1093/ageing/afag209",
+        "url": "https://doi.org/10.1093/ageing/afag209",
+        "retrieved_at": "2026-11-28T02:38:33.391Z",
+        "created_date": "2026-07-19T22:06:34Z",
+        "indexed_date": "2026-09-17T21:24:24Z",
+        "modified_date": "2026-07-19T22:06:36Z"
+      }
+    ],
+    "integrity_events": [],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:43055511",
+    "aliases": [
+      "crossref:10.1093/ageing/afag331"
+    ],
+    "identifiers": {
+      "doi": "10.1093/ageing/afag331",
+      "pmid": "43055511",
+      "pmcid": null
+    },
+    "title_original": "Intervention-driven reduction in potentially inappropriate medication use amongst older adults in long-term care facilities in South Korea.",
+    "journal": "Age and ageing",
+    "publication_date": {
+      "value": "2026-10-31",
+      "precision": "day",
+      "raw": "2026 Oct 31"
+    },
+    "languages": [
+      "eng",
+      "en"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Randomized Controlled Trial",
+      "journal-article"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "43055511",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/43055511/",
+        "retrieved_at": "2026-11-28T02:38:08.513Z",
+        "created_date": null,
+        "indexed_date": "2026-11-19",
+        "modified_date": "2026-11-23"
+      },
+      {
+        "provider": "crossref",
+        "provider_id": "10.1093/ageing/afag331",
+        "url": "https://doi.org/10.1093/ageing/afag331",
+        "retrieved_at": "2026-11-28T02:38:34.493Z",
+        "created_date": "2026-11-03T12:42:30Z",
+        "indexed_date": "2026-11-19T13:19:28Z",
+        "modified_date": "2026-11-19T12:35:09Z"
+      }
+    ],
+    "integrity_events": [],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:42406401",
+    "aliases": [
+      "crossref:10.1001/jamanetworkopen.2026.21639"
+    ],
+    "identifiers": {
+      "doi": "10.1001/jamanetworkopen.2026.21639",
+      "pmid": "42406401",
+      "pmcid": "PMC13338806"
+    },
+    "title_original": "Tamsulosin Deprescribing for Lower Urinary Tract Symptoms in Older Men: A Randomized Clinical Trial.",
+    "journal": "JAMA network open",
+    "publication_date": {
+      "value": "2026-07-01",
+      "precision": "day",
+      "raw": "2026 07 01"
+    },
+    "languages": [
+      "eng",
+      "en"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Randomized Controlled Trial",
+      "journal-article"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "42406401",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/42406401/",
+        "retrieved_at": "2026-11-28T02:38:08.513Z",
+        "created_date": null,
+        "indexed_date": "2026-07-06",
+        "modified_date": "2026-09-01"
+      },
+      {
+        "provider": "crossref",
+        "provider_id": "10.1001/jamanetworkopen.2026.21639",
+        "url": "https://doi.org/10.1001/jamanetworkopen.2026.21639",
+        "retrieved_at": "2026-11-28T02:38:35.570Z",
+        "created_date": "2026-07-06T15:06:31Z",
+        "indexed_date": "2026-09-03T10:47:26Z",
+        "modified_date": "2026-07-06T15:06:43Z"
+      }
+    ],
+    "integrity_events": [],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  }
+]

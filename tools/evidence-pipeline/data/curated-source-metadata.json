@@ -1,0 +1,425 @@
+[
+  {
+    "pmid": "28898390",
+    "title": "Comprehensive geriatric assessment for older adults admitted to hospital.",
+    "journal": "The Cochrane database of systematic reviews",
+    "ids": {
+      "pubmed": "28898390",
+      "pmc": "PMC6484374",
+      "doi": "10.1002/14651858.CD006211.pub3"
+    },
+    "year": "2017",
+    "relations": [
+      {
+        "type": "UpdateOf",
+        "pmid": "21735403",
+        "source": "Cochrane Database Syst Rev. 2011 Jul 06;(7):CD006211. doi: 10.1002/14651858.CD006211.pub2."
+      }
+    ],
+    "checked_at": "2026-11-28T02:30:02Z"
+  },
+  {
+    "pmid": "33872045",
+    "title": "Is Comprehensive Geriatric Assessment Admission Avoidance Hospital at Home an Alternative to Hospital Admission for Older Persons? : A Randomized Trial.",
+    "journal": "Annals of internal medicine",
+    "ids": {
+      "pubmed": "33872045",
+      "mid": "EMS138144",
+      "pmc": "PMC7612132",
+      "doi": "10.7326/M20-5688"
+    },
+    "year": "2021",
+    "relations": [
+      {
+        "type": "CommentIn",
+        "pmid": "33872040",
+        "source": "Ann Intern Med. 2021 Jul;174(7):1008-1009. doi: 10.7326/M21-1373."
+      },
+      {
+        "type": "CommentIn",
+        "pmid": "34781721",
+        "source": "Ann Intern Med. 2021 Nov;174(11):1633-1634. doi: 10.7326/L21-0615."
+      },
+      {
+        "type": "CommentIn",
+        "pmid": "34781722",
+        "source": "Ann Intern Med. 2021 Nov;174(11):1633. doi: 10.7326/L21-0614."
+      },
+      {
+        "type": "CommentIn",
+        "pmid": "38433584",
+        "source": "J R Coll Physicians Edinb. 2024 Mar;54(1):94-97. doi: 10.1177/14782715241234082."
+      }
+    ],
+    "checked_at": "2026-11-28T02:30:02Z"
+  },
+  {
+    "pmid": "42348848",
+    "title": "Geriatric team support in the emergency department-a randomised trial investigating the effects on hospital admission and community care in older adults (GerED-21).",
+    "journal": "Age and ageing",
+    "ids": {
+      "pubmed": "42348848",
+      "pmc": "PMC13298639",
+      "doi": "10.1093/ageing/afag180",
+      "pii": "8716582"
+    },
+    "year": "2026",
+    "relations": [],
+    "checked_at": "2026-11-28T02:30:02Z"
+  },
+  {
+    "pmid": "24866862",
+    "title": "Effect of structured physical activity on prevention of major mobility disability in older adults: the LIFE study randomized clinical trial.",
+    "journal": "JAMA",
+    "ids": {
+      "pubmed": "24866862",
+      "mid": "NIHMS602072",
+      "pmc": "PMC4266388",
+      "doi": "10.1001/jama.2014.5616",
+      "pii": "1875328"
+    },
+    "year": "2014",
+    "relations": [],
+    "checked_at": "2026-11-28T02:30:02Z"
+  },
+  {
+    "pmid": "42584791",
+    "title": "Effect of bodyweight interval training on frailty status in older adults: a randomized controlled trial.",
+    "journal": "European geriatric medicine",
+    "ids": {
+      "pubmed": "42584791",
+      "pmc": "PMC13755087",
+      "doi": "10.1007/s41999-026-01579-8",
+      "pii": "10.1007/s41999-026-01579-8"
+    },
+    "year": "2026",
+    "relations": [],
+    "checked_at": "2026-11-28T02:30:02Z"
+  },
+  {
+    "pmid": "43091438",
+    "title": "Effects of Supervised Multicomponent Exercise Versus Health Education on Functional Capacity, Fall Risk, Frailty, and Clinical-Functional Vulnerability in Prefrail and Frail Older Women: A Randomized Controlled Trial.",
+    "journal": "Medical sciences (Basel, Switzerland)",
+    "ids": {
+      "pubmed": "43091438",
+      "doi": "10.3390/medsci14070800",
+      "pii": "medsci14070800",
+      "pmc": "PMC13805642"
+    },
+    "year": "2026",
+    "relations": [],
+    "checked_at": "2026-11-28T02:30:02Z"
+  },
+  {
+    "pmid": "34257088",
+    "title": "Optimizing Therapy to Prevent Avoidable Hospital Admissions in Multimorbid Older Adults (OPERAM): cluster randomised controlled trial.",
+    "journal": "BMJ (Clinical research ed.)",
+    "ids": {
+      "pubmed": "34257088",
+      "pmc": "PMC8276068",
+      "doi": "10.1136/bmj.n1585"
+    },
+    "year": "2021",
+    "relations": [
+      {
+        "type": "ErratumIn",
+        "pmid": "36455932",
+        "source": "BMJ. 2022 Dec 1;379:o2859. doi: 10.1136/bmj.o2859."
+      }
+    ],
+    "checked_at": "2026-11-28T02:30:02Z"
+  },
+  {
+    "pmid": "32484850",
+    "title": "Prevention of adverse drug reactions in hospitalized older patients with multi-morbidity and polypharmacy: the SENATOR* randomized controlled clinical trial.",
+    "journal": "Age and ageing",
+    "ids": {
+      "pubmed": "32484850",
+      "doi": "10.1093/ageing/afaa072",
+      "pii": "5827768"
+    },
+    "year": "2020",
+    "relations": [
+      {
+        "type": "CommentIn",
+        "pmid": "32997107",
+        "source": "Age Ageing. 2021 Nov 10;50(6):e3-e4. doi: 10.1093/ageing/afaa200."
+      },
+      {
+        "type": "ErratumIn",
+        "pmid": "34166483",
+        "source": "Age Ageing. 2021 Nov 10;50(6):e10-e11. doi: 10.1093/ageing/afab120."
+      }
+    ],
+    "checked_at": "2026-11-28T02:30:02Z"
+  },
+  {
+    "pmid": "42472621",
+    "title": "Deprescribing in older patients with hyperpolypharmacy: a cluster-randomised trial in primary care.",
+    "journal": "Age and ageing",
+    "ids": {
+      "pubmed": "42472621",
+      "pmc": "PMC13381036",
+      "doi": "10.1093/ageing/afag209",
+      "pii": "8737313"
+    },
+    "year": "2026",
+    "relations": [],
+    "checked_at": "2026-11-28T02:30:02Z"
+  },
+  {
+    "pmid": "43055511",
+    "title": "Intervention-driven reduction in potentially inappropriate medication use amongst older adults in long-term care facilities in South Korea.",
+    "journal": "Age and ageing",
+    "ids": {
+      "pubmed": "43055511",
+      "doi": "10.1093/ageing/afag331",
+      "pii": "9102952"
+    },
+    "year": "2026",
+    "relations": [],
+    "checked_at": "2026-11-28T02:30:02Z"
+  },
+  {
+    "pmid": "42406401",
+    "title": "Tamsulosin Deprescribing for Lower Urinary Tract Symptoms in Older Men: A Randomized Clinical Trial.",
+    "journal": "JAMA network open",
+    "ids": {
+      "pubmed": "42406401",
+      "pmc": "PMC13338806",
+      "doi": "10.1001/jamanetworkopen.2026.21639",
+      "pii": "2851139"
+    },
+    "year": "2026",
+    "relations": [
+      {
+        "type": "CommentIn",
+        "pmid": null,
+        "source": "doi: 10.1001/jamanetworkopen.2026.21651"
+      }
+    ],
+    "checked_at": "2026-11-28T02:30:02Z"
+  },
+  {
+    "pmid": "41609788",
+    "title": "Electronic Health Record Intervention and Deprescribing for Older Adults: A Randomized Clinical Trial.",
+    "journal": "JAMA",
+    "ids": {
+      "pubmed": "41609788",
+      "pmc": "PMC12856743",
+      "doi": "10.1001/jama.2025.26967",
+      "pii": "2844545"
+    },
+    "year": "2026",
+    "relations": [
+      {
+        "type": "CommentIn",
+        "pmid": null,
+        "source": "doi: 10.1001/jama.2025.26996"
+      },
+      {
+        "type": "CommentIn",
+        "pmid": null,
+        "source": "doi: 10.1001/jama.2023.8872"
+      },
+      {
+        "type": "CommentIn",
+        "pmid": null,
+        "source": "doi: 10.1001/jamanetworkopen.2025.9375"
+      },
+      {
+        "type": "CommentIn",
+        "pmid": null,
+        "source": "doi: 10.1001/jamanetworkopen.2025.12931"
+      },
+      {
+        "type": "CommentIn",
+        "pmid": null,
+        "source": "doi: 10.1001/jama.2025.23697"
+      }
+    ],
+    "checked_at": "2026-11-28T02:30:02Z"
+  },
+  {
+    "pmid": "34741815",
+    "title": "Evaluation of geriatric assessment and management on the toxic effects of cancer treatment (GAP70+): a cluster-randomised study.",
+    "journal": "Lancet (London, England)",
+    "ids": {
+      "pubmed": "34741815",
+      "mid": "NIHMS1756136",
+      "pmc": "PMC8647163",
+      "doi": "10.1016/S0140-6736(21)01789-X",
+      "pii": "S0140-6736(21)01789-X"
+    },
+    "year": "2021",
+    "relations": [
+      {
+        "type": "CommentIn",
+        "pmid": "34741813",
+        "source": "Lancet. 2021 Nov 20;398(10314):1853-1855. doi: 10.1016/S0140-6736(21)01998-X."
+      },
+      {
+        "type": "CommentIn",
+        "pmid": "35138757",
+        "source": "Ned Tijdschr Geneeskd. 2022 Jan 24;166:D6572."
+      }
+    ],
+    "checked_at": "2026-11-28T02:30:02Z"
+  },
+  {
+    "pmid": "35545258",
+    "title": "Multicomponent intervention to prevent mobility disability in frail older adults: randomised controlled trial (SPRINTT project).",
+    "journal": "BMJ (Clinical research ed.)",
+    "ids": {
+      "pubmed": "35545258",
+      "pmc": "PMC9092831",
+      "doi": "10.1136/bmj-2021-068788"
+    },
+    "year": "2022",
+    "relations": [
+      {
+        "type": "CommentIn",
+        "pmid": "35545267",
+        "source": "BMJ. 2022 May 11;377:o1084. doi: 10.1136/bmj.o1084."
+      },
+      {
+        "type": "CommentIn",
+        "pmid": "36063547",
+        "source": "Ann Intern Med. 2022 Sep;175(9):JC103. doi: 10.7326/J22-0062."
+      }
+    ],
+    "checked_at": "2026-11-28T02:30:02Z"
+  },
+  {
+    "pmid": "33999544",
+    "title": "Physical Rehabilitation for Older Patients Hospitalized for Heart Failure.",
+    "journal": "The New England journal of medicine",
+    "ids": {
+      "pubmed": "33999544",
+      "mid": "NIHMS1718057",
+      "pmc": "PMC8353658",
+      "doi": "10.1056/NEJMoa2026141"
+    },
+    "year": "2021",
+    "relations": [
+      {
+        "type": "CommentIn",
+        "pmid": "33999546",
+        "source": "N Engl J Med. 2021 Jul 15;385(3):276-277. doi: 10.1056/NEJMe2106140."
+      },
+      {
+        "type": "CommentIn",
+        "pmid": "34045728",
+        "source": "Nat Rev Cardiol. 2021 Aug;18(8):544. doi: 10.1038/s41569-021-00580-x."
+      },
+      {
+        "type": "CommentIn",
+        "pmid": "34587393",
+        "source": "N Engl J Med. 2021 Sep 30;385(14):1339-1340. doi: 10.1056/NEJMc2113494."
+      },
+      {
+        "type": "CommentIn",
+        "pmid": "34587394",
+        "source": "N Engl J Med. 2021 Sep 30;385(14):1340. doi: 10.1056/NEJMc2113494."
+      }
+    ],
+    "checked_at": "2026-11-28T02:30:02Z"
+  },
+  {
+    "pmid": "31016897",
+    "title": "Effectiveness of a multimodal intervention in functionally impaired older people with type 2 diabetes mellitus.",
+    "journal": "Journal of cachexia, sarcopenia and muscle",
+    "ids": {
+      "pubmed": "31016897",
+      "pmc": "PMC6711410",
+      "doi": "10.1002/jcsm.12432"
+    },
+    "year": "2019",
+    "relations": [],
+    "checked_at": "2026-11-28T02:30:02Z"
+  },
+  {
+    "pmid": "32453368",
+    "title": "Effect of Antihypertensive Medication Reduction vs Usual Care on Short-term Blood Pressure Control in Patients With Hypertension Aged 80 Years and Older: The OPTIMISE Randomized Clinical Trial.",
+    "journal": "JAMA",
+    "ids": {
+      "pubmed": "32453368",
+      "pmc": "PMC7251449",
+      "doi": "10.1001/jama.2020.4871",
+      "pii": "2766421"
+    },
+    "year": "2020",
+    "relations": [
+      {
+        "type": "CommentIn",
+        "pmid": "32453349",
+        "source": "JAMA. 2020 May 26;323(20):2024-2026. doi: 10.1001/jama.2020.4841."
+      },
+      {
+        "type": "CommentIn",
+        "pmid": "33107935",
+        "source": "JAMA. 2020 Oct 27;324(16):1682. doi: 10.1001/jama.2020.16438."
+      }
+    ],
+    "checked_at": "2026-11-28T02:30:02Z"
+  },
+  {
+    "pmid": "39094592",
+    "title": "Effect of antihypertensive deprescribing on hospitalisation and mortality: long-term follow-up of the OPTiMISE randomised controlled trial.",
+    "journal": "The lancet. Healthy longevity",
+    "ids": {
+      "pubmed": "39094592",
+      "pmc": "PMC11327766",
+      "doi": "10.1016/S2666-7568(24)00131-4",
+      "pii": "S2666-7568(24)00131-4"
+    },
+    "year": "2024",
+    "relations": [
+      {
+        "type": "CommentIn",
+        "pmid": "39094593",
+        "source": "Lancet Healthy Longev. 2024 Aug;5(8):e512-e513. doi: 10.1016/j.lanhl.2024.07.003."
+      }
+    ],
+    "checked_at": "2026-11-28T02:30:02Z"
+  },
+  {
+    "pmid": "30422193",
+    "title": "Effect of a Pharmacist-Led Educational Intervention on Inappropriate Medication Prescriptions in Older Adults: The D-PRESCRIBE Randomized Clinical Trial.",
+    "journal": "JAMA",
+    "ids": {
+      "pubmed": "30422193",
+      "pmc": "PMC6248132",
+      "doi": "10.1001/jama.2018.16131",
+      "pii": "2714531"
+    },
+    "year": "2018",
+    "relations": [
+      {
+        "type": "CommentIn",
+        "pmid": "30422182",
+        "source": "JAMA. 2018 Nov 13;320(18):1867-1869. doi: 10.1001/jama.2018.16473."
+      },
+      {
+        "type": "CommentIn",
+        "pmid": "30938791",
+        "source": "JAMA. 2019 Apr 2;321(13):1313-1314. doi: 10.1001/jama.2019.0302."
+      }
+    ],
+    "checked_at": "2026-11-28T02:30:02Z"
+  },
+  {
+    "pmid": "33828260",
+    "title": "The effect of geriatric intervention in frail older patients receiving chemotherapy for colorectal cancer: a randomised trial (GERICO).",
+    "journal": "British journal of cancer",
+    "ids": {
+      "pubmed": "33828260",
+      "pmc": "PMC8185087",
+      "doi": "10.1038/s41416-021-01367-0",
+      "pii": "10.1038/s41416-021-01367-0"
+    },
+    "year": "2021",
+    "relations": [],
+    "checked_at": "2026-11-28T02:31:34Z"
+  }
+]
