@@ -34,7 +34,8 @@ Work の PR #2 は `tools/evidence-pipeline/` に独立したパッケージ（N
 2. **検証の対**：`outcomes` の `verified_by` と `verified_at` を対で必須にし、スナップショットも両方を要求する。
 3. **既存書誌の保護**：`RawRecord` の書誌項目を任意にし、未取得の項目は更新しない。`records.primary_source_id` 以外の情報源は空欄だけを埋める。
 4. **訂正・撤回・懸念表明は候補の段階で保留**：依存資産を `needs_recheck` にし、後から作られた資産も保留する。通知が未裁定または確定の研究に依存する版は、人の再承認があっても公開できない。人が通知を `dismissed` / `resolved` にしてから公開する。自動では再公開しない。
-5. **通知の重複防止**：`integrity_events.notice_key`。
+5. **通知の重複防止**：`integrity_events.notice_key`。通知そのもの（訂正文の PMID・DOI）を鍵に含め、解決済みの訂正のあとに出た別の訂正は新しい候補になる。
+6. **抄録の取得**：PubMed EFetch の XML には抄録が含まれる。保存しなくても取得に当たるため、`source_permissions` の DB-PUBMED/abstract が allowed または conditional と記録されるまで、EFetch も検索も送らない。
 
 ## 結果
 - 依存は `fast-xml-parser` 1件の追加のみ（exact 版指定）。TypeScript・テストは既存の版に統一した。Work のテストは vitest でそのまま通る。

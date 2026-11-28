@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { Pubmed, parsePubmed, pubmedWindow } from "../../pipeline/collect/pubmed.ts";
+import { AbstractPermissionError, Pubmed, parsePubmed, pubmedWindow } from "../../pipeline/collect/pubmed.ts";
 import { EuropePmc, normalizeEuropePmc } from "../../pipeline/collect/europepmc.ts";
 import { Crossref, normalizeCrossref } from "../../pipeline/collect/crossref.ts";
 import { doi, partialDate, splitWindow } from "../../pipeline/collect/util.ts";
@@ -66,7 +66,7 @@ test("PubMed EFetch processes every requested batch", async () => {
         })
       : new Response(xml(u.searchParams.get("id")!.split(","))),
   );
-  const r = await new Pubmed(http, () => NOW).collect("older", w, {
+  const r = await new Pubmed(http, { now: () => NOW, abstractAcquisitionPermitted: true }).collect("older", w, {
     batchSize: 2,
   });
   assert.equal(r.records.length, 3);
@@ -77,14 +77,14 @@ test("PubMed EFetch processes every requested batch", async () => {
 test("Missing IDs and provider errors cannot become complete runs", async () => {
   const a = mockHttp("pubmed", () => new Response(xml(["1"])));
   await assert.rejects(
-    new Pubmed(a.http, () => NOW).fetchIds(["1", "2"]),
+    new Pubmed(a.http, { now: () => NOW, abstractAcquisitionPermitted: true }).fetchIds(["1", "2"]),
     /Incomplete/,
   );
   const b = mockHttp("pubmed", () =>
     json({ esearchresult: { count: "5", idlist: ["1"] } }),
   );
   await assert.rejects(
-    new Pubmed(b.http, () => NOW).collect("older", w),
+    new Pubmed(b.http, { now: () => NOW, abstractAcquisitionPermitted: true }).collect("older", w),
     /incomplete/,
   );
 });
@@ -93,7 +93,7 @@ test("Over-10,000 single-day query raises an explicit cap failure", async () => 
     json({ esearchresult: { count: "10001", idlist: [] } }),
   );
   await assert.rejects(
-    new Pubmed(http, () => NOW).collect("broad", {
+    new Pubmed(http, { now: () => NOW, abstractAcquisitionPermitted: true }).collect("broad", {
       from: "2026-11-27",
       to: "2026-11-27",
     }),
@@ -243,4 +243,37 @@ test("DOI normalization and partial dates do not invent precision", () => {
     precision: "month",
     raw: "2020 Feb",
   });
+});
+test("PubMed EFetch is not requested until abstract acquisition is permitted (no network call at all)", async () => {
+  const { http, calls } = mockHttp("pubmed", () => json({}));
+  const p = new Pubmed(http, () => NOW);
+  await assert.rejects(p.collect("older", w), AbstractPermissionError);
+  await assert.rejects(p.fetchIds(["1"]), AbstractPermissionError);
+  assert.equal(calls.length, 0);
+});
+test("A second correction notice keeps its own identity (PubMed In/Of, Crossref update-to/updated-by/relation)", () => {
+  const two =
+    '<?xml version="1.0"?><PubmedArticleSet><PubmedArticle><MedlineCitation><PMID>5</PMID><Article><Journal><Title>J</Title></Journal><ArticleTitle>T</ArticleTitle></Article>' +
+    '<CommentsCorrectionsList><CommentsCorrections RefType="ErratumIn"><PMID>71</PMID></CommentsCorrections><CommentsCorrections RefType="ErratumIn"><PMID>72</PMID></CommentsCorrections>' +
+    '<CommentsCorrections RefType="RetractionOf"><PMID>9</PMID></CommentsCorrections></CommentsCorrectionsList></MedlineCitation></PubmedArticle></PubmedArticleSet>';
+  const ev = parsePubmed(two, NOW)[0]!.integrity_events;
+  assert.deepEqual(ev.map((e) => [e.relation, e.target.pmid, e.notice?.pmid]), [
+    ["ErratumIn", "5", "71"],
+    ["ErratumIn", "5", "72"],
+    ["RetractionOf", "9", "5"],
+  ]);
+  const cr = normalizeCrossref(
+    {
+      DOI: "10.5555/original",
+      title: ["Original"],
+      type: "journal-article",
+      "updated-by": [{ type: "retraction", DOI: "10.5555/notice" }],
+      relation: { "is-retracted-by": [{ id: "10.5555/notice2", "id-type": "doi" }] },
+    },
+    NOW,
+  ).integrity_events;
+  assert.deepEqual(cr.map((e) => [e.kind, e.target.doi, e.notice?.doi]), [
+    ["retraction", "10.5555/original", "10.5555/notice"],
+    ["retraction", "10.5555/original", "10.5555/notice2"],
+  ]);
 });

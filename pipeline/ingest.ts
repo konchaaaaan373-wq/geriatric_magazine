@@ -287,7 +287,9 @@ export async function recordNotices(tx: Tx, evidenceId: string, raw: RawRecord):
     const target = await noticeTarget(tx, evidenceId, notice);
     if (!target) continue; // 対象がDBにない（旧版など）。推測で別の研究に付けない
     const about = notice.target === 'self' ? 'self' : `${notice.target.type}:${notice.target.normalized}`;
-    const key = `${raw.sourceId}|${notice.relation}|${about}|from:${evidenceId}`;
+    // 通知そのものの識別子を含める：解決済みの訂正のあとに別の訂正が出たら、新しい候補として記録する
+    const noticeId = notice.noticeId ? `${notice.noticeId.type}:${notice.noticeId.normalized}` : 'unidentified';
+    const key = `${raw.sourceId}|${notice.relation}|${about}|notice:${noticeId}|from:${evidenceId}`;
     const r = await tx.query(
       `INSERT INTO integrity_events (evidence_id, kind, detected_via, status, detail, notice_key)
        VALUES ($1,$2,$3,'candidate',$4,$5)

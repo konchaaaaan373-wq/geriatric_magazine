@@ -20,7 +20,7 @@
 |---|---|---|
 | 試作版の配信とアクセス制限 | Netlify は契約済み（本人）。サイト保護を有効にした新サイトへの手動配信と、未認証で拒否されることの確認が残り | ADR-0006 |
 | 本番DB | Supabase 等の契約・作成 | ADR-0002 |
-| 外部取得の自動化 | PubMed E-utilities の定期取得（連絡先 email の設定を含む） | ADR-0007 |
+| 外部取得の自動化 | PubMed E-utilities の定期取得（連絡先 email の設定を含む）。EFetch の応答には抄録が含まれるため、保存しなくても**抄録の取得許可**（`source_permissions` DB-PUBMED/abstract）の記録が必要。未記録のあいだ定期取得は送信前に止まる | ADR-0007, ADR-0009 |
 | 定期実行 | `daily.yml` の schedule 有効化 | ADR-0007 |
 | AI API | 提供者・予算上限・AI処理を許す情報源 | ADR-0005 |
 | 運営者・監修体制・訂正窓口 | サイト上は「未定」と表示中 | `/about/#operator` |

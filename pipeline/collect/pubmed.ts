@@ -199,10 +199,17 @@ export function parsePubmed(xml: string, now: string): MetadataRecord[] {
         : targetId
           ? { pmid: targetId }
           : {};
+      // In の場合は相手（訂正文・撤回通知）が通知、Of/For の場合はこの記録自身が通知
+      const notice = /In$/.test(relation)
+        ? targetId
+          ? { pmid: targetId }
+          : {}
+        : { pmid: id };
       record.integrity_events.push({
         kind,
         status: "candidate",
         target,
+        notice,
         evidence_url: url,
         relation,
       });
@@ -247,15 +254,34 @@ export function pubmedWindow(
       : field(mode === "created" ? "crdt" : "lr"))
   );
 }
+export class AbstractPermissionError extends Error {
+  constructor() {
+    super(
+      "PubMed EFetch XML includes abstracts; abstract acquisition permission is required before fetching (source_permissions DB-PUBMED/abstract)",
+    );
+  }
+}
+/**
+ * EFetch の応答には抄録が含まれる。保存しなくても「取得」には当たるため、
+ * 抄録の取得許可（source_permissions の DB-PUBMED / abstract の acquire）が確認されるまで EFetch を送らない。
+ * 検索（ESearch、件数と PMID のみ）は許可の対象外。
+ */
+export interface PubmedOptions {
+  now?: () => string;
+  abstractAcquisitionPermitted?: boolean;
+}
 export class Pubmed {
   private readonly http: MetadataHttp;
   private readonly now: () => string;
+  private readonly abstractAcquisitionPermitted: boolean;
   constructor(
     http: MetadataHttp,
-    now: () => string = () => new Date().toISOString(),
+    options: PubmedOptions | (() => string) = {},
   ) {
+    const o = typeof options === "function" ? { now: options } : options;
     this.http = http;
-    this.now = now;
+    this.now = o.now ?? (() => new Date().toISOString());
+    this.abstractAcquisitionPermitted = o.abstractAcquisitionPermitted ?? false;
   }
   private params(path: string, values: Record<string, string>): URL {
     const u = new URL("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/" + path);
@@ -293,6 +319,7 @@ export class Pubmed {
     if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 200)
       throw new Error("PubMed batch size must be 1..200");
     if (ids.some((id) => !numericId(id))) throw new Error("Invalid PMID");
+    if (!this.abstractAcquisitionPermitted) throw new AbstractPermissionError();
     const wanted = [...new Set(ids)],
       records: MetadataRecord[] = [];
     let pages = 0;
@@ -319,6 +346,7 @@ export class Pubmed {
     window: DateWindow,
     options: { dateMode?: PubmedDateMode; batchSize?: number } = {},
   ): Promise<PageResult> {
+    if (!this.abstractAcquisitionPermitted) throw new AbstractPermissionError(); // 検索も始めない
     const ids = new Set<string>();
     let searchPages = 0,
       rootCount = 0,

@@ -33,9 +33,9 @@ const day = (d: Date) => d.toISOString().slice(0, 10);
  * PubMed：テーマごとに、作成日（crdt）または最終改訂日（lr）が窓に入る記録を EFetch で取得する。
  * 改訂日も見るため、後から付いた訂正・撤回の関係（CommentsCorrections）を拾える。
  */
-export function pubmedFetcher(http: MetadataHttp, w: { start: Date; end: Date }): () => Promise<RawRecord[]> {
+export function pubmedFetcher(http: MetadataHttp, w: { start: Date; end: Date }, abstractAcquisitionPermitted = false): () => Promise<RawRecord[]> {
   return async () => {
-    const client = new Pubmed(http);
+    const client = new Pubmed(http, { abstractAcquisitionPermitted });
     const out: RawRecord[] = [];
     for (const topic of Object.keys(topicQueries) as Topic[]) {
       const page = await client.collect(topicQueries[topic].pubmed, { from: day(w.start), to: day(w.end) }, { dateMode: 'both' });
@@ -43,6 +43,12 @@ export function pubmedFetcher(http: MetadataHttp, w: { start: Date; end: Date })
     }
     return out;
   };
+}
+
+/** EFetch は抄録を含むため、抄録の取得許可（人が記録したもの）が必要 */
+export async function pubmedAbstractAcquisitionPermitted(db: Db): Promise<boolean> {
+  const r = await db.query<{ acquire: string }>(`SELECT acquire FROM source_permissions WHERE source_id=$1 AND data_kind='abstract'`, [PUBMED_SOURCE_ID]);
+  return r.rows[0]?.acquire === 'allowed' || r.rows[0]?.acquire === 'conditional';
 }
 
 export async function runDaily(db: Db, now = new Date()): Promise<DailyReport> {
@@ -60,12 +66,17 @@ export async function runDaily(db: Db, now = new Date()): Promise<DailyReport> {
     }
     const st = await db.query(`SELECT last_success_window_end FROM source_state WHERE source_id=$1`, [source_id]);
     const windows = computeWindows(st.rows[0]?.last_success_window_end ?? null, now);
+    const permitted = await pubmedAbstractAcquisitionPermitted(db);
+    if (!permitted) {
+      report.sources.push({ source_id, status: 'skipped', detail: 'PubMed EFetch includes abstracts; abstract acquisition permission not recorded' });
+      continue;
+    }
     const http = new MetadataHttp({ live: config.externalFetchEnabled, allowedSources: ['pubmed'] });
     for (const w of windows) {
       try {
         const r = await runIngestion(db, {
           sourceId: source_id, queryVersion: version, window: w, mode: 'connector',
-          fetchRecords: pubmedFetcher(http, w),
+          fetchRecords: pubmedFetcher(http, w, permitted),
         }, config.externalFetchEnabled);
         report.sources.push({ source_id, status: r.status, detail: `${w.start.toISOString()}..${w.end.toISOString()} +${r.inserted} dup${r.duplicates} upd${r.updated}` });
         if (r.status === 'failed') break; // 失敗した窓より先へ進めない（欠損期間を作らない）

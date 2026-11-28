@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Db } from '../../pipeline/db.ts';
 import { runIngestion } from '../../pipeline/ingest.ts';
 import { importWorkClinical, loadWorkImport, type WorkImportResult } from '../../pipeline/import/work-clinical.ts';
-import { pubmedFetcher } from '../../pipeline/daily.ts';
+import { pubmedAbstractAcquisitionPermitted, pubmedFetcher } from '../../pipeline/daily.ts';
 import { publish, recordReview, submitForReview } from '../../pipeline/editorial.ts';
 import { loadModel, selectForChannel } from '../../pipeline/snapshot.ts';
 import { makeIdentifier, type Identifier } from '../../pipeline/ids.ts';
@@ -167,6 +167,17 @@ describe('corrections, retractions and the publication gate', () => {
 });
 
 describe('the scheduled PubMed path (EFetch connector, network mocked)', () => {
+  it('without a recorded abstract-acquisition permission, EFetch is never requested', async () => {
+    expect(await pubmedAbstractAcquisitionPermitted(db)).toBe(false); // 種データでは unknown
+    const rev = await addHumanReviewer(db);
+    await db.query(`UPDATE sources SET enabled=true, enabled_by=$1, enabled_at=now() WHERE source_id='DB-PUBMED'`, [rev]);
+    const { http, calls } = mockHttp('pubmed', () => json({}));
+    const w = { start: new Date('2026-11-19T00:00:00Z'), end: new Date('2026-11-20T00:00:00Z') };
+    const r = await runIngestion(db, { sourceId: 'DB-PUBMED', queryVersion: 'pubmed-topics-v2', window: w, mode: 'connector', fetchRecords: pubmedFetcher(http, w) }, true);
+    expect(r).toMatchObject({ status: 'failed', error: 'permission' });
+    expect(calls).toHaveLength(0);
+  });
+
   it('collects by topic, dedupes across topics, and records a RetractionIn notice once', async () => {
     const rev = await addHumanReviewer(db); // 情報源の有効化は人だけができる（DB制約）
     await db.query(`UPDATE sources SET enabled=true, enabled_by=$1, enabled_at=now() WHERE source_id='DB-PUBMED'`, [rev]);
@@ -175,12 +186,31 @@ describe('the scheduled PubMed path (EFetch connector, network mocked)', () => {
         ? json({ esearchresult: { count: '1', idlist: ['900001'], querytranslation: 'fixture' } })
         : new Response(xml(['900001'], 'RetractionIn'), { status: 200 }));
     const w = { start: new Date('2026-11-20T00:00:00Z'), end: new Date('2026-11-27T00:00:00Z') };
-    const r = await runIngestion(db, { sourceId: 'DB-PUBMED', queryVersion: 'pubmed-topics-v2', window: w, mode: 'connector', fetchRecords: pubmedFetcher(http, w) }, true);
+    const r = await runIngestion(db, { sourceId: 'DB-PUBMED', queryVersion: 'pubmed-topics-v2', window: w, mode: 'connector', fetchRecords: pubmedFetcher(http, w, true) }, true);
     expect(r).toMatchObject({ status: 'succeeded', fetched: 3, inserted: 1, duplicates: 2 });
     const id = r.evidenceIds[0]!;
     expect(await n(`SELECT count(*)::int n FROM record_topics WHERE evidence_id=$1`, [id])).toBe(3);
     expect(await n(`SELECT count(*)::int n FROM integrity_events WHERE evidence_id=$1 AND kind='retraction' AND status='candidate'`, [id])).toBe(1);
     expect(JSON.stringify((await db.query(`SELECT metadata FROM record_versions WHERE evidence_id=$1`, [id])).rows)).not.toContain('PROTECTED-TEXT');
+  });
+
+  it('a second correction after the first was resolved is a new candidate and holds again', async () => {
+    const rev = await addHumanReviewer(db);
+    const w = { start: new Date('2026-11-20T00:00:00Z'), end: new Date('2026-11-27T00:00:00Z') };
+    const run = async (noticePmid: string) => {
+      const doc = xml(['900010']).replace('</MedlineCitation>', `<CommentsCorrectionsList><CommentsCorrections RefType="ErratumIn"><PMID>${noticePmid}</PMID></CommentsCorrections></CommentsCorrectionsList></MedlineCitation>`);
+      const { http } = mockHttp('pubmed', (u) =>
+        u.pathname.endsWith('esearch.fcgi') ? json({ esearchresult: { count: '1', idlist: ['900010'] } }) : new Response(doc, { status: 200 }));
+      return runIngestion(db, { sourceId: 'DB-PUBMED', queryVersion: 'pubmed-topics-v2', window: w, mode: 'connector', fetchRecords: pubmedFetcher(http, w, true) }, true);
+    };
+    const r1 = await run('800001');
+    const id = r1.evidenceIds[0]!;
+    await db.query(`UPDATE integrity_events SET status='resolved', confirmed_by=$1, confirmed_at=now() WHERE evidence_id=$2`, [rev, id]);
+    await run('800001'); // 同じ通知の再取得では増えない
+    expect(await n(`SELECT count(*)::int n FROM integrity_events WHERE evidence_id=$1 AND kind='correction'`, [id])).toBe(1);
+    await run('800002'); // 別の訂正文
+    expect(await n(`SELECT count(*)::int n FROM integrity_events WHERE evidence_id=$1 AND kind='correction' AND status='candidate'`, [id])).toBe(1);
+    expect(await n(`SELECT count(*)::int n FROM evidence_with_open_notice WHERE evidence_id=$1`, [id])).toBe(1);
   });
 
   it('a malformed or incomplete batch fails the run without advancing the success window', async () => {
@@ -190,7 +220,7 @@ describe('the scheduled PubMed path (EFetch connector, network mocked)', () => {
         ? json({ esearchresult: { count: '2', idlist: ['900002', '900003'] } })
         : new Response(xml(['900002']), { status: 200 }));
     const w = { start: new Date('2026-11-27T00:00:00Z'), end: new Date('2030-01-01T00:00:00Z') };
-    const r = await runIngestion(db, { sourceId: 'DB-PUBMED', queryVersion: 'pubmed-topics-v2', window: w, mode: 'connector', fetchRecords: pubmedFetcher(http, w) }, true);
+    const r = await runIngestion(db, { sourceId: 'DB-PUBMED', queryVersion: 'pubmed-topics-v2', window: w, mode: 'connector', fetchRecords: pubmedFetcher(http, w, true) }, true);
     expect(r).toMatchObject({ status: 'failed', error: 'truncated' });
     const after = (await db.query(`SELECT last_success_window_end FROM source_state WHERE source_id='DB-PUBMED'`)).rows[0].last_success_window_end;
     expect(after.toISOString()).toBe(before.toISOString());

@@ -28,6 +28,8 @@ export interface IntegrityEvent {
   kind: "retraction" | "correction" | "expression_of_concern" | "update";
   status: "candidate";
   target: Partial<Identifiers>;
+  /** 通知そのもの（訂正文・撤回通知・新版）の識別子。同じ関係種別の別の通知を区別する */
+  notice?: Partial<Identifiers>;
   evidence_url: string;
   relation: string;
 }

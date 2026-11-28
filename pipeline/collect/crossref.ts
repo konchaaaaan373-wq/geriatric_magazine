@@ -9,7 +9,16 @@ import {
   text,
   validWindow,
 } from "./util.ts";
-import type { DateWindow, MetadataRecord, PageResult } from "./types.ts";
+import type { DateWindow, IntegrityEvent, MetadataRecord, PageResult } from "./types.ts";
+function kindOf(t: string): IntegrityEvent["kind"] {
+  return /retract|withdraw/i.test(t)
+    ? "retraction"
+    : /correct|errat/i.test(t)
+      ? "correction"
+      : /concern/i.test(t)
+        ? "expression_of_concern"
+        : "update";
+}
 export function normalizeCrossref(input: unknown, now: string): MetadataRecord {
   const o = asObject(input),
     id = doi(o.DOI);
@@ -45,25 +54,38 @@ export function normalizeCrossref(input: unknown, now: string): MetadataRecord {
     const u = asObject(update),
       t = text(u.type),
       target = doi(u.DOI);
-    const kind = /retract/i.test(t)
-      ? "retraction"
-      : /correct|errat/i.test(t)
-        ? "correction"
-        : /concern/i.test(t)
-          ? "expression_of_concern"
-          : "update";
+    const kind = kindOf(t);
     r.integrity_events.push({
       kind,
       status: "candidate",
       target: target ? { doi: target } : {},
+      notice: r.identifiers.doi ? { doi: r.identifiers.doi } : {}, // update-to はこの記録自身が通知
       evidence_url: r.sources[0]!.url,
       relation: "Crossref update-to: " + t,
+    });
+  }
+  // updated-by は元の論文側に付く（この記録が対象、相手が通知）
+  for (const update of asArray(o["updated-by"])) {
+    const u = asObject(update),
+      t = text(u.type),
+      notice = doi(u.DOI);
+    r.integrity_events.push({
+      kind: kindOf(t),
+      status: "candidate",
+      target: r.identifiers.doi ? { doi: r.identifiers.doi } : {},
+      notice: notice ? { doi: notice } : {},
+      evidence_url: r.sources[0]!.url,
+      relation: "Crossref updated-by: " + t,
     });
   }
   for (const [type, items] of Object.entries(asObject(o.relation))) {
     if (!/retract|correct|update|concern/i.test(type)) continue;
     for (const item of asArray(items)) {
-      const target = doi(asObject(item).id);
+      const other = doi(asObject(item).id);
+      // "is-…-by" / "…-by" はこの記録が対象で相手が通知。それ以外は相手が対象でこの記録が通知
+      const affectedSelf = /-by$/i.test(type);
+      const self = r.identifiers.doi ? { doi: r.identifiers.doi } : {};
+      const otherId = other ? { doi: other } : {};
       r.integrity_events.push({
         kind: /retract/i.test(type)
           ? "retraction"
@@ -73,7 +95,8 @@ export function normalizeCrossref(input: unknown, now: string): MetadataRecord {
               ? "correction"
               : "update",
         status: "candidate",
-        target: target ? { doi: target } : {},
+        target: affectedSelf ? self : otherId,
+        notice: affectedSelf ? otherId : self,
         evidence_url: r.sources[0]!.url,
         relation: "Crossref relation: " + type,
       });

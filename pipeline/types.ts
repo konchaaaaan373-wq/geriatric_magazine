@@ -36,6 +36,8 @@ export interface IntegrityNotice {
   /** 通知の対象。self = この記録自身、それ以外は対象の識別子 */
   target: 'self' | Identifier;
   relation: string;
+  /** 通知そのものの識別子（訂正文の PMID など）。同じ関係の別の通知を区別する */
+  noticeId?: Identifier;
   evidenceUrl: string;
 }
 

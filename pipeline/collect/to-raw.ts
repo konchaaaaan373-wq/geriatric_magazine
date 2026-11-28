@@ -37,12 +37,15 @@ export function noticesOf(r: MetadataRecord): IntegrityNotice[] {
   for (const e of r.integrity_events) {
     const t = makeIdentifier('pmid', e.target.pmid ?? null) ?? makeIdentifier('doi', e.target.doi ?? null) ?? makeIdentifier('pmcid', e.target.pmcid ?? null);
     if (!t) continue; // 対象の分からない通知は紐付けない（推測しない）
-    out.push({
+    const notice: IntegrityNotice = {
       kind: e.kind === 'update' ? 'source_version_change' : e.kind,
       target: own.has(`${t.type}:${t.normalized}`) ? 'self' : t,
       relation: e.relation,
       evidenceUrl: e.evidence_url,
-    });
+    };
+    const n = makeIdentifier('pmid', e.notice?.pmid ?? null) ?? makeIdentifier('doi', e.notice?.doi ?? null) ?? makeIdentifier('pmcid', e.notice?.pmcid ?? null);
+    if (n) notice.noticeId = n;
+    out.push(notice);
   }
   return out;
 }

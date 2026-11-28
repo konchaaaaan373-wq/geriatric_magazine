@@ -80,7 +80,8 @@ candidate → draft → in_review → approved → published
 - **取得した項目だけを渡す**：取得元が返さない項目（著者・巻号・頁など）は `undefined`。既存の値を消さない。
 - **主情報源**（`records.primary_source_id`、最初に書誌を作った情報源）だけが書誌を上書きできる。他の情報源は空欄を埋めるだけ。
 - 訂正・撤回・懸念表明・新版の関係（PubMed CommentsCorrections、Crossref update-to）は `integrity_events` の候補になる。
-  対象の研究がDBにない場合（旧版など）は記録せず、別の研究に推測で付けない。同じ通知は `notice_key` で一度だけ記録する。
+  対象の研究がDBにない場合（旧版など）は記録せず、別の研究に推測で付けない。同じ通知は `notice_key`（通知そのものの識別子を含む）で一度だけ記録し、別の訂正文は別の候補にする。
+- PubMed EFetch は応答に抄録を含むため、抄録の取得許可が記録されるまで送信しない（保存しないことは取得許可の代わりにならない）。
 - 統合済み（PubMed＋Crossref）のレコードからは、指定した取得元の語彙だけを取り出す（PubMed の分類に Crossref の `journal-article` を混ぜない）。
 
 ### 6.2 臨床データの下書き（work-clinical/1）
