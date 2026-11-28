@@ -9,7 +9,7 @@ import { readFile } from 'node:fs/promises';
 import type { Db } from './db.ts';
 import { withTx } from './db.ts';
 import { runIngestion } from './ingest.ts';
-import { loadEsummaryFile } from './sources/file-import.ts';
+import { loadEsummaryFile } from './collect/esummary-file.ts';
 import { createVersion, type BodySection } from './editorial.ts';
 import { sha256 } from './hash.ts';
 

@@ -94,7 +94,7 @@ export function selectForChannel(model: FullModel, channel: Channel, generatedAt
   const evidence: EvidenceView[] = [];
   for (const e of model.evidence) {
     const summary = summaries.get(e.evidence_id) ?? null;
-    if (channel === 'public' && (!summary || e.retracted)) continue; // 公開は承認済み要約のある研究だけ
+    if (channel === 'public' && (!summary || e.retracted || e.notice_open)) continue; // 公開は承認済み要約があり、訂正・撤回の裁定待ちでない研究だけ
     if (channel === 'public' && !model.metadataPublishable[e.source_id]) continue; // 情報源が書誌の公開を認めていない
     const designVerified = e.fields['study_design']?.human_verified === true;
     const tr = model.translations[e.evidence_id];
@@ -156,7 +156,8 @@ export async function loadModel(db: Db): Promise<FullModel> {
     SELECT r.*, rv.retrieved_at, rv.content_hash, rv.source_id,
       COALESCE((SELECT json_agg(json_build_object('type', i.id_type, 'value', i.value_normalized) ORDER BY i.id_type) FROM identifiers i WHERE i.evidence_id = r.evidence_id), '[]') AS ids,
       COALESCE((SELECT array_agg(t.topic_id ORDER BY t.topic_id) FROM record_topics t WHERE t.evidence_id = r.evidence_id), '{}') AS topics,
-      (SELECT EXISTS (SELECT 1 FROM retracted_evidence x WHERE x.evidence_id = r.evidence_id)) AS retracted
+      (SELECT EXISTS (SELECT 1 FROM retracted_evidence x WHERE x.evidence_id = r.evidence_id)) AS retracted,
+      (SELECT EXISTS (SELECT 1 FROM evidence_with_open_notice x WHERE x.evidence_id = r.evidence_id)) AS notice_open
     FROM records r
     JOIN LATERAL (SELECT * FROM record_versions v WHERE v.evidence_id = r.evidence_id AND v.is_current ORDER BY v.version_id DESC LIMIT 1) rv ON true
     ORDER BY r.evidence_id`);
@@ -188,17 +189,18 @@ export async function loadModel(db: Db): Promise<FullModel> {
       identifiers: (r.ids as { type: IdType; value: string }[]).map((i) => ({ type: i.type, value: i.value, url: identifierUrl({ type: i.type, normalized: i.value }) })),
       topics: r.topics,
       fields: Object.fromEntries(
-        f.map((x) => [x.field_key, { value: x.value, data_status: x.data_status, statement_kind: x.statement_kind, derived_from: x.derived_from, human_verified: x.verified_by != null }]),
+        f.map((x) => [x.field_key, { value: x.value, data_status: x.data_status, statement_kind: x.statement_kind, derived_from: x.derived_from, human_verified: x.verified_by != null && x.verified_at != null }]),
       ),
       outcomes: outcomes.rows.filter((o) => o.evidence_id === r.evidence_id).map((o) => ({
         name: o.name, comparison: o.comparison, population: o.population, timepoint: o.timepoint, measure: o.measure,
         value: o.value == null ? null : Number(o.value), ci_low: o.ci_low == null ? null : Number(o.ci_low), ci_high: o.ci_high == null ? null : Number(o.ci_high),
-        ci_level: Number(o.ci_level), unit: o.unit, absolute_effect: o.absolute_effect, adjusted: o.adjusted, data_status: o.data_status,
-        human_verified: o.verified_by != null, locator: o.locator,
+        ci_level: Number(o.ci_level), ci_sided: o.ci_sided, ci_lower_unbounded: o.ci_lower_unbounded, ci_upper_unbounded: o.ci_upper_unbounded, unit: o.unit, absolute_effect: o.absolute_effect, adjusted: o.adjusted, data_status: o.data_status,
+        human_verified: o.verified_by != null && o.verified_at != null, locator: o.locator,
       })),
       assessments: assessments.rows.filter((a) => a.evidence_id === r.evidence_id).map((a) => ({ tool: a.tool, tool_version: a.tool_version, judgement: a.judgement, formal_status: a.formal_status })),
       integrity: integ.rows.filter((i) => i.evidence_id === r.evidence_id && i.status !== 'dismissed').map((i) => ({ kind: i.kind, status: i.status, detail: i.detail, detected_at: iso(i.detected_at)! })),
       retracted: r.retracted,
+      notice_open: r.notice_open,
       source_id: r.source_id,
       retrieved_at: iso(r.retrieved_at)!,
       record_version_hash: r.content_hash,

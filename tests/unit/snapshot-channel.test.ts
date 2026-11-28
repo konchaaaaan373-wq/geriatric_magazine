@@ -7,13 +7,13 @@ const v = (title: string, evidence_ids: string[] = []): VersionModel => ({
 });
 const field = (human_verified: boolean): FieldView => ({ value: 'x', data_status: 'reported', statement_kind: 'fact', derived_from: null, human_verified });
 const outcome = (human_verified: boolean): OutcomeView => ({
-  name: 'o', comparison: null, population: null, timepoint: null, measure: 'RR', value: 1, ci_low: 0.9, ci_high: 1.1, ci_level: 0.95,
+  name: 'o', comparison: null, population: null, timepoint: null, measure: 'RR', value: 1, ci_low: 0.9, ci_high: 1.1, ci_level: 0.95, ci_sided: 'two_sided', ci_lower_unbounded: false, ci_upper_unbounded: false,
   unit: null, absolute_effect: null, adjusted: null, data_status: 'reported', human_verified, locator: null,
 });
-const ev = (id: string, retracted = false, source_id = 'DB-PUBMED') => ({
+const ev = (id: string, retracted = false, source_id = 'DB-PUBMED', notice_open = false) => ({
   evidence_id: id, document_type: 'journal_article', design: { code: 'rct', label_ja: 'ランダム化比較試験', basis: 'PubMed publication type（原文未照合）' }, title_original: `T ${id}`, journal: 'J', journal_abbr: 'J', volume: null, issue: null, pages: null,
   authors: [], author_count: null, pub_date: { iso: '2024-01-01', precision: 'day' as const }, epub_date: null, languages: ['en'], publication_types: [], identifiers: [],
-  topics: ['cga'], fields: { population: field(true), limitations: field(false), study_design: field(false) }, outcomes: [outcome(true), outcome(false)], assessments: [], integrity: [], retracted,
+  topics: ['cga'], fields: { population: field(true), limitations: field(false), study_design: field(false) }, outcomes: [outcome(true), outcome(false)], assessments: [], integrity: [], retracted, notice_open,
   source_id, retrieved_at: '2026-11-28T00:00:00Z', record_version_hash: 'h',
 });
 const asset = (o: Partial<AssetModel> & Pick<AssetModel, 'asset_id' | 'asset_kind'>): AssetModel => ({
@@ -21,7 +21,7 @@ const asset = (o: Partial<AssetModel> & Pick<AssetModel, 'asset_id' | 'asset_kin
 });
 
 const model: FullModel = {
-  evidence: [ev('GME-000001'), ev('GME-000002'), ev('GME-000003', true), ev('GME-000004', false, 'DB-NOPUB')],
+  evidence: [ev('GME-000001'), ev('GME-000002'), ev('GME-000003', true), ev('GME-000004', false, 'DB-NOPUB'), ev('GME-000005', false, 'DB-PUBMED', true)],
   metadataPublishable: { 'DB-PUBMED': true, 'DB-NOPUB': false },
   translations: { 'GME-000001': { text: 'AI訳', status: 'ai_draft' }, 'GME-000002': { text: '確認訳', status: 'verified' } },
   topics: [{ topic_id: 'cga', name_ja: 'CGA', name_en: null, sort_order: 1 }],
@@ -34,6 +34,8 @@ const model: FullModel = {
     asset({ asset_id: 's3', asset_kind: 'evidence_summary', primary_evidence_id: 'GME-000003', editorial_status: 'published', current: v('撤回研究'), live: v('撤回研究') }),
     // GME-000004: 承認済み要約があるが、情報源が書誌の公開を認めていない
     asset({ asset_id: 's4', asset_kind: 'evidence_summary', primary_evidence_id: 'GME-000004', editorial_status: 'published', current: v('非公開情報源'), live: v('非公開情報源') }),
+    // GME-000005: 承認済み要約があるが、訂正通知の候補が裁定待ち
+    asset({ asset_id: 's5', asset_kind: 'evidence_summary', primary_evidence_id: 'GME-000005', editorial_status: 'published', current: v('訂正裁定待ち'), live: v('訂正裁定待ち') }),
     asset({ asset_id: 'a-live', asset_kind: 'article', editorial_status: 'published', current: v('公開記事', ['GME-000001', 'GME-000002']), live: v('公開記事', ['GME-000001', 'GME-000002']) }),
     asset({ asset_id: 'a-draft', asset_kind: 'article', current: v('下書き記事') }),
     asset({ asset_id: 'a-excluded', asset_kind: 'article', editorial_status: 'excluded', current: v('除外記事') }),
@@ -52,6 +54,9 @@ describe('public channel never contains unapproved material', () => {
     expect(pub.evidence[0]!.summary!.title).toBe('承認済み旧版');
     expect(pub.evidence[0]!.summary!.human_approved).toBe(true);
     expect(JSON.stringify(pub)).not.toContain('新版・未承認');
+  });
+  it('excludes evidence with an unresolved correction/retraction notice', () => {
+    expect(JSON.stringify(pub)).not.toContain('訂正裁定待ち');
   });
   it('excludes evidence whose source does not permit publishing metadata', () => {
     expect(pub.evidence.map((e) => e.evidence_id)).not.toContain('GME-000004');

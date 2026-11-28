@@ -25,7 +25,7 @@ const groups: { title: string; keys: string[] }[] = [
 const show = (f: FieldView | undefined): { text: string | null; status: string } => {
   if (!f) return { text: null, status: '未抽出' };
   const v = f.value as unknown;
-  const text = v == null ? null : typeof v === 'object' && v && 'label_ja' in v ? String((v as { label_ja: string }).label_ja) : typeof v === 'object' && v && 'text' in v ? String((v as { text: string }).text) : String(v);
+  const text = v == null ? null : typeof v === 'object' && v && 'label_ja' in v ? String((v as { label_ja: string }).label_ja) : typeof v === 'object' && v && 'text' in v ? String((v as { text: string }).text) : Array.isArray(v) ? v.map(String).join('／') : String(v);
   return { text, status: f.human_verified ? '人が原文と照合済み' : DATA_STATUS_LABEL[f.data_status] };
 };
 const authorLine = e.authors.join(', ') + (e.author_count && e.author_count > e.authors.length ? ` ほか（計${e.author_count}名）` : '');
@@ -70,7 +70,7 @@ const reviewed = e.summary?.human_approved === true;
         </section>
 
         <section aria-labelledby="h-results">
-          <h2 id="h-results">主要な結果（効果量と95%信頼区間）</h2>
+          <h2 id="h-results">主要な結果（効果量と信頼区間）</h2>
           {e.outcomes.length > 0 ? (
             <div class="table-scroll" tabindex="0" role="region" aria-label="主要な結果の表">
               <table class="outcomes">

@@ -31,9 +31,19 @@
 | `verified_by` / `verified_at` | 人が原文と照合した記録。両方そろって初めて公開対象 |
 
 ## 4. 結果（outcomes）
-`name, comparison, population, timepoint, measure（RR/OR/HR/MD/SMD など）, value, ci_low, ci_high, ci_level（既定0.95）, unit, absolute_effect, adjusted, data_status, locator, verified_by/at`
+`name, comparison, population, timepoint, measure（RR/OR/HR/RD/MD/SMD/IRR/NNT/proportion/other）, value, ci_low, ci_high, ci_level, ci_sided, ci_lower_unbounded, ci_upper_unbounded, unit, absolute_effect, adjusted, data_status, locator, extracted_by_kind, import_key, verified_by/at`
 
-- 信頼区間は原文の値をそのまま。丸め直さない。
+| 列 | 規則 |
+|---|---|
+| `ci_level` | 0〜1 の小数（0.95、0.975）。表示は丸めない（0.975 → 「97.5%」） |
+| `ci_sided` | `two_sided` / `lower_one_sided`（下限のみ。非劣性試験など）/ `upper_one_sided` |
+| `ci_lower_unbounded` / `ci_upper_unbounded` | 片側区間の無限側。true のとき、その側の値は NULL（999 や "Infinity" の代用値は DB が拒否） |
+| `verified_by` / `verified_at` | 両方そろって初めて「人が照合済み」。片方だけは DB が拒否 |
+| `import_key` | 外部の受渡しファイルから取り込んだ行の冪等キー。人の入力では NULL |
+
+- 信頼区間は原文の値をそのまま。丸め直さない。両側95%以外を両側95%として入れない。
+- 表示例：`RR 1.06（95%CI 1.01〜1.1）`、`RR 0.98（97.5%片側CI 0.92〜∞）`。
+- 共通の指標にない種類（例：部分分布ハザード比 sHR）は `measure='other'` とし、`name` に原表記を残す。
 - 絶対効果は原文に記載があるときだけ。換算した場合は `interpretation` として明記する。
 
 ## 5. 編集資産と状態
@@ -61,8 +71,41 @@ candidate → draft → in_review → approved → published
 }
 ```
 
-## 6. Work から受け取る下書きの形式
-`data/inbox/`（未作成。次段階で受け口を作る）に、1ファイル1資産で置く想定：
+## 6. Work から受け取るデータ
+
+### 6.1 書誌（コネクタ出力 work-metadata/1）
+収集コネクタは `pipeline/collect/`（PubMed EFetch・Crossref・Europe PMC、共通の HTTP 制御と利用条件の確認）。
+出力 `MetadataRecord` は `pipeline/collect/to-raw.ts` で共通の `RawRecord` に変換し、`runIngestion` で取り込む。
+
+- **取得した項目だけを渡す**：取得元が返さない項目（著者・巻号・頁など）は `undefined`。既存の値を消さない。
+- **主情報源**（`records.primary_source_id`、最初に書誌を作った情報源）だけが書誌を上書きできる。他の情報源は空欄を埋めるだけ。
+- 訂正・撤回・懸念表明・新版の関係（PubMed CommentsCorrections、Crossref update-to）は `integrity_events` の候補になる。
+  対象の研究がDBにない場合（旧版など）は記録せず、別の研究に推測で付けない。同じ通知は `notice_key`（通知そのものの識別子を含む）で一度だけ記録し、別の訂正文は別の候補にする。
+- PubMed EFetch は応答に抄録を含むため、抄録の取得許可が記録されるまで送信しない（保存しないことは取得許可の代わりにならない）。
+- 統合済み（PubMed＋Crossref）のレコードからは、指定した取得元の語彙だけを取り出す（PubMed の分類に Crossref の `journal-article` を混ぜない）。
+
+### 6.2 臨床データの下書き（work-clinical/1）
+`data/work-import/clinical-evidence.json` と `curated-metadata.json`。`npm run validate:work` で検証、`npm run import:work` で取り込む。
+
+| work-clinical/1 | 共通DB |
+|---|---|
+| 書誌（curated-metadata の PubMed 由来分） | `records` ほか（6.1 の経路。`manual_import`） |
+| `research_question` / `pico.*` / `population.*` | `study_fields`（`not_verified`、`extracted_by_kind='ai'`、根拠位置を `locator` に） |
+| `bias_and_limitations` / `applicability_to_older_adults` / `scientific_importance` | `study_fields`（`statement_kind='interpretation'`） |
+| `metrics[]` | `outcomes`（`not_verified`。`reported_interval` を優先し、`ci95` は 95% 両側） |
+| `title_ja`・解釈・実践との境界 | `evidence_summary` の AI 下書き（`draft`）。`title_ja` は見出しで、論文名の訳ではないため訳題には入れない |
+| `topics` | `record_topics`（規則による割当） |
+| `verification.human_*` | **取り込まない**。値が入っていたら取込を拒否する。承認は本システムの人の操作だけ |
+| `study_design`（日本語の説明） | 取り込まない。研究デザインは publication type からの規則判定と人の照合で決める |
+| `study_country` | 空なら入れない（出版社・所属から補完しない） |
+| `related_evidence_ids` | 取り込まない（編集上の関連。試験の同一性 `record_relations` とは別） |
+
+- 再取込は冪等。人が照合した値（`verified_by` あり）と人が作った版は上書きしない。
+- 訂正・撤回の候補がある研究の要約・記事は作成順にかかわらず保留され、通知を人が裁定するまで公開できない（DB が拒否）。
+
+### 6.3 記事の下書き（今後）
+`data/work-import/articles/` の Markdown 6本は未取込。段落ごとの主張と根拠の割付を人が確認してから、
+次の形で `draft` の版として取り込む：
 
 ```json
 {
@@ -78,19 +121,18 @@ candidate → draft → in_review → approved → published
   "claims": [{ "text": "本文中の医学的主張", "evidence_id": "GME-000008", "locator": {"section": "Results"} }]
 }
 ```
-- 取り込むと必ず `draft` の新しい版になる。レビューと承認はこのシステムの人の操作だけで行う。
 - 本文に数値を書く場合、`claims` に出典と位置を必ず付ける。付いていない数値は差し戻す。
 
 ## 7. 公開用スナップショット（読み取り専用）
 `data/snapshots/{channel}/snapshot.json`。主な形：
 ```
 meta: { schema_version, channel, generated_at, content_hash, counts }
-evidence[]: EvidenceView（書誌・識別子・テーマ・fields・outcomes・assessments・summary・integrity・retracted）
+evidence[]: EvidenceView（書誌・識別子・テーマ・fields・outcomes・assessments・summary・integrity・retracted・notice_open）
 topics[]:   TopicView（page と evidence_ids / article_ids）
 articles[]: AssetView
 internal:   preview のみ（レビュー待ち・取込記録・情報源・AI利用）
 ```
-- `public` には、人の承認を経た版、人が照合した項目・数値・訳題だけが入る。
+- `public` には、人の承認を経た版、人が照合した項目・数値・訳題だけが入る。訂正・撤回・懸念表明が未裁定または確定の研究（`notice_open`）は入らない。
 - `content_hash` は `generated_at` を含まない。同じ内容なら同じ値。
 
 ## 8. 操作（CLI）
@@ -98,6 +140,8 @@ internal:   preview のみ（レビュー待ち・取込記録・情報源・AI�
 npm run db:migrate
 npm run db:seed
 npm run snapshot -- public|preview
+npm run validate:work                               # work-clinical/1 の検証のみ
+npm run import:work                                 # 実研究20件の下書きを取込（未照合・AI下書き）
 npm run review -- add-reviewer <id> <表示名>        # 人のみ。AIは登録できない
 npm run review -- submit <asset_id>
 npm run review -- approve <asset_id> <reviewer_id> [メモ]

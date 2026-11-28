@@ -1,6 +1,8 @@
 /**
  * 運用コマンド。
  *   migrate | seed | snapshot <public|preview> | daily | backup <file> | restore <file>
+ *   import-work [dir]                     … work-clinical/1 の臨床データ下書きを取り込む（未照合・AI下書き）
+ *   validate-work [dir]                   … 取り込まずに検証だけ行う
  *   review add-reviewer <id> <表示名>      … 実在の人だけを登録する
  *   review submit <asset_id>
  *   review approve|request-changes <asset_id> <reviewer_id> [メモ]
@@ -17,6 +19,7 @@ import { writeSnapshot } from './snapshot.ts';
 import { runDaily } from './daily.ts';
 import { backup, restore, tableCounts } from './backup.ts';
 import { emergencyUnpublish, publish, recordReview, submitForReview } from './editorial.ts';
+import { importWorkClinical, loadWorkImport, validateWorkImport } from './import/work-clinical.ts';
 import { confirmIntegrity, recordIntegrityCandidate, type IntegrityKind } from './integrity.ts';
 
 const [cmd, sub, ...rest] = process.argv.slice(2);
@@ -43,6 +46,18 @@ try {
         const { appendFile } = await import('node:fs/promises');
         await appendFile(process.env['GITHUB_OUTPUT'], `deploy_needed=${r.deploy_needed}\n`);
       }
+      break;
+    }
+    case 'import-work': {
+      const r = await importWorkClinical(db, sub ? await loadWorkImport(sub.endsWith('/') ? sub : sub + '/') : undefined, 'cli');
+      console.log(JSON.stringify(r, null, 1));
+      break;
+    }
+    case 'validate-work': {
+      const f = await loadWorkImport(sub ? (sub.endsWith('/') ? sub : sub + '/') : undefined);
+      const errors = validateWorkImport(f);
+      console.log(JSON.stringify({ records: f.clinical.length, metadata: f.metadata.length, valid: errors.length === 0, errors }, null, 1));
+      if (errors.length) process.exitCode = 1;
       break;
     }
     case 'backup':

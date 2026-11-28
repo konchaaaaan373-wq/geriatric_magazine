@@ -21,12 +21,15 @@
     "snapshot": "tsx pipeline/cli.ts snapshot",
     "review": "tsx pipeline/cli.ts review",
     "daily": "tsx pipeline/cli.ts daily",
+    "import:work": "tsx pipeline/cli.ts import-work",
+    "validate:work": "tsx pipeline/cli.ts validate-work",
     "perf": "tsx scripts/perf.ts",
     "verify:public": "tsx scripts/verify-public-build.ts dist",
     "test:all": "vitest run"
   },
   "dependencies": {
     "astro": "7.4.13",
+    "fast-xml-parser": "5.12.1",
     "pg": "8.23.1"
   },
   "devDependencies": {
