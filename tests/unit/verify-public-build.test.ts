@@ -38,6 +38,10 @@ describe('verifyPublicBuild', () => {
     expect(rules(dist({ 'a.html': page('<script>alert(1)</script>') }))).toContain('inline-script');
     expect(rules(dist({ 'a.html': page('<script type="module" src="/x.js"></script><script type="application/json" id="c">{}</script>') }))).toEqual([]);
   });
+  it('detects the AI draft badge even with Astro scoped attributes', () => {
+    expect(rules(dist({ 'a.html': page('<span class="status" data-astro-cid-x>AIによる下書き</span>') }))).toContain('ai-draft-badge');
+    expect(rules(dist({ 'a.html': page('<span class="status" data-astro-cid-x>AIの下書きを人が確認・承認</span>') }))).toEqual([]);
+  });
   it('requires robots to disallow before launch approval', () => {
     expect(rules(dist({ 'robots.txt': 'User-agent: *\nAllow: /\n' }))).toContain('robots-open');
   });

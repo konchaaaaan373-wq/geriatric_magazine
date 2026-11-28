@@ -54,7 +54,7 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
       if (/<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>/.test(text)) add(file, 'inline-script', 'inline executable script breaks CSP script-src self');
       if (text.includes('preview-bar')) add(file, 'preview-banner', 'preview bar rendered');
       if (/href="\/internal\//.test(text)) add(file, 'internal-link', 'link to /internal/');
-      if (/class="status">AIによる下書き</.test(markup)) add(file, 'ai-draft-badge', 'AI draft label rendered');
+      if (/class="status"[^>]*>AIによる下書き</.test(markup)) add(file, 'ai-draft-badge', 'AI draft label rendered');
       if (!LEGEND_PAGES.has(file) && /status--draft/.test(markup)) add(file, 'draft-badge', 'draft/unverified badge rendered');
       const noindex = /<meta name="robots" content="noindex/.test(text);
       if (!allowIndexing && !noindex) add(file, 'missing-noindex', 'noindex meta missing');

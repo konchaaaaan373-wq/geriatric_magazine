@@ -23,7 +23,7 @@ const consult = Array.isArray(a.extra['consult']) ? (a.extra['consult'] as unkno
       {a.dek && <p class="article__dek">{a.dek}</p>}
       <p class="byline">
         <Status status={a.editorial_status} />
-        {a.created_by_kind === 'ai' && <span class="status">AIによる下書き</span>}
+        {a.created_by_kind === 'ai' && <span class="status">{a.human_approved ? 'AIの下書きを人が確認・承認' : 'AIによる下書き'}</span>}
         <span class="num">第{a.version_no}版・{formatUpdated(a.updated_at)}更新</span>
       </p>
       {isPreview && !a.human_approved && (

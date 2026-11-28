@@ -25,7 +25,7 @@ const tabs = [
 const evidenceCount = snap.evidence.length;
 const unverifiedFields = snap.evidence.reduce((n, e) => n + Object.values(e.fields).filter((f) => !f.human_verified).length, 0);
 const perm = (s: string | null) => {
-  const [acq, store, pub, ai] = (s ?? 'unknown/unknown/unknown/unknown').split('/');
+  const [acq, store, ai, pub] = (s ?? 'unknown/unknown/unknown/unknown').split('/'); // loadModel の連結順に合わせる
   return { acq, store, pub, ai };
 };
 const PERM_LABEL: Record<string, string> = { allowed: '可', conditional: '条件付', denied: '不可', unknown: '未確認' };

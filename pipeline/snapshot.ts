@@ -41,6 +41,8 @@ export interface VersionModel {
 export interface FullModel {
   evidence: Omit<EvidenceView, 'summary' | 'related_articles' | 'title_ja'>[];
   translations: Record<string, { text: string; status: 'ai_draft' | 'human_draft' | 'verified' | 'official' }>;
+  /** 情報源ごとの書誌の公開（再配布）可否。allowed / conditional のみ true。未登録は false。 */
+  metadataPublishable: Record<string, boolean>;
   topics: { topic_id: string; name_ja: string; name_en: string | null; sort_order: number }[];
   assets: AssetModel[];
   internal: InternalView;
@@ -93,10 +95,14 @@ export function selectForChannel(model: FullModel, channel: Channel, generatedAt
   for (const e of model.evidence) {
     const summary = summaries.get(e.evidence_id) ?? null;
     if (channel === 'public' && (!summary || e.retracted)) continue; // 公開は承認済み要約のある研究だけ
+    if (channel === 'public' && !model.metadataPublishable[e.source_id]) continue; // 情報源が書誌の公開を認めていない
+    const designVerified = e.fields['study_design']?.human_verified === true;
     const tr = model.translations[e.evidence_id];
     evidence.push({
       ...e,
       // public では人が確認した訳題だけを出す
+      // 研究デザインも、public では人が照合した場合だけ出す（fields と同じ基準）
+      design: channel === 'public' && !designVerified ? null : e.design,
       title_ja: tr && (channel === 'preview' || tr.status === 'verified' || tr.status === 'official') ? tr : null,
       // public では人の検証済みの値だけを出す
       fields: channel === 'public' ? Object.fromEntries(Object.entries(e.fields).filter(([, f]) => f.human_verified)) : e.fields,
@@ -237,7 +243,9 @@ export async function loadModel(db: Db): Promise<FullModel> {
     identity_conflicts: Number((await db.query(`SELECT count(*) AS n FROM identity_conflicts WHERE status='open'`)).rows[0].n),
     ai_runs: (await db.query(`SELECT ai_run_id, provider, purpose, status, note FROM ai_runs ORDER BY ai_run_id`)).rows.map((r) => ({ ...r, ai_run_id: Number(r.ai_run_id) })),
   };
-  return { evidence, translations, topics, assets, internal };
+  const perms = await db.query<{ source_id: string; publish: string }>(`SELECT source_id, publish FROM source_permissions WHERE data_kind = 'metadata'`);
+  const metadataPublishable = Object.fromEntries(perms.rows.map((p) => [p.source_id, p.publish === 'allowed' || p.publish === 'conditional']));
+  return { evidence, translations, metadataPublishable, topics, assets, internal };
 }
 
 export const SNAPSHOT_DIR = new URL('../data/snapshots/', import.meta.url).pathname;

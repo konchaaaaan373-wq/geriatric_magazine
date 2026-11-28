@@ -74,4 +74,18 @@ describe('ingestion', () => {
     expect(r.updated).toBe(1);
     expect(await count(`SELECT count(*) n FROM integrity_events WHERE kind='source_version_change' AND status='candidate'`)).toBeGreaterThanOrEqual(1);
   });
+
+  it('metadata that reverts to an earlier version (A→B→A) does not fail the run', async () => {
+    const d = docs[2]!;
+    const A = parseEsummaryDoc(d, '2026-11-29T00:00:00Z');
+    const B = parseEsummaryDoc({ ...d, title: `${d.title} [B]` }, '2026-11-29T01:00:00Z');
+    const opt = (r: typeof A) => ({ sourceId: 'DB-PUBMED', queryVersion: 't', window: win, mode: 'manual_import' as const, fetchRecords: async () => [r] });
+    expect((await runIngestion(db, opt(B))).status).toBe('succeeded');
+    const back = await runIngestion(db, opt(A));
+    expect(back.status).toBe('succeeded');
+    expect(back.updated).toBe(1);
+    const cur = (await db.query(`SELECT count(*)::int n FROM record_versions v JOIN identifiers i ON i.evidence_id=v.evidence_id WHERE i.id_type='pmid' AND i.value_normalized=$1 AND v.is_current`, [d.uid])).rows[0].n;
+    expect(cur).toBe(1);
+    expect(await count(`SELECT count(*) n FROM integrity_events WHERE detail LIKE 'metadata reverted%'`)).toBeGreaterThanOrEqual(1);
+  });
 });

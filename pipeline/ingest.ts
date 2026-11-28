@@ -194,11 +194,24 @@ export async function upsertRawRecords(tx: Tx, runId: number | null, raws: RawRe
       continue;
     }
     if (cur.rows[0]) await tx.query(`UPDATE record_versions SET is_current=false WHERE version_id=$1`, [cur.rows[0].version_id]);
-    await tx.query(
-      `INSERT INTO record_versions (evidence_id, source_id, run_id, retrieved_at, content_hash, change_kind, metadata)
-       VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-      [id, raw.sourceId, runId, raw.retrievedAt, hash, cur.rows[0] ? 'metadata_update' : 'initial', rawToStoredMetadata(raw)],
+    // 以前と同じ内容に戻った場合（A→B→A）は、新しい行を作らず過去の版を現行に戻す（一意制約違反で取込全体を止めない）
+    const past = await tx.query<{ version_id: string }>(
+      `SELECT version_id FROM record_versions WHERE evidence_id=$1 AND source_id=$2 AND content_hash=$3`,
+      [id, raw.sourceId, hash],
     );
+    if (past.rows[0]) {
+      await tx.query(`UPDATE record_versions SET is_current=true WHERE version_id=$1`, [past.rows[0].version_id]);
+      await tx.query(
+        `INSERT INTO integrity_events (evidence_id, kind, detected_via, status, detail) VALUES ($1,'source_version_change',$2,'candidate',$3)`,
+        [id, raw.sourceId, `metadata reverted to record version #${past.rows[0].version_id}`],
+      );
+    } else {
+      await tx.query(
+        `INSERT INTO record_versions (evidence_id, source_id, run_id, retrieved_at, content_hash, change_kind, metadata)
+         VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+        [id, raw.sourceId, runId, raw.retrievedAt, hash, cur.rows[0] ? 'metadata_update' : 'initial', rawToStoredMetadata(raw)],
+      );
+    }
     await tx.query(
       `UPDATE records SET title_original=$2, journal=$3, journal_abbr=$4, volume=$5, issue=$6, pages=$7, authors=$8,
           author_count=$9, publication_types=$10, pub_date=$11, pub_date_precision=$12, epub_date=$13, epub_date_precision=$14

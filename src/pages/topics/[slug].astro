@@ -26,7 +26,7 @@ const page = t.page;
       {page && (
         <p class="byline">
           <Status status={page.editorial_status} />
-          {page.created_by_kind === 'ai' && <span class="status">AIによる下書き</span>}
+          {page.created_by_kind === 'ai' && <span class="status">{page.human_approved ? 'AIの下書きを人が確認・承認' : 'AIによる下書き'}</span>}
           <span class="num">第{page.version_no}版</span>
         </p>
       )}
