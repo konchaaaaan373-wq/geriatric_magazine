@@ -1,0 +1,1107 @@
+{
+ "_note": "PubMed E-utilities（esearch/esummary）で取得した書誌メタデータ。抄録・本文は取得していない。著者は先頭3名のみ保持し、総数を author_count_total に記録。2026-11-28 に本人の端末の内蔵ブラウザから公式APIへ手動実行（tool=geriatrics-magazine-prototype、email未設定、約3 req/s 以下）。選定はAIによる候補抽出であり、人の採否判断前。",
+ "source_id": "DB-PUBMED",
+ "retrieved_at": "2026-11-28T01:39:45.607Z",
+ "queries": {
+  "cga": "(\"Geriatric Assessment\"[Mesh] OR \"comprehensive geriatric assessment\"[tiab]) AND (\"Aged\"[Mesh] OR older[tiab]) AND (systematic[sb] OR \"Randomized Controlled Trial\"[pt] OR \"Practice Guideline\"[pt]) AND 2021:2026[dp]",
+  "frailty": "(\"Frailty\"[Mesh] OR frail*[tiab] OR sarcopen*[tiab] OR \"intrinsic capacity\"[tiab]) AND (\"Aged\"[Mesh] OR older[tiab]) AND (systematic[sb] OR \"Randomized Controlled Trial\"[pt] OR \"Practice Guideline\"[pt]) AND 2021:2026[dp]",
+  "polypharmacy": "(\"Polypharmacy\"[Mesh] OR polypharmac*[tiab] OR deprescrib*[tiab] OR \"inappropriate prescribing\"[tiab]) AND (\"Aged\"[Mesh] OR older[tiab]) AND (systematic[sb] OR \"Randomized Controlled Trial\"[pt] OR \"Practice Guideline\"[pt]) AND 2021:2026[dp]"
+ },
+ "query_hit_counts": {
+  "cga": 626,
+  "frailty": 2836,
+  "polypharmacy": 499
+ },
+ "selection": "各検索の relevance 上位25件から、テーマとの関連が明確なものをAIが候補として選択（計22件、PMID 35524746 は CGA とフレイルの両検索に出現＝重複排除の実例、ユニーク21件）。",
+ "documents": [
+  {
+   "uid": "35521829",
+   "title": "Comprehensive Geriatric Assessment for community-dwelling, high-risk, frail, older people.",
+   "fulljournalname": "The Cochrane database of systematic reviews",
+   "source": "Cochrane Database Syst Rev",
+   "volume": "5",
+   "issue": "5",
+   "pages": "CD012705",
+   "pubdate": "2022 May 6",
+   "epubdate": "2022 May 6",
+   "pubtype": [
+    "Journal Article",
+    "Systematic Review"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Briggs R",
+     "authtype": "Author"
+    },
+    {
+     "name": "McDonough A",
+     "authtype": "Author"
+    },
+    {
+     "name": "Ellis G",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 6,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "35521829"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1002/14651858.CD012705.pub2"
+    },
+    {
+     "idtype": "pmc",
+     "value": "PMC9074104"
+    }
+   ],
+   "_topic_hints": [
+    "cga"
+   ]
+  },
+  {
+   "uid": "39964054",
+   "title": "Home-Based Comprehensive Geriatric Assessment for Community-Dwelling, At-Risk, Frail Older Adults: A Systematic Review and Meta-Analysis.",
+   "fulljournalname": "Journal of the American Geriatrics Society",
+   "source": "J Am Geriatr Soc",
+   "volume": "73",
+   "issue": "6",
+   "pages": "1929-1939",
+   "pubdate": "2025 Jun",
+   "epubdate": "2025 Feb 18",
+   "pubtype": [
+    "Journal Article",
+    "Systematic Review",
+    "Meta-Analysis",
+    "Research Support, Non-U.S. Gov't"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Hayes C",
+     "authtype": "Author"
+    },
+    {
+     "name": "Yigezu A",
+     "authtype": "Author"
+    },
+    {
+     "name": "Dillon S",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 9,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "39964054"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1111/jgs.19402"
+    },
+    {
+     "idtype": "pmc",
+     "value": "PMC12205303"
+    }
+   ],
+   "_topic_hints": [
+    "cga"
+   ]
+  },
+  {
+   "uid": "35524746",
+   "title": "Comprehensive geriatric assessment in older people: an umbrella review of health outcomes.",
+   "fulljournalname": "Age and ageing",
+   "source": "Age Ageing",
+   "volume": "51",
+   "issue": "5",
+   "pages": "",
+   "pubdate": "2022 May 1",
+   "epubdate": "",
+   "pubtype": [
+    "Journal Article",
+    "Systematic Review"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Veronese N",
+     "authtype": "Author"
+    },
+    {
+     "name": "Custodero C",
+     "authtype": "Author"
+    },
+    {
+     "name": "Demurtas J",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 13,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "35524746"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1093/ageing/afac104"
+    }
+   ],
+   "_topic_hints": [
+    "cga"
+   ]
+  },
+  {
+   "uid": "34741815",
+   "title": "Evaluation of geriatric assessment and management on the toxic effects of cancer treatment (GAP70+): a cluster-randomised study.",
+   "fulljournalname": "Lancet (London, England)",
+   "source": "Lancet",
+   "volume": "398",
+   "issue": "10314",
+   "pages": "1894-1904",
+   "pubdate": "2021 Nov 20",
+   "epubdate": "2021 Nov 3",
+   "pubtype": [
+    "Journal Article",
+    "Multicenter Study",
+    "Randomized Controlled Trial"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Mohile SG",
+     "authtype": "Author"
+    },
+    {
+     "name": "Mohamed MR",
+     "authtype": "Author"
+    },
+    {
+     "name": "Xu H",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 22,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "34741815"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1016/S0140-6736(21)01789-X"
+    },
+    {
+     "idtype": "pmc",
+     "value": "PMC8647163"
+    }
+   ],
+   "_topic_hints": [
+    "cga"
+   ]
+  },
+  {
+   "uid": "34591080",
+   "title": "Geriatric Assessment-Driven Intervention (GAIN) on Chemotherapy-Related Toxic Effects in Older Adults With Cancer: A Randomized Clinical Trial.",
+   "fulljournalname": "JAMA oncology",
+   "source": "JAMA Oncol",
+   "volume": "7",
+   "issue": "11",
+   "pages": "e214158",
+   "pubdate": "2021 Nov 1",
+   "epubdate": "2021 Nov 18",
+   "pubtype": [
+    "Journal Article",
+    "Randomized Controlled Trial",
+    "Research Support, N.I.H., Extramural",
+    "Research Support, Non-U.S. Gov't"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Li D",
+     "authtype": "Author"
+    },
+    {
+     "name": "Sun CL",
+     "authtype": "Author"
+    },
+    {
+     "name": "Kim H",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 19,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "34591080"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1001/jamaoncol.2021.4158"
+    },
+    {
+     "idtype": "pmc",
+     "value": "PMC8485211"
+    }
+   ],
+   "_topic_hints": [
+    "cga"
+   ]
+  },
+  {
+   "uid": "37459573",
+   "title": "Practical Assessment and Management of Vulnerabilities in Older Patients Receiving Systemic Cancer Therapy: ASCO Guideline Update.",
+   "fulljournalname": "Journal of clinical oncology : official journal of the American Society of Clinical Oncology",
+   "source": "J Clin Oncol",
+   "volume": "41",
+   "issue": "26",
+   "pages": "4293-4312",
+   "pubdate": "2023 Sep 10",
+   "epubdate": "2023 Jul 17",
+   "pubtype": [
+    "Systematic Review",
+    "Journal Article",
+    "Practice Guideline"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Dale W",
+     "authtype": "Author"
+    },
+    {
+     "name": "Klepin HD",
+     "authtype": "Author"
+    },
+    {
+     "name": "Williams GR",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 24,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "37459573"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1200/JCO.23.00933"
+    },
+    {
+     "idtype": "pmc",
+     "value": "PMC12803700"
+    }
+   ],
+   "_topic_hints": [
+    "cga"
+   ]
+  },
+  {
+   "uid": "35545495",
+   "title": "Geriatric assessment in the management of older patients with cancer - A systematic review (update).",
+   "fulljournalname": "Journal of geriatric oncology",
+   "source": "J Geriatr Oncol",
+   "volume": "13",
+   "issue": "6",
+   "pages": "761-777",
+   "pubdate": "2022 Jul",
+   "epubdate": "2022 May 8",
+   "pubtype": [
+    "Journal Article",
+    "Systematic Review",
+    "Research Support, Non-U.S. Gov't"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Hamaker M",
+     "authtype": "Author"
+    },
+    {
+     "name": "Lund C",
+     "authtype": "Author"
+    },
+    {
+     "name": "Te Molder M",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 7,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "35545495"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1016/j.jgo.2022.04.008"
+    }
+   ],
+   "_topic_hints": [
+    "cga"
+   ]
+  },
+  {
+   "uid": "34409961",
+   "title": "International Exercise Recommendations in Older Adults (ICFSR): Expert Consensus Guidelines.",
+   "fulljournalname": "The journal of nutrition, health & aging",
+   "source": "J Nutr Health Aging",
+   "volume": "25",
+   "issue": "7",
+   "pages": "824-853",
+   "pubdate": "2021",
+   "epubdate": "",
+   "pubtype": [
+    "Consensus Statement",
+    "Journal Article",
+    "Practice Guideline",
+    "Research Support, N.I.H., Extramural",
+    "Research Support, Non-U.S. Gov't"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Izquierdo M",
+     "authtype": "Author"
+    },
+    {
+     "name": "Merchant RA",
+     "authtype": "Author"
+    },
+    {
+     "name": "Morley JE",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 36,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "34409961"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1007/s12603-021-1665-8"
+    },
+    {
+     "idtype": "pmc",
+     "value": "PMC12369211"
+    }
+   ],
+   "_topic_hints": [
+    "frailty"
+   ]
+  },
+  {
+   "uid": "35545258",
+   "title": "Multicomponent intervention to prevent mobility disability in frail older adults: randomised controlled trial (SPRINTT project).",
+   "fulljournalname": "BMJ (Clinical research ed.)",
+   "source": "BMJ",
+   "volume": "377",
+   "issue": "",
+   "pages": "e068788",
+   "pubdate": "2022 May 11",
+   "epubdate": "2022 May 11",
+   "pubtype": [
+    "Journal Article",
+    "Randomized Controlled Trial",
+    "Research Support, Non-U.S. Gov't"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Bernabei R",
+     "authtype": "Author"
+    },
+    {
+     "name": "Landi F",
+     "authtype": "Author"
+    },
+    {
+     "name": "Calvani R",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 38,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "35545258"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1136/bmj-2021-068788"
+    },
+    {
+     "idtype": "pmc",
+     "value": "PMC9092831"
+    }
+   ],
+   "_topic_hints": [
+    "frailty"
+   ]
+  },
+  {
+   "uid": "36746389",
+   "title": "Comparative effectiveness of non-pharmacological interventions for frailty: a systematic review and network meta-analysis.",
+   "fulljournalname": "Age and ageing",
+   "source": "Age Ageing",
+   "volume": "52",
+   "issue": "2",
+   "pages": "",
+   "pubdate": "2023 Feb 1",
+   "epubdate": "",
+   "pubtype": [
+    "Systematic Review",
+    "Journal Article",
+    "Research Support, Non-U.S. Gov't",
+    "Network Meta-Analysis"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Sun X",
+     "authtype": "Author"
+    },
+    {
+     "name": "Liu W",
+     "authtype": "Author"
+    },
+    {
+     "name": "Gao Y",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 9,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "36746389"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1093/ageing/afad004"
+    }
+   ],
+   "_topic_hints": [
+    "frailty"
+   ]
+  },
+  {
+   "uid": "38945130",
+   "title": "Association of intrinsic capacity with functional decline and mortality in older adults: a systematic review and meta-analysis of longitudinal studies.",
+   "fulljournalname": "The lancet. Healthy longevity",
+   "source": "Lancet Healthy Longev",
+   "volume": "5",
+   "issue": "7",
+   "pages": "e480-e492",
+   "pubdate": "2024 Jul",
+   "epubdate": "",
+   "pubtype": [
+    "Journal Article",
+    "Meta-Analysis",
+    "Systematic Review",
+    "Research Support, Non-U.S. Gov't"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Sánchez-Sánchez JL",
+     "authtype": "Author"
+    },
+    {
+     "name": "Lu WH",
+     "authtype": "Author"
+    },
+    {
+     "name": "Gallardo-Gómez D",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 7,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "38945130"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1016/S2666-7568(24)00092-8"
+    }
+   ],
+   "_topic_hints": [
+    "frailty"
+   ]
+  },
+  {
+   "uid": "34700009",
+   "title": "Prevalence of multidimensional frailty and pre-frailty in older people in different settings: A systematic review and meta-analysis.",
+   "fulljournalname": "Ageing research reviews",
+   "source": "Ageing Res Rev",
+   "volume": "72",
+   "issue": "",
+   "pages": "101498",
+   "pubdate": "2021 Dec",
+   "epubdate": "2021 Oct 23",
+   "pubtype": [
+    "Journal Article",
+    "Meta-Analysis",
+    "Research Support, Non-U.S. Gov't",
+    "Systematic Review"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Veronese N",
+     "authtype": "Author"
+    },
+    {
+     "name": "Custodero C",
+     "authtype": "Author"
+    },
+    {
+     "name": "Cella A",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 10,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "34700009"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1016/j.arr.2021.101498"
+    },
+    {
+     "idtype": "pmc",
+     "value": "PMC12149324"
+    }
+   ],
+   "_topic_hints": [
+    "frailty"
+   ]
+  },
+  {
+   "uid": "36580558",
+   "title": "Effects of a 12-week Vivifrail exercise program on intrinsic capacity among frail cognitively impaired community-dwelling older adults: secondary analysis of a multicentre randomised clinical trial.",
+   "fulljournalname": "Age and ageing",
+   "source": "Age Ageing",
+   "volume": "51",
+   "issue": "12",
+   "pages": "",
+   "pubdate": "2022 Dec 5",
+   "epubdate": "",
+   "pubtype": [
+    "Randomized Controlled Trial",
+    "Multicenter Study",
+    "Journal Article",
+    "Research Support, Non-U.S. Gov't"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Sánchez-Sánchez JL",
+     "authtype": "Author"
+    },
+    {
+     "name": "de Souto Barreto P",
+     "authtype": "Author"
+    },
+    {
+     "name": "Antón-Rodrigo I",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 8,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "36580558"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1093/ageing/afac303"
+    },
+    {
+     "idtype": "pmc",
+     "value": "PMC9799251"
+    }
+   ],
+   "_topic_hints": [
+    "frailty"
+   ]
+  },
+  {
+   "uid": "39426607",
+   "title": "Effects of multicomponent exercise on frailty status and physical function in frail older adults: A meta-analysis and systematic review.",
+   "fulljournalname": "Experimental gerontology",
+   "source": "Exp Gerontol",
+   "volume": "197",
+   "issue": "",
+   "pages": "112604",
+   "pubdate": "2024 Nov",
+   "epubdate": "2024 Oct 21",
+   "pubtype": [
+    "Journal Article",
+    "Systematic Review",
+    "Meta-Analysis"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Yang X",
+     "authtype": "Author"
+    },
+    {
+     "name": "Li S",
+     "authtype": "Author"
+    },
+    {
+     "name": "Xu L",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 10,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "39426607"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1016/j.exger.2024.112604"
+    }
+   ],
+   "_topic_hints": [
+    "frailty"
+   ]
+  },
+  {
+   "uid": "37818791",
+   "title": "Interventions to improve the appropriate use of polypharmacy for older people.",
+   "fulljournalname": "The Cochrane database of systematic reviews",
+   "source": "Cochrane Database Syst Rev",
+   "volume": "10",
+   "issue": "10",
+   "pages": "CD008165",
+   "pubdate": "2023 Oct 11",
+   "epubdate": "2023 Oct 11",
+   "pubtype": [
+    "Systematic Review",
+    "Journal Article",
+    "Research Support, Non-U.S. Gov't"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Cole JA",
+     "authtype": "Author"
+    },
+    {
+     "name": "Gonçalves-Bradley DC",
+     "authtype": "Author"
+    },
+    {
+     "name": "Alqahtani M",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 11,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "37818791"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1002/14651858.CD008165.pub5"
+    },
+    {
+     "idtype": "pmc",
+     "value": "PMC10565901"
+    }
+   ],
+   "_topic_hints": [
+    "polypharmacy"
+   ]
+  },
+  {
+   "uid": "40338546",
+   "title": "Deprescribing in Community-Dwelling Older Adults: A Systematic Review and Meta-Analysis.",
+   "fulljournalname": "JAMA network open",
+   "source": "JAMA Netw Open",
+   "volume": "8",
+   "issue": "5",
+   "pages": "e259375",
+   "pubdate": "2025 May 1",
+   "epubdate": "2025 May 1",
+   "pubtype": [
+    "Journal Article",
+    "Systematic Review",
+    "Meta-Analysis",
+    "Research Support, U.S. Gov't, P.H.S."
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Linsky AM",
+     "authtype": "Author"
+    },
+    {
+     "name": "Motala A",
+     "authtype": "Author"
+    },
+    {
+     "name": "Booth M",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 5,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "40338546"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1001/jamanetworkopen.2025.9375"
+    },
+    {
+     "idtype": "pmc",
+     "value": "PMC12062908"
+    }
+   ],
+   "_topic_hints": [
+    "polypharmacy"
+   ]
+  },
+  {
+   "uid": "38822740",
+   "title": "Clinical impact of medication review and deprescribing in older inpatients: A systematic review and meta-analysis.",
+   "fulljournalname": "Journal of the American Geriatrics Society",
+   "source": "J Am Geriatr Soc",
+   "volume": "72",
+   "issue": "10",
+   "pages": "3219-3238",
+   "pubdate": "2024 Oct",
+   "epubdate": "2024 Jun 1",
+   "pubtype": [
+    "Journal Article",
+    "Systematic Review",
+    "Meta-Analysis"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Carollo M",
+     "authtype": "Author"
+    },
+    {
+     "name": "Crisafulli S",
+     "authtype": "Author"
+    },
+    {
+     "name": "Vitturi G",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 14,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "38822740"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1111/jgs.19035"
+    }
+   ],
+   "_topic_hints": [
+    "polypharmacy"
+   ]
+  },
+  {
+   "uid": "40549370",
+   "title": "Diabetes Deprescribing in Older Adults: A Randomized Clinical Trial.",
+   "fulljournalname": "JAMA internal medicine",
+   "source": "JAMA Intern Med",
+   "volume": "185",
+   "issue": "8",
+   "pages": "926-935",
+   "pubdate": "2025 Aug 1",
+   "epubdate": "",
+   "pubtype": [
+    "Journal Article",
+    "Randomized Controlled Trial",
+    "Research Support, Non-U.S. Gov't"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Grant RW",
+     "authtype": "Author"
+    },
+    {
+     "name": "Peterson I",
+     "authtype": "Author"
+    },
+    {
+     "name": "McCloskey JM",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 7,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "40549370"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1001/jamainternmed.2025.2015"
+    },
+    {
+     "idtype": "pmc",
+     "value": "PMC12186576"
+    }
+   ],
+   "_topic_hints": [
+    "polypharmacy"
+   ]
+  },
+  {
+   "uid": "38452787",
+   "title": "Prevalence of multimorbidity and polypharmacy among adults and older adults: a systematic review.",
+   "fulljournalname": "The lancet. Healthy longevity",
+   "source": "Lancet Healthy Longev",
+   "volume": "5",
+   "issue": "4",
+   "pages": "e287-e296",
+   "pubdate": "2024 Apr",
+   "epubdate": "2024 Mar 4",
+   "pubtype": [
+    "Systematic Review",
+    "Journal Article",
+    "Research Support, Non-U.S. Gov't"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Nicholson K",
+     "authtype": "Author"
+    },
+    {
+     "name": "Liu W",
+     "authtype": "Author"
+    },
+    {
+     "name": "Fitzpatrick D",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 9,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "38452787"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1016/S2666-7568(24)00007-2"
+    }
+   ],
+   "_topic_hints": [
+    "polypharmacy"
+   ]
+  },
+  {
+   "uid": "37582482",
+   "title": "Deprescribing Interventions for Older Patients: A Systematic Review and Meta-Analysis.",
+   "fulljournalname": "Journal of the American Medical Directors Association",
+   "source": "J Am Med Dir Assoc",
+   "volume": "24",
+   "issue": "11",
+   "pages": "1718-1725",
+   "pubdate": "2023 Nov",
+   "epubdate": "2023 Aug 12",
+   "pubtype": [
+    "Meta-Analysis",
+    "Systematic Review",
+    "Journal Article",
+    "Research Support, Non-U.S. Gov't"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Zhou D",
+     "authtype": "Author"
+    },
+    {
+     "name": "Chen Z",
+     "authtype": "Author"
+    },
+    {
+     "name": "Tian F",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 3,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "37582482"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1016/j.jamda.2023.07.016"
+    }
+   ],
+   "_topic_hints": [
+    "polypharmacy"
+   ]
+  },
+  {
+   "uid": "36455791",
+   "title": "Prevalence and health outcomes of polypharmacy and hyperpolypharmacy in older adults with frailty: A systematic review and meta-analysis.",
+   "fulljournalname": "Ageing research reviews",
+   "source": "Ageing Res Rev",
+   "volume": "83",
+   "issue": "",
+   "pages": "101811",
+   "pubdate": "2023 Jan",
+   "epubdate": "2022 Nov 29",
+   "pubtype": [
+    "Meta-Analysis",
+    "Systematic Review",
+    "Journal Article"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Toh JJY",
+     "authtype": "Author"
+    },
+    {
+     "name": "Zhang H",
+     "authtype": "Author"
+    },
+    {
+     "name": "Soh YY",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 5,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "36455791"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1016/j.arr.2022.101811"
+    }
+   ],
+   "_topic_hints": [
+    "polypharmacy"
+   ]
+  },
+  {
+   "uid": "35524746",
+   "title": "Comprehensive geriatric assessment in older people: an umbrella review of health outcomes.",
+   "fulljournalname": "Age and ageing",
+   "source": "Age Ageing",
+   "volume": "51",
+   "issue": "5",
+   "pages": "",
+   "pubdate": "2022 May 1",
+   "epubdate": "",
+   "pubtype": [
+    "Journal Article",
+    "Systematic Review"
+   ],
+   "lang": [
+    "eng"
+   ],
+   "authors": [
+    {
+     "name": "Veronese N",
+     "authtype": "Author"
+    },
+    {
+     "name": "Custodero C",
+     "authtype": "Author"
+    },
+    {
+     "name": "Demurtas J",
+     "authtype": "Author"
+    }
+   ],
+   "author_count_total": 13,
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "value": "35524746"
+    },
+    {
+     "idtype": "doi",
+     "value": "10.1093/ageing/afac104"
+    }
+   ],
+   "_topic_hints": [
+    "frailty"
+   ]
+  }
+ ]
+}

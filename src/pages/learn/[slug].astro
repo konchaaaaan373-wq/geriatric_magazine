@@ -1,0 +1,73 @@
+---
+import Base from '../../layouts/Base.astro';
+import Body from '../../components/Body.astro';
+import Status from '../../components/Status.astro';
+import { articleList, evidenceById, topicById, isPreview } from '../../lib/data';
+import { formatUpdated } from '../../lib/labels';
+import type { AssetView } from '../../../pipeline/snapshot-types';
+
+export function getStaticPaths() {
+  return articleList().map((a) => ({ params: { slug: a.slug }, props: { a } }));
+}
+interface Props { a: AssetView; }
+const { a } = Astro.props;
+const topic = a.topic_id ? topicById(a.topic_id) : undefined;
+const evidence = a.evidence_ids.map(evidenceById).filter((e) => e !== undefined);
+const consult = Array.isArray(a.extra['consult']) ? (a.extra['consult'] as unknown[]).filter((x): x is string => typeof x === 'string') : [];
+---
+<Base title={a.title} section="learn" description={a.dek ?? a.title}>
+  <article class="wrap article">
+    <header class="article__head">
+      <p class="kicker kicker--public">一般向け{topic && <> ・<a href={`/topics/${topic.topic_id}/`}>{topic.name_ja}</a></>}</p>
+      <h1>{a.title}</h1>
+      {a.dek && <p class="article__dek">{a.dek}</p>}
+      <p class="byline">
+        <Status status={a.editorial_status} />
+        {a.created_by_kind === 'ai' && <span class="status">{a.human_approved ? 'AIの下書きを人が確認・承認' : 'AIによる下書き'}</span>}
+        <span class="num">第{a.version_no}版・{formatUpdated(a.updated_at)}更新</span>
+      </p>
+      {isPreview && !a.human_approved && (
+        <p class="page-head__caution">この記事は専門家の監修前の下書きです。内容の正確さは確認されていません。公開版には表示されません。</p>
+      )}
+    </header>
+    <div class="prose article__body">
+      <Body sections={a.sections} />
+      {consult.length > 0 && (
+        <section class="consult" aria-labelledby="h-consult">
+          <h2 id="h-consult">こんなときは、医師や薬剤師に相談を</h2>
+          <ul>{consult.map((c) => <li>{c}</li>)}</ul>
+        </section>
+      )}
+      <p class="article__disclaimer">この記事は一般的な情報です。個別の診断や治療の判断には使えません。薬の中止や変更は、自己判断せず、処方した医師や薬剤師に相談してください。</p>
+    </div>
+    <section class="article__evidence" aria-labelledby="h-basis">
+      <div class="section-head">
+        <p class="kicker kicker--pro">根拠</p>
+        <h2 id="h-basis">この記事が参照した研究</h2>
+      </div>
+      {evidence.length > 0 ? (
+        <ul class="plain-list basis-list">
+          {evidence.map((e) => (
+            <li>
+              <a href={`/evidence/${e.evidence_id}/`}>{e.title_ja?.text ?? e.title_original}</a>
+              <span class="basis-list__meta">{e.design?.label_ja ?? '研究デザイン未分類'}・{e.journal_abbr ?? e.journal}</span>
+            </li>
+          ))}
+        </ul>
+      ) : <p class="empty">参照研究は、人の承認後に掲載します。</p>}
+    </section>
+  </article>
+</Base>
+<style>
+  .article__head { padding: var(--space-6) 0 var(--space-5); max-width: var(--measure); }
+  .article h1 { font-family: var(--font-serif); font-size: var(--fs-2xl); line-height: 1.4; }
+  .article__dek { font-size: var(--fs-md); color: var(--ink-2); margin: var(--space-3) 0 0; }
+  .article__body { font-size: 1.0625rem; line-height: 1.9; border-top: 1px solid var(--rule); padding-top: var(--space-3); }
+  .article__body :global(section:first-child h2) { margin-top: var(--space-4); }
+  .consult { border-top: 2px solid var(--public); margin-top: var(--space-6); padding-top: var(--space-2); }
+  .consult h2 { margin-top: var(--space-2) !important; }
+  .article__disclaimer { font-size: var(--fs-sm); color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: var(--space-3); margin-top: var(--space-6); }
+  .article__evidence { margin-top: var(--space-7); max-width: 46rem; }
+  .basis-list li { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); }
+  .basis-list__meta { font-size: var(--fs-sm); color: var(--ink-2); }
+</style>

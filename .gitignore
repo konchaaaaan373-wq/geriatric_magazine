@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.astro/
+perf-out/
+data/snapshots/
+backups/
+test-results/
+playwright-report/
+.env
+.env.*
+!.env.example
+*.log
+.netlify/
+dist-preview

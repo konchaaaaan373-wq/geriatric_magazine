@@ -1,0 +1,37 @@
+{
+  "measured_at": "2026-11-28T02:08:17.611Z",
+  "node": "v22.23.5",
+  "results": [
+    {
+      "n": 1000,
+      "buildSeconds": 3.2,
+      "distMB": 16,
+      "files": 1022,
+      "indexJsonKB": 378,
+      "listHtmlKB": 54,
+      "keyPrecomputeMs": 11.4,
+      "filterAvgMs": 2.9
+    },
+    {
+      "n": 10000,
+      "buildSeconds": 21.6,
+      "distMB": 156.3,
+      "files": 10022,
+      "indexJsonKB": 3802,
+      "listHtmlKB": 54,
+      "keyPrecomputeMs": 88,
+      "filterAvgMs": 5.9
+    },
+    {
+      "n": 50000,
+      "buildSeconds": 386.1,
+      "distMB": 780.3,
+      "files": 50022,
+      "indexJsonKB": 19099,
+      "listHtmlKB": 54,
+      "keyPrecomputeMs": 313.1,
+      "filterAvgMs": 26.6
+    }
+  ],
+  "note": "模式データ（実在しない研究）。50k は別実行。"
+}

@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import { selectForChannel, type AssetModel, type FullModel, type VersionModel } from '../../pipeline/snapshot.ts';
+import type { FieldView, OutcomeView } from '../../pipeline/snapshot-types.ts';
+
+const v = (title: string, evidence_ids: string[] = []): VersionModel => ({
+  version_no: 1, title, dek: null, body: { sections: [], extra: {} }, evidence_ids, created_by_kind: 'ai', created_at: '2026-11-28T00:00:00Z',
+});
+const field = (human_verified: boolean): FieldView => ({ value: 'x', data_status: 'reported', statement_kind: 'fact', derived_from: null, human_verified });
+const outcome = (human_verified: boolean): OutcomeView => ({
+  name: 'o', comparison: null, population: null, timepoint: null, measure: 'RR', value: 1, ci_low: 0.9, ci_high: 1.1, ci_level: 0.95,
+  unit: null, absolute_effect: null, adjusted: null, data_status: 'reported', human_verified, locator: null,
+});
+const ev = (id: string, retracted = false, source_id = 'DB-PUBMED') => ({
+  evidence_id: id, document_type: 'journal_article', design: { code: 'rct', label_ja: 'ランダム化比較試験', basis: 'PubMed publication type（原文未照合）' }, title_original: `T ${id}`, journal: 'J', journal_abbr: 'J', volume: null, issue: null, pages: null,
+  authors: [], author_count: null, pub_date: { iso: '2024-01-01', precision: 'day' as const }, epub_date: null, languages: ['en'], publication_types: [], identifiers: [],
+  topics: ['cga'], fields: { population: field(true), limitations: field(false), study_design: field(false) }, outcomes: [outcome(true), outcome(false)], assessments: [], integrity: [], retracted,
+  source_id, retrieved_at: '2026-11-28T00:00:00Z', record_version_hash: 'h',
+});
+const asset = (o: Partial<AssetModel> & Pick<AssetModel, 'asset_id' | 'asset_kind'>): AssetModel => ({
+  audience: 'public', slug: o.asset_id, topic_id: 'cga', primary_evidence_id: null, editorial_status: 'draft', hold_reason: null, current: null, live: null, ...o,
+});
+
+const model: FullModel = {
+  evidence: [ev('GME-000001'), ev('GME-000002'), ev('GME-000003', true), ev('GME-000004', false, 'DB-NOPUB')],
+  metadataPublishable: { 'DB-PUBMED': true, 'DB-NOPUB': false },
+  translations: { 'GME-000001': { text: 'AI訳', status: 'ai_draft' }, 'GME-000002': { text: '確認訳', status: 'verified' } },
+  topics: [{ topic_id: 'cga', name_ja: 'CGA', name_en: null, sort_order: 1 }],
+  assets: [
+    // GME-000001: 公開中の要約（current は未承認の新版、live は旧承認版）
+    asset({ asset_id: 's1', asset_kind: 'evidence_summary', primary_evidence_id: 'GME-000001', editorial_status: 'draft', current: v('新版・未承認'), live: v('承認済み旧版') }),
+    // GME-000002: 要約は下書きのみ
+    asset({ asset_id: 's2', asset_kind: 'evidence_summary', primary_evidence_id: 'GME-000002', current: v('下書き要約') }),
+    // GME-000003: 撤回（live があっても public に出さない）
+    asset({ asset_id: 's3', asset_kind: 'evidence_summary', primary_evidence_id: 'GME-000003', editorial_status: 'published', current: v('撤回研究'), live: v('撤回研究') }),
+    // GME-000004: 承認済み要約があるが、情報源が書誌の公開を認めていない
+    asset({ asset_id: 's4', asset_kind: 'evidence_summary', primary_evidence_id: 'GME-000004', editorial_status: 'published', current: v('非公開情報源'), live: v('非公開情報源') }),
+    asset({ asset_id: 'a-live', asset_kind: 'article', editorial_status: 'published', current: v('公開記事', ['GME-000001', 'GME-000002']), live: v('公開記事', ['GME-000001', 'GME-000002']) }),
+    asset({ asset_id: 'a-draft', asset_kind: 'article', current: v('下書き記事') }),
+    asset({ asset_id: 'a-excluded', asset_kind: 'article', editorial_status: 'excluded', current: v('除外記事') }),
+    asset({ asset_id: 'a-hold', asset_kind: 'article', editorial_status: 'needs_recheck', hold_reason: 'retraction', current: v('保留記事') }),
+    asset({ asset_id: 'tp', asset_kind: 'topic_page', audience: 'professional', current: v('テーマ下書き') }),
+  ],
+  internal: { review_queue: [], ingestion_runs: [], source_state: [], sources: [], integrity_events: [], identity_conflicts: 0, ai_runs: [] },
+};
+
+describe('public channel never contains unapproved material', () => {
+  const pub = selectForChannel(model, 'public', 'T');
+  it('only evidence with a live summary and not retracted', () => {
+    expect(pub.evidence.map((e) => e.evidence_id)).toEqual(['GME-000001']);
+  });
+  it('shows the approved (live) version, not the newer draft', () => {
+    expect(pub.evidence[0]!.summary!.title).toBe('承認済み旧版');
+    expect(pub.evidence[0]!.summary!.human_approved).toBe(true);
+    expect(JSON.stringify(pub)).not.toContain('新版・未承認');
+  });
+  it('excludes evidence whose source does not permit publishing metadata', () => {
+    expect(pub.evidence.map((e) => e.evidence_id)).not.toContain('GME-000004');
+  });
+  it('drops unverified fields, outcomes, AI translations and an unverified design label', () => {
+    const e = pub.evidence[0]!;
+    expect(Object.keys(e.fields)).toEqual(['population']);
+    expect(e.design).toBeNull();
+    expect(e.outcomes).toHaveLength(1);
+    expect(e.title_ja).toBeNull();
+  });
+  it('only live articles, with evidence links pruned to public evidence', () => {
+    expect(pub.articles.map((a) => a.asset_id)).toEqual(['a-live']);
+    expect(pub.articles[0]!.evidence_ids).toEqual(['GME-000001']);
+  });
+  it('no draft topic page and no internal view', () => {
+    expect(pub.topics[0]!.page).toBeNull();
+    expect(pub.internal).toBeNull();
+    const s = JSON.stringify(pub);
+    for (const word of ['下書き要約', '下書き記事', '除外記事', '保留記事', 'テーマ下書き', '撤回研究']) expect(s).not.toContain(word);
+  });
+  it('content hash is stable across generation times', () => {
+    expect(selectForChannel(model, 'public', 'other').meta.content_hash).toBe(pub.meta.content_hash);
+  });
+});
+
+describe('preview channel labels drafts and excludes excluded', () => {
+  const pre = selectForChannel(model, 'preview', 'T');
+  it('includes drafts with their real status, never as approved', () => {
+    const s2 = pre.evidence.find((e) => e.evidence_id === 'GME-000002')!;
+    expect(s2.summary!.human_approved).toBe(false);
+    expect(s2.summary!.editorial_status).toBe('draft');
+    expect(pre.evidence.find((e) => e.evidence_id === 'GME-000001')!.summary!.title).toBe('新版・未承認');
+  });
+  it('excluded assets are not shown; held assets keep their reason', () => {
+    expect(pre.articles.map((a) => a.asset_id)).not.toContain('a-excluded');
+    expect(pre.articles.find((a) => a.asset_id === 'a-hold')!.hold_reason).toBe('retraction');
+  });
+  it('keeps the provisional design label and non-publishable sources in preview', () => {
+    expect(pre.evidence.find((e) => e.evidence_id === 'GME-000001')!.design?.code).toBe('rct');
+    expect(pre.evidence.map((e) => e.evidence_id)).toContain('GME-000004');
+  });
+  it('carries AI translations marked as drafts and the internal view', () => {
+    expect(pre.evidence.find((e) => e.evidence_id === 'GME-000001')!.title_ja).toEqual({ text: 'AI訳', status: 'ai_draft' });
+    expect(pre.internal).not.toBeNull();
+  });
+});

@@ -1,0 +1,203 @@
+/* 老年医学マガジン デザイントークンと基本スタイル
+   方針：記事・知見・図表を主役にする。装飾（影・大きな角丸・グラデーション）は使わない。
+   区切りは罫線と余白、階層は文字の大きさ・太さ・書体で作る。 */
+
+:root {
+  /* 色：役割で命名（背景・文字・罫線・操作・状態） */
+  --paper: #fbfaf6;
+  --paper-sunk: #f3f1ea;
+  --ink: #1d1c1a;
+  --ink-2: #4a4843;          /* 補助文字 4.5:1 以上を確保 */
+  --ink-3: #66635c;
+  --rule: #d9d5ca;
+  --rule-strong: #1d1c1a;
+  --link: #24407a;
+  --link-visited: #4f3a7a;
+  --focus: #c2410c;
+  --accent: #7a2e12;         /* 誌名・特集の強調。操作色と分ける */
+  --pro: #1f4d43;            /* 医療者向けセクションの識別色（文字＋罫線のみに使う） */
+  --public: #7a2e12;         /* 一般向けセクションの識別色 */
+  --status-draft-bg: #fff4d6;
+  --status-draft-ink: #6b4a00;
+  --status-ok-bg: #e3f1e8;
+  --status-ok-ink: #1e5631;
+  --status-warn-bg: #fde7e1;
+  --status-warn-ink: #8a1c0b;
+  --status-neutral-bg: #ecebe6;
+  --status-neutral-ink: #3d3b36;
+
+  /* 書体：日本語の実際の字形を優先。Webフォントは読み込まない（外部依存・表示遅延を避ける） */
+  --font-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", Meiryo, system-ui, sans-serif;
+  --font-serif: "Hiragino Mincho ProN", "Noto Serif JP", "Yu Mincho", YuMincho, "BIZ UDPMincho", serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* 文字サイズ（rem 基準：利用者の文字拡大に追従） */
+  --fs-xs: 0.8125rem;
+  --fs-sm: 0.875rem;
+  --fs-base: 1rem;
+  --fs-md: 1.125rem;
+  --fs-lg: 1.375rem;
+  --fs-xl: 1.75rem;
+  --fs-2xl: clamp(1.75rem, 1.2rem + 2.2vw, 2.625rem);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+
+  --measure: 38rem;          /* 一般向け本文の読み幅（日本語 約36〜40字） */
+  --page: 74rem;
+  --radius: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #161614;
+    --paper-sunk: #1f1f1c;
+    --ink: #ecebe5;
+    --ink-2: #c4c1b8;
+    --ink-3: #a7a49b;
+    --rule: #3a3934;
+    --rule-strong: #ecebe5;
+    --link: #9db7f0;
+    --link-visited: #c3b0ef;
+    --focus: #fb923c;
+    --accent: #f0a37f;
+    --pro: #8fd1bf;
+    --public: #f0a37f;
+    --status-draft-bg: #3a2f10;
+    --status-draft-ink: #ffd88a;
+    --status-ok-bg: #173224;
+    --status-ok-ink: #a8e2bd;
+    --status-warn-bg: #3e1810;
+    --status-warn-ink: #ffb4a3;
+    --status-neutral-bg: #2a2a26;
+    --status-neutral-ink: #d8d6cf;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  line-height: 1.75;
+  font-feature-settings: "palt" 0;
+  overflow-wrap: anywhere;      /* 長い医学用語・URL・DOI で横スクロールさせない */
+  line-break: strict;
+}
+
+img, svg { max-width: 100%; height: auto; }
+
+a { color: var(--link); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a:visited { color: var(--link-visited); }
+a:hover { text-decoration-thickness: 2px; }
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius);
+}
+
+.skip-link {
+  position: absolute; left: var(--space-4); top: -100px; z-index: 10;
+  background: var(--ink); color: var(--paper); padding: var(--space-2) var(--space-4);
+}
+.skip-link:focus { top: var(--space-2); color: var(--paper); }
+
+h1, h2, h3, h4 { line-height: 1.4; margin: 0; font-weight: 700; }
+
+.wrap { max-width: var(--page); margin: 0 auto; padding: 0 var(--space-4); }
+@media (min-width: 48rem) { .wrap { padding: 0 var(--space-6); } }
+
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+
+/* 数値・単位・信頼区間は折り返さず、桁をそろえる */
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* 医療者向け・一般向けの識別（色だけに頼らずラベルも併記する） */
+.kicker {
+  font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.06em;
+  color: var(--ink-2); margin: 0 0 var(--space-2);
+}
+.kicker--pro { color: var(--pro); }
+.kicker--public { color: var(--public); }
+
+.rule-top { border-top: 1px solid var(--rule-strong); }
+
+/* 状態ラベル */
+.status {
+  display: inline-block; font-size: var(--fs-xs); font-weight: 700; line-height: 1.5;
+  padding: 0.05em 0.5em; border-radius: var(--radius); white-space: nowrap;
+  background: var(--status-neutral-bg); color: var(--status-neutral-ink);
+}
+.status--draft { background: var(--status-draft-bg); color: var(--status-draft-ink); }
+.status--ok { background: var(--status-ok-bg); color: var(--status-ok-ink); }
+.status--warn { background: var(--status-warn-bg); color: var(--status-warn-ink); }
+
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: 44px; padding: 0 var(--space-4);
+  font: inherit; font-weight: 700; color: var(--paper); background: var(--ink);
+  border: 1px solid var(--ink); border-radius: var(--radius); cursor: pointer; text-decoration: none;
+}
+.button:visited { color: var(--paper); }
+.button--ghost { background: transparent; color: var(--ink); }
+.button--ghost:visited { color: var(--ink); }
+
+input[type="search"], select {
+  font: inherit; color: var(--ink); background: var(--paper);
+  min-height: 44px; padding: 0 var(--space-3);
+  border: 1px solid var(--ink-3); border-radius: var(--radius); max-width: 100%;
+}
+
+.prose { max-width: var(--measure); }
+.prose p { margin: 0 0 1.1em; }
+.prose h2 { font-size: var(--fs-lg); margin: 2.2em 0 0.8em; }
+.prose ul, .prose ol { padding-left: 1.4em; margin: 0 0 1.2em; }
+.prose li { margin: 0.3em 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
+
+/* 研究一覧の行（サーバー描画とクライアント再描画で共通） */
+.ev-row { padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); }
+.ev-row__design { margin: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--pro); letter-spacing: 0.04em; }
+.ev-row__basis { font-weight: 400; color: var(--ink-2); }
+.ev-row__title { font-size: var(--fs-md); line-height: 1.5; font-weight: 700; margin: 0; }
+.ev-row__title a { color: var(--ink); text-decoration: none; }
+.ev-row__title a:hover { text-decoration: underline; }
+.ev-row__original { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.5; }
+.ev-row__meta { margin: 0; display: flex; flex-wrap: wrap; gap: 0 var(--space-3); font-size: var(--fs-sm); color: var(--ink-2); }
+.ev-row__topic::before { content: '#'; }
+.ev-row__state { margin: var(--space-1) 0 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.page-head { padding: var(--space-6) 0 var(--space-4); }
+.page-head h1 { font-size: var(--fs-2xl); font-family: var(--font-serif); margin-bottom: var(--space-3); }
+.page-head__lead { max-width: 46rem; margin: 0; }
+
+/* ページ間で共通の見出し・一覧・空状態 */
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); }
+.section-head .kicker { width: 100%; margin: 0; }
+.section-head h2 { font-size: var(--fs-lg); }
+.section-head__more { margin-left: auto; font-size: var(--fs-sm); }
+.plain-list { list-style: none; margin: 0; padding: 0; }
+.empty { color: var(--ink-2); padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); }
+.page-head__caution { max-width: 46rem; margin: var(--space-3) 0 0; padding: var(--space-3); background: var(--status-draft-bg); color: var(--status-draft-ink); font-size: var(--fs-sm); }
+.byline { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; font-size: var(--fs-sm); color: var(--ink-2); margin: var(--space-3) 0 0; }

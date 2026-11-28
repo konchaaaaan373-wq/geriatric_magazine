@@ -1,0 +1,42 @@
+{
+  "name": "geriatrics-magazine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "老年医学マガジン：老年医学エビデンス基盤と普及メディアの非公開プロトタイプ",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "ASTRO_TELEMETRY_DISABLED=1 SNAPSHOT_CHANNEL=preview astro dev",
+    "build": "npm run build:public",
+    "build:public": "ASTRO_TELEMETRY_DISABLED=1 SNAPSHOT_CHANNEL=public ASTRO_OUT_DIR=dist astro build && tsx scripts/verify-public-build.ts dist",
+    "build:preview": "ASTRO_TELEMETRY_DISABLED=1 SNAPSHOT_CHANNEL=preview ASTRO_OUT_DIR=dist-preview astro build",
+    "check": "ASTRO_TELEMETRY_DISABLED=1 SNAPSHOT_CHANNEL=preview astro check && tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --project unit",
+    "test:db": "vitest run --project db",
+    "e2e": "playwright test --trace off",
+    "db:migrate": "tsx pipeline/cli.ts migrate",
+    "db:seed": "tsx pipeline/cli.ts seed",
+    "snapshot": "tsx pipeline/cli.ts snapshot",
+    "review": "tsx pipeline/cli.ts review",
+    "daily": "tsx pipeline/cli.ts daily",
+    "perf": "tsx scripts/perf.ts",
+    "verify:public": "tsx scripts/verify-public-build.ts dist",
+    "test:all": "vitest run"
+  },
+  "dependencies": {
+    "astro": "7.4.13",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@axe-core/playwright": "4.11.0",
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.7",
+    "@types/pg": "8.23.1",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

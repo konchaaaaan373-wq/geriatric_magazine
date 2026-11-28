@@ -1,0 +1,40 @@
+---
+import Base from '../../layouts/Base.astro';
+import Status from '../../components/Status.astro';
+import { topicList, isPreview } from '../../lib/data';
+const topics = topicList();
+---
+<Base title="テーマ" section="topics" description="老年医学の主要テーマごとに、研究と読みものをまとめています。">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>テーマ</h1>
+      <p class="page-head__lead">高齢者の診療とケアで繰り返し問われるテーマごとに、医療者向けの研究と一般向けの読みものをまとめています。</p>
+    </header>
+    <ol class="plain-list topic-list">
+      {topics.map((t) => (
+        <li class="topic-item">
+          <h2><a href={`/topics/${t.topic_id}/`}>{t.name_ja}</a></h2>
+          {t.name_en && <p class="topic-item__en" lang="en">{t.name_en}</p>}
+          {t.page?.dek && <p class="topic-item__dek">{t.page.dek}</p>}
+          <p class="topic-item__meta">
+            <span class="num">研究 {t.evidence_ids.length}件</span>
+            <span class="num">読みもの {t.article_ids.length}本</span>
+            {isPreview && t.page && <Status status={t.page.editorial_status} />}
+          </p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</Base>
+<style>
+  .topic-list { border-top: 2px solid var(--rule-strong); }
+  .topic-item { padding: var(--space-5) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); }
+  @media (min-width: 60rem) { .topic-item { grid-template-columns: 22rem 1fr; column-gap: var(--space-6); } .topic-item > :not(h2, .topic-item__en) { grid-column: 2; } .topic-item h2, .topic-item__en { grid-column: 1; } }
+  .topic-item h2 { font-family: var(--font-serif); font-size: var(--fs-lg); }
+  .topic-item h2 a { color: var(--ink); text-decoration: none; }
+  .topic-item h2 a:hover { text-decoration: underline; }
+  .topic-item__en { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  .topic-item__dek { margin: 0; }
+  .topic-item__meta { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; font-size: var(--fs-sm); color: var(--ink-2); }
+  @media (min-width: 60rem) { .topic-item__dek { grid-row: 1; } .topic-item__meta { grid-row: 2; } }
+</style>

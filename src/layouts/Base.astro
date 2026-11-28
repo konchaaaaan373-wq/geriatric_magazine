@@ -1,0 +1,108 @@
+---
+import '../styles/global.css';
+import { isPreview, allowIndexing, snapshot } from '../lib/data';
+
+interface Props {
+  title: string;
+  description?: string;
+  section?: 'home' | 'evidence' | 'topics' | 'learn' | 'about' | 'internal';
+}
+const { title, description = '世界の老年医学の最新エビデンスを集め、専門医だけでなく、医療・介護に関わる人と市民に届ける。', section } = Astro.props;
+const meta = snapshot().meta;
+const fullTitle = section === 'home' ? '老年医学マガジン' : `${title}｜老年医学マガジン`;
+const nav = [
+  { href: '/evidence/', label: '最新エビデンス', key: 'evidence', hint: '医療者向け' },
+  { href: '/topics/', label: 'テーマ', key: 'topics', hint: '' },
+  { href: '/learn/', label: '読みもの', key: 'learn', hint: '一般向け' },
+  { href: '/about/', label: '理念と方法', key: 'about', hint: '' },
+];
+---
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {!allowIndexing && <meta name="robots" content="noindex, nofollow, noarchive" />}
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">本文へ移動</a>
+    {isPreview && (
+      <div class="preview-bar" role="note">
+        <div class="wrap">
+          <strong>非公開試作（プレビュー）</strong>
+          人の監修を受けていない下書き・未照合データを含みます。公開版には含まれません。
+          <span class="preview-bar__meta">スナップショット {meta.generated_at.slice(0, 16).replace('T', ' ')} UTC</span>
+        </div>
+      </div>
+    )}
+    <header class="site-header">
+      <div class="wrap site-header__inner">
+        <a class="masthead" href="/" aria-label="老年医学マガジン トップへ">
+          <span class="masthead__name">老年医学マガジン</span>
+        </a>
+        <nav aria-label="主要">
+          <ul class="nav">
+            {nav.map((n) => (
+              <li>
+                <a href={n.href} aria-current={section === n.key ? 'page' : undefined}>
+                  {n.label}{n.hint && <span class="nav__hint">{n.hint}</span>}
+                </a>
+              </li>
+            ))}
+            {isPreview && <li><a href="/internal/" aria-current={section === 'internal' ? 'page' : undefined}>編集・レビュー<span class="nav__hint">内部</span></a></li>}
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap site-footer__inner">
+        <div>
+          <p class="site-footer__name">老年医学マガジン</p>
+          <p>老年医学は、専門医だけでは完結しない。</p>
+        </div>
+        <ul class="site-footer__links">
+          <li><a href="/about/">理念と編集方針</a></li>
+          <li><a href="/methods/">方法論・AIの使い方</a></li>
+          <li><a href="/about/#operator">運営者・監修体制（未定）</a></li>
+          <li><a href="/about/#corrections">訂正の方針</a></li>
+        </ul>
+        <p class="site-footer__note">
+          このサイトの情報は医学的助言ではありません。治療の開始・変更・中止は、医師・薬剤師などに相談してください。
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .preview-bar { background: var(--status-draft-bg); color: var(--status-draft-ink); font-size: var(--fs-sm); padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); }
+  .preview-bar strong { margin-right: var(--space-2); }
+  .preview-bar__meta { display: inline-block; margin-left: var(--space-2); font-variant-numeric: tabular-nums; }
+  .site-header { border-bottom: 1px solid var(--rule-strong); }
+  .site-header__inner { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-5); padding-top: var(--space-4); padding-bottom: var(--space-3); }
+  .masthead { color: var(--ink); text-decoration: none; }
+  .masthead:visited { color: var(--ink); }
+  .masthead__name { font-family: var(--font-serif); font-weight: 700; font-size: var(--fs-xl); letter-spacing: 0.04em; }
+  .nav { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); list-style: none; margin: 0; padding: 0; }
+  .nav a { display: inline-flex; align-items: baseline; gap: 0.4em; min-height: 44px; align-items: center; color: var(--ink); text-decoration: none; font-weight: 700; font-size: var(--fs-sm); border-bottom: 2px solid transparent; }
+  .nav a:visited { color: var(--ink); }
+  .nav a:hover { border-bottom-color: var(--ink-3); }
+  .nav a[aria-current='page'] { border-bottom-color: var(--ink); }
+  .nav__hint { font-weight: 400; font-size: var(--fs-xs); color: var(--ink-2); }
+  main:focus { outline: none; }
+  .site-footer { margin-top: var(--space-8); border-top: 1px solid var(--rule-strong); background: var(--paper-sunk); font-size: var(--fs-sm); }
+  .site-footer__inner { display: grid; gap: var(--space-4); padding-top: var(--space-6); padding-bottom: var(--space-6); }
+  @media (min-width: 48rem) { .site-footer__inner { grid-template-columns: 1fr 1fr; } }
+  .site-footer__name { font-family: var(--font-serif); font-weight: 700; font-size: var(--fs-md); margin: 0; }
+  .site-footer p { margin: 0 0 var(--space-2); }
+  .site-footer__links { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+  .site-footer__links a { display: inline-block; padding: 0.35rem 0; }
+  .site-footer__note { grid-column: 1 / -1; color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: var(--space-3); }
+</style>

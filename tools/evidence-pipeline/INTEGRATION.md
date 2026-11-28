@@ -1,6 +1,6 @@
 # Claude Codeへの統合提案
 
-Workは情報源コネクター・検証データ・記事テンプレート・テスト・独立試作を担当する。サイト本体、共通データ仕様、アーキテクチャ、公開URL、統合はClaude Codeが担当する。このPRは`tools/evidence-pipeline/`に閉じ、rootの依存・サイト・DB・Actions・ホスティングを変更しない。
+Workは情報源コネクター・検証データ・記事テンプレート・テスト・独立試作を担当する。サイト本体、共通データ仕様、アーキテクチャ、公開URL、統合はClaude Codeが担当する。このPRの実装は`tools/evidence-pipeline/`に閉じ（共有の`docs/status.md`には担当・検証結果のみ反映）、rootの依存・サイト・DB・Actions・ホスティングを変更しない。
 
 ## 提案形式
 
@@ -37,9 +37,9 @@ Workは情報源コネクター・検証データ・記事テンプレート・�
 
 ## 医学・権利上の保留
 
-OPERAMとSENATORに訂正通知がある。OPERAM訂正はMMAS計算と一部の表・補足を修正し著者は結論不変と記載するが、今回の人間による確認は未完。SENATOR訂正文本文の取得は未完。公開へ進めない。CochraneのUpdateOf/new_versionは旧版との関係で、現行版の撤回とは異なる。
+OPERAMとSENATORに訂正通知がある。OPERAM訂正はMMAS計算と一部の表・補足を修正し著者は結論不変と記載するが、今回の人間による確認は未完。SENATOR訂正文本文を確認し、図1の追跡不能56→40、表3の死亡評価30日→12週を記録した。著者は統計・結論不変と記すが、人間による裁定は未完。公開へ進めない。CochraneのUpdateOf/new_versionは旧版との関係で、現行版の撤回とは異なる。
 
-20件中19件は抄録のみ、GerED-21の1件は本文の方法・主要表・限界を確認したが補足/登録原票は未完。RoB・GRADEは全件未実施。WHO ICOPE、日本のCGAガイドライン、NICE、Beersの参照は文脈であり、正式な推奨評価や表の利用権を移譲しない。
+初回は19件抄録・1件本文指定部分だった。品質改善では全20件の記録を再確認し、11件は本文の選択した方法・結果等の節にも照合した。研究別の範囲は`data/quality-review.json`を参照し、全文全体・補足/登録原票の確認済みとはしない。RoB・GRADEは全件未実施。WHO ICOPE、日本のCGAガイドライン、NICE、Beersの参照は文脈であり、正式な推奨評価や表の利用権を移譲しない。
 
 ## ソースの現在地
 
@@ -55,3 +55,12 @@ OPERAMとSENATORに訂正通知がある。OPERAM訂正はMMAS計算と一部の
 既存OutcomeViewには片側・無限境界がないため、OPTiMISEは本文とbody.extra.work.original_metricsに保持し、警告を返す。共通outcomesへの変換は合意待ちで行わない。6本の編集記事はMarkdown＋manifestで渡し、段落別の主張・根拠割付を人間が確認するまで自動Inbox変換しない。
 
 収集RawRecordへの直結もまだ行わない。Workの省略したauthors等を空配列/nullの完全レコードとして既存upsertに渡すと、既存書誌を消すおそれがある。取得項目の拡張またはfield-presence-awareな補完の設計を統合側と合意する。
+
+
+## 統合済みmainと品質改善（2026-11-28）
+
+Claude PR #1はmain `51e7a4a8d04471e88010f54b751ce20a518550fa`へmerge済み。このWorkブランチにmainを取り込み、所有コードを変更せず契約を維持した。研究20・数値32・記事6・根拠段落47をhash付きで照合する`work-quality/1`と監修資料生成コマンド`npm run review:pack`を追加。記事は全6本version2、人間監修なし。原著のCI/適格基準の不一致は保留で残し、数値を推測修正しない。
+
+独立確認はClaudeの未修正コードを対象に47既存テスト・型検査、追加2件の失敗再現まで。提案patch適用後の追加2件・既存47件・型検査はWorkによる自己検証。新規SQL制約のDB試験、非公開プレビューでの実ブラウザ独立監査は未実施。既存GitHub CI run46101089402ではNode22/24、DB20件、Node24のe2e25件と公開build検査成功をログ確認したが、新patchの結果ではない。
+
+`proposals/common-regression.test.ts`は任意実行であり、通常Workテストへ混ぜない。未修正mainでは2件失敗するのが再現条件。Claude担当者が両patchを別ブランチで取り込み、新SQL試験・build・preview/e2eを実施する。監修者IDの指定のみで本人確認を代替しない。RawRecord直結、片側区間、Inbox受け口・実GME対応・通知候補の裁定は引き続き統合側の設計合意が必要。

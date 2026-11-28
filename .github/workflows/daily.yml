@@ -1,0 +1,33 @@
+name: daily
+# 定期実行は本人の承認まで無効（ADR-0007）。手動実行のみ。
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: '30 18 * * *'   # 03:30 JST
+permissions:
+  contents: read
+concurrency:
+  group: daily
+  cancel-in-progress: false
+jobs:
+  daily:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      PIPELINE_EXTERNAL_FETCH_ENABLED: 'false'
+      PIPELINE_AI_ENABLED: 'false'
+      NCBI_TOOL: geriatrics-magazine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - id: daily
+        run: npx tsx pipeline/cli.ts daily
+      - name: build (public)
+        if: steps.daily.outputs.deploy_needed == 'true'
+        run: npm run build
+      # デプロイ手順は配信先の決定後に追加する（ADR-0006）

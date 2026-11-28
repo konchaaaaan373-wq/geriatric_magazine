@@ -1,0 +1,29 @@
+---
+import type { EvidenceView } from '../../pipeline/snapshot-types';
+import { formatPartialDateJa, LANG_LABEL } from '../lib/labels';
+import { isPreview } from '../lib/data';
+interface Props { e: EvidenceView; headingLevel?: 'h2' | 'h3'; topicNames: Record<string, string>; }
+const { e, headingLevel = 'h3', topicNames } = Astro.props;
+const H = headingLevel;
+const reviewed = e.summary?.human_approved === true;
+---
+<li class="ev-row" data-id={e.evidence_id}>
+  <p class="ev-row__design">{e.design?.label_ja ?? '研究デザイン未分類'}{e.design && isPreview && <span class="ev-row__basis">（{e.design.basis}）</span>}</p>
+  <H class="ev-row__title">
+    <a href={`/evidence/${e.evidence_id}/`}>{e.title_ja?.text ?? e.title_original}</a>
+  </H>
+  {e.title_ja && <p class="ev-row__original" lang="en">{e.title_original}</p>}
+  <p class="ev-row__meta">
+    <span>{e.journal_abbr ?? e.journal}</span>
+    <span class="num">{formatPartialDateJa(e.pub_date)}</span>
+    <span>{e.languages.map((l) => LANG_LABEL[l] ?? l).join('・')}</span>
+    {e.topics.map((t) => <span class="ev-row__topic">{topicNames[t] ?? t}</span>)}
+  </p>
+  <p class="ev-row__state">
+    {reviewed
+      ? <span class="status status--ok">編集要約あり・人の承認済み</span>
+      : <span class="status status--draft">書誌のみ・研究内容は未照合</span>}
+    {e.title_ja && e.title_ja.status === 'ai_draft' && <span class="status">訳題はAI下書き</span>}
+    {e.retracted && <span class="status status--warn">撤回</span>}
+  </p>
+</li>

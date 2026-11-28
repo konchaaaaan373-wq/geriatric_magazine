@@ -1,0 +1,99 @@
+/**
+ * 公開ビルドの漏えい検査。public ビルドの後に必ず実行し、1件でも違反があれば失敗させる。
+ * 検査内容：内部画面・プレビュー表示の混入、未承認の研究・記事、検索索引とサイトマップ、
+ * noindex/robots、接続文字列や鍵らしき文字列。
+ * 使い方：tsx scripts/verify-public-build.ts <distDir> [snapshot.json]
+ */
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+import type { Snapshot } from '../pipeline/snapshot-types.ts';
+
+export interface Violation { file: string; rule: string; detail: string; }
+
+function walk(dir: string): string[] {
+  return readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+}
+
+const SECRET_PATTERNS: [string, RegExp][] = [
+  ['postgres-url', /postgres(?:ql)?:\/\/[^\s"'<]+/i],
+  ['anthropic-key', /sk-ant-[A-Za-z0-9_-]{10,}/],
+  ['openai-key', /\bsk-[A-Za-z0-9]{20,}/],
+  ['github-token', /\bgh[pousr]_[A-Za-z0-9]{20,}/],
+  ['env-name', /\b(?:DATABASE_URL|SUPABASE_SERVICE_ROLE|NETLIFY_AUTH_TOKEN)\b/],
+];
+/** 状態凡例として draft/warn 表示を含めてよいページ */
+const LEGEND_PAGES = new Set(['about/index.html']);
+
+export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: boolean): Violation[] {
+  const v: Violation[] = [];
+  const add = (file: string, rule: string, detail: string) => v.push({ file, rule, detail });
+  if (snap.meta.channel !== 'public') add('-', 'channel', `snapshot channel is ${snap.meta.channel}`);
+  if (snap.internal !== null) add('-', 'internal-in-snapshot', 'public snapshot carries internal view');
+
+  const approvedEvidence = new Set(snap.evidence.filter((e) => e.summary?.human_approved && !e.retracted).map((e) => e.evidence_id));
+  for (const e of snap.evidence) if (!approvedEvidence.has(e.evidence_id)) add('-', 'snapshot-unapproved-evidence', e.evidence_id);
+  const approvedSlugs = new Set(snap.articles.filter((a) => a.human_approved).map((a) => a.slug));
+  for (const a of snap.articles) if (!a.human_approved) add('-', 'snapshot-unapproved-article', a.asset_id);
+
+  if (existsSync(join(dist, 'internal'))) add('internal/', 'internal-pages', 'internal directory exists in public build');
+
+  for (const abs of walk(dist)) {
+    const file = relative(dist, abs).split('\\').join('/');
+    if (/\.(png|jpe?g|webp|avif|gif|ico|woff2?)$/.test(file)) continue;
+    const text = readFileSync(abs, 'utf8');
+    if (file.endsWith('snapshot.json')) add(file, 'snapshot-copied', 'raw snapshot in dist');
+    for (const [name, re] of SECRET_PATTERNS) if (re.test(text)) add(file, 'secret-like', name);
+    for (const m of text.matchAll(/GME-\d{6}/g)) if (!approvedEvidence.has(m[0])) add(file, 'unapproved-evidence-ref', m[0]);
+    const lm = file.match(/^learn\/([^/]+)\/index\.html$/);
+    if (lm && !approvedSlugs.has(lm[1]!)) add(file, 'unapproved-article-page', lm[1]!);
+    if (file.endsWith('.html')) {
+      const markup = text.replace(/<script\b[\s\S]*?<\/script>/g, '');
+      if (/<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>/.test(text)) add(file, 'inline-script', 'inline executable script breaks CSP script-src self');
+      if (text.includes('preview-bar')) add(file, 'preview-banner', 'preview bar rendered');
+      if (/href="\/internal\//.test(text)) add(file, 'internal-link', 'link to /internal/');
+      if (/class="status"[^>]*>AIによる下書き</.test(markup)) add(file, 'ai-draft-badge', 'AI draft label rendered');
+      if (!LEGEND_PAGES.has(file) && /status--draft/.test(markup)) add(file, 'draft-badge', 'draft/unverified badge rendered');
+      const noindex = /<meta name="robots" content="noindex/.test(text);
+      if (!allowIndexing && !noindex) add(file, 'missing-noindex', 'noindex meta missing');
+    }
+  }
+
+  const idxPath = join(dist, 'evidence', 'index.json');
+  if (existsSync(idxPath)) {
+    const idx = JSON.parse(readFileSync(idxPath, 'utf8')) as { id: string; r: boolean }[];
+    for (const it of idx) {
+      if (!approvedEvidence.has(it.id)) add('evidence/index.json', 'search-index-unapproved', it.id);
+      if (!it.r) add('evidence/index.json', 'search-index-unreviewed-flag', it.id);
+    }
+  }
+  const robots = existsSync(join(dist, 'robots.txt')) ? readFileSync(join(dist, 'robots.txt'), 'utf8') : '';
+  if (!allowIndexing && !/Disallow: \/\s*$/m.test(robots)) add('robots.txt', 'robots-open', 'robots.txt must disallow all before launch approval');
+  const sitemap = existsSync(join(dist, 'sitemap.xml')) ? readFileSync(join(dist, 'sitemap.xml'), 'utf8') : '';
+  for (const m of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+    const path = m[1]!.replace(/^https?:\/\/[^/]+/, '');
+    if (path.startsWith('/internal')) add('sitemap.xml', 'sitemap-internal', path);
+    const ev = path.match(/^\/evidence\/(GME-\d{6})\/$/);
+    if (ev && !approvedEvidence.has(ev[1]!)) add('sitemap.xml', 'sitemap-unapproved', path);
+    const ar = path.match(/^\/learn\/([^/]+)\/$/);
+    if (ar && !approvedSlugs.has(ar[1]!)) add('sitemap.xml', 'sitemap-unapproved', path);
+  }
+  return v;
+}
+
+const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
+if (isMain) {
+  const dist = resolve(process.argv[2] ?? 'dist');
+  const snapFile = resolve(process.argv[3] ?? 'data/snapshots/public/snapshot.json');
+  const snap = JSON.parse(readFileSync(snapFile, 'utf8')) as Snapshot;
+  const allowIndexing = process.env['ALLOW_INDEXING'] === 'true';
+  const violations = verifyPublicBuild(dist, snap, allowIndexing);
+  if (violations.length) {
+    console.error(`public build leak check FAILED: ${violations.length} violation(s)`);
+    for (const x of violations.slice(0, 50)) console.error(`  [${x.rule}] ${x.file}: ${x.detail}`);
+    process.exit(1);
+  }
+  console.log(`public build leak check passed (${dist}, evidence=${snap.evidence.length}, articles=${snap.articles.length})`);
+}

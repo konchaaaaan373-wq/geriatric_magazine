@@ -1,0 +1,43 @@
+--- a/pipeline/snapshot.ts
++++ b/pipeline/snapshot.ts
+@@ -188,13 +188,13 @@
+       identifiers: (r.ids as { type: IdType; value: string }[]).map((i) => ({ type: i.type, value: i.value, url: identifierUrl({ type: i.type, normalized: i.value }) })),
+       topics: r.topics,
+       fields: Object.fromEntries(
+-        f.map((x) => [x.field_key, { value: x.value, data_status: x.data_status, statement_kind: x.statement_kind, derived_from: x.derived_from, human_verified: x.verified_by != null }]),
++        f.map((x) => [x.field_key, { value: x.value, data_status: x.data_status, statement_kind: x.statement_kind, derived_from: x.derived_from, human_verified: x.verified_by != null && x.verified_at != null }]),
+       ),
+       outcomes: outcomes.rows.filter((o) => o.evidence_id === r.evidence_id).map((o) => ({
+         name: o.name, comparison: o.comparison, population: o.population, timepoint: o.timepoint, measure: o.measure,
+         value: o.value == null ? null : Number(o.value), ci_low: o.ci_low == null ? null : Number(o.ci_low), ci_high: o.ci_high == null ? null : Number(o.ci_high),
+         ci_level: Number(o.ci_level), unit: o.unit, absolute_effect: o.absolute_effect, adjusted: o.adjusted, data_status: o.data_status,
+-        human_verified: o.verified_by != null, locator: o.locator,
++        human_verified: o.verified_by != null && o.verified_at != null, locator: o.locator,
+       })),
+       assessments: assessments.rows.filter((a) => a.evidence_id === r.evidence_id).map((a) => ({ tool: a.tool, tool_version: a.tool_version, judgement: a.judgement, formal_status: a.formal_status })),
+       integrity: integ.rows.filter((i) => i.evidence_id === r.evidence_id && i.status !== 'dismissed').map((i) => ({ kind: i.kind, status: i.status, detail: i.detail, detected_at: iso(i.detected_at)! })),
+--- /dev/null
++++ b/db/migrations/20261128000300_outcome_verification_pair.sql
+@@ -0,0 +1,4 @@
++-- Proposed non-destructive invariant, equivalent to study_fields.
++-- Validate existing rows first. Do not clear bad data or bypass this failure.
++ALTER TABLE outcomes ADD CONSTRAINT outcomes_verification_pair
++  CHECK ((verified_by IS NULL) = (verified_at IS NULL));
+--- /dev/null
++++ b/tests/db/verification-pair.test.ts
+@@ -0,0 +1,15 @@
++import { afterAll, beforeAll, expect, it } from 'vitest';
++import type { Db } from '../../pipeline/db.ts';
++import { freshDb, addHumanReviewer } from './helpers.ts';
++let db: Db;
++beforeAll(async () => { db = await freshDb(); await addHumanReviewer(db, 'verification-test-human'); });
++afterAll(async () => { await db?.end(); });
++it('rejects partial verifier/time pairs and permits both absent or both present', async () => {
++  const id = (await db.query('SELECT evidence_id FROM records ORDER BY evidence_id LIMIT 1')).rows[0].evidence_id;
++  const insert = (by: string | null, at: string | null) => db.query(
++    `INSERT INTO outcomes(evidence_id,name,value,data_status,verified_by,verified_at) VALUES ($1,'synthetic fixture',1,'reported',$2,$3)`, [id, by, at]);
++  await expect(insert('verification-test-human', null)).rejects.toThrow(/outcomes_verification_pair/);
++  await expect(insert(null, '2026-11-28T00:00:00Z')).rejects.toThrow(/outcomes_verification_pair/);
++  await expect(insert(null, null)).resolves.toBeDefined();
++  await expect(insert('verification-test-human', '2026-11-28T00:00:00Z')).resolves.toBeDefined();
++});

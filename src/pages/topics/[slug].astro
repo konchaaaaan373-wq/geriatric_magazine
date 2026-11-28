@@ -1,0 +1,76 @@
+---
+import Base from '../../layouts/Base.astro';
+import Body from '../../components/Body.astro';
+import Status from '../../components/Status.astro';
+import EvidenceRow from '../../components/EvidenceRow.astro';
+import { topicList, evidenceById, articleById, isPreview } from '../../lib/data';
+import type { TopicView } from '../../../pipeline/snapshot-types';
+
+export function getStaticPaths() {
+  return topicList().map((t) => ({ params: { slug: t.topic_id }, props: { t } }));
+}
+interface Props { t: TopicView; }
+const { t } = Astro.props;
+const topicNames = Object.fromEntries(topicList().map((x) => [x.topic_id, x.name_ja]));
+const evidence = t.evidence_ids.map(evidenceById).filter((e) => e !== undefined);
+const articles = t.article_ids.map(articleById).filter((a) => a !== undefined);
+const page = t.page;
+---
+<Base title={t.name_ja} section="topics" description={page?.dek ?? `${t.name_ja}に関する老年医学の研究と読みもの`}>
+  <div class="wrap">
+    <header class="page-head">
+      <p class="kicker"><a href="/topics/">テーマ</a></p>
+      <h1>{t.name_ja}</h1>
+      {t.name_en && <p class="topic-en" lang="en">{t.name_en}</p>}
+      {page?.dek && <p class="page-head__lead">{page.dek}</p>}
+      {page && (
+        <p class="byline">
+          <Status status={page.editorial_status} />
+          {page.created_by_kind === 'ai' && <span class="status">{page.human_approved ? 'AIの下書きを人が確認・承認' : 'AIによる下書き'}</span>}
+          <span class="num">第{page.version_no}版</span>
+        </p>
+      )}
+    </header>
+
+    <div class="topic-grid">
+      <div class="prose topic-body">
+        {page ? <Body sections={page.sections} /> : (
+          <p class="empty">このテーマの解説は、人の監修を受けた後に掲載します。</p>
+        )}
+      </div>
+      <aside class="topic-aside" aria-labelledby="h-learn">
+        <div class="section-head">
+          <p class="kicker kicker--public">一般向け</p>
+          <h2 id="h-learn">読みもの</h2>
+        </div>
+        {articles.length > 0 ? (
+          <ul class="plain-list aside-list">
+            {articles.map((a) => (
+              <li><a href={`/learn/${a.slug}/`}>{a.title}</a>{isPreview && <Status status={a.editorial_status} />}</li>
+            ))}
+          </ul>
+        ) : <p class="empty">このテーマの読みものは、まだありません。</p>}
+      </aside>
+    </div>
+
+    <section class="topic-evidence" aria-labelledby="h-ev">
+      <div class="section-head">
+        <p class="kicker kicker--pro">医療者向け</p>
+        <h2 id="h-ev">このテーマの研究</h2>
+        <a class="section-head__more" href={`/evidence/?topic=${t.topic_id}`}>一覧で絞り込む</a>
+      </div>
+      {evidence.length > 0 ? (
+        <ol class="plain-list">{evidence.map((e) => <EvidenceRow e={e} topicNames={topicNames} headingLevel="h3" />)}</ol>
+      ) : <p class="empty">人の承認を受けて公開された研究は、まだありません。</p>}
+    </section>
+  </div>
+</Base>
+<style>
+  .topic-en { margin: calc(-1 * var(--space-2)) 0 var(--space-3); color: var(--ink-2); font-size: var(--fs-sm); }
+  .topic-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); border-top: 2px solid var(--rule-strong); padding-top: var(--space-4); }
+  @media (min-width: 60rem) { .topic-grid { grid-template-columns: minmax(0, 1fr) 20rem; gap: var(--space-7); } }
+  .topic-body :global(h2:first-child) { margin-top: 0; }
+  .aside-list li { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); justify-items: start; }
+  .aside-list a { font-weight: 700; }
+  .topic-evidence { margin-top: var(--space-7); }
+</style>
