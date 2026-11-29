@@ -21,6 +21,8 @@
     "snapshot": "tsx pipeline/cli.ts snapshot",
     "snapshot:publish": "tsx scripts/publish-snapshot.ts",
     "review": "tsx pipeline/cli.ts review",
+    "verify": "tsx pipeline/cli.ts verify",
+    "integrity": "tsx pipeline/cli.ts integrity",
     "daily": "tsx pipeline/cli.ts daily",
     "import:work": "tsx pipeline/cli.ts import-work",
     "validate:work": "tsx pipeline/cli.ts validate-work",

@@ -4,7 +4,7 @@
  * - 書誌は curated-metadata.json（work-metadata/1）を、定期収集と同じ経路（runIngestion, manual_import）で入れる
  *   → 識別子による重複排除・既存書誌の保護・訂正/撤回候補の記録が共通の規則で働く
  * - 構造化項目（study_fields）・結果（outcomes）は「未照合（not_verified）」「AI抽出」として入れる。人の検証は継承しない
- * - 人が検証した値（verified_by あり）と人が作った版は上書きしない
+ * - 人が検証した値（verified_by あり）・人が入力/訂正した値（extracted_by_kind='human'）と人が作った版は上書きしない
  * - 編集部の要約は evidence_summary の AI 下書き（draft）として作る。承認は作らない
  * - 冪等：同じファイルを何度取り込んでも件数は変わらない（outcomes.import_key、要約の版ハッシュ）
  */
@@ -203,7 +203,7 @@ export async function importWorkClinical(db: Db, files?: WorkImportFiles, actor 
              ci_low=EXCLUDED.ci_low, ci_high=EXCLUDED.ci_high, ci_level=EXCLUDED.ci_level, ci_sided=EXCLUDED.ci_sided,
              ci_lower_unbounded=EXCLUDED.ci_lower_unbounded, ci_upper_unbounded=EXCLUDED.ci_upper_unbounded, unit=EXCLUDED.unit,
              locator=EXCLUDED.locator
-           WHERE outcomes.verified_by IS NULL`,
+           WHERE outcomes.verified_by IS NULL AND outcomes.extracted_by_kind = 'ai'`,
           [id, o.name, m.comparison, m.population, m.timepoint, o.measure, o.value, o.ci_low, o.ci_high, o.ci_level,
             o.ci_sided, o.ci_lower_unbounded, o.ci_upper_unbounded, o.unit,
             { source_url: m.source_ref, section: m.source_locator, note: m.note }, `${IMPORT_TAG}:${e.identifiers.pmid}:${m.label}`],

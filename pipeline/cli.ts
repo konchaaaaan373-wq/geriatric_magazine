@@ -8,8 +8,8 @@
  *   review approve|request-changes <asset_id> <reviewer_id> [メモ]
  *   review publish <asset_id> <reviewer_id>
  *   review emergency-unpublish <asset_id> <reviewer_id> <理由>
- *   integrity record <evidence_id> <kind> <detected_via> [詳細]
- *   integrity confirm <integrity_id> <reviewer_id>
+ *   verify progress|list|field|outcome|add-outcome|revoke …   … 人による原文照合（使い方：npm run verify）
+ *   integrity list|show|record|confirm|dismiss|resolve|reopen …  … 訂正・撤回通知の裁定（使い方：npm run integrity）
  */
 import { config } from './config.ts';
 import { createPool } from './db.ts';
@@ -20,7 +20,7 @@ import { runDaily } from './daily.ts';
 import { backup, restore, tableCounts } from './backup.ts';
 import { emergencyUnpublish, publish, recordReview, submitForReview } from './editorial.ts';
 import { importWorkClinical, loadWorkImport, validateWorkImport } from './import/work-clinical.ts';
-import { confirmIntegrity, recordIntegrityCandidate, type IntegrityKind } from './integrity.ts';
+import { isUserError, runIntegrityCommand, runVerifyCommand } from './cli-review.ts';
 
 const [cmd, sub, ...rest] = process.argv.slice(2);
 const db = createPool(config.databaseUrl);
@@ -83,17 +83,21 @@ try {
       console.log('ok');
       break;
     }
-    case 'integrity': {
-      const [a, b, c, d] = rest;
-      if (sub === 'record') console.log(await recordIntegrityCandidate(db, a!, b as IntegrityKind, c!, d));
-      else if (sub === 'confirm') console.log('affected:', await confirmIntegrity(db, Number(a), b!));
-      else throw new Error(`unknown integrity subcommand ${sub}`);
+    case 'verify':
+      console.log(await runVerifyCommand(db, sub, rest));
       break;
-    }
+    case 'integrity':
+      console.log(await runIntegrityCommand(db, sub, rest));
+      break;
     default:
       console.error('usage: see header of pipeline/cli.ts');
       process.exitCode = 2;
   }
+} catch (e) {
+  // 使い方・規則の違反は理由だけを示す。それ以外（DBの制約違反など）はそのまま投げる
+  if (!isUserError(e)) throw e;
+  console.error(e.message);
+  process.exitCode = 1;
 } finally {
   await db.end();
 }
