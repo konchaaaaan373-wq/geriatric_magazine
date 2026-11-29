@@ -83,7 +83,7 @@ const locatorText = (o: EvidenceView['outcomes'][number], key: string) => typeof
                     <tr>
                       <th scope="row">{o.name}{o.population && <span class="sub">{o.population}</span>}</th>
                       <td>{[o.comparison, o.timepoint].filter(Boolean).join('／') || '—'}</td>
-                      <td class="num-cell">{formatEstimate(o) ?? DATA_STATUS_LABEL[o.data_status]}{o.absolute_effect && <span class="sub">{o.absolute_effect}</span>}</td>
+                      <td class="num-cell"><span class="num">{formatEstimate(o) ?? DATA_STATUS_LABEL[o.data_status]}</span>{o.absolute_effect && <span class="sub">{o.absolute_effect}</span>}</td>
                       <td>{o.human_verified ? '照合済み' : DATA_STATUS_LABEL[o.data_status]}</td>
                     </tr>
                   ))}
@@ -213,6 +213,7 @@ const locatorText = (o: EvidenceView['outcomes'][number], key: string) => typeof
   .outcomes { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); }
   .outcomes th, .outcomes td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3) var(--space-2) 0; border-bottom: 1px solid var(--rule); }
   .outcomes thead th { border-bottom: 1px solid var(--rule-strong); font-size: var(--fs-xs); }
+  .outcomes th:last-child, .outcomes td:last-child { white-space: nowrap; }
   .num-cell { font-variant-numeric: tabular-nums; }
   .outcome-notes { margin-top: var(--space-4); border-left: 3px solid var(--status-draft-ink); padding-left: var(--space-4); font-size: var(--fs-sm); }
   .outcome-notes h3 { font-size: var(--fs-sm); }

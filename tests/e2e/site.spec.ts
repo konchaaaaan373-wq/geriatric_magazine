@@ -115,4 +115,13 @@ test('a known original-source discrepancy remains visible beside draft results',
   await expect(page.locator('table.outcomes')).toContainText('97.5%片側CI 0.92〜∞');
   await expect(page.locator('.outcome-notes')).toContainText('本文Results/Table 3の95%CI下限1.0と抄録1.1が不一致');
   await expect(page.locator('.outcome-notes a').first()).toHaveAttribute('href', 'https://pubmed.ncbi.nlm.nih.gov/32453368/');
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    const table = page.getByRole('region', { name: '主要な結果の表', exact: true });
+    if (await table.evaluate((el) => el.scrollWidth > el.clientWidth)) {
+      await table.focus(); await page.keyboard.press('ArrowRight');
+      await expect.poll(() => table.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    }
+  }
 });
