@@ -12,3 +12,4 @@ playwright-report/
 *.log
 .netlify/
 dist-preview
+netlify-dist/

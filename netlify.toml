@@ -1,8 +1,16 @@
-# 配信先は未決定（ADR-0006）。このファイルは設定案で、まだデプロイしていない。
-# 試作版（preview）は、Netlify のサイト保護（Pro 以上）など実際に機能するアクセス制限を有効にした場合に限って配信する。
+# Netlify のビルド設定（ADR-0006）。DB 接続なしで再現できる。
+#
+# 同じリポジトリから2種類のサイトを作る。サイトごとに Netlify の環境変数で切り替える：
+#   公開版（未承認の内容を含まない）：GM_DEPLOY_CHANNEL を設定しない、または public
+#   試作版（未監修の下書きを含む）    ：GM_DEPLOY_CHANNEL=preview
+#     → 先にサイト保護（パスワード、対象「Production and previews」）を有効にし、
+#       そのうえで GM_PREVIEW_ACCESS_PROTECTED=true を設定する。設定がなければビルドは失敗する。
+#     → 配信後、未認証のアクセスが拒否されることを確認する（noindex や URL の秘匿は制限とみなさない）。
+#
+# 出力は netlify-dist/（公開版は dist、試作版は dist-preview をビルド後にコピーしたもの）。
 [build]
-  command = "npm run build"
-  publish = "dist"
+  command = "npm run netlify:build"
+  publish = "netlify-dist"
 
 [build.environment]
   NODE_VERSION = "24"

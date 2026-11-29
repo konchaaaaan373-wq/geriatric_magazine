@@ -25,6 +25,9 @@
     "validate:work": "tsx pipeline/cli.ts validate-work",
     "perf": "tsx scripts/perf.ts",
     "verify:public": "tsx scripts/verify-public-build.ts dist",
+    "verify:preview": "tsx scripts/verify-preview-build.ts dist-preview",
+    "snapshot:fixture": "tsx scripts/build-fixture-snapshot.ts preview public",
+    "netlify:build": "tsx scripts/netlify-build.ts",
     "test:all": "vitest run"
   },
   "dependencies": {
@@ -35,6 +38,7 @@
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@axe-core/playwright": "4.11.0",
+    "@electric-sql/pglite": "0.5.15",
     "@playwright/test": "1.63.0",
     "@types/node": "22.20.7",
     "@types/pg": "8.23.1",
