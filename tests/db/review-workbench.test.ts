@@ -1,0 +1,221 @@
+import { request } from 'node:http';
+import type { Server } from 'node:http';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Db } from '../../pipeline/db.ts';
+import { importWorkClinical, loadWorkImport } from '../../pipeline/import/work-clinical.ts';
+import { importWorkReview, parseWorkArticle } from '../../pipeline/import/work-review.ts';
+import {
+  addOutcome, approveAsset, correctOutcome, raiseIssue, resolveIssue, reviseParagraph, submitAsset, syncAutoIssues, verifyField, verifyOutcome, ReviewConflict,
+} from '../../pipeline/review/actions.ts';
+import { assetDetail, evidenceDetail, reviewQueue } from '../../pipeline/review/model.ts';
+import { startReviewServer } from '../../scripts/review-server.ts';
+import { addHumanReviewer, freshDb } from './helpers.ts';
+
+let db: Db;
+let rev: string;
+const ALL = { source_checked: true, numbers_checked: true, wording_checked: true, applicability_checked: true };
+const OPT = 'clinician-optimise-interval-and-followup';
+
+async function evidenceByPmid(pmid: string): Promise<string> {
+  return (await db.query(`SELECT evidence_id FROM identifiers WHERE id_type='pmid' AND value_normalized=$1`, [pmid])).rows[0].evidence_id;
+}
+
+beforeAll(async () => {
+  db = await freshDb();
+  await importWorkClinical(db);
+  await importWorkReview(db);
+  rev = await addHumanReviewer(db);
+}, 120_000);
+afterAll(async () => { await db?.end(); });
+
+describe('Work article and quality review import', () => {
+  it('imports 6 article drafts and the self-verification findings as blocking issues', async () => {
+    const a = await db.query(`SELECT count(*)::int AS n FROM editorial_assets a JOIN asset_versions v ON v.version_id=a.current_version_id WHERE a.asset_kind='article' AND v.created_by_kind='ai' AND a.asset_id LIKE '%-%-%' AND a.asset_id NOT LIKE 'article-%'`);
+    expect(a.rows[0].n).toBe(6);
+    const i = await db.query(`SELECT count(*)::int AS n FROM review_issues WHERE origin='work_quality_review' AND severity='blocking' AND status='open'`);
+    expect(i.rows[0].n).toBe(7);
+  });
+
+  it('is idempotent and does not reopen closed issues', async () => {
+    const issue = (await db.query(`SELECT issue_id FROM review_issues WHERE issue_key='work-quality:Q-EHR-REGISTER'`)).rows[0].issue_id;
+    await resolveIssue(db, { reviewerId: rev, issueId: Number(issue), status: 'resolved', resolution: '登録番号の一次資料を確認した（試験）' });
+    const r = await importWorkReview(db);
+    expect(r).toMatchObject({ articleVersions: 0, issuesSkippedClosed: 1 });
+    expect((await db.query(`SELECT status FROM review_issues WHERE issue_id=$1`, [issue])).rows[0].status).toBe('resolved');
+  });
+
+  it('removes stale unverified outcomes when a metric label changes upstream', async () => {
+    const files = await loadWorkImport();
+    const e = files.clinical.find((c) => c.metrics.length > 0)!;
+    const id = await evidenceByPmid(e.identifiers.pmid!);
+    const before = (await db.query(`SELECT count(*)::int AS n FROM outcomes WHERE evidence_id=$1`, [id])).rows[0].n;
+    e.metrics[0]!.label = `${e.metrics[0]!.label}（名称変更の試験）`;
+    const r = await importWorkClinical(db, files);
+    expect(r.removedStale).toBe(1);
+    expect((await db.query(`SELECT count(*)::int AS n FROM outcomes WHERE evidence_id=$1`, [id])).rows[0].n).toBe(before);
+    await importWorkClinical(db); // 元に戻す
+  });
+
+  it('parses [n] references and the source list', () => {
+    const a = parseWorkArticle('---\nx: 1\n---\n# 題\n\n本文[2]。\n\n## 出典\n\n1. A. [PubMed](https://pubmed.ncbi.nlm.nih.gov/111/)\n2. B. [PubMed](https://pubmed.ncbi.nlm.nih.gov/222/)\n');
+    expect(a.title).toBe('題');
+    expect(a.references).toEqual(['111', '222']);
+    expect(a.paragraphs[0]).toMatchObject({ refs: [2] });
+  });
+});
+
+describe('number matching on a real article draft', () => {
+  it('maps [n] paragraphs to the cited study and flags unverified numbers', async () => {
+    const d = (await assetDetail(db, OPT))!;
+    const opt = await evidenceByPmid('32453368');
+    const p = d.paragraphs.find((x) => x.text.includes('86.4%'))!;
+    expect(p.explicitRefs).toBe(true);
+    expect(p.evidenceIds).toEqual([opt]);
+    const n = p.numbers.find((x) => x.token.raw === '0.98')!;
+    expect(n.status).toBe('unverified');
+    const r = await syncAutoIssues(db, OPT);
+    expect(r.blocking).toBeGreaterThan(0);
+  });
+
+  it('turns a number green after the outcome is verified, and closes the auto issue when it clears', async () => {
+    const opt = await evidenceByPmid('32453368');
+    const o = (await evidenceDetail(db, opt))!.outcomes.find((x) => x.value === 0.98)!;
+    await verifyOutcome(db, { reviewerId: rev, outcomeId: o.outcome_id, expectedHash: o.row_hash });
+    const d = (await assetDetail(db, OPT))!;
+    expect(d.paragraphs.flatMap((p) => p.numbers).find((x) => x.token.raw === '0.98')!.status).toBe('verified');
+    const before = (await db.query(`SELECT count(*)::int AS n FROM review_issues WHERE asset_id=$1 AND origin='auto_check' AND status='open'`, [OPT])).rows[0].n;
+    // 本文を直して、未照合の数値をなくす（人の新しい版になる）
+    const p = d.paragraphs.find((x) => x.text.includes('D-PRESCRIBE'))!;
+    const v = await reviseParagraph(db, { reviewerId: rev, assetId: OPT, expectedVersionNo: d.header.version_no, sectionIndex: p.sectionIndex, blockIndex: p.blockIndex, paragraphIndex: p.paragraphIndex, text: 'D-PRESCRIBEの結果は、薬局の更新記録による行動指標である。[3]' });
+    expect(v!.versionNo).toBe(d.header.version_no + 1);
+    const after = (await db.query(`SELECT count(*)::int AS n FROM review_issues WHERE asset_id=$1 AND origin='auto_check' AND status='open'`, [OPT])).rows[0].n;
+    expect(after).toBeLessThan(before);
+    const st = (await db.query(`SELECT a.editorial_status, v.created_by_kind FROM editorial_assets a JOIN asset_versions v ON v.version_id=a.current_version_id WHERE a.asset_id=$1`, [OPT])).rows[0];
+    expect(st).toEqual({ editorial_status: 'draft', created_by_kind: 'human' });
+  });
+
+  it('refuses to approve while blocking issues remain (app and DB)', async () => {
+    await submitAsset(db, { actorId: rev, assetId: OPT });
+    const d = (await assetDetail(db, OPT))!;
+    await expect(approveAsset(db, { reviewerId: rev, assetId: OPT, expectedVersionNo: d.header.version_no, checklist: { source_checked: true } })).rejects.toThrow(/承認の前に確認/);
+    await expect(approveAsset(db, { reviewerId: rev, assetId: OPT, expectedVersionNo: d.header.version_no, checklist: ALL })).rejects.toThrow(/open blocking review issue/);
+    // CLI など作業台を通らない経路でも DB が拒否する
+    await expect(db.query(`INSERT INTO review_events (asset_id, version_id, content_hash, reviewer_id, action) VALUES ($1,$2,$3,$4,'approve')`,
+      [OPT, d.header.version_id, d.header.content_hash, rev])).rejects.toThrow(/open blocking review issue/);
+  });
+});
+
+describe('verification actions', () => {
+  it('rejects a stale screen and requires source and locator for corrections', async () => {
+    const id = await evidenceByPmid('42584791');
+    const o = (await evidenceDetail(db, id))!.outcomes[0]!;
+    await expect(verifyOutcome(db, { reviewerId: rev, outcomeId: o.outcome_id, expectedHash: 'stale' })).rejects.toBeInstanceOf(ReviewConflict);
+    await expect(correctOutcome(db, { reviewerId: rev, outcomeId: o.outcome_id, expectedHash: o.row_hash, patch: { value: 15.44 }, sourceUrl: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC13755087/', locator: ' ' })).rejects.toThrow(/位置/);
+    await expect(db.query(`INSERT INTO verification_events (evidence_id, target_kind, outcome_id, action, reviewer_id, before_value, after_value) VALUES ($1,'outcome',$2,'correct',$3,'{}','{}')`, [id, o.outcome_id, rev])).rejects.toThrow(/check constraint/);
+  });
+
+  it('records before and after values for a correction', async () => {
+    const id = await evidenceByPmid('42584791');
+    const o = (await evidenceDetail(db, id))!.outcomes[0]!;
+    await correctOutcome(db, { reviewerId: rev, outcomeId: o.outcome_id, expectedHash: o.row_hash, patch: { ci_high: 109.63 }, sourceUrl: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC13755087/', locator: 'Results, Table 2', note: '試験' });
+    const d = (await evidenceDetail(db, id))!;
+    expect(d.outcomes[0]).toMatchObject({ ci_high: 109.63, data_status: 'reported', verified_by: rev });
+    expect(d.history[0]).toMatchObject({ action: 'correct', locator: 'Results, Table 2' });
+    const f = d.fields.find((x) => x.field_key === 'study_design')!;
+    await verifyField(db, { reviewerId: rev, evidenceId: id, fieldKey: 'study_design', expectedHash: f.row_hash });
+    expect((await evidenceDetail(db, id))!.fields.find((x) => x.field_key === 'study_design')!.verified_by).toBe(rev);
+  });
+
+  it('lets a summary be approved once its study issues are resolved; another article\'s auto issue does not block it', async () => {
+    const id = await evidenceByPmid('42584791');
+    const sum = (await db.query(`SELECT asset_id FROM editorial_assets WHERE primary_evidence_id=$1 AND asset_kind='evidence_summary'`, [id])).rows[0].asset_id;
+    await raiseIssue(db, { reviewerId: rev, evidenceId: id, severity: 'advisory', summary: '注意だけ（承認は止めない）' });
+    await submitAsset(db, { actorId: rev, assetId: sum });
+    const v = (await assetDetail(db, sum))!.header.version_no;
+    await expect(approveAsset(db, { reviewerId: rev, assetId: sum, expectedVersionNo: v, checklist: ALL })).rejects.toThrow(/blocking/);
+    const q = (await db.query(`SELECT issue_id FROM review_issues WHERE evidence_id=$1 AND origin='work_quality_review' AND status='open'`, [id])).rows;
+    for (const r of q) await resolveIssue(db, { reviewerId: rev, issueId: Number(r.issue_id), status: 'resolved', resolution: '本文 Table 2 で確認し、区間を修正した（試験）' });
+    // 要約の本文に出てくる数値（項目の文中の分母など）も照合する
+    await expect(approveAsset(db, { reviewerId: rev, assetId: sum, expectedVersionNo: v, checklist: ALL })).rejects.toThrow(/blocking/);
+    for (const f of (await evidenceDetail(db, id))!.fields.filter((x) => !x.verified_by)) {
+      await verifyField(db, { reviewerId: rev, evidenceId: id, fieldKey: f.field_key, expectedHash: f.row_hash });
+    }
+    await approveAsset(db, { reviewerId: rev, assetId: sum, expectedVersionNo: v, checklist: ALL });
+    expect((await db.query(`SELECT editorial_status FROM editorial_assets WHERE asset_id=$1`, [sum])).rows[0].editorial_status).toBe('approved');
+  });
+
+  it('adds a missing outcome from the source and matches the article number', async () => {
+    const opt = await evidenceByPmid('32453368');
+    await addOutcome(db, { reviewerId: rev, evidenceId: opt, patch: { name: '血圧管理達成（減薬群）', measure: 'proportion', value: 86.4, unit: '%', population: '主要評価の観測値265人' }, sourceUrl: 'https://pubmed.ncbi.nlm.nih.gov/32453368/', locator: 'Abstract / Results' });
+    const d = (await assetDetail(db, OPT))!;
+    expect(d.paragraphs.flatMap((p) => p.numbers).find((x) => x.token.raw === '86.4')!.status).toBe('verified');
+    await expect(addOutcome(db, { reviewerId: rev, evidenceId: opt, patch: { name: 'x', value: 1 }, sourceUrl: 'http://example.com', locator: 'x' })).rejects.toThrow(/https/);
+  });
+
+  it('cannot close an automatic issue by hand', async () => {
+    const auto = (await db.query(`SELECT issue_id FROM review_issues WHERE origin='auto_check' AND status='open' LIMIT 1`)).rows[0];
+    await expect(resolveIssue(db, { reviewerId: rev, issueId: Number(auto.issue_id), status: 'resolved', resolution: 'x' })).rejects.toThrow(/自動照合/);
+  });
+
+  it('lists the queue with counts', async () => {
+    const q = await reviewQueue(db);
+    expect(q.evidence.length).toBeGreaterThanOrEqual(20);
+    expect(q.assets.some((a) => a.asset_id === OPT)).toBe(true);
+  });
+});
+
+describe('review server', () => {
+  let server: Server;
+  let base: URL;
+  let csrf: string;
+  beforeAll(async () => {
+    const s = await startReviewServer({ db, reviewerId: rev, port: 0 });
+    server = s.server; base = new URL(s.url); csrf = s.csrf;
+  });
+  afterAll(() => new Promise<void>((r) => server.close(() => r())));
+
+  function http(method: string, path: string, opts: { host?: string; origin?: string; body?: Record<string, string> } = {}): Promise<{ status: number; body: string; location?: string | undefined }> {
+    const body = opts.body ? new URLSearchParams(opts.body).toString() : undefined;
+    return new Promise((resolve, reject) => {
+      const req = request({ host: '127.0.0.1', port: base.port, path, method, headers: {
+        host: opts.host ?? base.host, ...(opts.origin ? { origin: opts.origin } : {}),
+        ...(body ? { 'content-type': 'application/x-www-form-urlencoded', 'content-length': Buffer.byteLength(body) } : {}) } }, (res) => {
+        let data = '';
+        res.on('data', (c) => (data += c));
+        res.on('end', () => resolve({ status: res.statusCode!, body: data, location: res.headers.location }));
+      });
+      req.on('error', reject);
+      if (body) req.write(body);
+      req.end();
+    });
+  }
+
+  it('refuses unknown host names, foreign origins and missing CSRF tokens', async () => {
+    expect((await http('GET', '/', { host: 'evil.example:80' })).status).toBe(421);
+    expect((await http('POST', '/action', { origin: 'https://evil.example', body: { csrf, op: 'sync_auto', asset_id: OPT } })).status).toBe(403);
+    expect((await http('POST', '/action', { body: { op: 'sync_auto', asset_id: OPT } })).status).toBe(403);
+  });
+
+  it('renders the queue, a study and an article side by side', async () => {
+    expect((await http('GET', '/')).body).toContain('監修の一覧');
+    const opt = await evidenceByPmid('32453368');
+    const ev = await http('GET', `/evidence/${opt}`);
+    expect(ev.status).toBe(200);
+    expect(ev.body).toContain('原著の該当箇所');
+    expect(ev.body).toContain('本文での記述');
+    const art = await http('GET', `/asset/${OPT}`);
+    expect(art.body).toContain('本文と根拠の照合');
+    expect(art.body).not.toMatch(/<script/i);
+  });
+
+  it('verifies an outcome through the form', async () => {
+    const id = await evidenceByPmid('39094592');
+    const o = (await evidenceDetail(db, id))!.outcomes.find((x) => x.value != null && !x.verified_by)!;
+    const r = await http('POST', '/action', { origin: `http://${base.host}`, body: { csrf, op: 'verify_outcome', outcome_id: String(o.outcome_id), expected: o.row_hash, back: `/evidence/${id}` } });
+    expect(r.status).toBe(303);
+    expect(r.location).toMatch(new RegExp(`^/evidence/${id}\\?ok=`));
+    expect((await db.query(`SELECT verified_by FROM outcomes WHERE outcome_id=$1`, [o.outcome_id])).rows[0].verified_by).toBe(rev);
+    const again = await http('POST', '/action', { body: { csrf, op: 'verify_outcome', outcome_id: String(o.outcome_id), expected: o.row_hash, back: `/evidence/${id}` } });
+    expect(decodeURIComponent(again.location!)).toMatch(/err=.*変更されています/);
+  });
+});

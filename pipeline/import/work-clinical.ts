@@ -147,6 +147,9 @@ export interface WorkImportResult {
   evidence: Record<string, string>; // PMID → GME
   fields: number;
   outcomes: number;
+  /** 取込元から消えた未照合の結果（削除した件数）と、照合済みのため残した件数 */
+  removedStale: number;
+  keptStaleVerified: number;
   summaries: number;
   skippedVerified: number;
 }
@@ -175,7 +178,7 @@ export async function importWorkClinical(db: Db, files?: WorkImportFiles, actor 
     const ids = await pmidMap(tx, f.clinical.map((e) => e.identifiers.pmid).filter((x): x is string => !!x));
     const result: WorkImportResult = {
       ingestion: { status: ing.status, inserted: ing.inserted, duplicates: ing.duplicates, updated: ing.updated, conflicts: ing.conflicts },
-      evidence: Object.fromEntries(ids), fields: 0, outcomes: 0, summaries: 0, skippedVerified: 0,
+      evidence: Object.fromEntries(ids), fields: 0, outcomes: 0, removedStale: 0, keptStaleVerified: 0, summaries: 0, skippedVerified: 0,
     };
     for (const e of f.clinical) {
       const id = e.identifiers.pmid ? ids.get(e.identifiers.pmid) : undefined;
@@ -210,6 +213,16 @@ export async function importWorkClinical(db: Db, files?: WorkImportFiles, actor 
         );
         if (r.rowCount) result.outcomes++; else result.skippedVerified++;
       }
+      // 取込元で結果の名前が変わった・削除された場合、前回取り込んだ未照合の行を残さない（重複した数値を出さないため）。
+      // 人が照合済みの行は消さずに残し、件数を報告する（作業台で未確認事項として扱う）
+      const keys = e.metrics.map((m) => `${IMPORT_TAG}:${e.identifiers.pmid}:${m.label}`);
+      const prefix = `${IMPORT_TAG}:${e.identifiers.pmid}:`;
+      const del = await tx.query(
+        `DELETE FROM outcomes WHERE evidence_id=$1 AND starts_with(import_key, $2) AND NOT (import_key = ANY($3)) AND verified_by IS NULL`,
+        [id, prefix, keys]);
+      result.removedStale += del.rowCount ?? 0;
+      const kept = await tx.query(`SELECT count(*)::int AS n FROM outcomes WHERE evidence_id=$1 AND starts_with(import_key, $2) AND NOT (import_key = ANY($3))`, [id, prefix, keys]);
+      result.keptStaleVerified += Number(kept.rows[0].n);
       if (await upsertSummary(tx, { ...summaryOf(e, id), aiRunId })) result.summaries++;
     }
     await audit(tx, actor, 'work_clinical_import', null, { ...result, evidence: Object.keys(result.evidence).length });

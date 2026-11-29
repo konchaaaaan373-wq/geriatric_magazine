@@ -42,6 +42,8 @@ npm test                      # 単体テスト（DB不要）
 DATABASE_URL_TEST=postgres://…/gm_test npm run test:db   # DB結合テスト（gm_test を毎回作り直す）
 npm run build:preview && npm run e2e                     # ブラウザテスト（幅320〜1440・キーボード・axe）
 npm run perf -- 1000 10000 50000                         # 模式データでの性能測定
+npm run review:serve -- --reviewer <id>                  # 監修作業台（手元専用、docs/review-workbench.md）
+npm run snapshot:publish                                 # 公開用スナップショットの更新（ADR-0006）
 ```
 
 ## 既定で無効にしているもの（変更には本人の承認が必要）
