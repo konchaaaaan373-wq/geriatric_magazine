@@ -34,8 +34,8 @@ const nav = [
       <div class="preview-bar" role="note">
         <div class="wrap">
           <strong>{isDesignSpecimen ? '表示確認用の模式データ' : '非公開試作（プレビュー）'}</strong>
-          {isDesignSpecimen ? '実在の研究・研究結果ではありません。医学的な判断には使えません。' : '人の監修を受けていない下書き・未照合データを含みます。公開版には含まれません。'}
-          <span class="preview-bar__meta">スナップショット {meta.generated_at.slice(0, 16).replace('T', ' ')} UTC</span>
+          {isDesignSpecimen ? '実在の研究・研究結果ではありません。' : '人の監修を受けていない下書き・未照合データを含みます。公開版には含まれません。'}
+          {!isDesignSpecimen && <span class="preview-bar__meta">スナップショット {meta.generated_at.slice(0, 16).replace('T', ' ')} UTC</span>}
         </div>
       </div>
     )}

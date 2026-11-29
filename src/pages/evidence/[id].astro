@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Body from '../../components/Body.astro';
 import Status from '../../components/Status.astro';
-import { evidenceList, topicList, articleList, isPreview } from '../../lib/data';
+import { evidenceList, topicList, articleList, isPreview, isDesignSpecimen } from '../../lib/data';
 import { DATA_STATUS_LABEL, FIELD_LABEL, LANG_LABEL, TRANSLATION_LABEL, formatEstimate, formatPartialDateJa } from '../../lib/labels';
 import type { EvidenceView, FieldView } from '../../../pipeline/snapshot-types';
 
@@ -50,7 +50,7 @@ const aiScope = e.summary?.extra['verification_scope'];
         {e.retracted && <span class="status status--warn">この論文は撤回されています</span>}
       </div>
       {primaryLink && <p class="ev__source"><a class="button" href={primaryLink} rel="noopener">原文を開く（出版社・PubMed）</a></p>}
-      {isPreview && !reviewed && e.summary && <p class="page-head__caution">要約と数値は監修前の下書きです。{aiScope === 'full_text_checked' ? 'AI補助による確認範囲は本文の指定箇所で、全文全体や全補足の確認を意味しません。' : aiScope === 'abstract_only' ? 'AI補助による確認範囲は原著抄録です。' : '確認範囲は元資料で確かめてください。'} 正式なバイアス評価・GRADE評価は未実施です。</p>}
+      {isPreview && !reviewed && e.summary && <p class="page-head__caution">{isDesignSpecimen ? '要約と数値は表示試験用です。実在する研究の主張・結果ではありません。' : <>要約と数値は監修前の下書きです。{aiScope === 'full_text_checked' ? 'AI補助による確認範囲は本文の指定箇所で、全文全体や全補足の確認を意味しません。' : aiScope === 'abstract_only' ? 'AI補助による確認範囲は原著抄録です。' : '確認範囲は元資料で確かめてください。'} 正式なバイアス評価・GRADE評価は未実施です。</>}</p>}
     </header>
 
     <div class="ev__grid">

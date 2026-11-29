@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import EvidenceRow from '../../components/EvidenceRow.astro';
 import EmptyState from '../../components/EmptyState.astro';
-import { evidenceList, topicList, isPreview } from '../../lib/data';
+import { evidenceList, topicList, isPreview, isDesignSpecimen } from '../../lib/data';
 import { LANG_LABEL } from '../../lib/labels';
 
 const PAGE = 50;
@@ -23,8 +23,7 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
       </p>
       {isPreview && (
         <p class="page-head__caution">
-          試作には書誌情報と、原著をもとにAIが整理した下書きが含まれます。数値と解釈は人による原文照合・監修前です。公開版には表示されません。
-          研究デザインは PubMed の出版種別から機械的に付けた暫定ラベルです。
+          {isDesignSpecimen ? '検索・表示を確かめる模式データです。実在の論文や研究結果は含まれません。' : '試作には書誌情報と、原著をもとにAIが整理した下書きが含まれます。数値と解釈は人による原文照合・監修前です。公開版には表示されません。研究デザインは PubMed の出版種別から機械的に付けた暫定ラベルです。'}
         </p>
       )}
     </header>

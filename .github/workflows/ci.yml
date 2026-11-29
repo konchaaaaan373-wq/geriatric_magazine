@@ -62,6 +62,10 @@ jobs:
         run: npx playwright install --with-deps chromium && npm run e2e
       - name: quality checks (public empty and isolated design specimens)
         if: matrix.node == '24'
+        env:
+          # Use the runner's installed Chrome with its OS sandbox profile.
+          # Do not disable AppArmor/user namespaces or Chromium's sandbox.
+          QUALITY_BROWSER_CHANNEL: chrome
         run: |
           npm run review:pack -- review-output/ci
           npm run test:quality

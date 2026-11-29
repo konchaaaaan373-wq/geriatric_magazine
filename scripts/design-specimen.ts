@@ -32,6 +32,17 @@ export function designSpecimen(): Snapshot {
     related_articles: i === 0 ? [asset.asset_id] : [], integrity: [], retracted: false, notice_open: false,
     source_id: 'DESIGN-SPECIMEN-ONLY', retrieved_at: updated, record_version_hash: sha256(`specimen-${i}`),
   }));
+  // 数値の可読性を実コンポーネントで確認する。医学データ・人の照合済み表示は作らない。
+  evidence[0]!.outcomes = [
+    { name: '模式値A（実在の研究結果ではありません）', comparison: '表示見本AとB', population: '対象欄の表示見本', timepoint: '時点欄の表示見本', measure: 'RR', value: 1, ci_low: 0.9, ci_high: 1.2, ci_level: 0.95, ci_sided: 'two_sided', ci_lower_unbounded: false, ci_upper_unbounded: false, unit: null, absolute_effect: null, adjusted: null, data_status: 'not_verified', human_verified: false, locator: null },
+    { name: '模式値B（片側区間の表示見本）', comparison: '表示見本AとB', population: null, timepoint: null, measure: 'RR', value: 0.8, ci_low: 0.7, ci_high: null, ci_level: 0.975, ci_sided: 'lower_one_sided', ci_lower_unbounded: false, ci_upper_unbounded: true, unit: null, absolute_effect: null, adjusted: null, data_status: 'not_verified', human_verified: false, locator: null },
+  ];
+  evidence[0]!.fields = {
+    question: { value: '模式文：何を比較したかを説明する文章が入ります。実在する研究の問いではありません。', data_status: 'not_verified', statement_kind: 'fact', derived_from: null, human_verified: false },
+    population: { value: '模式文：対象集団、年齢、生活機能、併存疾患などの記述を入れたときの折り返しを確かめます。実際の対象者は存在しません。', data_status: 'not_verified', statement_kind: 'fact', derived_from: null, human_verified: false },
+    limitations: { value: ['模式文：分かったことの範囲を説明する文章の表示を確かめます。', '模式文：確認できなかった点を説明する文章の表示を確かめます。'], data_status: 'not_verified', statement_kind: 'interpretation', derived_from: null, human_verified: false },
+  };
+  evidence.sort((a, b) => (b.pub_date?.iso ?? '').localeCompare(a.pub_date?.iso ?? '') || a.evidence_id.localeCompare(b.evidence_id));
   for (const t of topics) t.evidence_ids = evidence.filter((e) => e.topics.includes(t.topic_id)).map((e) => e.evidence_id);
   topics[0]!.article_ids = [asset.asset_id];
   topics[0]!.page = { ...asset, asset_id: 'SPECIMEN-TOPIC', asset_kind: 'topic_page', title: '表示確認用のテーマ解説', evidence_ids: ['SPECIMEN-001'] };

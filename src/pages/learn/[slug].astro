@@ -30,7 +30,7 @@ const consult = Array.isArray(a.extra['consult']) ? (a.extra['consult'] as unkno
         <span class="num">第{a.version_no}版・{formatUpdated(a.updated_at)}更新</span>
       </p>
       {isPreview && !a.human_approved && (
-        <p class="page-head__caution">この記事は専門家の監修前の下書きです。内容の正確さは確認されていません。公開版には表示されません。</p>
+        <p class="page-head__caution">{isDesignSpecimen ? '表示確認用の模式記事です。実在する研究に基づく解説ではありません。' : 'この記事は専門家の監修前の下書きです。内容の正確さは確認されていません。公開版には表示されません。'}</p>
       )}
     </header>
     <div class="prose article__body">

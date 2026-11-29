@@ -63,6 +63,15 @@ test('failed search fetch preserves readable rows and explains the problem', asy
   await expect(page.locator('#f-q')).toBeDisabled();
 });
 
+test('synthetic results keep exact intervals and never pretend human verification', async ({ page }) => {
+  test.skip(!specimen);
+  await page.goto('/evidence/SPECIMEN-001/');
+  await expect(page.locator('table.outcomes')).toContainText('97.5%片側CI 0.7〜∞');
+  await expect(page.locator('table.outcomes')).not.toContainText('98%');
+  await expect(page.locator('table.outcomes')).not.toContainText('照合済み');
+  await expect(page.locator('.preview-bar')).toContainText('実在の研究・研究結果ではありません');
+});
+
 test('record evidence screens for visual review', async ({ page }, info) => {
   for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     await page.setViewportSize({ width, height });
