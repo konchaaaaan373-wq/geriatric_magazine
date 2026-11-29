@@ -1,10 +1,14 @@
 /**
  * ビルド時にスナップショットを読む。サイトは正本DBに接続しない。
  * SNAPSHOT_CHANNEL 未指定時は public（承認済みのみ）。
+ * 読む場所：SNAPSHOT_FILE があればそれ。なければ
+ *   public  → data/published/public/snapshot.json（リポジトリで管理する公開用。npm run snapshot:publish で更新）
+ *   preview → data/snapshots/preview/snapshot.json（手元の生成物、Git 管理外）
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { AssetView, Channel, EvidenceView, Snapshot, TopicView } from '../../pipeline/snapshot-types.ts';
+import { PUBLISHED_PUBLIC_SNAPSHOT } from '../../pipeline/published-snapshot.ts';
 
 export const channel: Channel = process.env['SNAPSHOT_CHANNEL'] === 'preview' ? 'preview' : 'public';
 export const isPreview = channel === 'preview';
@@ -15,12 +19,14 @@ let cache: Snapshot | null = null;
 
 export function snapshot(): Snapshot {
   if (cache) return cache;
-  const file = process.env['SNAPSHOT_FILE'] ?? resolve(process.cwd(), `data/snapshots/${channel}/snapshot.json`);
+  const file =
+    process.env['SNAPSHOT_FILE'] ||
+    (channel === 'public' ? PUBLISHED_PUBLIC_SNAPSHOT : resolve(process.cwd(), 'data/snapshots/preview/snapshot.json'));
   let snap: Snapshot;
   try {
     snap = JSON.parse(readFileSync(file, 'utf8')) as Snapshot;
   } catch (e) {
-    throw new Error(`snapshot not found: ${file}. Run "npm run snapshot -- ${channel}" first. (${(e as Error).message})`);
+    throw new Error(`snapshot not found: ${file}. ${channel === 'public' ? 'Run "npm run snapshot:publish" and commit the file.' : 'Run "npm run snapshot -- preview" or "npm run snapshot:fixture" first.'} (${(e as Error).message})`);
   }
   if (snap.meta.channel !== channel) {
     // 取り違え防止：public ビルドに preview スナップショットを読ませない

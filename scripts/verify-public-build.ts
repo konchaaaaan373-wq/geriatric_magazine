@@ -2,11 +2,12 @@
  * 公開ビルドの漏えい検査。public ビルドの後に必ず実行し、1件でも違反があれば失敗させる。
  * 検査内容：内部画面・プレビュー表示の混入、未承認の研究・記事、検索索引とサイトマップ、
  * noindex/robots、接続文字列や鍵らしき文字列。
- * 使い方：tsx scripts/verify-public-build.ts <distDir> [snapshot.json]
+ * 使い方：tsx scripts/verify-public-build.ts <distDir> [snapshot.json]（既定は SNAPSHOT_FILE、なければ data/published/public/snapshot.json）
  */
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import type { Snapshot } from '../pipeline/snapshot-types.ts';
+import { PUBLISHED_PUBLIC_SNAPSHOT, verifyPublicSnapshot } from '../pipeline/published-snapshot.ts';
 
 export interface Violation { file: string; rule: string; detail: string; }
 
@@ -30,13 +31,10 @@ const LEGEND_PAGES = new Set(['about/index.html']);
 export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: boolean): Violation[] {
   const v: Violation[] = [];
   const add = (file: string, rule: string, detail: string) => v.push({ file, rule, detail });
-  if (snap.meta.channel !== 'public') add('-', 'channel', `snapshot channel is ${snap.meta.channel}`);
-  if (snap.internal !== null) add('-', 'internal-in-snapshot', 'public snapshot carries internal view');
+  for (const p of verifyPublicSnapshot(snap)) add('-', p.rule, p.detail);
 
   const approvedEvidence = new Set(snap.evidence.filter((e) => e.summary?.human_approved && !e.retracted).map((e) => e.evidence_id));
-  for (const e of snap.evidence) if (!approvedEvidence.has(e.evidence_id)) add('-', 'snapshot-unapproved-evidence', e.evidence_id);
   const approvedSlugs = new Set(snap.articles.filter((a) => a.human_approved).map((a) => a.slug));
-  for (const a of snap.articles) if (!a.human_approved) add('-', 'snapshot-unapproved-article', a.asset_id);
 
   if (existsSync(join(dist, 'internal'))) add('internal/', 'internal-pages', 'internal directory exists in public build');
 
@@ -86,7 +84,8 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
 const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
 if (isMain) {
   const dist = resolve(process.argv[2] ?? 'dist');
-  const snapFile = resolve(process.argv[3] ?? 'data/snapshots/public/snapshot.json');
+  // ビルドが読んだのと同じファイルを検査する（src/lib/data.ts と同じ解決順）
+  const snapFile = resolve(process.argv[3] || process.env['SNAPSHOT_FILE'] || PUBLISHED_PUBLIC_SNAPSHOT);
   const snap = JSON.parse(readFileSync(snapFile, 'utf8')) as Snapshot;
   const allowIndexing = process.env['ALLOW_INDEXING'] === 'true';
   const violations = verifyPublicBuild(dist, snap, allowIndexing);

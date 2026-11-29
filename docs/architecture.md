@@ -20,7 +20,8 @@ ingestion_runs ── 排他（情報源ごとに実行中1件）・失敗時は
 live_assets ビュー（公開中かつ承認有効かつ保留なし）
   │  pipeline/snapshot.ts    selectForChannel（純関数）
   ▼
-data/snapshots/{public,preview}/snapshot.json   内容ハッシュが同じなら再配信しない
+data/published/public/snapshot.json   公開用。リポジトリで管理（npm run snapshot:publish、内容が同じなら書き換えない）
+data/snapshots/preview/snapshot.json  試作用。手元の生成物（Git管理外）
   │  Astro 静的ビルド（src/）  DBには接続しない
   ▼
 dist/（公開版）→ scripts/verify-public-build.ts（漏えい検査）→ 配信
@@ -42,7 +43,8 @@ dist-preview/（試作版）→ アクセス制限のある配信先のみ（ADR
 | `pipeline/sources/` | 情報源ごとのコネクタ。現在は PubMed とファイル取込のみ |
 | `pipeline/ai/` | AI境界（既定は無効） |
 | `data/seed/` | 情報源台帳、PubMed 書誌（2026-11-28取得）、編集下書き |
-| `data/snapshots/` | 生成物（Git管理外） |
+| `data/published/public/` | 公開用スナップショット（承認済みのみ、Git管理。公開ビルドの入力） |
+| `data/snapshots/` | 手元の生成物（Git管理外） |
 | `src/` | Astro サイト。`src/lib/data.ts` がスナップショットの唯一の入口 |
 | `scripts/` | 公開ビルド検査、性能測定、スクリーンショット |
 | `tests/unit` `tests/db` `tests/e2e` | 単体・DB結合・ブラウザ |

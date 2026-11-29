@@ -18,7 +18,7 @@
 
 | 項目 | 内容 | 根拠 |
 |---|---|---|
-| 試作版の配信とアクセス制限 | Netlify は契約済み（本人）。サイト `geriatrics-magazine.netlify.app` は作成済み・未配信（2026-11-29）。確認用ページで未認証の拒否を確かめてから、試作版を配信する。ビルドは DB なしで再現可能（`npm run netlify:build`） | ADR-0006 |
+| 試作版の配信とアクセス制限 | 2026-11-29 本人の方針で、当面は GitHub・Netlify とも Public、配信するのは公開版（承認済みのみ・noindex）だけ。未監修を含む試作版は配信しない（保護を確認したサイトでのみ、`GM_PREVIEW_ACCESS_PROTECTED=true` が必要） | ADR-0006 |
 | 本番DB | Supabase 等の契約・作成 | ADR-0002 |
 | 外部取得の自動化 | PubMed E-utilities の定期取得（連絡先 email の設定を含む）。EFetch の応答には抄録が含まれるため、保存しなくても**抄録の取得許可**（`source_permissions` DB-PUBMED/abstract）の記録が必要。未記録のあいだ定期取得は送信前に止まる | ADR-0007, ADR-0009 |
 | 定期実行 | `daily.yml` の schedule 有効化 | ADR-0007 |

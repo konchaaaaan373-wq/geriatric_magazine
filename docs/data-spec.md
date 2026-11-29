@@ -124,9 +124,9 @@ candidate → draft → in_review → approved → published
 - 本文に数値を書く場合、`claims` に出典と位置を必ず付ける。付いていない数値は差し戻す。
 
 ## 7. 公開用スナップショット（読み取り専用）
-`data/snapshots/{channel}/snapshot.json`。主な形：
+公開用は `data/published/public/snapshot.json`（Git管理、`npm run snapshot:publish` で更新）、試作用は `data/snapshots/preview/snapshot.json`（Git管理外）。主な形：
 ```
-meta: { schema_version, channel, generated_at, content_hash, counts }
+meta: { schema_version, channel, generated_at, content_hash, counts, source? }   source は公開用だけ（fixture | database）
 evidence[]: EvidenceView（書誌・識別子・テーマ・fields・outcomes・assessments・summary・integrity・retracted・notice_open）
 topics[]:   TopicView（page と evidence_ids / article_ids）
 articles[]: AssetView
