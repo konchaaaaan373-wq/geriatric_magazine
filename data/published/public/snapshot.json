@@ -1,0 +1,46 @@
+{
+ "meta": {
+  "schema_version": 1,
+  "channel": "public",
+  "generated_at": "2026-11-29T04:24:00.920Z",
+  "content_hash": "e921b4bf9e596a59a4637ea76b1393005066c99f1f6b970198e2bf0548d8dcf4",
+  "counts": {
+   "evidence": 0,
+   "topics": 3,
+   "articles": 0
+  },
+  "source": "fixture"
+ },
+ "evidence": [],
+ "topics": [
+  {
+   "topic_id": "cga",
+   "name_ja": "高齢者総合機能評価（CGA）",
+   "name_en": "Comprehensive geriatric assessment",
+   "sort_order": 10,
+   "page": null,
+   "evidence_ids": [],
+   "article_ids": []
+  },
+  {
+   "topic_id": "frailty",
+   "name_ja": "フレイルと生活機能",
+   "name_en": "Frailty and function",
+   "sort_order": 20,
+   "page": null,
+   "evidence_ids": [],
+   "article_ids": []
+  },
+  {
+   "topic_id": "polypharmacy",
+   "name_ja": "ポリファーマシーと減処方",
+   "name_en": "Polypharmacy and deprescribing",
+   "sort_order": 30,
+   "page": null,
+   "evidence_ids": [],
+   "article_ids": []
+  }
+ ],
+ "articles": [],
+ "internal": null
+}

@@ -142,6 +142,8 @@ export interface Snapshot {
     generated_at: string;
     content_hash: string;
     counts: { evidence: number; topics: number; articles: number };
+    /** 生成元。公開用スナップショット（data/published）に記録する。content_hash には含めない */
+    source?: 'fixture' | 'database';
   };
   evidence: EvidenceView[];
   topics: TopicView[];

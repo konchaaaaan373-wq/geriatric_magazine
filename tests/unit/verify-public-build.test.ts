@@ -3,9 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { verifyPublicBuild } from '../../scripts/verify-public-build.ts';
+import { sha256 } from '../../pipeline/hash.ts';
 import type { Snapshot } from '../../pipeline/snapshot-types.ts';
 
-const snap = { meta: { schema_version: 1, channel: 'public', generated_at: '', content_hash: '', counts: { evidence: 0, topics: 0, articles: 0 } }, evidence: [], topics: [], articles: [], internal: null } as Snapshot;
+// content_hash は空の本文のハッシュ（verifyPublicSnapshot が手編集を検出するため、正しい値にしておく）
+const snap = { meta: { schema_version: 1, channel: 'public', generated_at: '', content_hash: sha256({ evidence: [], topics: [], articles: [], internal: null }), counts: { evidence: 0, topics: 0, articles: 0 } }, evidence: [], topics: [], articles: [], internal: null } as Snapshot;
 const page = (body: string) => `<html><head><meta name="robots" content="noindex, nofollow"></head><body>${body}</body></html>`;
 
 function dist(files: Record<string, string>) {

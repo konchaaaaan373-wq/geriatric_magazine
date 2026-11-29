@@ -34,12 +34,29 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # クリーンな checkout のまま、DB 接続なしで公開版をビルドする（Netlify の本番と同じ条件）
+      - name: public build from a clean checkout (no database)
+        env:
+          DATABASE_URL: ''
+        run: |
+          test ! -e data/snapshots
+          npm run snapshot:publish -- --check
+          npm run build
       - run: npm run test:db
-      # スナップショットを作り直してから型検査・ビルド（test:db の後は gm_test に種データが入っている）
+      # DB から作ったスナップショットでも型検査・ビルドする（test:db の後は gm_test に種データが入っている）
       - run: npx tsx pipeline/cli.ts snapshot public && npx tsx pipeline/cli.ts snapshot preview
       - run: npm run check
-      - run: npm run build
+      - run: SNAPSHOT_FILE=data/snapshots/public/snapshot.json npm run build
       - run: npm run build:preview
+      # Netlify と同じ入口を DB 接続なしで再現する（試作版は保護の確認記録がなければ失敗すること）
+      - name: netlify build (no database)
+        env:
+          DATABASE_URL: ''
+        run: |
+          rm -rf data/snapshots
+          npm run netlify:build
+          if GM_DEPLOY_CHANNEL=preview npm run netlify:build; then echo "preview must be refused without GM_PREVIEW_ACCESS_PROTECTED"; exit 1; fi
+          GM_DEPLOY_CHANNEL=preview GM_PREVIEW_ACCESS_PROTECTED=true npm run netlify:build
       - name: e2e
         if: matrix.node == '24'
         run: npx playwright install --with-deps chromium && npm run e2e
