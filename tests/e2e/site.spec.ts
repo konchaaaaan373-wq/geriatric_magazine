@@ -107,3 +107,12 @@ test('a bibliography-only record does not acquire invented outcomes', async ({ p
   await expect(page.getByText('この研究の結果はまだ入力されていません。')).toBeVisible();
   await expect(page.locator('table.outcomes')).toHaveCount(0);
 });
+
+test('a known original-source discrepancy remains visible beside draft results', async ({ page }) => {
+  await page.goto('/evidence/?q=32453368');
+  await expect(page.locator('#ev-list > li')).toHaveCount(1);
+  await page.locator('#ev-list .ev-row__title a').click();
+  await expect(page.locator('table.outcomes')).toContainText('97.5%片側CI 0.92〜∞');
+  await expect(page.locator('.outcome-notes')).toContainText('本文Results/Table 3の95%CI下限1.0と抄録1.1が不一致');
+  await expect(page.locator('.outcome-notes a').first()).toHaveAttribute('href', 'https://pubmed.ncbi.nlm.nih.gov/32453368/');
+});
