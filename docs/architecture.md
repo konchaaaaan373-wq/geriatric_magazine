@@ -57,6 +57,8 @@ dist-preview/（試作版）→ アクセス制限のある配信先のみ（ADR
 | 承認のない版は公開できない | `trg_publication_event` / `has_valid_approval`（DB） |
 | 改訂すると承認が失効 | 新版で `draft` に戻る＋承認は版とハッシュに紐づく（DB） |
 | 撤回時の公開停止 | `trg_integrity_event` → `hold_assets_for_evidence`（DB） |
+| 照合は人だけ・根拠位置が必要・内容を変えると失効 | `trg_study_field_verification` / `trg_outcome_verification`、CHECK（DB。ADR-0010） |
+| 通知の裁定には人・理由が必要、種類は変更不可 | `integrity_adjudication_recorded` CHECK、`trg_integrity_event_guard`（DB。ADR-0010） |
 | 同時取込の禁止 | 部分一意索引 `ingestion_one_running_per_source`（DB） |
 | 公開物に未承認を含めない | `selectForChannel`（純関数・単体テスト）＋ `verify-public-build`（ビルド後検査） |
 | 外部取得・AI・課金・定期実行は既定で無効 | 環境変数フラグ、`paidServicesEnabled=false`、`daily.yml` の schedule 無効 |

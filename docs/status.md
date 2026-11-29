@@ -1,6 +1,6 @@
 # 状態・担当・未実装の一覧（共有ファイル）
 
-最終更新：2026-11-28（Claude、Work 統合後）。作業を始める人・AIは、まず「担当」に自分の範囲を書いてからコミットしてください。
+最終更新：2026-11-29（Claude、照合・裁定の CLI 追加）。作業を始める人・AIは、まず「担当」に自分の範囲を書いてからコミットしてください。
 
 ## 担当（同時編集を避けるため）
 
@@ -9,8 +9,9 @@
 | DBスキーマ・移行・パイプライン（`db/` `pipeline/`） | Claude | Phase 2 試作完了 | 変更は ADR と PR で |
 | サイト（`src/`）・デザインシステム | Claude | Phase 2 試作完了 | |
 | テスト・CI（`tests/` `.github/`） | Claude | 試作完了 | |
+| 照合・裁定の CLI（`pipeline/verify.ts` `pipeline/integrity.ts` `pipeline/cli-review.ts`、移行 0004） | Claude | 試作完了・取込待ち（ADR-0010 は本人の確認待ち） | ブランチ `claude/clever-babbage-kxmc2x` |
 | 収集コネクタ（`pipeline/collect/`） | Work（修正PR）＋Claude（統合） | 統合済み（ADR-0009） | 外部取得は無効のまま |
-| 研究の原文照合・構造化（`study_fields` `outcomes`） | 未定（人） | 実研究20件の AI 下書きを取込済み・人の照合は未着手 | 監修者・照合担当の決定待ち |
+| 研究の原文照合・構造化（`study_fields` `outcomes`） | 未定（人） | 実研究20件の AI 下書きを取込済み・人の照合は未着手。照合の CLI（`npm run verify`）は用意済み | 監修者・照合担当の決定待ち |
 | 一般向け記事・テーマ解説の執筆と監修 | 未定（人＋Work 下書き可） | AI下書き3本のみ | `docs/data-spec.md` §6 の形式で受け渡し |
 | 情報源の利用条件の確認 | 未定 | PubMed 書誌のみ確認済み | 台帳 `data/seed/sources.json` |
 
@@ -28,8 +29,10 @@
 ## 未実装
 
 - Work の記事下書き6本（`data/work-import/articles/`）の取込口。段落ごとの主張と根拠の割付を人が確認してから（data-spec §6.3）
-- 訂正・撤回の通知を人が裁定する画面（現在は SQL / CLI）
-- 研究の構造化・結果入力の画面（現在はDBへの直接入力かCLIを追加する必要あり）。内部画面は閲覧のみ
+- 訂正・撤回の通知を人が裁定する画面（CLI は `npm run integrity`。OPERAM・SENATOR の通知は未裁定のまま）
+- 研究の構造化・結果入力の画面（CLI は `npm run verify`）。内部画面は閲覧のみ
+- 入力者と照合者を別の人にする二重チェック（現在は照合者一人。監修体制の決定後に要否を決める）
+- 訳題（`record_translations`）の照合の CLI（現在は SQL のみ）
 - 承認者の認証（現在は CLI でレビュアーIDを指定するだけ。本番前に本人確認の仕組みが必要）
 - Crossref / Europe PMC コネクタの定期処理への組込み（コネクタ自体は統合済み・既定で無効）。Retraction Watch 等の追加経路
 - 全文検索（要約本文）。1万件超での索引分割（ADR-0004）

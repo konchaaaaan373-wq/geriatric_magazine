@@ -1,18 +1,18 @@
 # 品質確認の結果（Phase 2 試作）
 
-確認日：2026-11-28。環境：Linux コンテナ、Node 22.23.5、PostgreSQL 16（ローカル）、Chromium（Playwright 1.63.0）。
+確認日：2026-11-28（1章の自動テストは 2026-11-29、照合・裁定の CLI 追加時に再実行）。環境：Linux コンテナ、Node 22.23.5、PostgreSQL 16（ローカル）、Chromium（Playwright 1.63.0）。
 「合格」は実際に実行して通ったものだけ。未実施は「未検証」として `docs/status.md` に記載。
 
 ## 1. 自動テスト
 
 | 種類 | コマンド | 結果 |
 |---|---|---|
-| 型検査（Astro + TypeScript strictest） | `npm run check` | 0 errors / 0 warnings |
-| 単体テスト | `npm test` | 7ファイル 44件 合格 |
-| DB結合テスト | `npm run test:db` | 3ファイル 19件 合格 |
+| 型検査（Astro + TypeScript strictest） | `npm run check` | 0 errors / 0 warnings（hint 2件は既存の `pipeline/collect/pubmed.ts` の非推奨 API） |
+| 単体テスト | `npm test` | 12ファイル 100件 合格 |
+| DB結合テスト | `npm run test:db` | 6ファイル 69件 合格 |
 | E2E（Chromium） | `npm run e2e` | 25件 合格 |
 | 公開ビルド＋漏えい検査 | `npm run build` | 合格（研究0件・記事0件） |
-| 試作ビルド | `npm run build:preview` | 37ページ生成 |
+| 試作ビルド | `npm run build:preview` | 55ページ生成（`verify:preview` 合格） |
 
 ### 主な確認内容
 - **未承認データの漏えい**：`selectForChannel` の単体テスト（承認済み旧版だけを出し新しい下書きを出さない、未照合の項目・数値・AI訳題を落とす、撤回研究を落とす、内部情報を出さない、記事の根拠リンクを公開研究だけに絞る）。ビルド後検査（内部画面、プレビュー表示、未承認ID、未承認記事ページ、検索索引、サイトマップ、noindex、robots、インラインスクリプト、鍵・接続文字列らしき文字列）。検査自体が各違反を検出することも単体テストで確認。
