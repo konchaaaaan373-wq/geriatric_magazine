@@ -6,6 +6,7 @@ import type { Db } from '../db.ts';
 import { sha256 } from '../hash.ts';
 import { identifierUrl } from '../ids.ts';
 import type { BodySection } from '../editorial.ts';
+import { FIELD_LABEL } from '../../src/lib/labels.ts';
 import { matchNumbers, numbersInText, type NumberSource, type TokenMatch } from './numbers.ts';
 
 export interface Locator { source_url?: string | null; section?: string | null; note?: string | null; scope?: string | null; checked_at?: string | null }
@@ -200,7 +201,7 @@ export function numberSources(outcomes: OutcomeRow[], fields: FieldRow[]): Numbe
   }
   for (const f of fields) {
     const text = typeof f.value === 'string' ? f.value : f.value == null ? null : JSON.stringify(f.value);
-    out.push(...numbersInText(text, { verified: f.verified_by != null, evidenceId: f.evidence_id, fieldKey: f.field_key, label: `項目 ${f.field_key}` }));
+    out.push(...numbersInText(text, { verified: f.verified_by != null, evidenceId: f.evidence_id, fieldKey: f.field_key, label: `項目「${FIELD_LABEL[f.field_key] ?? f.field_key}」` }));
   }
   return out;
 }
