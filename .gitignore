@@ -13,3 +13,6 @@ playwright-report/
 .netlify/
 dist-preview
 netlify-dist/
+
+dist-specimen/
+review-output/

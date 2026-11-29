@@ -1,0 +1,2915 @@
+{
+  "schema_version": "work-quality/1",
+  "checked_on": "2026-11-28",
+  "review_kind": "self_verification",
+  "not_human_medical_approval": true,
+  "evidence": [
+    {
+      "evidence_id": "ev-28898390",
+      "pmid": "28898390",
+      "evidence_sha256": "7f08d41c8a6fa79800cca7534af4990d4979f9ed5a5d2c848993ea21ee9cae7d",
+      "review_kind": "self_verification",
+      "source_scope": "abstract_rechecked",
+      "checked_sections": [
+        "Original abstract Methods/Results/Conclusions"
+      ],
+      "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/28898390/"
+      ],
+      "method_checks": {
+        "population_and_allocation": "29試験のレビュー。主要在宅生存の解析は16試験6799人、死亡は21試験10023人。",
+        "estimand_and_analysis": "固定効果メタ解析。2016-10-05最終検索の歴史的レビュー。",
+        "limits_and_applicability": "病棟/巡回チーム比較の不確実性、費用効果、現時点での適用を確認。"
+      },
+      "metric_reviews": [
+        {
+          "metric_index": 0,
+          "metric_sha256": "fcf268cf37d67d368374df89551d67f34dc0234fbc3510a76d5f1b92193253f2",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/28898390/",
+          "locator": "Abstract / Main results",
+          "note": "レビュー全体13766人と、この効果量の解析6799人を区別"
+        },
+        {
+          "metric_index": 1,
+          "metric_sha256": "7167d636e5f798b6daf6ed780db49b640225bc1a61eb67d098f71964b65c54bc",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/28898390/",
+          "locator": "Abstract / Main results",
+          "note": "著者によるGRADE判定と本プロジェクトによる評価は別"
+        }
+      ],
+      "findings": [],
+      "priority": "routine",
+      "rights": {
+        "license_label": "No reusable CC license confirmed",
+        "license_url": null,
+        "license_source_url": "https://api.crossref.org/works/10.1002%2F14651858.CD006211.pub3",
+        "source_doi": "10.1002/14651858.CD006211.pub3",
+        "basis": "Crossref metadata has no CC license; absence is not proof of prohibition",
+        "content_version": null,
+        "fulltext_access_is_not_reuse_permission": true,
+        "fulltext_storage": "not_enabled_for_collection",
+        "external_ai_submission": "not_enabled",
+        "original_fact_summary": "draft_requires_editorial_and_rights_review",
+        "verbatim_translation_or_figure_reuse": "not_authorized_in_this_package",
+        "publication_permission": "needs_review",
+        "condition": "NC/ND or unconfirmed rights: no blanket permission to translate, republish, or submit full text to external AI. Facts and independently written commentary require separate review."
+      },
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "formal_risk_of_bias": "not_performed",
+      "grade": "not_performed",
+      "publication_state": "needs_human_review"
+    },
+    {
+      "evidence_id": "ev-33872045",
+      "pmid": "33872045",
+      "evidence_sha256": "937367bf7e6b44b016ebb7043a0755fd8a1a6bfa0c1ece58ab6d4affdab9ad8a",
+      "review_kind": "self_verification",
+      "source_scope": "abstract_rechecked",
+      "checked_sections": [
+        "Original abstract Methods/Results/Conclusions"
+      ],
+      "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/33872045/"
+      ],
+      "method_checks": {
+        "population_and_allocation": "9拠点・1055人の2:1個別割付。両経路でCGAを受ける可能性がある比較。",
+        "estimand_and_analysis": "6か月の在宅生存と施設入所は異なる分母。粗比と報告モデル推定を分離。",
+        "limits_and_applicability": "非有意差を同等性としない。安定患者の選択と地域資源、家族負担の評価範囲。"
+      },
+      "metric_reviews": [
+        {
+          "metric_index": 0,
+          "metric_sha256": "0bfba1172db4c92f437648b26ecdaf0d823fac69b3d1d17ed3b0e43c74bdcb08",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/33872045/",
+          "locator": "Abstract / Results",
+          "note": ""
+        },
+        {
+          "metric_index": 1,
+          "metric_sha256": "58af3a006f512daf8617fa588ed0b1cc5a60b49c170da8e604e5ec0b5a20fc75",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/33872045/",
+          "locator": "Abstract / Results",
+          "note": "37/646対27/311。報告RRはモデル推定で、粗い比を再計算して置換しない"
+        }
+      ],
+      "findings": [],
+      "priority": "routine",
+      "rights": {
+        "license_label": "No reusable CC license confirmed",
+        "license_url": null,
+        "license_source_url": "https://api.crossref.org/works/10.7326%2FM20-5688",
+        "source_doi": "10.7326/M20-5688",
+        "basis": "Crossref metadata has no CC license; absence is not proof of prohibition",
+        "content_version": null,
+        "fulltext_access_is_not_reuse_permission": true,
+        "fulltext_storage": "not_enabled_for_collection",
+        "external_ai_submission": "not_enabled",
+        "original_fact_summary": "draft_requires_editorial_and_rights_review",
+        "verbatim_translation_or_figure_reuse": "not_authorized_in_this_package",
+        "publication_permission": "needs_review",
+        "condition": "NC/ND or unconfirmed rights: no blanket permission to translate, republish, or submit full text to external AI. Facts and independently written commentary require separate review."
+      },
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "formal_risk_of_bias": "not_performed",
+      "grade": "not_performed",
+      "publication_state": "needs_human_review"
+    },
+    {
+      "evidence_id": "ev-33828260",
+      "pmid": "33828260",
+      "evidence_sha256": "d268393f84f5d5292b12eb47c6f8be46df542e1ad314ac66ff2879efdbd1423e",
+      "review_kind": "self_verification",
+      "source_scope": "selected_full_text_passages_rechecked",
+      "checked_sections": [
+        "Materials and methods",
+        "Results participant flow (indexed primary passages)"
+      ],
+      "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/33828260/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC8185087/",
+        "https://www.nature.com/articles/s41416-021-01367-0"
+      ],
+      "method_checks": {
+        "population_and_allocation": "G8≤14で選別された70歳以上の大腸がん。登録153人、解析142人。",
+        "estimand_and_analysis": "術後補助/緩和/その他治療を含む。主要評価は減量/遅延なしの化療完遂。",
+        "limits_and_applicability": "登録後11除外のタイミング・理由とITT適合性を確認。G8はFried phenotypeと同義にしない。"
+      },
+      "metric_reviews": [
+        {
+          "metric_index": 0,
+          "metric_sha256": "ad9ad012309ef44415fc71bd2ebe1e0e517f1527a2ba9e8cc00fd3462258dfe1",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/33828260/",
+          "locator": "Abstract / Results",
+          "note": "P=0.0366。95%CIは抄録未報告 本文Methodsの主要評価ではoxaliplatinを除く化療の完遂を評価。完全例解析である。"
+        },
+        {
+          "metric_index": 1,
+          "metric_sha256": "88ca1a9106cef8d2433de422bf0db22d70c4cfc19d0e7a933ababe9470f1bc9d",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/33828260/",
+          "locator": "Abstract / Results",
+          "note": ""
+        }
+      ],
+      "findings": [
+        {
+          "id": "Q-GERICO-ANALYSIS",
+          "pmid": "33828260",
+          "severity": "analysis_population",
+          "source_urls": [
+            "https://www.nature.com/articles/s41416-021-01367-0",
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC8185087/"
+          ],
+          "locator": "Materials and methods; Results participant flow",
+          "observation": "デンマークのHerlev/GentofteとNordsjællands。153登録、11除外の解析142。化療毒性中止でCGA前除外3人を含む。",
+          "action": "142を登録/無作為化全数と断定しない。除外の時点とITT適合性を公開前確認。G8選別はFried frailtyと同一にしない。"
+        }
+      ],
+      "priority": "focused",
+      "rights": {
+        "license_label": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0",
+        "license_source_url": "https://api.crossref.org/works/10.1038%2Fs41416-021-01367-0",
+        "source_doi": "10.1038/s41416-021-01367-0",
+        "basis": "publisher-deposited Crossref license metadata (not a citing paper)",
+        "content_version": "vor",
+        "fulltext_access_is_not_reuse_permission": true,
+        "fulltext_storage": "not_enabled_for_collection",
+        "external_ai_submission": "not_enabled",
+        "original_fact_summary": "draft_requires_editorial_and_rights_review",
+        "verbatim_translation_or_figure_reuse": "not_authorized_in_this_package",
+        "publication_permission": "needs_review",
+        "condition": "Attribution, license link, change indication and third-party exclusions still require checking."
+      },
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "formal_risk_of_bias": "not_performed",
+      "grade": "not_performed",
+      "publication_state": "needs_human_review"
+    },
+    {
+      "evidence_id": "ev-34741815",
+      "pmid": "34741815",
+      "evidence_sha256": "a9b5b36838769d148b925d89a835aa3d367e34b1e2683eb869dec737c03a9ec2",
+      "review_kind": "self_verification",
+      "source_scope": "selected_full_text_passages_rechecked",
+      "checked_sections": [
+        "Participants",
+        "Randomization/blinding",
+        "Statistical analysis",
+        "primary Results"
+      ],
+      "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/34741815/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC8647163/"
+      ],
+      "method_checks": {
+        "population_and_allocation": "治癒不能進行がん、70歳以上、多剤服用以外のGA障害。実登録40clusterは16対24。",
+        "estimand_and_analysis": "二項log linkのGLMM、拠点random effect。0.74はモデルRR。",
+        "limits_and_applicability": "対象・短期毒性と長期生存、群間不均衡を区別。"
+      },
+      "metric_reviews": [
+        {
+          "metric_index": 0,
+          "metric_sha256": "ea61910024a1fc429f70525ffb8bf51ff8169ee10566c7f8313be5249966226b",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/34741815/",
+          "locator": "Abstract / Findings",
+          "note": "177/349対263/369。モデルのRRを粗RRで置換しない 主要解析は拠点random interceptを含む二項分布・log linkのGLMM。実登録は40cluster（介入16、対照24）。"
+        }
+      ],
+      "findings": [
+        {
+          "id": "Q-GAP-CLUSTER",
+          "pmid": "34741815",
+          "severity": "method_precision",
+          "source_urls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC8647163/"
+          ],
+          "locator": "Participants; Statistical analysis; Results",
+          "observation": "40実登録clusterは介入16/対照24。主要GLMMは診療拠点random intercept・二項log link。少なくとも1つのGA障害は多剤服用以外。",
+          "action": "40clusterの1:1予定と16/24実登録の違い、raw RRとモデルRRの違いを記載。高リスク緩和的治療への適用条件を保持。"
+        }
+      ],
+      "priority": "focused",
+      "rights": {
+        "license_label": "No reusable CC license confirmed",
+        "license_url": null,
+        "license_source_url": "https://api.crossref.org/works/10.1016%2FS0140-6736%2821%2901789-X",
+        "source_doi": "10.1016/S0140-6736(21)01789-X",
+        "basis": "Crossref metadata has no CC license; absence is not proof of prohibition",
+        "content_version": null,
+        "fulltext_access_is_not_reuse_permission": true,
+        "fulltext_storage": "not_enabled_for_collection",
+        "external_ai_submission": "not_enabled",
+        "original_fact_summary": "draft_requires_editorial_and_rights_review",
+        "verbatim_translation_or_figure_reuse": "not_authorized_in_this_package",
+        "publication_permission": "needs_review",
+        "condition": "NC/ND or unconfirmed rights: no blanket permission to translate, republish, or submit full text to external AI. Facts and independently written commentary require separate review."
+      },
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "formal_risk_of_bias": "not_performed",
+      "grade": "not_performed",
+      "publication_state": "needs_human_review"
+    },
+    {
+      "evidence_id": "ev-42348848",
+      "pmid": "42348848",
+      "evidence_sha256": "6bc3e7db167c14df4d052cb04cf9f6b37a533c83384a1ea3dcba2463dd93f480",
+      "review_kind": "self_verification",
+      "source_scope": "selected_full_text_passages_rechecked",
+      "checked_sections": [
+        "Methods",
+        "Table 2/3",
+        "limitations (Phase2 baseline rechecked)"
+      ],
+      "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/42348848/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13298639/"
+      ],
+      "method_checks": {
+        "population_and_allocation": "75歳以上・TRST≥2。暦週で割付する非盲検試験624人。",
+        "estimand_and_analysis": "入院は初回受診。未調整RRと調整OR/Coxを区別。",
+        "limits_and_applicability": "登録時期、群逸脱、週cluster対応、死亡解析の違いを先に確認。"
+      },
+      "metric_reviews": [
+        {
+          "metric_index": 0,
+          "metric_sha256": "102ec5bde02e70308d1636d37d073b8e19583d21622a807ddb61b5fd31dce58c",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13298639/",
+          "locator": "Table 2 / Assignment to hospital ward",
+          "note": "43/314対176/310。未調整RR。調整ORとは区別"
+        },
+        {
+          "metric_index": 1,
+          "metric_sha256": "3d54c9622f7cf854d18a858449b3a0f9055a80fe89cd7909edaa650cb63c1ac8",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13298639/",
+          "locator": "Table 2 / Mortality at 90 days",
+          "note": "未調整解析と調整Cox解析の結論が異なるため、死亡利益を断定しない"
+        }
+      ],
+      "findings": [],
+      "priority": "focused",
+      "rights": {
+        "license_label": "CC BY-NC-ND 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+        "license_source_url": "https://api.crossref.org/works/10.1093%2Fageing%2Fafag180",
+        "source_doi": "10.1093/ageing/afag180",
+        "basis": "publisher-deposited Crossref license metadata (not a citing paper)",
+        "content_version": "vor",
+        "fulltext_access_is_not_reuse_permission": true,
+        "fulltext_storage": "not_enabled_for_collection",
+        "external_ai_submission": "not_enabled",
+        "original_fact_summary": "draft_requires_editorial_and_rights_review",
+        "verbatim_translation_or_figure_reuse": "not_authorized_in_this_package",
+        "publication_permission": "needs_review",
+        "condition": "NC/ND or unconfirmed rights: no blanket permission to translate, republish, or submit full text to external AI. Facts and independently written commentary require separate review."
+      },
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "formal_risk_of_bias": "not_performed",
+      "grade": "not_performed",
+      "publication_state": "needs_human_review"
+    },
+    {
+      "evidence_id": "ev-24866862",
+      "pmid": "24866862",
+      "evidence_sha256": "62ef29f5452e035bd0ed3499eae07c1917f93a80ce69ba2b718afe2902001ad0",
+      "review_kind": "self_verification",
+      "source_scope": "abstract_rechecked",
+      "checked_sections": [
+        "Original abstract Methods/Results/Conclusions"
+      ],
+      "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/24866862/"
+      ],
+      "method_checks": {
+        "population_and_allocation": "70–89歳、低活動、SPPB≤9、400m歩行可能。1635人の個別割付。",
+        "estimand_and_analysis": "主要転帰は400m歩行能力の喪失。平均2.6年のtime-to-event。",
+        "limits_and_applicability": "既に歩行不能の人へ外挿しない。継続介入と有害事象の不確実性。"
+      },
+      "metric_reviews": [
+        {
+          "metric_index": 0,
+          "metric_sha256": "9c2397d7dfd375c8375c661de92e28f3dab79819e5927391c9ec9102cc3f4e8b",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/24866862/",
+          "locator": "Abstract / Results",
+          "note": "246人30.1%対290人35.5%"
+        },
+        {
+          "metric_index": 1,
+          "metric_sha256": "26fc9a974fee2d45eaa18ed8fc2d480c45d77d89ccabf6d15d9c9d9d322b9617",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/24866862/",
+          "locator": "Abstract / Results",
+          "note": ""
+        }
+      ],
+      "findings": [],
+      "priority": "routine",
+      "rights": {
+        "license_label": "No reusable CC license confirmed",
+        "license_url": null,
+        "license_source_url": "https://api.crossref.org/works/10.1001%2Fjama.2014.5616",
+        "source_doi": "10.1001/jama.2014.5616",
+        "basis": "Crossref metadata has no CC license; absence is not proof of prohibition",
+        "content_version": null,
+        "fulltext_access_is_not_reuse_permission": true,
+        "fulltext_storage": "not_enabled_for_collection",
+        "external_ai_submission": "not_enabled",
+        "original_fact_summary": "draft_requires_editorial_and_rights_review",
+        "verbatim_translation_or_figure_reuse": "not_authorized_in_this_package",
+        "publication_permission": "needs_review",
+        "condition": "NC/ND or unconfirmed rights: no blanket permission to translate, republish, or submit full text to external AI. Facts and independently written commentary require separate review."
+      },
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "formal_risk_of_bias": "not_performed",
+      "grade": "not_performed",
+      "publication_state": "needs_human_review"
+    },
+    {
+      "evidence_id": "ev-35545258",
+      "pmid": "35545258",
+      "evidence_sha256": "65bf2fd7ad0e64c053ec5b45e34d8d631b131881be62e1ffd438b54b35f7d1a4",
+      "review_kind": "self_verification",
+      "source_scope": "abstract_rechecked",
+      "checked_sections": [
+        "Original abstract Methods/Results/Conclusions"
+      ],
+      "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/35545258/"
+      ],
+      "method_checks": {
+        "population_and_allocation": "1519人中、主要比較はSPPB3–7の1205人。8–9の314人は探索。",
+        "estimand_and_analysis": "移動障害HR0.78と探索群1.25を併合しない。介入は運動＋栄養等。",
+        "limits_and_applicability": "多成分介入・欠測・遵守と歩行可能な選択集団を確認。"
+      },
+      "metric_reviews": [
+        {
+          "metric_index": 0,
+          "metric_sha256": "ff86d4204dc85e3f5bf56a5f1909279844c86df5dc9ffc5af825e37ad23a3626",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/35545258/",
+          "locator": "Abstract / Results",
+          "note": "46.8%対52.7%。全1519人にこの効果量を当てはめない"
+        },
+        {
+          "metric_index": 1,
+          "metric_sha256": "c2e09c68be6b178447b80cef9b8480207fef9c4b5a89fc42a26b36e046a50dfe",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/35545258/",
+          "locator": "Abstract / Results",
+          "note": "探索群で利益は明確でない"
+        },
+        {
+          "metric_index": 2,
+          "metric_sha256": "1a897c9b6e64a38de609b974e72784b0ac4969d41819840130d107f8b2ef221d",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/35545258/",
+          "locator": "Abstract / Results",
+          "note": ""
+        }
+      ],
+      "findings": [],
+      "priority": "routine",
+      "rights": {
+        "license_label": "CC BY-NC 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+        "license_source_url": "https://api.crossref.org/works/10.1136%2Fbmj-2021-068788",
+        "source_doi": "10.1136/bmj-2021-068788",
+        "basis": "publisher-deposited Crossref license metadata (not a citing paper)",
+        "content_version": "unspecified",
+        "fulltext_access_is_not_reuse_permission": true,
+        "fulltext_storage": "not_enabled_for_collection",
+        "external_ai_submission": "not_enabled",
+        "original_fact_summary": "draft_requires_editorial_and_rights_review",
+        "verbatim_translation_or_figure_reuse": "not_authorized_in_this_package",
+        "publication_permission": "needs_review",
+        "condition": "NC/ND or unconfirmed rights: no blanket permission to translate, republish, or submit full text to external AI. Facts and independently written commentary require separate review."
+      },
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "formal_risk_of_bias": "not_performed",
+      "grade": "not_performed",
+      "publication_state": "needs_human_review"
+    },
+    {
+      "evidence_id": "ev-33999544",
+      "pmid": "33999544",
+      "evidence_sha256": "2b6b76eb20911e659b19d2905c68340271afc28f306b86138d8f62ac1ef06bd0",
+      "review_kind": "self_verification",
+      "source_scope": "selected_full_text_passages_rechecked",
+      "checked_sections": [
+        "accepted-manuscript Methods and eligibility"
+      ],
+      "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/33999544/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC8353658/"
+      ],
+      "method_checks": {
+        "population_and_allocation": "349人、60歳以上のADHF入院。入院前に自立し退院先は自宅の予定。",
+        "estimand_and_analysis": "3か月SPPB調整差1.5。6か月再入院は反復イベントのrate ratio。",
+        "limits_and_applicability": "最終版抄録とaccepted manuscriptの数値を混在させない。死亡/再入院の有効性は確定しない。"
+      },
+      "metric_reviews": [
+        {
+          "metric_index": 0,
+          "metric_sha256": "770a50f419bc38f038ea3f066bbe5c2e796a6d3848958f8cab175aba106cf472",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/33999544/",
+          "locator": "Abstract / Results",
+          "note": "調整後群間差。丸められた群平均8.3−6.9から再計算して1.4にしない"
+        },
+        {
+          "metric_index": 1,
+          "metric_sha256": "b26a132ad5d928f39ffa8c8815b7bc89cdc0f4ad3832592a985de7699366b7f4",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/33999544/",
+          "locator": "Abstract / Results",
+          "note": "リスク比とは異なるrate ratio"
+        }
+      ],
+      "findings": [],
+      "priority": "routine",
+      "rights": {
+        "license_label": "No reusable CC license confirmed",
+        "license_url": null,
+        "license_source_url": "https://api.crossref.org/works/10.1056%2FNEJMoa2026141",
+        "source_doi": "10.1056/NEJMoa2026141",
+        "basis": "Crossref metadata has no CC license; absence is not proof of prohibition",
+        "content_version": null,
+        "fulltext_access_is_not_reuse_permission": true,
+        "fulltext_storage": "not_enabled_for_collection",
+        "external_ai_submission": "not_enabled",
+        "original_fact_summary": "draft_requires_editorial_and_rights_review",
+        "verbatim_translation_or_figure_reuse": "not_authorized_in_this_package",
+        "publication_permission": "needs_review",
+        "condition": "NC/ND or unconfirmed rights: no blanket permission to translate, republish, or submit full text to external AI. Facts and independently written commentary require separate review."
+      },
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "formal_risk_of_bias": "not_performed",
+      "grade": "not_performed",
+      "publication_state": "needs_human_review"
+    },
+    {
+      "evidence_id": "ev-31016897",
+      "pmid": "31016897",
+      "evidence_sha256": "fee960beccda305055565cd7ae08b6eabf8a6a04dc88654e5b330704c55df323",
+      "review_kind": "self_verification",
+      "source_scope": "abstract_rechecked",
+      "checked_sections": [
+        "Original abstract Methods/Results/Conclusions"
+      ],
+      "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/31016897/"
+      ],
+      "method_checks": {
+        "population_and_allocation": "74拠点・7欧州国、70歳以上のT2DM、Fried前フレイル/フレイル964人。",
+        "estimand_and_analysis": "施設cluster割付。12か月SPPB差0.85。運動/教育/糖尿病管理の複合。",
+        "limits_and_applicability": "脱落の群差とfrailty差、他の二次転帰の非有意、費用の価格年を確認。"
+      },
+      "metric_reviews": [
+        {
+          "metric_index": 0,
+          "metric_sha256": "0b0cc841b6384a634092acf9347f4e8117fc36bbd7583e7de3a21cf813d37891",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/31016897/",
+          "locator": "Abstract / Results",
+          "note": ""
+        }
+      ],
+      "findings": [],
+      "priority": "routine",
+      "rights": {
+        "license_label": "CC BY-NC-ND 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+        "license_source_url": "https://api.crossref.org/works/10.1002%2Fjcsm.12432",
+        "source_doi": "10.1002/jcsm.12432",
+        "basis": "publisher-deposited Crossref license metadata (not a citing paper)",
+        "content_version": "vor",
+        "fulltext_access_is_not_reuse_permission": true,
+        "fulltext_storage": "not_enabled_for_collection",
+        "external_ai_submission": "not_enabled",
+        "original_fact_summary": "draft_requires_editorial_and_rights_review",
+        "verbatim_translation_or_figure_reuse": "not_authorized_in_this_package",
+        "publication_permission": "needs_review",
+        "condition": "NC/ND or unconfirmed rights: no blanket permission to translate, republish, or submit full text to external AI. Facts and independently written commentary require separate review."
+      },
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "formal_risk_of_bias": "not_performed",
+      "grade": "not_performed",
+      "publication_state": "needs_human_review"
+    },
+    {
+      "evidence_id": "ev-42584791",
+      "pmid": "42584791",
+      "evidence_sha256": "23b6bcfff7ed068d4c3725c86ec521b83379a6edb9d7fb790061f87b35bfcf07",
+      "review_kind": "self_verification",
+      "source_scope": "selected_full_text_passages_rechecked",
+      "checked_sections": [
+        "Methods eligibility/randomization",
+        "Results/Table 1/2",
+        "Discussion",
+        "license"
+      ],
+      "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/42584791/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13755087/"
+      ],
+      "method_checks": {
+        "population_and_allocation": "無作為化60、非開始2を除く解析58。表1は前フレイル35・フレイル23。",
+        "estimand_and_analysis": "順序モデルの群OR15.44[2.17,109.63]。群主効果と群×時間を区別。",
+        "limits_and_applicability": "Methodsはfrailのみと記すがTable1は前フレイルを含む。後ろ向き登録・非盲検・除外・広い区間。"
+      },
+      "metric_reviews": [
+        {
+          "metric_index": 0,
+          "metric_sha256": "61ec35ccb622e7945cdcf4efe592ba9b04f03e404cefc0660a57a1b7ddb984a7",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13755087/",
+          "locator": "Results / Table 2 and ordinal-model paragraph",
+          "note": "本文の95%CIは2.17–109.63、Table 2は上限110に丸め。ORの広い区間とモデル構造を保持し、改善確率が15倍とは表現しない。"
+        }
+      ],
+      "findings": [
+        {
+          "id": "Q-BWIT",
+          "pmid": "42584791",
+          "severity": "method_and_precision",
+          "source_urls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13755087/"
+          ],
+          "locator": "Results participant flow; Table 1; Table 2; ordinal-model paragraph",
+          "observation": "60無作為化、介入非開始2除外で解析58。Table1前フレイル35・フレイル23。群OR15.44、本文95%CI2.17–109.63（表2では上限110に丸め）、時間効果と区別。",
+          "action": "不足CIを本文出典で補い、対象/分母/広いCI/非完全ITTを明示。改善確率15倍にしない。"
+        }
+      ],
+      "priority": "focused",
+      "rights": {
+        "license_label": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0",
+        "license_source_url": "https://api.crossref.org/works/10.1007%2Fs41999-026-01579-8",
+        "source_doi": "10.1007/s41999-026-01579-8",
+        "basis": "publisher-deposited Crossref license metadata (not a citing paper)",
+        "content_version": "vor",
+        "fulltext_access_is_not_reuse_permission": true,
+        "fulltext_storage": "not_enabled_for_collection",
+        "external_ai_submission": "not_enabled",
+        "original_fact_summary": "draft_requires_editorial_and_rights_review",
+        "verbatim_translation_or_figure_reuse": "not_authorized_in_this_package",
+        "publication_permission": "needs_review",
+        "condition": "Attribution, license link, change indication and third-party exclusions still require checking."
+      },
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "formal_risk_of_bias": "not_performed",
+      "grade": "not_performed",
+      "publication_state": "needs_human_review"
+    },
+    {
+      "evidence_id": "ev-43091438",
+      "pmid": "43091438",
+      "evidence_sha256": "e34dcfdf91626b4757ecb0c58b4d151eb5f7473bb77ad27bae0aa8223322029c",
+      "review_kind": "self_verification",
+      "source_scope": "selected_full_text_passages_rechecked",
+      "checked_sections": [
+        "Materials and Methods / Statistical Analyses",
+        "Results participant flow and primary outcomes",
+        "Table 2"
+      ],
+      "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/43091438/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13805642/"
+      ],
+      "method_checks": {
+        "population_and_allocation": "地域活動に参加する女性34人（19対15）割付、27人（16対11）完了。",
+        "estimand_and_analysis": "baseline調整ANCOVA＋200多重代入ITT。共同主要評価のBonferroni閾値0.025、TUGのP0.0295は未達。",
+        "limits_and_applicability": "7人欠測とMAR仮定、小規模性。完遂者とper-protocolは同じ27人。実際の転倒発生の証明に置換しない。"
+      },
+      "metric_reviews": [
+        {
+          "metric_index": 0,
+          "metric_sha256": "ad8a1b4f3793903fbeb84823bcfd5483c14791b7e6f5c155471f27341b63614b",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/43091438/",
+          "locator": "Abstract / Results",
+          "note": ""
+        },
+        {
+          "metric_index": 1,
+          "metric_sha256": "10803d3e0677104b3d9ea99ad5573ea05bbe79dff8a52b161fb199434a3843d8",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/43091438/",
+          "locator": "Abstract / Results",
+          "note": "P=0.0295は共同主要評価のBonferroni閾値0.025を満たさない。CIが0を跨がなくても成功扱いにしない"
+        }
+      ],
+      "findings": [],
+      "priority": "routine",
+      "rights": {
+        "license_label": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "license_source_url": "https://api.crossref.org/works/10.3390%2Fmedsci14070800",
+        "source_doi": "10.3390/medsci14070800",
+        "basis": "publisher-deposited Crossref license metadata (not a citing paper)",
+        "content_version": "vor",
+        "fulltext_access_is_not_reuse_permission": true,
+        "fulltext_storage": "not_enabled_for_collection",
+        "external_ai_submission": "not_enabled",
+        "original_fact_summary": "draft_requires_editorial_and_rights_review",
+        "verbatim_translation_or_figure_reuse": "not_authorized_in_this_package",
+        "publication_permission": "needs_review",
+        "condition": "Attribution, license link, change indication and third-party exclusions still require checking."
+      },
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "formal_risk_of_bias": "not_performed",
+      "grade": "not_performed",
+      "publication_state": "needs_human_review"
+    },
+    {
+      "evidence_id": "ev-32453368",
+      "pmid": "32453368",
+      "evidence_sha256": "729c2a626581ea734e60e320b694ade43df0cbff711bd5f706a68ec2e8a2405b",
+      "review_kind": "self_verification",
+      "source_scope": "selected_full_text_passages_rechecked",
+      "checked_sections": [
+        "Methods",
+        "Table 2",
+        "Table 3",
+        "primary/secondary Results"
+      ],
+      "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/32453368/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC7251449/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC7251449/#T3"
+      ],
+      "method_checks": {
+        "population_and_allocation": "569割付、主要観測値534（265/269）。主治医が適するとした80歳以上。",
+        "estimand_and_analysis": "非劣性RR0.98・片側97.5%下限0.92、margin0.90。",
+        "limits_and_applicability": "SBP差3.4のCIは抄録[1.1,5.8]、本文表3[1.0,5.8]。値を統一しない。"
+      },
+      "metric_reviews": [
+        {
+          "metric_index": 0,
+          "metric_sha256": "71a662e791811c2b8790636f895e35ffc00a1ff85ee52dabd1f7f475fb787ffb",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/32453368/",
+          "locator": "Abstract / Results",
+          "note": "86.4%対87.7%。97.5%片側CIは0.92～∞。95%両側CIではない。非劣性マージンRR 0.90"
+        },
+        {
+          "metric_index": 1,
+          "metric_sha256": "62e6199a5a9de8d64100b45da99687f4b529a460997bb6959723537316d76d51",
+          "status": "source_discrepancy",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/32453368/",
+          "locator": "Abstract / Results",
+          "note": " 再照合で本文Results/Table 3の95%CI下限1.0と抄録1.1が不一致。ここは抄録由来値を保持し、quality-reviewのQ-OPT-CIを未解決とする。"
+        }
+      ],
+      "findings": [
+        {
+          "id": "Q-OPT-CI",
+          "pmid": "32453368",
+          "severity": "source_discrepancy",
+          "source_urls": [
+            "https://pubmed.ncbi.nlm.nih.gov/32453368/",
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC7251449/#T3"
+          ],
+          "locator": "Abstract Results vs PMC Table 3 SBP row",
+          "observation": "SBP変化群間差3.4。抄録95%CI1.1–5.8、本文表3/Results1.0–5.8。Primary非劣性RR0.98片側97.5%は一致。",
+          "action": "双方を保持し数値を黙って統一しない。記事に不一致注記。最終版/訂正の確認を監修者に明示。"
+        }
+      ],
+      "priority": "focused",
+      "rights": {
+        "license_label": "No reusable CC license confirmed",
+        "license_url": null,
+        "license_source_url": "https://api.crossref.org/works/10.1001%2Fjama.2020.4871",
+        "source_doi": "10.1001/jama.2020.4871",
+        "basis": "Crossref metadata has no CC license; absence is not proof of prohibition",
+        "content_version": null,
+        "fulltext_access_is_not_reuse_permission": true,
+        "fulltext_storage": "not_enabled_for_collection",
+        "external_ai_submission": "not_enabled",
+        "original_fact_summary": "draft_requires_editorial_and_rights_review",
+        "verbatim_translation_or_figure_reuse": "not_authorized_in_this_package",
+        "publication_permission": "needs_review",
+        "condition": "NC/ND or unconfirmed rights: no blanket permission to translate, republish, or submit full text to external AI. Facts and independently written commentary require separate review."
+      },
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "formal_risk_of_bias": "not_performed",
+      "grade": "not_performed",
+      "publication_state": "needs_human_review"
+    },
+    {
+      "evidence_id": "ev-39094592",
+      "pmid": "39094592",
+      "evidence_sha256": "420fdbbf19642b139ba238ba503125c6bafe36d1c02f2d6603caac2df72af3ff",
+      "review_kind": "self_verification",
+      "source_scope": "selected_full_text_passages_rechecked",
+      "checked_sections": [
+        "Methods/Cox modelling",
+        "primary Results",
+        "Discussion limitations"
+      ],
+      "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/39094592/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC11327766/"
+      ],
+      "method_checks": {
+        "population_and_allocation": "同じOPTiMISEの564人追跡。独立した再現試験ではない。",
+        "estimand_and_analysis": "中央値4年の調整Cox HR0.93。維持51%は生存者213人中109人。",
+        "limits_and_applicability": "曝露変化・選択集団とCI上限。長期同等性の事前marginを捏造しない。"
+      },
+      "metric_reviews": [
+        {
+          "metric_index": 0,
+          "metric_sha256": "be0c7d8fe7d8aac3818c683f03dc117390ba4425c964bfe6c937f5205927bee1",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/39094592/",
+          "locator": "Abstract / Findings",
+          "note": "202人72%対218人77%。調整HR。非劣性マージンを事後に追加しない"
+        }
+      ],
+      "findings": [],
+      "priority": "routine",
+      "rights": {
+        "license_label": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "license_source_url": "https://api.crossref.org/works/10.1016%2FS2666-7568%2824%2900131-4",
+        "source_doi": "10.1016/S2666-7568(24)00131-4",
+        "basis": "publisher-deposited Crossref license metadata (not a citing paper)",
+        "content_version": "vor",
+        "fulltext_access_is_not_reuse_permission": true,
+        "fulltext_storage": "not_enabled_for_collection",
+        "external_ai_submission": "not_enabled",
+        "original_fact_summary": "draft_requires_editorial_and_rights_review",
+        "verbatim_translation_or_figure_reuse": "not_authorized_in_this_package",
+        "publication_permission": "needs_review",
+        "condition": "Attribution, license link, change indication and third-party exclusions still require checking."
+      },
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "formal_risk_of_bias": "not_performed",
+      "grade": "not_performed",
+      "publication_state": "needs_human_review"
+    },
+    {
+      "evidence_id": "ev-34257088",
+      "pmid": "34257088",
+      "evidence_sha256": "29f1d43cd848a8b09677966ba1b52b874fbd9c53787a1b1d1329944e05d3de63",
+      "review_kind": "self_verification",
+      "source_scope": "abstract_rechecked",
+      "checked_sections": [
+        "Original abstract Methods/Results/Conclusions"
+      ],
+      "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/34257088/"
+      ],
+      "method_checks": {
+        "population_and_allocation": "110cluster、2008人、70歳以上・慢性疾患≥3・長期薬≥5。",
+        "estimand_and_analysis": "死亡を競合イベントとする初回薬剤関連入院のHR0.95。",
+        "limits_and_applicability": "訂正はMMASコードと表1/5・補足表7。主評価への影響の人間裁定は継続。"
+      },
+      "metric_reviews": [
+        {
+          "metric_index": 0,
+          "metric_sha256": "9c7b30fd4946119c371e9589b331688b4d5566a34793ce7b7641461e53d088a4",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/34257088/",
+          "locator": "Abstract / Results",
+          "note": "21.9%対22.4%。死亡を競合イベントとして扱うITT解析"
+        }
+      ],
+      "findings": [],
+      "priority": "focused",
+      "rights": {
+        "license_label": "CC BY-NC 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+        "license_source_url": "https://api.crossref.org/works/10.1136%2Fbmj.n1585",
+        "source_doi": "10.1136/bmj.n1585",
+        "basis": "publisher-deposited Crossref license metadata (not a citing paper)",
+        "content_version": "unspecified",
+        "fulltext_access_is_not_reuse_permission": true,
+        "fulltext_storage": "not_enabled_for_collection",
+        "external_ai_submission": "not_enabled",
+        "original_fact_summary": "draft_requires_editorial_and_rights_review",
+        "verbatim_translation_or_figure_reuse": "not_authorized_in_this_package",
+        "publication_permission": "needs_review",
+        "condition": "NC/ND or unconfirmed rights: no blanket permission to translate, republish, or submit full text to external AI. Facts and independently written commentary require separate review."
+      },
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "formal_risk_of_bias": "not_performed",
+      "grade": "not_performed",
+      "publication_state": "needs_human_review"
+    },
+    {
+      "evidence_id": "ev-32484850",
+      "pmid": "32484850",
+      "evidence_sha256": "da1cd211d59c934de45f1897cd609578817a71e1232aef3edf7f55755df7d0d7",
+      "review_kind": "self_verification",
+      "source_scope": "abstract_rechecked",
+      "checked_sections": [
+        "Original abstract Methods/Results/Conclusions"
+      ],
+      "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/32484850/",
+        "https://academic.oup.com/ageing/article/50/6/e10/6300172?searchresult=1",
+        "https://doi.org/10.1093/ageing/afab120"
+      ],
+      "method_checks": {
+        "population_and_allocation": "PROBE・6施設・1537人。主要ADRは割付後14日以内。",
+        "estimand_and_analysis": "ソフト提案の実装約15%。OR0.98は患者利益の等価を意味しない。",
+        "limits_and_applicability": "訂正で図1追跡不能56→40、表3死亡30日→12週。著者は統計/結論不変。"
+      },
+      "metric_reviews": [
+        {
+          "metric_index": 0,
+          "metric_sha256": "1a12dca4a0c32feae64a56576de0d471a4559e5322f5ff4181ee00feebbc8a3d",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/32484850/",
+          "locator": "Abstract / Results",
+          "note": "24.5%対24.8%。推奨実装率は約15%"
+        }
+      ],
+      "findings": [
+        {
+          "id": "Q-SENATOR-CORRECTION",
+          "pmid": "32484850",
+          "severity": "correction_resolved_by_ai_only",
+          "source_urls": [
+            "https://academic.oup.com/ageing/article/50/6/e10/6300172?searchresult=1",
+            "https://doi.org/10.1093/ageing/afab120"
+          ],
+          "locator": "Corrigendum body",
+          "observation": "Figure1の追跡不能56→40、Table3の全死亡評価期間30日→12週。著者は統計結果/結論不変と記載。",
+          "action": "通知内容未確認フラグを更新するが人間承認・公開保留は継続。OR0.98主評価ADR14日と死亡12週を混同しない。"
+        }
+      ],
+      "priority": "focused",
+      "rights": {
+        "license_label": "No reusable CC license confirmed",
+        "license_url": null,
+        "license_source_url": "https://api.crossref.org/works/10.1093%2Fageing%2Fafaa072",
+        "source_doi": "10.1093/ageing/afaa072",
+        "basis": "Crossref metadata has no CC license; absence is not proof of prohibition",
+        "content_version": null,
+        "fulltext_access_is_not_reuse_permission": true,
+        "fulltext_storage": "not_enabled_for_collection",
+        "external_ai_submission": "not_enabled",
+        "original_fact_summary": "draft_requires_editorial_and_rights_review",
+        "verbatim_translation_or_figure_reuse": "not_authorized_in_this_package",
+        "publication_permission": "needs_review",
+        "condition": "NC/ND or unconfirmed rights: no blanket permission to translate, republish, or submit full text to external AI. Facts and independently written commentary require separate review."
+      },
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "formal_risk_of_bias": "not_performed",
+      "grade": "not_performed",
+      "publication_state": "needs_human_review"
+    },
+    {
+      "evidence_id": "ev-30422193",
+      "pmid": "30422193",
+      "evidence_sha256": "e3eb0f33790bba85ab22af86d836a26260ae951c733f1245682d3c2c6c6eb71d",
+      "review_kind": "self_verification",
+      "source_scope": "abstract_rechecked",
+      "checked_sections": [
+        "Original abstract Methods/Results/Conclusions"
+      ],
+      "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/30422193/"
+      ],
+      "method_checks": {
+        "population_and_allocation": "69薬局cluster、489人、65歳以上、特定4薬効群。",
+        "estimand_and_analysis": "6か月の再調剤なし43%対12%、RD31パーセントポイント。",
+        "limits_and_applicability": "処方/調剤記録と実服薬は異なる。鎮静薬減量77人中29人の離脱症状。"
+      },
+      "metric_reviews": [
+        {
+          "metric_index": 0,
+          "metric_sha256": "85e30e22a353213d303888d6e5dee48780455d93c65c546d818fcdef8991608e",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/30422193/",
+          "locator": "Abstract / Results",
+          "note": "43%対12%。相対リスク低下31%ではない"
+        }
+      ],
+      "findings": [],
+      "priority": "routine",
+      "rights": {
+        "license_label": "No reusable CC license confirmed",
+        "license_url": null,
+        "license_source_url": "https://api.crossref.org/works/10.1001%2Fjama.2018.16131",
+        "source_doi": "10.1001/jama.2018.16131",
+        "basis": "Crossref metadata has no CC license; absence is not proof of prohibition",
+        "content_version": null,
+        "fulltext_access_is_not_reuse_permission": true,
+        "fulltext_storage": "not_enabled_for_collection",
+        "external_ai_submission": "not_enabled",
+        "original_fact_summary": "draft_requires_editorial_and_rights_review",
+        "verbatim_translation_or_figure_reuse": "not_authorized_in_this_package",
+        "publication_permission": "needs_review",
+        "condition": "NC/ND or unconfirmed rights: no blanket permission to translate, republish, or submit full text to external AI. Facts and independently written commentary require separate review."
+      },
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "formal_risk_of_bias": "not_performed",
+      "grade": "not_performed",
+      "publication_state": "needs_human_review"
+    },
+    {
+      "evidence_id": "ev-41609788",
+      "pmid": "41609788",
+      "evidence_sha256": "d61b911db61737f52c87219789d63371b7802f227837142d8753ecacabc7c53b",
+      "review_kind": "self_verification",
+      "source_scope": "selected_full_text_passages_rechecked",
+      "checked_sections": [
+        "Methods outcomes",
+        "Statistical analysis",
+        "Results",
+        "registration statement"
+      ],
+      "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/41609788/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC12856743/"
+      ],
+      "method_checks": {
+        "population_and_allocation": "201医師cluster・1146患者・3群。PIM対象薬を選別。",
+        "estimand_and_analysis": "GEE log linkとHolm-Bonferroni。中止/注文なし/減量の複合。",
+        "limits_and_applicability": "請求データの有害転帰は本文で未報告。登録番号9桁は未解決で推測修正しない。"
+      },
+      "metric_reviews": [
+        {
+          "metric_index": 0,
+          "metric_sha256": "00e3722b787d4180a97e781437060d19a8a4df1331961eb021b42d45f1f6172d",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/41609788/",
+          "locator": "Abstract / Results",
+          "note": "36.8%対26.8%。Holm-Bonferroniで多重性を調整"
+        },
+        {
+          "metric_index": 1,
+          "metric_sha256": "f53b1d83b80db877155b7987d9b3754551921709db335b5b39229095b7084a3f",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/41609788/",
+          "locator": "Abstract / Results",
+          "note": ""
+        }
+      ],
+      "findings": [
+        {
+          "id": "Q-EHR-REGISTER",
+          "severity": "registration_unresolved",
+          "observation": "原著抄録/本文のNCT005538065は9桁。類似する別試験の登録番号を代入しない。",
+          "action": "本人の医学的結論レビューとは分け、編集側で正しい原登録の一次資料を引き続き確認。"
+        }
+      ],
+      "priority": "focused",
+      "rights": {
+        "license_label": "No reusable CC license confirmed",
+        "license_url": null,
+        "license_source_url": "https://api.crossref.org/works/10.1001%2Fjama.2025.26967",
+        "source_doi": "10.1001/jama.2025.26967",
+        "basis": "Crossref metadata has no CC license; absence is not proof of prohibition",
+        "content_version": null,
+        "fulltext_access_is_not_reuse_permission": true,
+        "fulltext_storage": "not_enabled_for_collection",
+        "external_ai_submission": "not_enabled",
+        "original_fact_summary": "draft_requires_editorial_and_rights_review",
+        "verbatim_translation_or_figure_reuse": "not_authorized_in_this_package",
+        "publication_permission": "needs_review",
+        "condition": "NC/ND or unconfirmed rights: no blanket permission to translate, republish, or submit full text to external AI. Facts and independently written commentary require separate review."
+      },
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "formal_risk_of_bias": "not_performed",
+      "grade": "not_performed",
+      "publication_state": "needs_human_review"
+    },
+    {
+      "evidence_id": "ev-42472621",
+      "pmid": "42472621",
+      "evidence_sha256": "3c6ffd7e079d6fdc3884d6657b11530542a5f59efbbb5bdf2b136a2e857102b5",
+      "review_kind": "self_verification",
+      "source_scope": "selected_full_text_passages_rechecked",
+      "checked_sections": [
+        "Methods eligibility and cluster recruitment",
+        "Statistical analyses",
+        "Results / Table 2",
+        "Strengths and limitations"
+      ],
+      "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/42472621/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13381036/"
+      ],
+      "method_checks": {
+        "population_and_allocation": "58薬局、318人、75歳以上、MDDで超多剤。認知障害/施設居住等を除外。",
+        "estimand_and_analysis": "6か月の中止/減量薬数差0.79。総薬剤数の純減とは別。",
+        "limits_and_applicability": "QOL等の差は示されない。認知障害・施設入所者への外挿を抑える。"
+      },
+      "metric_reviews": [
+        {
+          "metric_index": 0,
+          "metric_sha256": "ab981bc2520d69df1e44545008385bff5c73c196d19d56db56b1a0dd0af99566",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13381036/",
+          "locator": "Results participant flow; primary outcome / Table 2 note b",
+          "note": "平均2.5剤対1.7剤。総処方数の純減とは異なる 本文では304完了者がITT解析にデータを提供。ITTの名称だけで全318人の完全追跡としない。"
+        }
+      ],
+      "findings": [],
+      "priority": "routine",
+      "rights": {
+        "license_label": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "license_source_url": "https://api.crossref.org/works/10.1093%2Fageing%2Fafag209",
+        "source_doi": "10.1093/ageing/afag209",
+        "basis": "publisher-deposited Crossref license metadata (not a citing paper)",
+        "content_version": "vor",
+        "fulltext_access_is_not_reuse_permission": true,
+        "fulltext_storage": "not_enabled_for_collection",
+        "external_ai_submission": "not_enabled",
+        "original_fact_summary": "draft_requires_editorial_and_rights_review",
+        "verbatim_translation_or_figure_reuse": "not_authorized_in_this_package",
+        "publication_permission": "needs_review",
+        "condition": "Attribution, license link, change indication and third-party exclusions still require checking."
+      },
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "formal_risk_of_bias": "not_performed",
+      "grade": "not_performed",
+      "publication_state": "needs_human_review"
+    },
+    {
+      "evidence_id": "ev-43055511",
+      "pmid": "43055511",
+      "evidence_sha256": "e3da425b1a27bf78e10409ea8b119616fde316852e13712bddf5fefa32b5ad9c",
+      "review_kind": "self_verification",
+      "source_scope": "abstract_rechecked",
+      "checked_sections": [
+        "Original abstract Methods/Results/Conclusions"
+      ],
+      "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/43055511/"
+      ],
+      "method_checks": {
+        "population_and_allocation": "28施設clusterは16対12、1672人。3か月おきに15か月評価。",
+        "estimand_and_analysis": "GLMM時間×群IRR0.990とFine-Gray sHR0.740を区別。",
+        "limits_and_applicability": "時間係数の符号化単位は未確定。SAE検出力不足、入院減少は未確認。"
+      },
+      "metric_reviews": [
+        {
+          "metric_index": 0,
+          "metric_sha256": "95f7c7de01724a5eb59e2f5997f462074f903814d93886cd5bbe970e042e65a0",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/43055511/",
+          "locator": "Abstract / Results",
+          "note": "一時点でPIMが1%減った、あるいは15か月で1%減ったとは解釈しない"
+        },
+        {
+          "metric_index": 1,
+          "metric_sha256": "44e0e970187b4233532c6cde178c5661135123476ad6fc8265d4fbc9197df486",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/43055511/",
+          "locator": "Abstract / Results",
+          "note": "27.6%対32.3%。施設クラスタ・共変量調整後、P=0.147。重篤転帰の検出力なし"
+        }
+      ],
+      "findings": [],
+      "priority": "routine",
+      "rights": {
+        "license_label": "No reusable CC license confirmed",
+        "license_url": null,
+        "license_source_url": "https://api.crossref.org/works/10.1093%2Fageing%2Fafag331",
+        "source_doi": "10.1093/ageing/afag331",
+        "basis": "Crossref metadata has no CC license; absence is not proof of prohibition",
+        "content_version": null,
+        "fulltext_access_is_not_reuse_permission": true,
+        "fulltext_storage": "not_enabled_for_collection",
+        "external_ai_submission": "not_enabled",
+        "original_fact_summary": "draft_requires_editorial_and_rights_review",
+        "verbatim_translation_or_figure_reuse": "not_authorized_in_this_package",
+        "publication_permission": "needs_review",
+        "condition": "NC/ND or unconfirmed rights: no blanket permission to translate, republish, or submit full text to external AI. Facts and independently written commentary require separate review."
+      },
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "formal_risk_of_bias": "not_performed",
+      "grade": "not_performed",
+      "publication_state": "needs_human_review"
+    },
+    {
+      "evidence_id": "ev-42406401",
+      "pmid": "42406401",
+      "evidence_sha256": "f0d7a1c851160f2070101a97c618599b16761c9c9d135b390cde108bef4fb04d",
+      "review_kind": "self_verification",
+      "source_scope": "selected_full_text_passages_rechecked",
+      "checked_sections": [
+        "Methods",
+        "Results participant flow",
+        "Strengths and Limitations",
+        "license"
+      ],
+      "source_urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/42406401/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13338806/"
+      ],
+      "method_checks": {
+        "population_and_allocation": "55–80歳、31登録。30は試みた人数で26完遂、4人は導入不耐。",
+        "estimand_and_analysis": "複数クロスオーバー、日次AUASIの個人効果と群平均を分離。",
+        "limits_and_applicability": "変更AUASI版のMCID、短期washout、一般高齢者への選択性。"
+      },
+      "metric_reviews": [
+        {
+          "metric_index": 0,
+          "metric_sha256": "0f31c3c56d2ce710853678d041ba4e043ded5fcb2dec1fbe99128f5d36872f16",
+          "status": "matched_at_recorded_scope",
+          "source_url": "https://pubmed.ncbi.nlm.nih.gov/42406401/",
+          "locator": "Abstract / Results",
+          "note": "個人効果の範囲や利益のない割合を集団平均から推定しない"
+        }
+      ],
+      "findings": [
+        {
+          "id": "Q-TAMS-ATTEMPTED",
+          "pmid": "42406401",
+          "severity": "denominator_wording",
+          "source_urls": [
+            "https://pubmed.ncbi.nlm.nih.gov/42406401/",
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13338806/"
+          ],
+          "locator": "Abstract Results; Methods placebo run-in",
+          "observation": "31登録、30は全プロトコルを試みた人数で、30完遂ではない。4人はplacebo導入で症状悪化し継続不可。",
+          "action": "全試行30人という曖昧な記述を修正。個人反応と集団平均を区別。"
+        }
+      ],
+      "priority": "focused",
+      "rights": {
+        "license_label": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "license_source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13338806/",
+        "source_doi": "10.1001/jamanetworkopen.2026.21639",
+        "basis": "primary article license statement",
+        "content_version": "article",
+        "fulltext_access_is_not_reuse_permission": true,
+        "fulltext_storage": "not_enabled_for_collection",
+        "external_ai_submission": "not_enabled",
+        "original_fact_summary": "draft_requires_editorial_and_rights_review",
+        "verbatim_translation_or_figure_reuse": "not_authorized_in_this_package",
+        "publication_permission": "needs_review",
+        "condition": "Attribution, license link, change indication and third-party exclusions still require checking."
+      },
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "formal_risk_of_bias": "not_performed",
+      "grade": "not_performed",
+      "publication_state": "needs_human_review"
+    }
+  ],
+  "articles": [
+    {
+      "asset_id": "clinician-cga-setting-and-delivery",
+      "path": "articles/clinician/cga-setting-and-delivery.md",
+      "version": 2,
+      "content_sha256": "32f640782e2d84019b66bd3f89baba8a6e5a524362cd2359f73830e76c7b099b",
+      "review_kind": "self_verification",
+      "audience": "clinician",
+      "evidence_ids": [
+        "ev-28898390",
+        "ev-34741815",
+        "ev-42348848"
+      ],
+      "paragraphs": [
+        {
+          "paragraph_index": 0,
+          "sha256": "e97c0d4c1f46253184cb31bc9ab9599338fcd4153be3f4fafb50503b39f42842",
+          "text": "CGA（高齢者総合機能評価）は、問題を列挙する検査ではない。身体・認知・心理・生活環境を評価し、職種をまたいで対応を決め、実行と再評価につなぐ過程である。研究を読む際も、評価項目の数だけでなく、誰が結果を受け取り、何を変えたかを確認したい。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-28898390",
+            "ev-34741815",
+            "ev-42348848"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-28898390",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/28898390/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-34741815",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/34741815/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-42348848",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/42348848/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 1,
+          "sha256": "6378553de5a29e369dc7829e4c7668fd505feaa31fba2dde00427829684408ce",
+          "text": "2017年の入院CGAのCochraneレビューでは、3～12か月の在宅生存はRR 1.06（95%CI 1.01–1.10、16試験6799人）。死亡のRRは1.00（0.93–1.07）だった。在宅で暮らせることと、生存期間が延びることは異なる成果である。レビュー全体は29試験13766人だが、各効果量の分母は同一ではない。検索が2016年までである点も、現在の標準診療を論じるときに残す必要がある。[1]",
+          "kind": "source_linked_claim",
+          "evidence_ids": [
+            "ev-28898390"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-28898390",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/28898390/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Explicit citation references"
+        },
+        {
+          "paragraph_index": 2,
+          "sha256": "f9cf83eac2faea1da9fafeb21edb1ce2cfc33199594caa98648880e7dd551dbd",
+          "text": "一方、GAP70+は、70歳以上で老年医学的評価に障害のある進行がん患者を対象とした。実登録40診療クラスター（介入16、対照24）、718人で、評価サマリーと管理提案を腫瘍医に渡すと、3か月の3～5度毒性が少なかった（RR 0.74、95%CI 0.64–0.86）。入院CGAレビューとは対象・介入・アウトカムが異なり、両者を同じ効果量としてまとめることはできない。[2]",
+          "kind": "source_linked_claim",
+          "evidence_ids": [
+            "ev-34741815"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-34741815",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/34741815/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Explicit citation references"
+        },
+        {
+          "paragraph_index": 3,
+          "sha256": "6f62582f9f3b883eb74317ba808a77369f4f31f076058de5d41c81a32cdd3548",
+          "text": "2026年のGerED-21では、救急の多職種チーム介入で初回入院が少なかった。ただし、暦週割付の予見可能性、後ろ向き登録、割付の逸脱、地域資源への依存がある。死亡と生活機能の解析も一様ではなく、入院削減をそのまま安全性の証明にできない。[3]",
+          "kind": "source_linked_claim",
+          "evidence_ids": [
+            "ev-42348848"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-42348848",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/42348848/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Explicit citation references"
+        },
+        {
+          "paragraph_index": 4,
+          "sha256": "7dfff07e609d7b23a2f2e9265eb72588f7a2a06984b0cb661064bde8e741c102",
+          "text": "臨床で問うべきは「CGAを導入したか」だけではない。評価で見つかった問題に担当者が付き、本人の目標に合う支援が実行され、その結果が確かめられるかである。日本への導入では、看護・薬剤・栄養・リハビリ・地域連携の接続先と、人員・時間を含む実装条件を明示したい。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-28898390",
+            "ev-34741815",
+            "ev-42348848"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-28898390",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/28898390/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-34741815",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/34741815/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-42348848",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/42348848/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 5,
+          "sha256": "6fde7684417bafc37fa8e97e2c5cf2c867042ea3d77beae7e976a0c03b48648e",
+          "text": "本稿は編集候補であり、人間の医学レビューを受けていない。原著1は抄録照合、2は抄録と本文の対象・割付・主要解析方法、3は本文の方法・主要表・限界を確認した。補足資料まで確認済みではない。各試験の正式なRoB評価、更新レビュー、国内ガイドラインとの整合、権利確認は未完。CGA全般の推奨強度を新たに判定した記事ではない。",
+          "kind": "disclosure",
+          "evidence_ids": [
+            "ev-28898390",
+            "ev-34741815",
+            "ev-42348848"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-28898390",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/28898390/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-34741815",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/34741815/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-42348848",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/42348848/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        }
+      ],
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "publication_state": "needs_human_review"
+    },
+    {
+      "asset_id": "clinician-optimise-interval-and-followup",
+      "path": "articles/clinician/optimise-interval-and-followup.md",
+      "version": 2,
+      "content_sha256": "48e52fe27ac38c61ee41fdbfcb21c773da5b92a2507403efd4664e11085b39db",
+      "review_kind": "self_verification",
+      "audience": "clinician",
+      "evidence_ids": [
+        "ev-32453368",
+        "ev-39094592",
+        "ev-30422193"
+      ],
+      "paragraphs": [
+        {
+          "paragraph_index": 0,
+          "sha256": "3795a6bbd3b2f8bd4efdc6ea99500a2bb37777ee677aa54b8ac1dd37bd3b3761",
+          "text": "薬剤数、血圧、入院、生活機能は、それぞれ異なるアウトカムである。減薬の研究が肯定的でも、それだけで高齢者の入院や死亡が減ったとはいえない。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-32453368",
+            "ev-39094592",
+            "ev-30422193"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-32453368",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/32453368/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-39094592",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/39094592/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-30422193",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/30422193/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 1,
+          "sha256": "6e8d01e7129bce2e368f6a036bc57928f96409e31e03ca312852b161ed70bd88",
+          "text": "OPTiMISEは、80歳以上、収縮期血圧150mmHg未満、降圧薬2剤以上を服用し、主治医が減薬可能と判断した569人を対象とした。1剤除去する戦略と通常ケアを比べた主要評価が得られた534人（減薬群265人、通常ケア群269人）の12週の血圧管理達成は86.4%対87.7%。調整RRは0.98、報告区間は**97.5%片側CI 0.92～∞**で、非劣性マージンはRR 0.90だった。[1]",
+          "kind": "source_linked_claim",
+          "evidence_ids": [
+            "ev-32453368"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-32453368",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/32453368/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Explicit citation references"
+        },
+        {
+          "paragraph_index": 2,
+          "sha256": "e6ef7a5c92e5f2e1573e5bf08cabdf69784edf757a3dcda626e69891497384c3",
+          "text": "この区間を両側95%CIに書き換えたり、上限を有限値で埋めたりしてはいけない。収縮期血圧の変化は減薬群で3.4mmHg高かった。95%CIは抄録では1.1–5.8、本文Resultsと表3では1.0–5.8と記載が異なるため、公開前に出典版を確認する。「血圧は変わらない」ではなく、選択された患者で、事前に設定した範囲の血圧管理が保たれたと読む。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-32453368",
+            "ev-39094592",
+            "ev-30422193"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-32453368",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/32453368/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-39094592",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/39094592/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-30422193",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/30422193/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 3,
+          "sha256": "e467dd471fb0a905735e8ddf83f555d1f06c27bd2a4acc2aab4ebc342b8fbc93",
+          "text": "同じ試験の長期追跡では564人を中央値4.0年追跡し、入院または死亡の調整HRは0.93（95%CI 0.76–1.12）だった。[2] 明確な増加は検出されなかったが、害がゼロであることや、あらゆる高齢者で長期的に同等であることは証明していない。減薬維持51%という数字も、介入群の生存者213人中109人を分母とし、元の介入群全員の割合ではない。",
+          "kind": "source_linked_claim",
+          "evidence_ids": [
+            "ev-39094592"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-39094592",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/39094592/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Explicit citation references"
+        },
+        {
+          "paragraph_index": 4,
+          "sha256": "638b4b371d4046f2d20f6e8f3ec6cb97c8a5643c58388aa677cc53b0b69ad5a8",
+          "text": "D-PRESCRIBEで示された43%対12%、リスク差31パーセントポイント（95%CI 23–38）は、6か月時点に、薬局の更新記録で対象薬の再調剤がなくなったという行動指標である。[3] 患者教育と医師への提案がつながることには価値がある一方、服用中止そのものを患者利益の完成形にしてはいけない。",
+          "kind": "source_linked_claim",
+          "evidence_ids": [
+            "ev-30422193"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-30422193",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/30422193/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Explicit citation references"
+        },
+        {
+          "paragraph_index": 5,
+          "sha256": "3c48fa36b9a417a15aa37a20f28f500fd3551fdd972b67197782ac90d714ea17",
+          "text": "臨床では、薬ごとの目的、症状の利益、有害事象、本人の希望を確かめ、減量後に何を観察し、いつ再評価・再開するかまで決める。減薬を薬剤数の競争にしないことが、これらの研究を実践に移す前提になる。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-32453368",
+            "ev-39094592",
+            "ev-30422193"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-32453368",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/32453368/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-39094592",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/39094592/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-30422193",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/30422193/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 6,
+          "sha256": "1c30f5090e709c42d8e4620c04b23beff1068e54d6a53eb87b34b65951ab89e5",
+          "text": "原著抄録に加え、OPTiMISE短期報の本文Methods・表2/3を再照合した編集候補。信頼区間の記載不一致は未解決として明記した。OPTiMISEの2報は同じtrial familyであり、独立した2試験ではない。全文と診療ガイドラインの照合、人間の監修、公開権利の確認は未完。個別の処方変更を指示する記事ではない。",
+          "kind": "disclosure",
+          "evidence_ids": [
+            "ev-32453368",
+            "ev-39094592",
+            "ev-30422193"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-32453368",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/32453368/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-39094592",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/39094592/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-30422193",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/30422193/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        }
+      ],
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "publication_state": "needs_human_review"
+    },
+    {
+      "asset_id": "clinician-sprintt-analysis-population",
+      "path": "articles/clinician/sprintt-analysis-population.md",
+      "version": 2,
+      "content_sha256": "bf147b063eaedf629212971026a3b93da5d0da4dd0a059af02fd03ee0b1297c5",
+      "review_kind": "self_verification",
+      "audience": "clinician",
+      "evidence_ids": [
+        "ev-35545258",
+        "ev-24866862",
+        "ev-43091438"
+      ],
+      "paragraphs": [
+        {
+          "paragraph_index": 0,
+          "sha256": "25192ed66d94861346009eeefb34b097cf2ec7e73bd431a6e9d9596082407f4b",
+          "text": "運動研究の「高齢者」「フレイル」という見出しだけでは、目の前の患者への適用は決まらない。SPRINTTでは、70歳以上、低筋量、SPPB 3～9点に加え、400mを独歩できることが参加条件だった。既に歩行能力を失った患者を対象とした試験ではない。[1]",
+          "kind": "source_linked_claim",
+          "evidence_ids": [
+            "ev-35545258"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-35545258",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/35545258/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Explicit citation references"
+        },
+        {
+          "paragraph_index": 1,
+          "sha256": "eb7a3364951c1852d8a26ad106b3517d8ca055a4cf6e31eb7dc7ac9424e2ae85",
+          "text": "1519人を登録した試験の主要比較は、あらかじめ定められたSPPB 3～7点の1205人で行われた。運動・栄養相談等の複合介入で、移動障害は283/605人（46.8%）、対照の健康教育では316/600人（52.7%）。HR 0.78（95%CI 0.67–0.92）だった。ここで評価したのは400mを独力で歩けなくなることであり、筋力検査の改善だけではない。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-35545258",
+            "ev-24866862",
+            "ev-43091438"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-35545258",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/35545258/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-24866862",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/24866862/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-43091438",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/43091438/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 2,
+          "sha256": "c1e147dbd4d790f50c26a396252b65cc530307bd3dd83f514d585834b168f320",
+          "text": "SPPB 8～9点の314人は探索解析で、HR 1.25（0.79–1.95）。この結果から介入が有害だとはいえず、主要解析の利益が同じように得られるともいえない。重篤有害事象のRR 1.09（0.94–1.26）も、不確実性を伴う。「フレイルなら運動で障害を防げる」と対象条件を消した結論は強すぎる。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-35545258",
+            "ev-24866862",
+            "ev-43091438"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-35545258",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/35545258/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-24866862",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/24866862/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-43091438",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/43091438/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 3,
+          "sha256": "99861c82f4fad576ba5cd3306cf357a094378b7bd9a33d8d6c8adc38e0c38c03",
+          "text": "LIFEでも、400m歩行可能で身体機能に制約のある70～89歳を対象に、構造化身体活動の移動障害予防が検証された（HR 0.82、95%CI 0.69–0.98）。選択条件をそろえて読むことで、研究同士の接点と外挿の境界が見える。[2]",
+          "kind": "source_linked_claim",
+          "evidence_ids": [
+            "ev-24866862"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-24866862",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/24866862/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Explicit citation references"
+        },
+        {
+          "paragraph_index": 4,
+          "sha256": "8e6e027233ed8426af7034aa7e35c06ee5f7e67922e95c3fc05ed70faf10f052",
+          "text": "新しい小規模試験を読む際には、多重性にも注意したい。2026年の高齢女性34人を割り付けた試験では、27人が追跡を完了し、多重代入を用いたITT解析で、TUGの群間差は−2.02秒（95%CI −3.82～−0.23）だったが、P=0.0295は共同主要評価の補正後閾値0.025を満たさない。95%CIが0を跨がないことだけで、共同主要評価の両方で効果があったとは判定できない。TUG時間を改善することと、転倒件数を減らすことも別である。[3]",
+          "kind": "source_linked_claim",
+          "evidence_ids": [
+            "ev-43091438"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-43091438",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/43091438/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Explicit citation references"
+        },
+        {
+          "paragraph_index": 5,
+          "sha256": "616c66cf0ef2ca4bcdd3ea5cdfdebc4a1b442f19cabaa5019921c5c487797e65",
+          "text": "外的妥当性の確認は、年齢、frailtyの定義、歩行可能性、併存疾患、介入量、継続できる支援体制まで含めて行う。生活機能を重視する老年医学ほど、機能の初期値を省略せずに読みたい。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-35545258",
+            "ev-24866862",
+            "ev-43091438"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-35545258",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/35545258/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-24866862",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/24866862/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-43091438",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/43091438/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 6,
+          "sha256": "758300d130796a675c7d4fce323aefaf44d5177d9a1688d1e40369a288c32cfc",
+          "text": "SPRINTT・LIFEは原著抄録、2026年の女性の試験は本文の対象・統計方法・主要結果にも照合した編集候補。女性の試験は200個の多重代入データを用い、欠測が観測変数で説明されるMAR仮定に依存する。全文全体・補足資料、正式なRoB評価、国内推奨との照合は未完であり、人間の監修待ちである。別試験のHRを統合したメタ解析ではない。",
+          "kind": "disclosure",
+          "evidence_ids": [
+            "ev-35545258",
+            "ev-24866862",
+            "ev-43091438"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-35545258",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/35545258/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-24866862",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/24866862/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-43091438",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/43091438/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        }
+      ],
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "publication_state": "needs_human_review"
+    },
+    {
+      "asset_id": "public-a-longer-walk-home",
+      "path": "articles/public/a-longer-walk-home.md",
+      "version": 2,
+      "content_sha256": "baacf86a5e01bb80a000129c670a2d9d64cc4a34479b773cb5ce04a6d71d183c",
+      "review_kind": "self_verification",
+      "audience": "public",
+      "evidence_ids": [
+        "ev-24866862",
+        "ev-35545258"
+      ],
+      "paragraphs": [
+        {
+          "paragraph_index": 0,
+          "sha256": "1dc5155c0698b1c11df45843724c3ce7bbdb854ef201d61ec01d6cc432ba120b",
+          "text": "いつもの店からの帰り道で、一度休みたくなる。荷物を持って階段を上がるのが、前よりおっくうになる。そんな変化を、すぐに「年だから」と片づけなくてもよい。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-24866862",
+            "ev-35545258"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-24866862",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/24866862/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-35545258",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/35545258/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 1,
+          "sha256": "9bdd3d55430c156120421cb8d321db2ddbfa7422a2668b82b4484c99ca2b0b1e",
+          "text": "歩く力には、脚の筋力だけでなく、バランス、持久力、痛み、食事、薬、気持ちなどが関わる。買い物に出なくなると、歩く機会や人と話す機会も減る。体の変化と暮らしの変化は、つながっている。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-24866862",
+            "ev-35545258"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-24866862",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/24866862/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-35545258",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/35545258/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 2,
+          "sha256": "50021779e94702ba44f54a72130b218517315498e6ecf37d60846bfb5443f383",
+          "text": "フレイルは、体や心の余力が少なくなり、体調の変化などに対応しにくくなった状態を考えるための言葉だ。本人の努力不足を示す言葉ではない。できないことだけを数えて、その人を決めつけるためのものでもない。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-24866862",
+            "ev-35545258"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-24866862",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/24866862/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-35545258",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/35545258/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 3,
+          "sha256": "baef7751e221ee16ca265777dfe5af7c73f5c0e94b3255cf3d206f16aef52f65",
+          "text": "歩く力を保つ取り組みには研究の裏づけがある。LIFEやSPRINTTという試験では、身体機能が低下しているものの、まだ一定の距離を歩ける高齢者が、継続した運動や支援に参加した。両試験では、あらかじめ定めた解析対象で、歩行能力を失う人が少なかった。SPRINTTで明確な効果がみられたのは、身体機能が低い側の参加者だった。[1,2]",
+          "kind": "source_linked_claim",
+          "evidence_ids": [
+            "ev-24866862",
+            "ev-35545258"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-24866862",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/24866862/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-35545258",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/35545258/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Explicit citation references"
+        },
+        {
+          "paragraph_index": 4,
+          "sha256": "3174a1b6dfbeec7ee463e80a26d799204c6904c3c500794799035e8bf3cfb953",
+          "text": "ただし、参加条件や取り組みは決まっていた。SPRINTTでは、運動に加えて栄養相談なども行われ、機能の程度によって結果は同じではなかった。「高齢者は全員、同じ運動をすればよい」「歩けなくなっても必ず回復する」と示した研究ではない。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-24866862",
+            "ev-35545258"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-24866862",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/24866862/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-35545258",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/35545258/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 5,
+          "sha256": "1e85e75ba41186277d64a1966ed0c9ace0e3aa10a374691628f4a0e9ed7ba7d0",
+          "text": "大切なのは、自分に合う形で、続けたい暮らしを支えることだ。買い物を続けたいなら、休める場所、荷物を運ぶ方法、同行できる人、通える運動の場なども選択肢になる。運動だけを本人の宿題にする必要はない。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-24866862",
+            "ev-35545258"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-24866862",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/24866862/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-35545258",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/35545258/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 6,
+          "sha256": "0f71e573d1fc5c93c4df9dc64543f8ef929bb639418660fbf9bfc23e2b7a4230",
+          "text": "診療や介護の相談では、「何分歩けるか」に加えて、「どこへ行きたいか」「何を続けたいか」を伝えてみる。急に歩きづらくなったときは、以前との違いや痛み、息切れなども合わせて伝えると、原因を考える手がかりになる。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-24866862",
+            "ev-35545258"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-24866862",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/24866862/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-35545258",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/35545258/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 7,
+          "sha256": "fdae4b346287569fab39f5be8544d222f3c4a9d70a6e1f9ae4d33d163a47fc26",
+          "text": "生活機能は、診察室の外で使う力である。本人の目標と、身近な人や地域の支えを一緒に考えることも、老年医学の実践になる。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-24866862",
+            "ev-35545258"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-24866862",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/24866862/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-35545258",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/35545258/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 8,
+          "sha256": "76178d8128431a9e1fbae77af9561ac86ed34ce60c787dd2f274977471d697ef",
+          "text": "LIFE（2014年）とSPRINTT（2022年）の原著抄録を確認した編集候補。具体的な運動処方や診断基準を提示する記事ではなく、人間の医学レビュー・公開権利の確認は未完。冒頭は説明のための生活場面で、実在する人の体験を創作したものではない。",
+          "kind": "disclosure",
+          "evidence_ids": [
+            "ev-24866862",
+            "ev-35545258"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-24866862",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/24866862/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-35545258",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/35545258/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        }
+      ],
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "publication_state": "needs_human_review"
+    },
+    {
+      "asset_id": "public-going-home-and-living",
+      "path": "articles/public/going-home-and-living.md",
+      "version": 2,
+      "content_sha256": "716c8bfa1e5eb32b7c9878caba74b8fd838faf8c076fcf6b72dbe07385539f3c",
+      "review_kind": "self_verification",
+      "audience": "public",
+      "evidence_ids": [
+        "ev-28898390",
+        "ev-33872045"
+      ],
+      "paragraphs": [
+        {
+          "paragraph_index": 0,
+          "sha256": "9982fbc7095eff02128c6067f1bbf551dcd2ae365206162f665020eebc2681f0",
+          "text": "退院が決まると、ひとまず安心する。けれど、家に戻ってからの暮らしには別の問いがある。玄関の段差を越えられるだろうか。食事を用意できるだろうか。夜中にトイレへ行くとき、誰かの助けが必要だろうか。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-28898390",
+            "ev-33872045"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-28898390",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/28898390/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-33872045",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/33872045/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 1,
+          "sha256": "80806d05f44f7c02dde0a391c4c73635e707f7434da39bc920e315263c1dc5fa",
+          "text": "こうしたことは、病気が治ったかどうかだけではわからない。老年医学では、病名に加えて、その人がどのように暮らし、何を大切にしているかを考える。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-28898390",
+            "ev-33872045"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-28898390",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/28898390/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-33872045",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/33872045/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 2,
+          "sha256": "dd9119521ec28f76a98ddf35fa578e1143590c20588cde3bf86179d38bc9e4cc",
+          "text": "医師が病気や薬を確かめ、看護師が日々の様子をとらえ、リハビリの担当者が動作をみる。栄養や住まい、利用できる支援を確かめる人もいる。本人や家族からの「前はできたこと」「これから続けたいこと」も、計画を立てるための大切な情報になる。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-28898390",
+            "ev-33872045"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-28898390",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/28898390/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-33872045",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/33872045/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 3,
+          "sha256": "33cb8e5cf8d11ebbb23e477ac3d3b833db9d429580d2857fc327cdb2efa81125",
+          "text": "このように、体と心、生活を一緒に評価し、支援につなぐ方法をCGAと呼ぶ。専門家が評価表を埋めれば終わるわけではない。見つかった困りごとに誰が対応し、その後どうなったかを確かめるところまでが大切だ。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-28898390",
+            "ev-33872045"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-28898390",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/28898390/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-33872045",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/33872045/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 4,
+          "sha256": "3ac27ba60132b1ee755b4d0655550a7b3164f752cdcc978e6a639accd96985e5",
+          "text": "入院中のCGAを調べた研究のまとめでは、後に自宅で生きて暮らしている人の割合に小さな改善がみられた。一方、亡くなる人が明らかに減ったという結果ではなかった。[1] この研究で測ったのは自宅で生きて暮らしているかで、暮らしの満足度そのものではない。「長く生きること」と「どこで暮らせるか」を、分けて考える視点がここにある。",
+          "kind": "source_linked_claim",
+          "evidence_ids": [
+            "ev-28898390"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-28898390",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/28898390/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Explicit citation references"
+        },
+        {
+          "paragraph_index": 5,
+          "sha256": "a9b24f669fef9a1000d01fc5dfab011589084636120c3b9b40c8cbbe29935d5d",
+          "text": "住み慣れた家で入院相当の医療を受ける方法も研究されている。ただし、対象は状態が安定し、その仕組みに適した人だった。どんなときも自宅が最善という意味ではない。必要な医療と支援を受けられるか、本人がどう考えるかによって選択は変わる。[2]",
+          "kind": "source_linked_claim",
+          "evidence_ids": [
+            "ev-33872045"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-33872045",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/33872045/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Explicit citation references"
+        },
+        {
+          "paragraph_index": 6,
+          "sha256": "5d4441dac76cb8faa32a5cb008c36228894f7c553d9e20a9653256945194aea3",
+          "text": "退院の相談では、たとえば「また近所に買い物に行きたい」「食卓では家族と同じものを食べたい」と、具体的な希望を一つ伝えてみる。その希望から、練習、道具、食事、地域の支援など、考えるべきことが見えてくる。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-28898390",
+            "ev-33872045"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-28898390",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/28898390/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-33872045",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/33872045/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 7,
+          "sha256": "851b0665677266d47d3daba3379b1855fa519f215df43e961f64528bbe75071f",
+          "text": "老年医学は、専門医だけで完成するものではない。本人の言葉と、暮らしの変化に気づく人たちの知恵が、医療を生活につなぐ。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-28898390",
+            "ev-33872045"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-28898390",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/28898390/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-33872045",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/33872045/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 8,
+          "sha256": "36813d0984d927609733cfd0f385dca9f1955bfd1917a9d74bf985baa14214f1",
+          "text": "入院CGAの2017年レビューと、英国の入院回避型在宅医療の2021年試験を参照した。原著抄録を照合した編集候補で、人間の医学レビュー・公開権利の確認は未完。上の生活場面は説明のための例であり、実在する患者の体験談ではない。",
+          "kind": "disclosure",
+          "evidence_ids": [
+            "ev-28898390",
+            "ev-33872045"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-28898390",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/28898390/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-33872045",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/33872045/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        }
+      ],
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "publication_state": "needs_human_review"
+    },
+    {
+      "asset_id": "public-what-your-medicines-do",
+      "path": "articles/public/what-your-medicines-do.md",
+      "version": 2,
+      "content_sha256": "fa2aaa4b8615c5886365ed359e579073d48d54b7ca56cedf54780ab17bd514ac",
+      "review_kind": "self_verification",
+      "audience": "public",
+      "evidence_ids": [
+        "ev-30422193",
+        "ev-32453368",
+        "ev-39094592"
+      ],
+      "paragraphs": [
+        {
+          "paragraph_index": 0,
+          "sha256": "85305a86a81d7419a1dae35f97e0a588b17dcb796bc7b0e740c1d89f8052b56a",
+          "text": "薬の袋がいくつも並ぶと、全部必要なのか、気になることがある。一方で、やめたら病気が悪くなるのではないかと不安にもなる。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-30422193",
+            "ev-32453368",
+            "ev-39094592"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-30422193",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/30422193/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-32453368",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/32453368/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-39094592",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/39094592/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 1,
+          "sha256": "325bf674bd9c2e758b29472ae4563385a4bfadc78f9421c47129ca37ea25ecb2",
+          "text": "薬が多いという事実だけでは、適切かどうかは決まらない。一つひとつに役割があり、必要な薬を続けることにも、今の状態に合わなくなった薬を見直すことにも意味がある。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-30422193",
+            "ev-32453368",
+            "ev-39094592"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-30422193",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/30422193/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-32453368",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/32453368/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-39094592",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/39094592/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 2,
+          "sha256": "349a663025bc38361b500b5b97b68dbaa3877ed52f6fffdb7bac60b9c7076b91",
+          "text": "見直しでは、「何のための薬か」「今も利益があるか」「困った症状はないか」を確かめる。以前は合っていた薬でも、体の状態、生活、治療で大切にしたいことが変われば、考え直すことがある。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-30422193",
+            "ev-32453368",
+            "ev-39094592"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-30422193",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/30422193/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-32453368",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/32453368/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-39094592",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/39094592/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 3,
+          "sha256": "1b9aae314d6e1fff9d2eaa62d0e6fed35a0aa996a952ccf303df53e6874b57b5",
+          "text": "カナダの研究では、薬剤師が本人に説明資料を渡し、処方医にも提案する方法で、対象となった薬を再び調剤されなくなる人が増えた（薬局の記録による確認）。[1] 本人に医師や薬剤師と相談するよう促し、薬剤師から処方医にも提案を届ける仕組みだった。本人、薬剤師、医師の間に、話し合うきっかけをつくっている。",
+          "kind": "source_linked_claim",
+          "evidence_ids": [
+            "ev-30422193"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-30422193",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/30422193/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Explicit citation references"
+        },
+        {
+          "paragraph_index": 4,
+          "sha256": "f441e5c841ea6558731309dc6fbc7c575c666d92c7fe020f7c3facbdbc80d5d1",
+          "text": "血圧の薬を一つ減らす方法も研究されている。80歳以上で血圧が管理され、主治医が減量可能と判断した人では、短期の血圧管理が一定の範囲で保たれた。長期追跡でも入院・死亡の明確な増加は見つからなかったが、誰でも安全に減らせると確定したわけではない。[2,3]",
+          "kind": "source_linked_claim",
+          "evidence_ids": [
+            "ev-32453368",
+            "ev-39094592"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-32453368",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/32453368/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-39094592",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/39094592/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Explicit citation references"
+        },
+        {
+          "paragraph_index": 5,
+          "sha256": "f4e9c0157a5e6ccaafa5a34ce564f8187186dc6981de24af1ceaaddf96757616",
+          "text": "薬を減らす場合も、減らした後の計画が必要になる。何を観察するのか。いつ相談するのか。症状や数値が変わったら元に戻すのか。薬によっては急にやめると不調が出るため、減らし方そのものを相談する。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-30422193",
+            "ev-32453368",
+            "ev-39094592"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-30422193",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/30422193/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-32453368",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/32453368/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-39094592",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/39094592/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 6,
+          "sha256": "be3d61259cb793056883f37170695b1a8b28ac12b40e4c7d544dd044e57dbfc9",
+          "text": "次の受診や薬局では、処方薬だけでなく、市販薬やサプリメントも含めて一覧を見せると話が始めやすい。「飲み忘れる」「昼は飲みにくい」「眠気が気になる」といった生活上の困りごとも、見直しの手がかりになる。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-30422193",
+            "ev-32453368",
+            "ev-39094592"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-30422193",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/30422193/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-32453368",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/32453368/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-39094592",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/39094592/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 7,
+          "sha256": "c320ce1c4483bbe33a0c7855b2946083a21498f4c181e8e29f87b558ca4ebb25",
+          "text": "目標は、薬を少なくすることだけではない。本人にとって必要な治療を、納得して、無理なく続けられる形にすることだ。",
+          "kind": "editorial_context_requires_review",
+          "evidence_ids": [
+            "ev-30422193",
+            "ev-32453368",
+            "ev-39094592"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-30422193",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/30422193/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-32453368",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/32453368/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-39094592",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/39094592/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        },
+        {
+          "paragraph_index": 8,
+          "sha256": "54f62db9a96bfb9ae7cecb58c5c1da309b528124d70b498c89e8d2ae0c33d9ca",
+          "text": "D-PRESCRIBEとOPTiMISEの原著抄録を参照した編集候補。特定の人の薬を中止・変更する助言ではない。人間の医学レビュー・公開権利の確認は未完で、実在する患者の体験談は使用していない。",
+          "kind": "disclosure",
+          "evidence_ids": [
+            "ev-30422193",
+            "ev-32453368",
+            "ev-39094592"
+          ],
+          "source_locators": [
+            {
+              "evidence_id": "ev-30422193",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/30422193/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-32453368",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/32453368/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            },
+            {
+              "evidence_id": "ev-39094592",
+              "url": "https://pubmed.ncbi.nlm.nih.gov/39094592/",
+              "sections": [
+                "Methods / population",
+                "Results / numeric table or abstract"
+              ],
+              "note": "Use the evidence card metric locator for numeric claims; narrative interpretation still requires human review"
+            }
+          ],
+          "basis": "Contextual mapping only: not an assertion that every statement is established by each trial"
+        }
+      ],
+      "human_review": {
+        "reviewer_id": null,
+        "approved_at": null
+      },
+      "publication_state": "needs_human_review"
+    }
+  ],
+  "known_unresolved_source_conflicts": [
+    "Q-OPT-CI",
+    "Q-BWIT"
+  ],
+  "source_policy_urls": [
+    "https://pmc.ncbi.nlm.nih.gov/about/copyright",
+    "https://pmc.ncbi.nlm.nih.gov/tools/developers/",
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://creativecommons.org/licenses/by-nc/4.0/",
+    "https://creativecommons.org/licenses/by-nc-nd/4.0/"
+  ]
+}

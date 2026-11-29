@@ -60,3 +60,18 @@ jobs:
       - name: e2e
         if: matrix.node == '24'
         run: npx playwright install --with-deps chromium && npm run e2e
+      - name: quality checks (public empty and isolated design specimens)
+        if: matrix.node == '24'
+        run: |
+          npm run review:pack -- review-output/ci
+          npm run test:quality
+          npm run build:specimen
+          QUALITY_BUILD=specimen npm run test:quality
+      - name: visual quality evidence (no real draft content)
+        if: always() && matrix.node == '24'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-quality-${{ github.sha }}
+          path: test-results/quality-*/**/*.jpg
+          if-no-files-found: ignore
+          retention-days: 3

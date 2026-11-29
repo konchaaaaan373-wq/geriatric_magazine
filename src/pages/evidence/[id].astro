@@ -30,6 +30,7 @@ const show = (f: FieldView | undefined): { text: string | null; status: string }
 };
 const authorLine = e.authors.join(', ') + (e.author_count && e.author_count > e.authors.length ? ` ほか（計${e.author_count}名）` : '');
 const reviewed = e.summary?.human_approved === true;
+const aiScope = e.summary?.extra['verification_scope'];
 ---
 <Base title={e.title_ja?.text ?? e.title_original} section="evidence" description={`${e.design?.label_ja ?? '研究'}：${e.title_original}`}>
   <article class="wrap ev">
@@ -44,11 +45,12 @@ const reviewed = e.summary?.human_approved === true;
         <span class="num">{formatPartialDateJa(e.pub_date)}</span>
       </p>
       <div class="ev__status">
-        {reviewed ? <span class="status status--ok">編集要約は人の承認済み</span> : <span class="status status--draft">研究内容は未照合（書誌情報のみ）</span>}
+        {reviewed ? <span class="status status--ok">編集要約は人の承認済み</span> : <span class="status status--draft">人による原文照合・監修前</span>}
         {e.title_ja && <span class="status">{TRANSLATION_LABEL[e.title_ja.status]}</span>}
         {e.retracted && <span class="status status--warn">この論文は撤回されています</span>}
       </div>
       {primaryLink && <p class="ev__source"><a class="button" href={primaryLink} rel="noopener">原文を開く（出版社・PubMed）</a></p>}
+      {isPreview && !reviewed && e.summary && <p class="page-head__caution">要約と数値は監修前の下書きです。{aiScope === 'full_text_checked' ? 'AI補助による確認範囲は本文の指定箇所で、全文全体や全補足の確認を意味しません。' : aiScope === 'abstract_only' ? 'AI補助による確認範囲は原著抄録です。' : '確認範囲は元資料で確かめてください。'} 正式なバイアス評価・GRADE評価は未実施です。</p>}
     </header>
 
     <div class="ev__grid">
@@ -88,7 +90,7 @@ const reviewed = e.summary?.human_approved === true;
               </table>
             </div>
           ) : (
-            <p class="pending">未抽出です。AIで抽出した数値は、人が原文と照合するまで表示しません。原文で結果を確認してください。</p>
+            <p class="pending">この研究の結果はまだ入力されていません。原文で結果を確認してください。</p>
           )}
         </section>
 

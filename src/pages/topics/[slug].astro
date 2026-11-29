@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Body from '../../components/Body.astro';
 import Status from '../../components/Status.astro';
 import EvidenceRow from '../../components/EvidenceRow.astro';
+import EmptyState from '../../components/EmptyState.astro';
 import { topicList, evidenceById, articleById, isPreview } from '../../lib/data';
 import type { TopicView } from '../../../pipeline/snapshot-types';
 
@@ -15,6 +16,7 @@ const topicNames = Object.fromEntries(topicList().map((x) => [x.topic_id, x.name
 const evidence = t.evidence_ids.map(evidenceById).filter((e) => e !== undefined);
 const articles = t.article_ids.map(articleById).filter((a) => a !== undefined);
 const page = t.page;
+const hasContent = page || evidence.length || articles.length;
 ---
 <Base title={t.name_ja} section="topics" description={page?.dek ?? `${t.name_ja}に関する老年医学の研究と読みもの`}>
   <div class="wrap">
@@ -32,6 +34,7 @@ const page = t.page;
       )}
     </header>
 
+    {!hasContent ? <EmptyState title="このテーマの記事を準備しています" description="解説・研究・読みものを、原著との照合と監修を終えたものから掲載します。" /> : <>
     <div class="topic-grid">
       <div class="prose topic-body">
         {page ? <Body sections={page.sections} /> : (
@@ -63,6 +66,7 @@ const page = t.page;
         <ol class="plain-list">{evidence.map((e) => <EvidenceRow e={e} topicNames={topicNames} headingLevel="h3" />)}</ol>
       ) : <p class="empty">人の承認を受けて公開された研究は、まだありません。</p>}
     </section>
+    </>}
   </div>
 </Base>
 <style>

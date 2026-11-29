@@ -1,0 +1,53 @@
+{
+  "schema_version": "work-review-checkpoint/1",
+  "source_ref": "56f9c991341692bb22a28192cc0f5a6da32e9c80",
+  "not_human_medical_approval": true,
+  "studies": {
+    "ev-28898390": "7f08d41c8a6fa79800cca7534af4990d4979f9ed5a5d2c848993ea21ee9cae7d",
+    "ev-33872045": "937367bf7e6b44b016ebb7043a0755fd8a1a6bfa0c1ece58ab6d4affdab9ad8a",
+    "ev-33828260": "9237f9eb65da803fcc117b7c8b0ea8e208788f6b16fd4b3b1a441d3eea1278a2",
+    "ev-34741815": "058e2372f3cce15df07aee5751f972691637ccabac76db7b4b38015f4736cc83",
+    "ev-42348848": "6bc3e7db167c14df4d052cb04cf9f6b37a533c83384a1ea3dcba2463dd93f480",
+    "ev-24866862": "62ef29f5452e035bd0ed3499eae07c1917f93a80ce69ba2b718afe2902001ad0",
+    "ev-35545258": "65bf2fd7ad0e64c053ec5b45e34d8d631b131881be62e1ffd438b54b35f7d1a4",
+    "ev-33999544": "2b6b76eb20911e659b19d2905c68340271afc28f306b86138d8f62ac1ef06bd0",
+    "ev-31016897": "fee960beccda305055565cd7ae08b6eabf8a6a04dc88654e5b330704c55df323",
+    "ev-42584791": "fd58a8c85f40195325da6e17c22ebd5eb387b6fb070396a77b6a25acceff2136",
+    "ev-43091438": "e34dcfdf91626b4757ecb0c58b4d151eb5f7473bb77ad27bae0aa8223322029c",
+    "ev-32453368": "5487bf637560456a65820dd59ecdd6bfe22fb36741f0c85ab60828d8591f5a3f",
+    "ev-39094592": "437906ac65b42b02b7cb78b381fd81f40faea2239797c3e4b81c445d0b162a79",
+    "ev-34257088": "29f1d43cd848a8b09677966ba1b52b874fbd9c53787a1b1d1329944e05d3de63",
+    "ev-32484850": "675d6fcdbd0a93e82fce56dc6cc2eeecacb756e134463b7110bd52dfbeb75454",
+    "ev-30422193": "e3eb0f33790bba85ab22af86d836a26260ae951c733f1245682d3c2c6c6eb71d",
+    "ev-41609788": "946345587218142b35ef8a19e220c63b7145799d20e38ae177a038f74b8cdc62",
+    "ev-42472621": "3733d49ad19902007f002fc9ca52788d3338d7bfec57d86ee952194b18b09ac7",
+    "ev-43055511": "e3da425b1a27bf78e10409ea8b119616fde316852e13712bddf5fefa32b5ad9c",
+    "ev-42406401": "360123b84979458dd00089abc4f6d165e5d32f97e26534bf9e01a787378f7185"
+  },
+  "articles": {
+    "clinician-cga-setting-and-delivery": {
+      "sha256": "e2d0ab6eaa43b267330a25ce9501135cdd0784ff8551f8b90f11de64d329afb1",
+      "version": 1
+    },
+    "clinician-optimise-interval-and-followup": {
+      "sha256": "8f8c7a2027d9be391490ae539c88ad535a251e119dd85c7ec98859f0547d2666",
+      "version": 1
+    },
+    "clinician-sprintt-analysis-population": {
+      "sha256": "8a636d0fec6746d613dcc8ef2f5f095c33744b2e73bfc182384dfcd6a1174bfc",
+      "version": 1
+    },
+    "public-a-longer-walk-home": {
+      "sha256": "57259f8a4aacc439356423f80a0e21cb63224cf3c7f92ba0f535ca8ba1efbf8e",
+      "version": 1
+    },
+    "public-going-home-and-living": {
+      "sha256": "070ec15ef57d6d0d2799058c466bc37aac174f9dc6b3bca0ab59258a4d2869e4",
+      "version": 1
+    },
+    "public-what-your-medicines-do": {
+      "sha256": "90e1909fdfa1193a5c18b43f18868828c1e14db334918cebb1550d60cd2ede0c",
+      "version": 1
+    }
+  }
+}

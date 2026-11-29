@@ -54,3 +54,23 @@ npm run perf -- 1000 10000 50000                         # 模式データでの
 - [docs/adr/](docs/adr/)：技術選定の記録
 - [docs/design-system.md](docs/design-system.md)、[docs/editorial-guide.md](docs/editorial-guide.md)
 - [docs/quality/report.md](docs/quality/report.md)：テスト・性能・画面確認の結果
+
+
+## Work の画面品質・監修資料（2026-11-29）
+
+```sh
+npm run review:pack -- review-output/20261129
+# 次回は出力した Checkpoint を比較基準にできる。差分なしでも監修済みにはならない。
+npm run review:pack -- review-output/next review-output/20261129/Review_Checkpoint.json
+npm run build:specimen
+npm run test:quality
+QUALITY_BUILD=specimen npm run test:quality
+```
+
+模式データのビルドは `dist-specimen/` のみに出力する、ローカル表示試験用です。
+実研究・DOI/PMID・監修者を作らず、全ページに模式データの表示を出します。
+通常の公開用スナップショット、DB、Netlify のビルド入口には組み込みません。
+監修資料とメモJSONも公開入力ではなく、正本DBの承認・権利・訂正裁定の代わりにはなりません。
+
+PR #2 を丸ごと取り込まず、必要な差分だけ現行配置へ移した理由は
+[統合引継ぎ](docs/work/visual-quality-integration-20261129.md)を参照してください。

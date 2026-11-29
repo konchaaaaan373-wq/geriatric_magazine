@@ -68,6 +68,7 @@ test('search: URL parameters apply on load and filters are reflected in the URL'
   await page.goto('/evidence/?topic=cga');
   await expect(page.locator('#f-topic')).toHaveValue('cga');
   await expect(page.locator('#result-count')).toContainText(`${TOTAL}件中 ${CGA}件`);
+  await page.locator('#advanced-filters summary').click();
   await page.selectOption('#f-sort', 'old');
   await expect(page).toHaveURL(/sort=old/);
   const dates = await page.locator('#ev-list .ev-row__meta .num').allTextContents();
@@ -90,8 +91,8 @@ test('preview labels unreviewed material on every evidence row', async ({ page }
   await expect(page.locator('#ev-list .status--ok')).toHaveCount(0);
 });
 
-test('evidence detail never shows numbers that were not human verified', async ({ page }) => {
+test('a bibliography-only record does not acquire invented outcomes', async ({ page }) => {
   await page.goto('/evidence/GME-000001/');
-  await expect(page.getByText('人が原文と照合するまで表示しません')).toBeVisible();
+  await expect(page.getByText('この研究の結果はまだ入力されていません。')).toBeVisible();
   await expect(page.locator('table.outcomes')).toHaveCount(0);
 });
