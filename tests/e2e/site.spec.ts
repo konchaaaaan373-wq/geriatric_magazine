@@ -91,6 +91,17 @@ test('preview labels unreviewed material on every evidence row', async ({ page }
   await expect(page.locator('#ev-list .status--ok')).toHaveCount(0);
 });
 
+test('source link is preserved when the list is filtered and rendered again', async ({ page }) => {
+  await page.goto('/evidence/');
+  const source = page.locator('[data-id="GME-000001"] .ev-row__source a');
+  await expect(source).toBeVisible();
+  const href = await source.getAttribute('href');
+  expect(href).toMatch(/^https:\/\/(doi\.org|pubmed\.ncbi\.nlm\.nih\.gov)\//);
+  await page.fill('#f-q', 'GME-000001');
+  await expect(page.locator('#ev-list > li')).toHaveCount(1);
+  await expect(source).toHaveAttribute('href', href!);
+});
+
 test('a bibliography-only record does not acquire invented outcomes', async ({ page }) => {
   await page.goto('/evidence/GME-000001/');
   await expect(page.getByText('この研究の結果はまだ入力されていません。')).toBeVisible();

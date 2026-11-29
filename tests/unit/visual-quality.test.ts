@@ -15,7 +15,8 @@ it('isolates design data from real sources, human approvals and the public gate'
 });
 
 it('offers DOI or PubMed links from identifiers without accepting arbitrary URLs', () => {
-  expect(primarySource(['32453368', '10.1001/jama.2020.4871'])).toEqual({ label: '原著（DOI）', href: 'https://doi.org/10.1001/jama.2020.4871' });
-  expect(primarySource(['32453368'])?.href).toBe('https://pubmed.ncbi.nlm.nih.gov/32453368/');
-  expect(primarySource(['javascript:alert(1)', 'https://example.test', '../secret'])).toBeNull();
+  expect(primarySource([{ type: 'pmid', value: '32453368' }, { type: 'doi', value: '10.1001/jama.2020.4871' }])).toEqual({ label: '原著（DOI）', href: 'https://doi.org/10.1001/jama.2020.4871' });
+  expect(primarySource([{ type: 'pmid', value: '32453368' }])?.href).toBe('https://pubmed.ncbi.nlm.nih.gov/32453368/');
+  expect(primarySource([{ type: 'doi', value: 'javascript:alert(1)' }, { type: 'pmid', value: '../secret' }])).toBeNull();
+  expect(primarySource([{ type: 'isrctn', value: '32453368' }, { type: 'other', value: '10.1001/jama.2020.4871' }])).toBeNull();
 });

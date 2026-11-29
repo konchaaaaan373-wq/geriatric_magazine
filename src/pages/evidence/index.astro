@@ -108,7 +108,6 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
 
 <script>
   import { filterAndSort, normalizeForSearch, type Filters, type IndexItem } from '../../lib/search';
-  import { primarySource } from '../../lib/source-link';
 
   const cfg = JSON.parse(document.getElementById('ev-config')!.textContent!) as { topicNames: Record<string, string>; preview: boolean; page: number };
   const form = document.getElementById('filters') as HTMLFormElement;
@@ -156,7 +155,7 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
     if (it.ai) st.append(el('span', 'status', '訳題はAI下書き'));
     if (it.x) st.append(el('span', 'status status--warn', '撤回'));
     li.append(st);
-    const source = primarySource(it.ids);
+    const source = it.source;
     if (source) {
       const p = el('p', 'ev-row__source');
       const link = el('a', undefined, source.label) as HTMLAnchorElement;

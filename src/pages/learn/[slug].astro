@@ -52,7 +52,7 @@ const consult = Array.isArray(a.extra['consult']) ? (a.extra['consult'] as unkno
       {evidence.length > 0 ? (
         <ul class="plain-list basis-list">
           {evidence.map((e) => {
-            const source = primarySource(e.identifiers.map((i) => i.value));
+            const source = primarySource(e.identifiers);
             return (
             <li>
               <a href={`/evidence/${e.evidence_id}/`}>{e.title_ja?.text ?? e.title_original}</a>
