@@ -5,7 +5,7 @@
  */
 import type { Db, Tx } from '../db.ts';
 import { audit, withTx } from '../db.ts';
-import { createVersion, recordReview, submitForReview, type BodySection } from '../editorial.ts';
+import { createVersion, recordReview, submitForReview, VersionConflict, type BodySection } from '../editorial.ts';
 import { assetDetail, fieldHash, outcomeHash, type OutcomeRow } from './model.ts';
 
 export class ReviewConflict extends Error {}
@@ -277,11 +277,18 @@ export async function submitAsset(db: Db, i: { actorId: string; assetId: string 
 export async function approveAsset(db: Db, i: { reviewerId: string; assetId: string; expectedVersionNo: number; checklist: Partial<Record<ChecklistKey, boolean>>; note?: string | null }) {
   const missing = CHECKLIST.filter(([k]) => i.checklist[k] !== true).map(([, label]) => label);
   if (missing.length) throw new Error(`承認の前に確認してください：${missing.join(' / ')}`);
-  const cur = (await db.query(`SELECT v.version_no FROM editorial_assets a JOIN asset_versions v ON v.version_id=a.current_version_id WHERE a.asset_id=$1`, [i.assetId])).rows[0];
+  const cur = (await db.query(`SELECT v.version_no, v.version_id FROM editorial_assets a JOIN asset_versions v ON v.version_id=a.current_version_id WHERE a.asset_id=$1`, [i.assetId])).rows[0];
   if (!cur) throw new Error(`asset ${i.assetId} not found`);
-  if (Number(cur.version_no) !== i.expectedVersionNo) throw new ReviewConflict(`記事は画面を開いた後に更新されています（現在 第${cur.version_no}版）。開き直してください。`);
+  const stale = () => new ReviewConflict(`記事は画面を開いた後に更新されています。開き直してください。`);
+  if (Number(cur.version_no) !== i.expectedVersionNo) throw stale();
   await syncAutoIssues(db, i.assetId);
-  await recordReview(db, { assetId: i.assetId, reviewerId: i.reviewerId, action: 'approve', checklist: i.checklist as Record<string, boolean>, note: i.note ?? undefined });
+  try {
+    // 確認した版の ID を渡し、記録時に行ロックの下で再照合する（照合と記録の間に別の改稿が入った場合は拒否）
+    await recordReview(db, { assetId: i.assetId, reviewerId: i.reviewerId, action: 'approve', checklist: i.checklist as Record<string, boolean>, note: i.note ?? undefined, expectedVersionId: String(cur.version_id) });
+  } catch (e) {
+    if (e instanceof VersionConflict) throw stale();
+    throw e;
+  }
 }
 
 export async function requestChanges(db: Db, i: { reviewerId: string; assetId: string; note: string }) {

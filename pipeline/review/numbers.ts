@@ -32,7 +32,14 @@ export interface TokenMatch {
   matches: NumberSource[];
 }
 
-const NUM = /(?<![\d.])(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?![\d])/g;
+// 負号（ASCII の - と Unicode の −）は、直前が英字・数字でないときだけ符号として読む（「差は−2.02」は負の値）。
+// 「1-2」「3−6か月」のような範囲や「COVID-19」の連結符は符号にしない。
+const NUM = /(?<![\d.])(?:(?<![A-Za-z\p{N}])([-\u2212]))?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?![\d])/gu;
+
+/** 0 から遠ざかる方向に丸める（負の値も正の値と同じ桁で揃える） */
+function roundTo(v: number, f: number): number {
+  return (Math.sign(v) * Math.round(Math.abs(v) * f)) / f;
+}
 
 export function extractNumbers(input: string): NumberToken[] {
   const out: NumberToken[] = [];
@@ -41,8 +48,9 @@ export function extractNumbers(input: string): NumberToken[] {
   for (const m of text.matchAll(NUM)) {
     const raw = m[0];
     const start = m.index!;
-    const value = Number(raw.replace(/,/g, ''));
-    const decimals = m[2]?.length ?? 0;
+    const magnitude = Number(`${m[2]}${m[3] ? `.${m[3]}` : ''}`.replace(/,/g, ''));
+    const value = m[1] ? -magnitude : magnitude;
+    const decimals = m[3]?.length ?? 0;
     const before = text.slice(Math.max(0, start - 1), start);
     const after = text.slice(start + raw.length, start + raw.length + 6);
     let role: TokenRole = 'claim';
@@ -61,11 +69,12 @@ export function extractNumbers(input: string): NumberToken[] {
 export function sameNumber(token: NumberToken, v: number): boolean {
   if (!Number.isFinite(v)) return false;
   // 整数で書かれた数値は、人数・週数などの数え上げとして厳密に一致させる（0.98 を「1」と読まない）
-  if (token.decimals === 0) return v === token.value || (v > 0 && v < 1 && Math.round(v * 1000) / 10 === token.value);
+  const proportion = v !== 0 && Math.abs(v) < 1;
+  if (token.decimals === 0) return v === token.value || (proportion && roundTo(v * 100, 10) === token.value);
   const f = 10 ** token.decimals;
-  if (Math.round(v * f) / f === token.value) return true;
+  if (roundTo(v, f) === token.value) return true;
   // 割合を 0〜1 で持っている場合（本文 43.5% と値 0.435）
-  if (v > 0 && v < 1 && Math.round(v * 100 * f) / f === token.value) return true;
+  if (proportion && roundTo(v * 100, f) === token.value) return true;
   return false;
 }
 

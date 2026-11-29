@@ -13,6 +13,10 @@ describe('extractNumbers', () => {
   it('ignores digits inside URLs and list ordinals', () => {
     expect(extractNumbers('1. 試験（https://pubmed.ncbi.nlm.nih.gov/30422193/）、569人').filter((t) => t.role === 'claim').map((t) => t.raw)).toEqual(['569']);
   });
+  it('keeps minus signs on negative values but not on ranges or hyphenated names', () => {
+    const t = extractNumbers('差は−2.02秒（95%CI −3.82〜−0.23）、-1.5点。3-6か月、COVID-19、1−2回').filter((x) => x.role === 'claim');
+    expect(t.map((x) => x.value)).toEqual([-2.02, -3.82, -0.23, -1.5, 3, 6, 19, 1, 2]);
+  });
   it('reads thousands separators', () => {
     expect(extractNumbers('10,023人')[0]).toMatchObject({ value: 10023, role: 'claim' });
   });
@@ -27,6 +31,13 @@ describe('sameNumber', () => {
     expect(sameNumber(tok('4.0'), 4.04)).toBe(true);
     expect(sameNumber(tok('4.1'), 4.04)).toBe(false);
     expect(sameNumber(tok('43'), 0.43)).toBe(true);
+  });
+  it('distinguishes the sign', () => {
+    expect(sameNumber(tok('−2.02'), -2.02)).toBe(true);
+    expect(sameNumber(tok('−2.02'), 2.02)).toBe(false);
+    expect(sameNumber(tok('2.02'), -2.02)).toBe(false);
+    expect(sameNumber(tok('−2.03'), -2.025)).toBe(true);
+    expect(sameNumber(tok('-5'), -0.05)).toBe(true);
   });
 });
 

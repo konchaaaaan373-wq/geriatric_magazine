@@ -8,6 +8,7 @@ import {
   addOutcome, approveAsset, correctOutcome, raiseIssue, resolveIssue, reviseParagraph, submitAsset, syncAutoIssues, verifyField, verifyOutcome, ReviewConflict,
 } from '../../pipeline/review/actions.ts';
 import { assetDetail, evidenceDetail, reviewQueue } from '../../pipeline/review/model.ts';
+import { recordReview, VersionConflict } from '../../pipeline/editorial.ts';
 import { startReviewServer } from '../../scripts/review-server.ts';
 import { addHumanReviewer, freshDb } from './helpers.ts';
 
@@ -142,6 +143,22 @@ describe('verification actions', () => {
     }
     await approveAsset(db, { reviewerId: rev, assetId: sum, expectedVersionNo: v, checklist: ALL });
     expect((await db.query(`SELECT editorial_status FROM editorial_assets WHERE asset_id=$1`, [sum])).rows[0].editorial_status).toBe('approved');
+  });
+
+  it('refuses to record an approval against a version other than the one the reviewer checked', async () => {
+    const d = (await assetDetail(db, OPT))!;
+    const before = (await db.query(`SELECT current_version_id FROM editorial_assets WHERE asset_id=$1`, [OPT])).rows[0].current_version_id;
+    // 確認の後に別の改稿が入り、現在の版が差し替わった状況
+    const p = d.paragraphs[0]!;
+    await reviseParagraph(db, { reviewerId: rev, assetId: OPT, expectedVersionNo: d.header.version_no, sectionIndex: p.sectionIndex, blockIndex: p.blockIndex, paragraphIndex: p.paragraphIndex, text: `${p.text}（確認後の改稿）` });
+    const after = (await db.query(`SELECT current_version_id FROM editorial_assets WHERE asset_id=$1`, [OPT])).rows[0].current_version_id;
+    expect(after).not.toBe(before);
+    const count = async () => Number((await db.query(`SELECT count(*) FROM review_events WHERE asset_id=$1`, [OPT])).rows[0].count);
+    const n = await count();
+    await expect(recordReview(db, { assetId: OPT, reviewerId: rev, action: 'comment', expectedVersionId: before })).rejects.toBeInstanceOf(VersionConflict);
+    expect(await count()).toBe(n);
+    await recordReview(db, { assetId: OPT, reviewerId: rev, action: 'comment', expectedVersionId: after });
+    expect(await count()).toBe(n + 1);
   });
 
   it('adds a missing outcome from the source and matches the article number', async () => {
