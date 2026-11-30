@@ -5,7 +5,7 @@
 import type { ReferenceCriterion } from '../reference/types.ts';
 import { CONCEPT_CHECKLIST, type ConceptDetail, type ConceptItemView, type ConceptSourceRow } from '../concept/review.ts';
 import { RIGHTS_LABEL, ROLE_LABEL, SCOPE_LABEL, SEX_LABEL, SOURCE_KIND_LABEL, criterionText, itemText } from '../concept/content.ts';
-import { editorialBadge, esc, hidden, issueBlock, layout, raiseForm, type PageContext } from './render.ts';
+import { can, editorialBadge, esc, hidden, issueBlock, lacks, layout, raiseForm, type PageContext } from './render.ts';
 
 const ACTION_LABEL: Record<string, string> = { verify: '照合済み', mismatch: '原典と不一致', not_accessible: '原典を確認できない', unverify: '照合を取り消し' };
 const KIND_LABEL: Record<string, string> = { definition: '定義', paragraph: '段落', timeline: '年表', criterion: '基準' };
@@ -77,10 +77,10 @@ function itemRow(ctx: PageContext, d: ConceptDetail, i: ConceptItemView, sources
     }).join('')}</div>
     <div><div class="lbl">${esc(KIND_LABEL[i.kind])}（${esc(i.heading)}）${changed}</div><h3 id="h-${esc(i.id)}" class="note">${esc(i.id)}</h3>${main}
       ${prev ? `<details open><summary>前の版の内容</summary><p class="para note">${esc(itemText(prev))}</p></details>` : ''}
-      ${i.kind === 'criterion' ? criterionForm(ctx, d, i.item as ReferenceCriterion, back) : textForm(ctx, d, i, back)}</div>
+      ${!can(ctx, 'verifier') ? '' : i.kind === 'criterion' ? criterionForm(ctx, d, i.item as ReferenceCriterion, back) : textForm(ctx, d, i, back)}</div>
     <div><div class="lbl">照合 ${checkBadge(i)}</div>
       ${i.check ? `<p class="note">${esc(ACTION_LABEL[i.check.action] ?? i.check.action)}：${esc(i.check.reviewer_id)}・${esc(i.check.created_at.slice(0, 16).replace('T', ' '))}${i.check.locator ? `<br>位置：${esc(i.check.locator)}` : ''}${i.check.note ? `<br>${esc(i.check.note)}` : ''}</p>` : ''}
-      ${i.verified ? '' : verifyForm}${otherForms}${unverify}</div>
+      ${can(ctx, 'verifier') ? `${i.verified ? '' : verifyForm}${otherForms}${unverify}` : lacks('verifier')}</div>
   </section>`;
 }
 
@@ -91,7 +91,7 @@ function sourceRow(ctx: PageContext, d: ConceptDetail, s: ConceptSourceRow): str
     <td>${esc(SCOPE_LABEL[s.scope as keyof typeof SCOPE_LABEL] ?? s.scope)}<br><span class="note">確認日 ${esc(s.checked_on)}</span></td>
     <td>提案：${esc(s.rights_proposal)}<br><span class="note">${esc(s.rights_note)}</span><br><a href="${esc(s.rights_basis_url)}" rel="noreferrer noopener" target="_blank">根拠</a></td>
     <td>${rightsBadge(s)}${s.rights_decided_by ? `<br><span class="note">${esc(s.rights_decided_by)}・${esc(String(s.rights_decided_at).slice(0, 10))}<br>${esc(s.rights_decision_note ?? '')}</span>` : ''}
-      <details><summary>利用判断を記録する</summary><form method="post" action="/action">${hidden(ctx, { op: 'concept_rights', source_key: s.source_key, expected_decision: s.rights_decision, back })}
+      ${!can(ctx, 'rights_reviewer') ? lacks('rights_reviewer') : ''}<details${can(ctx, 'rights_reviewer') ? '' : ' hidden'}><summary>利用判断を記録する</summary><form method="post" action="/action">${hidden(ctx, { op: 'concept_rights', source_key: s.source_key, expected_decision: s.rights_decision, back })}
         <label><input type="radio" name="decision" value="approved_for_summary"${s.rights_decision === 'approved_for_summary' ? ' checked' : ''}> 独自の要約と原典へのリンクとして使ってよい</label>
         <label><input type="radio" name="decision" value="rejected"${s.rights_decision === 'rejected' ? ' checked' : ''}> 使わない</label>
         <label><input type="radio" name="decision" value="pending"${s.rights_decision === 'pending' ? ' checked' : ''}> 判断を取り消す（判断待ちに戻す）</label>
@@ -114,7 +114,8 @@ export function renderConcept(ctx: PageContext, d: ConceptDetail): string {
   const actions = `<h2 id="approve">提出・承認</h2>
   <p>${ready ? '<span class="badge b-ok">承認の前提を満たしています</span>' : `<span class="badge b-bad">承認の前提が未達</span> 未照合の項目 ${d.items.length - verified}・利用判断のない原典 ${rightsPending}・重大な未確認事項 ${blockingIssues}`}</p>
   ${canSubmit ? `<form method="post" action="/action">${hidden(ctx, { op: 'concept_submit', asset_id: h.asset_id, back })}<button>監修に提出する</button></form>` : ''}
-  ${h.editorial_status === 'in_review' ? `<form method="post" action="/action">${hidden(ctx, { op: 'concept_approve', asset_id: h.asset_id, version_no: h.version_no, back })}
+  ${h.editorial_status === 'in_review' && !can(ctx, 'medical_reviewer') ? lacks('medical_reviewer') : ''}
+  ${h.editorial_status === 'in_review' && can(ctx, 'medical_reviewer') ? `<form method="post" action="/action">${hidden(ctx, { op: 'concept_approve', asset_id: h.asset_id, version_no: h.version_no, back })}
     <fieldset><legend>承認のチェックリスト（第${h.version_no}版）</legend>${CONCEPT_CHECKLIST.map(([k, label]) => `<label><input type="checkbox" name="${k}" value="1"> ${esc(label)}</label>`).join('')}</fieldset>
     <label>メモ<input type="text" name="note"></label><button>この版を承認する</button>
     <p class="note">項目の照合・原典の利用判断・重大な未確認事項は DB でも確認し、満たさなければ承認を拒否します。公開はこの画面では行いません。</p></form>

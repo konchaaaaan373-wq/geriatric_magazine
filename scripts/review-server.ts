@@ -4,7 +4,8 @@
  *   npm run review:serve -- --reviewer <reviewer_id> [--port 4330]
  *
  * - 127.0.0.1 にだけ待ち受ける。Host ヘッダが 127.0.0.1 / localhost 以外の要求は拒否する（DNS リバインディング対策）。
- * - 監修者は起動時に指定する。reviewers に登録済みで有効な人だけ（AI は DB で登録できない）。
+ * - 監修者は起動時に指定し、パスフレーズで本人確認する（ADR-0013）。reviewers に登録済みで有効な人だけ（AI は DB で登録できない）。
+ *   操作に必要な役割（照合・医学監修・利用条件・公開・裁定）は DB のトリガが強制し、画面は役割のない操作を出さない。
  * - 変更の操作は POST だけ。起動ごとの CSRF トークンと Origin を確かめる。
  * - 正本DB（DATABASE_URL）に直接書く。承認・公開の最終的な強制は DB トリガが行う。
  */
@@ -12,6 +13,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { parseArgs } from 'node:util';
 import { createPool, type Db } from '../pipeline/db.ts';
+import { authenticate, readPassphrase } from '../pipeline/auth.ts';
 import {
   addOutcome, approveAsset, correctOutcome, markOutcomeNotReported, raiseIssue, requestChanges, resolveIssue, reviseParagraph, submitAsset,
   syncAutoIssues, unverifyOutcome, verifyField, verifyOutcome, ReviewConflict, CHECKLIST, type OutcomePatch,
@@ -28,7 +30,7 @@ import {
 
 const MAX_BODY = 64 * 1024;
 
-export interface ReviewServerOptions { db: Db; reviewerId: string; port?: number; host?: string }
+export interface ReviewServerOptions { db: Db; reviewerId: string; passphrase: string; port?: number; host?: string }
 
 function send(res: ServerResponse, status: number, html: string) {
   res.writeHead(status, {
@@ -66,14 +68,14 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
   const { db, reviewerId } = opts;
   const host = opts.host ?? '127.0.0.1';
   if (!['127.0.0.1', '::1', 'localhost'].includes(host)) throw new Error('the review server only listens on loopback');
-  const rev = (await db.query<{ display_name: string; active: boolean }>(`SELECT display_name, active FROM reviewers WHERE reviewer_id=$1`, [reviewerId])).rows[0];
-  if (!rev) throw new Error(`reviewer "${reviewerId}" is not registered (npm run review -- add-reviewer)`);
-  if (!rev.active) throw new Error(`reviewer "${reviewerId}" is not active`);
+  // 本人確認（パスフレーズ）。失敗はロックと監査記録の対象（pipeline/auth.ts）
+  const who = await authenticate(db, reviewerId, opts.passphrase, 'workbench');
+  const rev = { display_name: who.displayName, roles: who.roles };
   const csrf = randomBytes(24).toString('base64url');
   let allowedHosts: Set<string> = new Set();
 
   const server = createServer(async (req, res) => {
-    const ctx: PageContext = { reviewerId, reviewerName: rev.display_name, csrf, flash: null };
+    const ctx: PageContext = { reviewerId, reviewerName: rev.display_name, roles: rev.roles, csrf, flash: null };
     try {
       if (!allowedHosts.has(req.headers.host ?? '')) return send(res, 421, renderError(ctx, 421, 'この作業台は 127.0.0.1 / localhost からだけ使えます。'));
       const url = new URL(req.url ?? '/', `http://${req.headers.host}`);
@@ -119,7 +121,18 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
         const expected = Buffer.from(csrf);
         if (token.length !== expected.length || !timingSafeEqual(token, expected)) return send(res, 403, renderError(ctx, 403, 'フォームの有効期限が切れています。ページを開き直してください。'));
         const back = safeBack(f.get('back'));
-        const go = (q: 'ok' | 'err', text: string) => { res.writeHead(303, { location: `${back}?${q}=${encodeURIComponent(text)}`, 'cache-control': 'no-store' }); res.end(); };
+        // 照合の所要時間（画面を描いてから記録まで）を、この要求で作られた照合記録に付ける（O02）
+        const lastBefore = Number((await db.query(`SELECT COALESCE(max(verification_id),0) AS n FROM verification_events`)).rows[0].n);
+        const opened = Number(f.get('opened'));
+        const elapsed = Number.isFinite(opened) && opened > 0 ? Date.now() - opened : null;
+        const recordElapsed = async () => {
+          if (elapsed == null || elapsed < 0 || elapsed > 6 * 3600 * 1000) return;
+          await db.query(`UPDATE verification_events SET elapsed_ms=$1 WHERE verification_id > $2 AND reviewer_id=$3 AND elapsed_ms IS NULL`, [elapsed, lastBefore, reviewerId]);
+        };
+        const go = async (q: 'ok' | 'err', text: string) => {
+          if (q === 'ok') await recordElapsed().catch(() => undefined);
+          res.writeHead(303, { location: `${back}?${q}=${encodeURIComponent(text)}`, 'cache-control': 'no-store' }); res.end();
+        };
         try {
           const op = f.get('op');
           const outcomeId = Number(f.get('outcome_id'));
@@ -287,7 +300,8 @@ if (isMain) {
     process.exit(2);
   }
   const db = createPool(url);
-  const { url: at } = await startReviewServer({ db, reviewerId: values.reviewer, port: Number(values.port) });
+  const passphrase = await readPassphrase(`${values.reviewer} のパスフレーズ: `);
+  const { url: at } = await startReviewServer({ db, reviewerId: values.reviewer, passphrase, port: Number(values.port) });
   console.log(`監修作業台：${at}（Ctrl+C で終了。手元専用、公開しない）`);
   const stop = async () => { await db.end(); process.exit(0); };
   process.on('SIGINT', stop);

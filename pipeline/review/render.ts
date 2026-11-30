@@ -11,7 +11,12 @@ import { diffSummary, type CharOp } from './diff.ts';
 import type { IntegrityItem } from '../integrity.ts';
 import type { TokenMatch } from './numbers.ts';
 
-export interface PageContext { reviewerId: string; reviewerName: string; csrf: string; flash?: { kind: 'ok' | 'error'; text: string } | null }
+export interface PageContext { reviewerId: string; reviewerName: string; roles?: string[]; csrf: string; flash?: { kind: 'ok' | 'error'; text: string } | null }
+
+const ROLE_JA: Record<string, string> = { verifier: '原文照合', medical_reviewer: '医学監修', rights_reviewer: '利用条件', publisher: '公開', adjudicator: '裁定' };
+/** 画面に操作を出すか（最終的な強制は DB。役割の一覧がない文脈では出す） */
+export const can = (ctx: PageContext, role: string) => !ctx.roles || ctx.roles.includes(role);
+export const lacks = (role: string) => `<p class="note">この操作には「${ROLE_JA[role] ?? role}」の役割が必要です。</p>`;
 
 export const esc = (s: unknown): string =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -48,7 +53,7 @@ export function layout(ctx: PageContext, title: string, body: string): string {
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>${esc(title)}｜監修作業台</title><style>${STYLE}</style></head>
 <body><header class="top"><strong><a href="/">監修作業台</a></strong><span>老年医学マガジン（手元専用・公開しない）</span>
-<span class="who">監修者：${esc(ctx.reviewerName)}（${esc(ctx.reviewerId)}）</span></header><main>${flash}${body}</main></body></html>`;
+<span class="who">監修者：${esc(ctx.reviewerName)}（${esc(ctx.reviewerId)}）${ctx.roles ? `・役割：${esc(ctx.roles.map((x) => ROLE_JA[x] ?? x).join('・') || 'なし')}` : ''}</span></header><main>${flash}${body}</main></body></html>`;
 }
 
 // opened：画面を描いた時刻。照合の所要時間の実測に使う（O02）
@@ -132,6 +137,7 @@ export function raiseForm(ctx: PageContext, target: { evidence_id?: string; asse
 }
 
 function outcomeForms(ctx: PageContext, o: OutcomeRow, back: string): string {
+  if (!can(ctx, 'verifier')) return lacks('verifier');
   const h = { outcome_id: o.outcome_id, expected: o.row_hash, back };
   const src = o.locator?.source_url ?? '';
   const sec = o.locator?.section ?? '';
@@ -157,6 +163,7 @@ function outcomeForms(ctx: PageContext, o: OutcomeRow, back: string): string {
 }
 
 function addOutcomeForm(ctx: PageContext, evidenceId: string, back: string): string {
+  if (!can(ctx, 'verifier')) return '';
   return `<details><summary>原著にある結果を追加する</summary><form method="post" action="/action">${hidden(ctx, { op: 'add_outcome', evidence_id: evidenceId, back })}
     <label>結果の名前（必須）<input type="text" name="name" required></label>
     <div class="grid2"><label>指標<select name="measure"><option value="">（なし）</option>${['RR', 'OR', 'HR', 'RD', 'MD', 'SMD', 'IRR', 'NNT', 'proportion', 'other'].map((m) => `<option>${m}</option>`).join('')}</select></label>
@@ -175,11 +182,11 @@ function fieldRow(ctx: PageContext, f: FieldRow, back: string): string {
   const h = { evidence_id: f.evidence_id, field_key: f.field_key, expected: f.row_hash, back };
   return `<tr><th scope="row">${esc(FIELD_LABEL[f.field_key] ?? f.field_key)}<br><span class="note">${f.statement_kind === 'interpretation' ? '解釈' : '事実'}</span></th>
     <td class="para">${esc(fieldValueText(f.value))}</td><td>${statusBadge(f.verified_by, f.data_status)}${f.verified_by ? `<br><span class="note">${esc(f.verified_by)}</span>` : ''}</td>
-    <td>${f.verified_by ? '' : `<form method="post" action="/action">${hidden(ctx, { op: 'verify_field', ...h })}${f.statement_kind === 'fact' && !(f.locator && Object.keys(f.locator).length > 0) ? `<label>照合した位置（必須。例：Methods）<input type="text" name="locator" required></label><label>原著の URL<input type="url" name="source_url"></label>` : ''}<button class="sec">一致：照合済み</button></form>`}
+    <td>${!can(ctx, 'verifier') ? lacks('verifier') : `${f.verified_by ? '' : `<form method="post" action="/action">${hidden(ctx, { op: 'verify_field', ...h })}${f.statement_kind === 'fact' && !(f.locator && Object.keys(f.locator).length > 0) ? `<label>照合した位置（必須。例：Methods）<input type="text" name="locator" required></label><label>原著の URL<input type="url" name="source_url"></label>` : ''}<button class="sec">一致：照合済み</button></form>`}
     <details><summary>修正する</summary><form method="post" action="/action">${hidden(ctx, { op: 'correct_field', ...h, json: typeof f.value === 'string' ? 0 : 1 })}
       <label>値${typeof f.value === 'string' ? '' : '（JSON）'}<textarea name="value" required>${esc(fieldValueText(f.value))}</textarea></label>
       <label>原著の URL（必須）<input type="url" name="source_url" required value="${esc(f.locator?.source_url ?? '')}"></label>
-      <label>位置（必須）<input type="text" name="locator" required></label><button>修正して照合済みにする</button></form></details></td></tr>`;
+      <label>位置（必須）<input type="text" name="locator" required></label><button>修正して照合済みにする</button></form></details>`}</td></tr>`;
 }
 
 export function renderEvidence(ctx: PageContext, d: EvidenceDetail): string {
@@ -242,7 +249,8 @@ export function renderAsset(ctx: PageContext, d: AssetDetail): string {
   const canSubmit = ['draft', 'changes_requested', 'needs_recheck'].includes(h.editorial_status);
   const actions = `<h2>提出・承認</h2>
   ${canSubmit ? `<form method="post" action="/action">${hidden(ctx, { op: 'submit', asset_id: h.asset_id, back })}<button>監修に提出する</button></form>` : ''}
-  ${h.editorial_status === 'in_review' ? `<form method="post" action="/action">${hidden(ctx, { op: 'approve', asset_id: h.asset_id, version_no: h.version_no, back })}
+  ${h.editorial_status === 'in_review' && !can(ctx, 'medical_reviewer') ? lacks('medical_reviewer') : ''}
+  ${h.editorial_status === 'in_review' && can(ctx, 'medical_reviewer') ? `<form method="post" action="/action">${hidden(ctx, { op: 'approve', asset_id: h.asset_id, version_no: h.version_no, back })}
     <fieldset><legend>承認のチェックリスト（第${h.version_no}版）</legend>${CHECKLIST.map(([k, label]) => `<label><input type="checkbox" name="${k}" value="1"> ${esc(label)}</label>`).join('')}</fieldset>
     <label>メモ<input type="text" name="note"></label>
     <button${blocking ? ' aria-describedby="block-note"' : ''}>この版を承認する</button>${blocking ? `<p id="block-note" class="note">重大な未確認事項が ${blocking} 件あるため、解決するまで承認できません（DB でも拒否します）。</p>` : ''}</form>
@@ -304,7 +312,7 @@ const NOTICE_STATUS: Record<string, string> = { candidate: '候補（未裁定�
 function integrityItem(ctx: PageContext, i: IntegrityItem): string {
   const h = { integrity_id: i.integrity_id, back: '/integrity' };
   const open = i.status === 'candidate' || i.status === 'confirmed';
-  const forms = open ? `
+  const forms = !can(ctx, 'adjudicator') ? lacks('adjudicator') : open ? `
     ${i.status === 'candidate' ? `<form method="post" action="/action">${hidden(ctx, { op: 'integrity_confirm', ...h })}<button class="sec">通知は本物で、この研究に当たる（確認）</button></form>` : ''}
     <details><summary>この研究には当たらない（却下）</summary><form method="post" action="/action">${hidden(ctx, { op: 'integrity_dismiss', ...h })}
       <label>理由（必須。何を確認したか）<textarea name="reason" required></textarea></label><button>却下として記録する</button></form></details>

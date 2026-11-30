@@ -10,7 +10,8 @@ import {
 import { loadModel, selectForChannel } from '../../pipeline/snapshot.ts';
 import { verifyPublicSnapshot } from '../../pipeline/published-snapshot.ts';
 import { referenceFixture } from '../unit/reference-fixture.ts';
-import { addHumanReviewer, freshDb } from './helpers.ts';
+import { addHumanReviewer, freshDb, TEST_PASSPHRASE } from './helpers.ts';
+import { setPassphrase } from '../../pipeline/auth.ts';
 
 const ASSET = 'concept-specimen-page';
 const ALL = { items_checked: true, editions_checked: true, rights_checked: true, wording_checked: true };
@@ -158,7 +159,8 @@ describe('concept reference (ADR-0012)', () => {
   });
 
   it('the workbench renders the concept page and records checks through the form', async () => {
-    const s = await startReviewServer({ db, reviewerId: rev, port: 0 });
+    await setPassphrase(db, rev, TEST_PASSPHRASE);
+    const s = await startReviewServer({ db, reviewerId: rev, passphrase: TEST_PASSPHRASE, port: 0 });
     const base = new URL(s.url);
     const http = (method: string, path: string, body?: Record<string, string>) => new Promise<{ status: number; body: string; headers: Record<string, unknown> }>((resolve, reject) => {
       const b = body ? new URLSearchParams(body).toString() : undefined;
