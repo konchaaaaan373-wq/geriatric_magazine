@@ -13,6 +13,7 @@ const topicNames = Object.fromEntries(topics.map((t) => [t.topic_id, t.name_ja])
 const designs = [...new Map(all.filter((e) => e.design).map((e) => [e.design!.code, e.design!.label_ja])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'ja'));
 const years = [...new Set(all.map((e) => e.pub_date?.iso.slice(0, 4)).filter(Boolean))].sort().reverse() as string[];
 const langs = [...new Set(all.flatMap((e) => e.languages))];
+// 選択肢が1つ以下の条件（例：原文がすべて英語）は、選んでも結果が変わらないため出さない（UI-03）
 ---
 <Base title="最新エビデンス" section="evidence" description="老年医学の研究・レビュー・ガイドラインを、研究デザイン、テーマ、出版年で絞り込めます。">
   <div class="wrap">
@@ -45,27 +46,27 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
       <details class="filters__advanced" id="advanced-filters">
         <summary>詳しい条件・並び順</summary>
         <div class="filters__advanced-grid">
-      <div>
+      {designs.length > 1 && <div>
         <label for="f-design">研究デザイン</label>
         <select id="f-design" name="design">
           <option value="">すべて</option>
           {designs.map(([code, label]) => <option value={code}>{label}</option>)}
         </select>
-      </div>
-      <div>
+      </div>}
+      {years.length > 1 && <div>
         <label for="f-year">出版年</label>
         <select id="f-year" name="year">
           <option value="">すべて</option>
           {years.map((y) => <option value={y}>{y}年</option>)}
         </select>
-      </div>
-      <div>
+      </div>}
+      {langs.length > 1 && <div>
         <label for="f-lang">原文の言語</label>
         <select id="f-lang" name="lang">
           <option value="">すべて</option>
           {langs.map((l) => <option value={l}>{LANG_LABEL[l] ?? l}</option>)}
         </select>
-      </div>
+      </div>}
       <div>
         <label for="f-sort">並び順</label>
         <select id="f-sort" name="sort">
@@ -122,6 +123,10 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
   let items: IndexItem[] = [];
   let keys = new Map<string, SearchKeys>();
   let page = 0;
+  // 索引を読み込むまでは描画しない（空の索引で描くと、サーバーで描いた一覧が消え「0件中 0件」になる。UI-03）
+  let loaded = false;
+  // 読み込み前に利用者が入力したら、URL の条件で上書きしない
+  let touched = false;
 
   const read = (): Filters => {
     const d = new FormData(form);
@@ -167,6 +172,7 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
   }
 
   function render(pushUrl: boolean) {
+    if (!loaded) return;
     const f = read();
     const res = filterAndSort(items, f, keys, cfg.synonyms, cfg.topicNames);
     const pages = Math.max(1, Math.ceil(res.length / cfg.page));
@@ -192,22 +198,26 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
     if (!res.ok) throw new Error('search index unavailable');
     items = (await res.json()) as IndexItem[];
     keys = new Map(items.map((it) => [it.id, searchKey(it, cfg.topicNames)]));
+    loaded = true;
     const params = new URLSearchParams(location.search);
-    for (const [k, v] of params) {
-      const field = form.elements.namedItem(k) as HTMLInputElement | HTMLSelectElement | null;
-      if (field) field.value = v;
+    if (!touched) {
+      for (const [k, v] of params) {
+        const field = form.elements.namedItem(k) as HTMLInputElement | HTMLSelectElement | null;
+        if (field) field.value = v;
+      }
     }
     if (['design', 'year', 'lang', 'sort'].some((k) => params.has(k))) {
       (document.getElementById('advanced-filters') as HTMLDetailsElement).open = true;
     }
-    render(false);
+    render(touched); // 読み込み前の入力があれば URL にも反映する
   }
 
   form.addEventListener('submit', (e) => { e.preventDefault(); page = 0; render(true); });
-  form.addEventListener('change', () => { page = 0; render(true); });
+  form.addEventListener('change', () => { touched = true; page = 0; render(true); });
   let t: number | undefined;
   form.addEventListener('input', (e) => {
     if ((e.target as HTMLElement).id !== 'f-q') return;
+    touched = true;
     clearTimeout(t);
     t = window.setTimeout(() => { page = 0; render(true); }, 200);
   });

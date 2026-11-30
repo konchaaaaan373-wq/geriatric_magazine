@@ -110,6 +110,34 @@ test('search: Japanese synonyms and abbreviations find English-titled studies; s
   await expect.poll(narrowed).toBe(true);
 });
 
+test('search: typing before the index loads keeps the list, then applies the query (UI-03)', async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/evidence/index.json', async (route) => { await held; await route.continue(); });
+  await page.goto('/evidence/');
+  const rows = page.locator('#ev-list > li');
+  const initial = await rows.count();
+  expect(initial).toBeGreaterThan(1);
+  await page.fill('#f-q', '多剤併用 有病率');
+  await page.waitForTimeout(400); // 入力の待ち（200ms）を過ぎても、読み込み前は一覧を消さない
+  await expect(rows).toHaveCount(initial);
+  await expect(page.locator('#result-count')).not.toContainText('0件中 0件');
+  release();
+  await expect.poll(() => rows.count()).toBeLessThan(initial);
+  await expect(page.locator('#ev-list a[href="/evidence/GME-000019/"]')).toHaveCount(1);
+  await expect(page.locator('#f-q')).toHaveValue('多剤併用 有病率');
+  await expect(page).toHaveURL(/\?q=/);
+});
+
+test('search: conditions with only one possible value are not offered (UI-03)', async ({ page }) => {
+  await page.goto('/evidence/');
+  await page.locator('#advanced-filters summary').click();
+  // 試作の研究の原文はすべて英語：言語の条件は選んでも結果が変わらないため出さない。研究デザイン・出版年は複数ある
+  await expect(page.locator('#f-lang')).toHaveCount(0);
+  await expect(page.locator('#f-design')).toBeVisible();
+  await expect(page.locator('#f-year')).toBeVisible();
+});
+
 test('search from the home page carries the query', async ({ page }) => {
   await page.goto('/');
   await page.fill('#home-q', 'PMID 35521829'.replace('PMID ', ''));

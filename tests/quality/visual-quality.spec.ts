@@ -45,11 +45,13 @@ test('populated filters work by keyboard and URL, zero results can be reset', as
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/evidence/');
   await expect(page.locator('#ev-list > li')).toHaveCount(12);
-  await expect(page.locator('#f-year')).toBeHidden();
+  await expect(page.locator('#f-lang')).toBeHidden();
   await page.locator('#advanced-filters summary').focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator('#f-year')).toBeVisible();
-  await page.selectOption('#f-year', '2026');
+  await expect(page.locator('#f-lang')).toBeVisible();
+  // 模式データの出版年は 2026 年だけ：選んでも結果が変わらない条件は出さない（UI-03）
+  await expect(page.locator('#f-year')).toHaveCount(0);
+  await page.selectOption('#f-lang', 'ja');
   await page.fill('#f-q', 'no-match-xyz');
   await expect(page.locator('#empty-filtered')).toBeVisible();
   await page.click('#empty-reset');
