@@ -4,7 +4,7 @@
  *   import-work [dir]                     … work-clinical/1 の臨床データ下書き、記事下書き、自己検証の指摘を取り込む（未照合・AI下書き）
  *   validate-work [dir]                   … 取り込まずに検証だけ行う
  *   import-reference <file>               … 基本概念の受け渡し（work-reference/1、非公開ファイル）を AI の版として取り込む（ADR-0012）
- *   review add-reviewer <id> <表示名> [役割,…] … 実在の人だけを登録する（役割は ADR-0013。既定は役割なし）
+ *   review add-reviewer <id> <表示名> [役割,…] … 実在の人だけを登録する（役割は ADR-0014。既定は役割なし）
  *   review grant|revoke <id> <役割> […]       … 役割を付ける・外す（verifier medical_reviewer rights_reviewer publisher adjudicator）
  *   review set-passphrase <id>                … 本人確認のパスフレーズを設定する（入力は表示しない。GM_REVIEWER_PASSPHRASE でも可）
  *   review list-reviewers

@@ -83,7 +83,7 @@ const PERM_LABEL: Record<string, string> = { allowed: '可', conditional: '条�
           </ul>
         </section>
         <section aria-labelledby="h-people">
-          <h2 id="h-people" class="h2">監修体制（ADR-0013）</h2>
+          <h2 id="h-people" class="h2">監修体制（ADR-0014）</h2>
           <p>有効なレビュアー {q?.reviewers.active ?? 0} 人（本人確認のパスフレーズ設定済み {q?.reviewers.with_passphrase ?? 0} 人）。
             {q && Object.keys(q.reviewers.by_role).length > 0 ? `役割：${Object.entries(q.reviewers.by_role).map(([x, n]) => `${ROLE_JA[x] ?? x} ${n}人`).join('、')}` : '役割を持つ人はまだいません（本人が登録・割当てる）。'}</p>
           <p>最後の取込：{q?.last_ingestion ? formatUpdated(q.last_ingestion) : '記録なし'}。定期取得は本人の承認まで無効です。</p>

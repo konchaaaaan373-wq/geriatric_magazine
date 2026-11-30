@@ -9,7 +9,7 @@ export DATABASE_URL=postgres://…/gm_dev
 npm run db:migrate
 npm run import:work                               # Work の研究20件・記事6本・自己検証の指摘を取り込む（何度実行してもよい）
 npm run import:reference -- ~/private/reference.json  # 基本概念の受け渡し（work-reference/1）。リポジトリの外に置いた非公開ファイルだけ（ADR-0012）
-npm run review -- add-reviewer <id> <表示名> verifier,medical_reviewer   # 実在の監修者だけを登録する（AI は登録できない）。役割は ADR-0013
+npm run review -- add-reviewer <id> <表示名> verifier,medical_reviewer   # 実在の監修者だけを登録する（AI は登録できない）。役割は ADR-0014
 npm run review -- set-passphrase <id>             # 本人確認のパスフレーズ（12文字以上、入力は表示しない）
 npm run review:serve -- --reviewer <id>           # パスフレーズを入力して http://127.0.0.1:4330/ を開く
 ```
@@ -43,7 +43,7 @@ npm run review:serve -- --reviewer <id>           # パスフレーズを入力�
 ## 注意
 - 抽出時のメモ（Work が抽出時に書いた注記）の数値は、照合済みにはならない。本文で使う数値は、結果の値・対象・比較などの欄に入れて照合する。
 - 原著の本文は保存・表示しない（利用条件の確認前）。
-- 起動時にパスフレーズで本人確認する（5回続けて失敗すると15分ロック）。役割のない操作は画面に出ず、DB も拒否する（ADR-0013）。
+- 起動時にパスフレーズで本人確認する（5回続けて失敗すると15分ロック）。役割のない操作は画面に出ず、DB も拒否する（ADR-0014）。
   役割：原文照合（verifier）・医学監修（medical_reviewer）・利用条件（rights_reviewer）・公開（publisher）・裁定（adjudicator）。本番の認証基盤ではない。
 - 一覧の「訂正・撤回・懸念表明の通知を裁定する」（`/integrity`）で、通知の確認・却下・解決・やり直しを理由つきで記録する（裁定担当の役割）。裁定しても自動では再公開しない。
 - 記事・要約の画面の「版」から、承認済みの版（なければ直前の版）との差分を段落・文字単位で見られる（`/asset/<id>/diff`）。

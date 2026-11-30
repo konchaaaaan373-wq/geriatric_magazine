@@ -156,7 +156,7 @@ npm run snapshot -- public|preview
 npm run validate:work                               # work-clinical/1 の検証のみ
 npm run import:work                                 # 実研究20件の下書きを取込（未照合・AI下書き）
 npm run import:reference -- <非公開ファイル>        # 基本概念（work-reference/1）を AI の版として取込。リポジトリ外のファイルのみ（ADR-0012）
-npm run review -- add-reviewer <id> <表示名> [役割,…]  # 人のみ。AIは登録できない。役割は verifier / medical_reviewer / rights_reviewer / publisher / adjudicator（ADR-0013）
+npm run review -- add-reviewer <id> <表示名> [役割,…]  # 人のみ。AIは登録できない。役割は verifier / medical_reviewer / rights_reviewer / publisher / adjudicator（ADR-0014）
 npm run review -- grant|revoke <id> <役割> […]
 npm run review -- set-passphrase <id>               # 本人確認のパスフレーズ。承認・公開・裁定の CLI と作業台の起動で求める
 npm run verify -- metrics                           # 監修作業の実測（照合1件の所要時間・残りの量・見積り）

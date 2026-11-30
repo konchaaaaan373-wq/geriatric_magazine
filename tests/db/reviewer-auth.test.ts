@@ -1,5 +1,5 @@
 /**
- * 監修者の役割（最小権限）と本人確認（ADR-0013）。役割の強制は DB のトリガで、作業台・CLI・SQL のどこから操作しても同じ。
+ * 監修者の役割（最小権限）と本人確認（ADR-0014）。役割の強制は DB のトリガで、作業台・CLI・SQL のどこから操作しても同じ。
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Db } from '../../pipeline/db.ts';
