@@ -376,3 +376,39 @@ export async function assetDetail(db: Db, assetId: string): Promise<AssetDetail 
     .map((r) => ({ ...r, version_no: Number(r.version_no), created_at: iso(r.created_at)! }));
   return { header, sections: body.sections, extra: body.extra ?? {}, evidence, paragraphs, issues, reviews, versions };
 }
+
+// ------------------------------------------------------------------
+// 版の差分（I05：承認済みの版・前の版から何が変わったか）
+// ------------------------------------------------------------------
+export interface VersionDiff {
+  asset_id: string;
+  title: string;
+  versions: { version_no: number; created_by_kind: string; created_at: string; approved: boolean }[];
+  from: number;
+  to: number;
+  ops: import('./diff.ts').DiffOp[];
+}
+
+export async function versionDiff(db: Db, assetId: string, fromNo?: number, toNo?: number): Promise<VersionDiff | null> {
+  const { units, diffUnits } = await import('./diff.ts');
+  const vs = (await db.query(
+    `SELECT v.version_no, v.created_by_kind, v.created_at, v.title, v.dek, v.body,
+            EXISTS (SELECT 1 FROM review_events r WHERE r.version_id = v.version_id AND r.action = 'approve' AND r.content_hash = v.content_hash) AS approved
+       FROM asset_versions v WHERE v.asset_id=$1 ORDER BY v.version_no`, [assetId])).rows;
+  if (!vs.length) return null;
+  const latest = Number(vs.at(-1)!.version_no);
+  const to = toNo && vs.some((v) => Number(v.version_no) === toNo) ? toNo : latest;
+  // 既定の比較元：対象より前で最後に承認された版、なければ直前の版
+  const approvedBefore = vs.filter((v) => v.approved && Number(v.version_no) < to).at(-1);
+  const from = fromNo && vs.some((v) => Number(v.version_no) === fromNo) ? fromNo : Number(approvedBefore?.version_no ?? Math.max(1, to - 1));
+  const pick = (n: number) => vs.find((v) => Number(v.version_no) === n)!;
+  const asUnits = (v: Record<string, unknown>) => [
+    { section: '題', text: `題：${String(v['title'])}` }, { section: '題', text: `リード：${String(v['dek'] ?? '')}` },
+    ...units(v['body'] as { sections: BodySection[] }),
+  ];
+  return {
+    asset_id: assetId, title: String(vs.at(-1)!.title),
+    versions: vs.map((v) => ({ version_no: Number(v.version_no), created_by_kind: v.created_by_kind, created_at: iso(v.created_at)!, approved: v.approved })),
+    from, to, ops: diffUnits(asUnits(pick(from)), asUnits(pick(to))),
+  };
+}

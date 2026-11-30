@@ -6,7 +6,9 @@ import { DATA_STATUS_LABEL, EDITORIAL_LABEL, FIELD_LABEL, formatEstimate, type I
 import type { DataStatus, EditorialStatus } from '../types.ts';
 import { CHECKLIST } from './actions.ts';
 import type { ConceptQueueRow } from '../concept/review.ts';
-import type { AssetDetail, EvidenceDetail, FieldRow, IssueRow, OutcomeRow, ParagraphView, QueueAsset, QueueEvidence } from './model.ts';
+import type { AssetDetail, EvidenceDetail, FieldRow, IssueRow, OutcomeRow, ParagraphView, QueueAsset, QueueEvidence, VersionDiff } from './model.ts';
+import { diffSummary, type CharOp } from './diff.ts';
+import type { IntegrityItem } from '../integrity.ts';
 import type { TokenMatch } from './numbers.ts';
 
 export interface PageContext { reviewerId: string; reviewerName: string; csrf: string; flash?: { kind: 'ok' | 'error'; text: string } | null }
@@ -36,6 +38,8 @@ button.sec{background:#fff;color:#2f3b52}button.danger{background:var(--bad);bor
 .grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(9rem,1fr));gap:.4rem}
 mark{padding:0 .1em;border-radius:3px}mark.n-verified{background:var(--okbg);outline:1px solid var(--ok)}mark.n-unverified{background:var(--warnbg);outline:1px solid var(--warn)}mark.n-unmatched{background:var(--badbg);outline:1px solid var(--bad)}
 .para{white-space:pre-wrap}.issue{border-left:4px solid var(--line);padding:.4rem .7rem;margin:.5rem 0;background:var(--card)}.issue.blocking{border-color:var(--bad)}.issue.advisory{border-color:var(--warn)}.issue.closed{background:#f4f4f6}
+del{background:var(--badbg);color:var(--bad);text-decoration:line-through}ins{background:var(--okbg);color:var(--ok);text-decoration:none;border-bottom:2px solid var(--ok)}
+.diff{list-style:none;padding:0}.diff li{padding:.35rem .6rem;border-left:4px solid var(--line);margin:.25rem 0;background:var(--card)}.diff li.add{border-color:var(--ok)}.diff li.del{border-color:var(--bad)}.diff li.change{border-color:var(--warn)}.diff li.gap{color:var(--muted);background:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.legend>span{margin-right:1rem}.counts{font-variant-numeric:tabular-nums}
 `;
 
@@ -47,8 +51,9 @@ export function layout(ctx: PageContext, title: string, body: string): string {
 <span class="who">監修者：${esc(ctx.reviewerName)}（${esc(ctx.reviewerId)}）</span></header><main>${flash}${body}</main></body></html>`;
 }
 
+// opened：画面を描いた時刻。照合の所要時間の実測に使う（O02）
 export const hidden = (ctx: PageContext, fields: Record<string, string | number>) =>
-  `<input type="hidden" name="csrf" value="${esc(ctx.csrf)}">` + Object.entries(fields).map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}">`).join('');
+  `<input type="hidden" name="csrf" value="${esc(ctx.csrf)}"><input type="hidden" name="opened" value="${Date.now()}">` + Object.entries(fields).map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}">`).join('');
 
 function statusBadge(verifiedBy: string | null, dataStatus: string): string {
   if (verifiedBy) return `<span class="badge b-ok">照合済み</span>`;
@@ -96,6 +101,7 @@ export function renderQueue(ctx: PageContext, q: { evidence: QueueEvidence[]; as
     <td>第${a.version_no}版（${a.created_by_kind === 'ai' ? 'AI下書き' : '人が編集'}）</td><td class="counts">${a.evidence}</td>
     <td>${a.blocking ? `<span class="badge b-bad">重大 ${a.blocking}</span> ` : ''}${a.advisory ? `<span class="badge b-warn">注意 ${a.advisory}</span>` : ''}${!a.blocking && !a.advisory ? '—' : ''}</td></tr>`).join('');
   return layout(ctx, '一覧', `<h1>監修の一覧</h1>
+<p><a href="/integrity">訂正・撤回・懸念表明の通知を裁定する</a></p>
 <p class="note">手順：①研究ごとに数値と項目を原著で照合・修正する → ②記事を開き、本文の数値が照合済みの値と一致するか確かめて直す → ③未確認事項を解決する → ④チェックリストを確認して承認する。公開は別の操作で、ここでは行わない。</p>
 <h2>基本概念（定義・診断基準）（${(q.concepts ?? []).length}）</h2>${cs ? `<table><thead><tr><th scope="col">題名</th><th scope="col">状態</th><th scope="col">版</th><th scope="col">項目 照合/全数</th><th scope="col">利用判断待ちの原典</th><th scope="col">未確認事項</th></tr></thead><tbody>${cs}</tbody></table>` : '<p class="note">取り込まれた基本概念はありません（npm run import:reference -- &lt;非公開ファイル&gt;）。</p>'}
 <h2>記事・要約（${q.assets.length}）</h2><table><thead><tr><th scope="col">題名</th><th scope="col">種類</th><th scope="col">状態</th><th scope="col">版</th><th scope="col">根拠</th><th scope="col">未確認事項</th></tr></thead><tbody>${as}</tbody></table>
@@ -252,7 +258,78 @@ ${h.hold_reason ? `<p class="flash error">保留中：${esc(h.hold_reason)}</p>`
 <h2>本文と根拠の照合</h2>${LEGEND}${d.paragraphs.map((p) => paragraphRow(ctx, d, p)).join('')}
 ${actions}
 <h2>監修の記録</h2>${reviews ? `<table><thead><tr><th scope="col">日時(UTC)</th><th scope="col">版</th><th scope="col">監修者</th><th scope="col">操作</th><th scope="col">メモ</th></tr></thead><tbody>${reviews}</tbody></table>` : '<p class="note">まだ記録はありません。</p>'}
-<h2>版</h2><ul>${d.versions.map((v) => `<li>第${v.version_no}版・${v.created_by_kind === 'ai' ? 'AI' : '人'}・${esc(v.created_at.slice(0, 10))}・<span class="note">${esc(v.content_hash.slice(0, 12))}</span></li>`).join('')}</ul>`);
+<h2>版</h2>${d.versions.length > 1 ? `<p><a href="/asset/${esc(h.asset_id)}/diff">承認済みの版（なければ前の版）との差分を見る</a></p>` : ''}
+<ul>${d.versions.map((v) => `<li>第${v.version_no}版・${v.created_by_kind === 'ai' ? 'AI' : '人'}・${esc(v.created_at.slice(0, 10))}・<span class="note">${esc(v.content_hash.slice(0, 12))}</span></li>`).join('')}</ul>`);
+}
+
+/** エスケープ済みの文字列の https URL をリンクにする */
+const linkify = (escaped: string) => escaped.replace(/https:\/\/[^\s<>"'）)]+/g, (u) => `<a href="${u}" rel="noreferrer noopener" target="_blank">${u}</a>`);
+
+const chars = (cs: CharOp[]) => cs.map((c) => (c.op === 'same' ? esc(c.text) : c.op === 'add' ? `<ins><span class="sr-only">（追加：</span>${esc(c.text)}<span class="sr-only">）</span></ins>` : `<del><span class="sr-only">（削除：</span>${esc(c.text)}<span class="sr-only">）</span></del>`)).join('');
+
+export function renderDiff(ctx: PageContext, d: VersionDiff): string {
+  const sum = diffSummary(d.ops);
+  const items: string[] = [];
+  let gap = 0;
+  const flush = () => { if (gap) items.push(`<li class="gap">（変更のない段落 ${gap}）</li>`); gap = 0; };
+  d.ops.forEach((o, i) => {
+    if (o.op === 'same') {
+      const near = d.ops[i - 1]?.op !== 'same' || d.ops[i + 1]?.op !== 'same';
+      if (!near) { gap++; return; }
+      flush();
+      items.push(`<li class="same para">${esc(o.unit.text)}</li>`);
+      return;
+    }
+    flush();
+    if (o.op === 'add') items.push(`<li class="add para"><span class="badge b-ok">追加</span> ${esc(o.unit.text)}</li>`);
+    else if (o.op === 'del') items.push(`<li class="del para"><span class="badge b-bad">削除</span> <del>${esc(o.unit.text)}</del></li>`);
+    else items.push(`<li class="change para"><span class="badge b-warn">変更</span> ${chars(o.chars)}</li>`);
+  });
+  flush();
+  const opt = (name: string, sel: number) => `<select name="${name}">${d.versions.map((v) => `<option value="${v.version_no}"${v.version_no === sel ? ' selected' : ''}>第${v.version_no}版（${v.created_by_kind === 'ai' ? 'AI' : '人'}${v.approved ? '・承認あり' : ''}）</option>`).join('')}</select>`;
+  return layout(ctx, `差分：${d.title}`, `<p><a href="/asset/${esc(d.asset_id)}">← 記事へ戻る</a></p>
+<h1>版の差分：${esc(d.title)}</h1>
+<form method="get" action="/asset/${esc(d.asset_id)}/diff"><label>比較元 ${opt('from', d.from)}</label><label>比較先 ${opt('to', d.to)}</label><button class="sec">比べる</button></form>
+<p class="counts">第${d.from}版 → 第${d.to}版：<span class="badge b-warn">変更 ${sum.changed}</span> <span class="badge b-ok">追加 ${sum.added}</span> <span class="badge b-bad">削除 ${sum.removed}</span></p>
+<p class="note">既定の比較元は、比較先より前で最後に承認された版（なければ直前の版）。承認は版の内容に結びつくため、差分のある版は承認し直しが必要です。</p>
+<ol class="diff">${items.join('') || '<li class="gap">差分はありません。</li>'}</ol>`);
+}
+
+// ------------------------------------------------------------------
+// 訂正・撤回・懸念表明の通知の裁定（ADR-0011。CLI と同じ操作を画面で）
+// ------------------------------------------------------------------
+const NOTICE_KIND: Record<string, string> = { correction: '訂正', retraction: '撤回', expression_of_concern: '懸念表明', guideline_replaced: '指針の改訂・置換', source_version_change: '書誌の変更' };
+const NOTICE_STATUS: Record<string, string> = { candidate: '候補（未裁定）', confirmed: '確認済み（未解決）', dismissed: '却下（該当しない）', resolved: '解決（反映済み）' };
+
+function integrityItem(ctx: PageContext, i: IntegrityItem): string {
+  const h = { integrity_id: i.integrity_id, back: '/integrity' };
+  const open = i.status === 'candidate' || i.status === 'confirmed';
+  const forms = open ? `
+    ${i.status === 'candidate' ? `<form method="post" action="/action">${hidden(ctx, { op: 'integrity_confirm', ...h })}<button class="sec">通知は本物で、この研究に当たる（確認）</button></form>` : ''}
+    <details><summary>この研究には当たらない（却下）</summary><form method="post" action="/action">${hidden(ctx, { op: 'integrity_dismiss', ...h })}
+      <label>理由（必須。何を確認したか）<textarea name="reason" required></textarea></label><button>却下として記録する</button></form></details>
+    <details><summary>内容を確認し、照合・要約へ反映した（解決）</summary><form method="post" action="/action">${hidden(ctx, { op: 'integrity_resolve', ...h })}
+      <label>理由（必須。訂正の内容と、何を直したか）<textarea name="reason" required></textarea></label>
+      <label><input type="checkbox" name="keep" value="1"> 通知より前の照合は、通知の内容で変わらないことを原文で確かめた（照合を残す）</label>
+      <button>解決として記録する</button><p class="note">解決しても自動では再公開しません。影響する記事・要約は、内容を確かめて提出・承認・公開し直してください。</p></form></details>`
+    : `<details><summary>裁定をやり直す</summary><form method="post" action="/action">${hidden(ctx, { op: 'integrity_reopen', ...h })}
+      <label>理由（必須）<input type="text" name="reason" required></label><button class="danger">候補に戻す</button><p class="note">訂正・撤回・懸念表明なら、影響する資産は再び保留になります。</p></form></details>`;
+  return `<section class="issue ${i.blocking && open ? 'blocking' : 'advisory'}${open ? '' : ' closed'}" aria-labelledby="n${i.integrity_id}">
+    <h3 id="n${i.integrity_id}">#${i.integrity_id} ${esc(NOTICE_KIND[i.kind] ?? i.kind)} <span class="badge ${open ? (i.blocking ? 'b-bad' : 'b-warn') : 'b-ok'}">${esc(NOTICE_STATUS[i.status] ?? i.status)}</span>${i.blocking ? ' <span class="note">公開を止める種類</span>' : ''}</h3>
+    <p><a href="/evidence/${esc(i.evidence_id)}">${esc(i.evidence_id)}</a> ${esc(i.title_original)}</p>
+    <p class="note">検出：${esc(i.detected_via)}・${esc(i.detected_at.slice(0, 10))}${i.detail ? `・${linkify(esc(i.detail))}` : ''}${i.notice_key ? `・通知 ${esc(i.notice_key)}` : ''}</p>
+    ${i.confirmed_by ? `<p class="note">確認：${esc(i.confirmed_by)}</p>` : ''}${i.adjudicated_by ? `<p class="note">裁定：${esc(i.adjudicated_by)}・${esc(i.adjudicated_at?.slice(0, 10) ?? '')}・${esc(i.adjudication_note ?? '')}</p>` : ''}
+    ${i.assets.length ? `<p class="note">影響する資産：${i.assets.map((a) => `<a href="/asset/${esc(a.asset_id)}">${esc(a.asset_id)}</a>（${esc(EDITORIAL_LABEL[a.editorial_status as EditorialStatus] ?? a.editorial_status)}）`).join('、')}</p>` : ''}
+    ${forms}</section>`;
+}
+
+export function renderIntegrity(ctx: PageContext, items: IntegrityItem[], all: boolean): string {
+  const open = items.filter((i) => i.status === 'candidate' || i.status === 'confirmed');
+  return layout(ctx, '通知の裁定', `<p><a href="/">← 一覧</a></p>
+<h1>訂正・撤回・懸念表明の通知</h1>
+<p class="note">通知が来た研究に依存する記事・要約・基準ページは、裁定まで保留されます。裁定しても自動では再公開しません（ADR-0011）。${all ? '<a href="/integrity">未裁定だけを表示</a>' : '<a href="/integrity?all=1">裁定済みも表示</a>'}</p>
+<p class="counts">未裁定 ${open.length}（公開を止める種類 ${open.filter((i) => i.blocking).length}）</p>
+${items.map((i) => integrityItem(ctx, i)).join('') || '<p class="note">該当する通知はありません。</p>'}`);
 }
 
 export function renderError(ctx: PageContext, status: number, message: string): string {

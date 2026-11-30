@@ -16,8 +16,9 @@ import {
   addOutcome, approveAsset, correctOutcome, markOutcomeNotReported, raiseIssue, requestChanges, resolveIssue, reviseParagraph, submitAsset,
   syncAutoIssues, unverifyOutcome, verifyField, verifyOutcome, ReviewConflict, CHECKLIST, type OutcomePatch,
 } from '../pipeline/review/actions.ts';
-import { assetDetail, evidenceDetail, reviewQueue } from '../pipeline/review/model.ts';
-import { renderAsset, renderError, renderEvidence, renderQueue, type PageContext } from '../pipeline/review/render.ts';
+import { assetDetail, evidenceDetail, reviewQueue, versionDiff } from '../pipeline/review/model.ts';
+import { renderAsset, renderDiff, renderError, renderEvidence, renderIntegrity, renderQueue, type PageContext } from '../pipeline/review/render.ts';
+import { confirmIntegrity, dismissIntegrity, IntegrityError, listIntegrity, reopenIntegrity, resolveIntegrity } from '../pipeline/integrity.ts';
 import type { ReferenceCriterion } from '../pipeline/reference/types.ts';
 import { renderConcept } from '../pipeline/review/render-concept.ts';
 import {
@@ -57,7 +58,7 @@ function readBody(req: IncomingMessage): Promise<URLSearchParams> {
   });
 }
 
-const safeBack = (b: string | null) => (b && /^\/(?:evidence|asset|concept)\/[A-Za-z0-9_.-]+$/.test(b) ? b : '/');
+const safeBack = (b: string | null) => (b && (/^\/(?:evidence|asset|concept)\/[A-Za-z0-9_.-]+$/.test(b) || b === '/integrity') ? b : '/');
 const numOrNull = (v: string | null) => (v == null || v.trim() === '' ? null : Number(v));
 const textOrNull = (v: string | null) => (v == null || v.trim() === '' ? null : v.trim());
 
@@ -82,6 +83,10 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
 
       if (req.method === 'GET') {
         if (url.pathname === '/') return send(res, 200, renderQueue(ctx, { ...(await reviewQueue(db)), concepts: await conceptQueue(db) }));
+        if (url.pathname === '/integrity') {
+          const all = url.searchParams.get('all') === '1';
+          return send(res, 200, renderIntegrity(ctx, await listIntegrity(db, { all }), all));
+        }
         let m = url.pathname.match(/^\/evidence\/(GME-\d{6})$/);
         if (m) {
           const d = await evidenceDetail(db, m[1]!);
@@ -91,6 +96,12 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
         if (m) {
           const d = await conceptDetail(db, m[1]!);
           return d ? send(res, 200, renderConcept(ctx, d)) : send(res, 404, renderError(ctx, 404, '基本概念が見つかりません。'));
+        }
+        m = url.pathname.match(/^\/asset\/([A-Za-z0-9_.-]+)\/diff$/);
+        if (m) {
+          const n = (k: string) => { const v = Number(url.searchParams.get(k)); return Number.isInteger(v) && v > 0 ? v : undefined; };
+          const d = await versionDiff(db, m[1]!, n('from'), n('to'));
+          return d ? send(res, 200, renderDiff(ctx, d)) : send(res, 404, renderError(ctx, 404, '記事が見つかりません。'));
         }
         m = url.pathname.match(/^\/asset\/([A-Za-z0-9_.-]+)$/);
         if (m) {
@@ -156,6 +167,20 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
               await verifyField(db, { reviewerId, evidenceId: f.get('evidence_id') ?? '', fieldKey: f.get('field_key') ?? '', expectedHash, value, sourceUrl: textOrNull(f.get('source_url')), locator: textOrNull(f.get('locator')) });
               return go('ok', op === 'verify_field' ? '項目を照合済みにしました。' : '項目を修正して照合済みにしました。');
             }
+            case 'integrity_confirm': {
+              const impacted = await confirmIntegrity(db, Number(f.get('integrity_id')), reviewerId);
+              return go('ok', `通知を確認しました。影響する資産（保留のまま）：${impacted.join('、') || 'なし'}`);
+            }
+            case 'integrity_dismiss':
+              await dismissIntegrity(db, Number(f.get('integrity_id')), reviewerId, f.get('reason') ?? '');
+              return go('ok', '却下として記録しました。影響する資産は自動では再公開されません。');
+            case 'integrity_resolve': {
+              const r = await resolveIntegrity(db, Number(f.get('integrity_id')), reviewerId, f.get('reason') ?? '', { keepVerifications: f.get('keep') === '1' });
+              return go('ok', `解決として記録しました（残した照合 ${r.keptVerifications} 件）。影響する資産は提出・承認・公開し直してください。`);
+            }
+            case 'integrity_reopen':
+              await reopenIntegrity(db, Number(f.get('integrity_id')), reviewerId, f.get('reason') ?? '');
+              return go('ok', '候補に戻しました。影響する資産は再び保留になります。');
             case 'raise_issue':
               await raiseIssue(db, {
                 reviewerId, evidenceId: textOrNull(f.get('evidence_id')), assetId: textOrNull(f.get('asset_id')),
@@ -231,7 +256,7 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
               return go('err', '不明な操作です。');
           }
         } catch (e) {
-          const text = e instanceof ReviewConflict || e instanceof ConceptConflict ? e.message : (e as Error).message.replace(/^error:\s*/i, '');
+          const text = e instanceof ReviewConflict || e instanceof ConceptConflict || e instanceof IntegrityError ? e.message : (e as Error).message.replace(/^error:\s*/i, '');
           return go('err', text);
         }
       }

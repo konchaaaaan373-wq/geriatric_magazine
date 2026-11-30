@@ -174,6 +174,16 @@ describe('verification actions', () => {
     await expect(resolveIssue(db, { reviewerId: rev, issueId: Number(auto.issue_id), status: 'resolved', resolution: 'x' })).rejects.toThrow(/自動照合/);
   });
 
+  it('shows the paragraph and character diff between versions (I05)', async () => {
+    const { versionDiff } = await import('../../pipeline/review/model.ts');
+    const d = (await versionDiff(db, OPT))!;
+    expect(d.to).toBeGreaterThan(d.from);
+    const changed = d.ops.filter((o) => o.op === 'change');
+    expect(changed.length).toBeGreaterThan(0);
+    expect(changed.some((o) => o.op === 'change' && o.chars.some((c) => c.op === 'add' && c.text.includes('確認後の改稿')))).toBe(true);
+    expect((await versionDiff(db, OPT, 1, 1))!.ops.every((o) => o.op === 'same')).toBe(true);
+  });
+
   it('lists the queue with counts', async () => {
     const q = await reviewQueue(db);
     expect(q.evidence.length).toBeGreaterThanOrEqual(20);
@@ -211,6 +221,25 @@ describe('review server', () => {
     expect((await http('GET', '/', { host: 'evil.example:80' })).status).toBe(421);
     expect((await http('POST', '/action', { origin: 'https://evil.example', body: { csrf, op: 'sync_auto', asset_id: OPT } })).status).toBe(403);
     expect((await http('POST', '/action', { body: { op: 'sync_auto', asset_id: OPT } })).status).toBe(403);
+  });
+
+  it('lists notices and adjudicates one from the screen (reason required)', async () => {
+    const page = await http('GET', '/integrity');
+    expect(page.status).toBe(200);
+    expect(page.body).toContain('公開を止める種類');
+    const n = (await db.query(`SELECT integrity_id FROM integrity_events WHERE kind='source_version_change' AND status='candidate' ORDER BY integrity_id LIMIT 1`)).rows[0].integrity_id;
+    const noReason = await http('POST', '/action', { body: { csrf, op: 'integrity_dismiss', integrity_id: String(n), reason: '', back: '/integrity' } });
+    expect(decodeURIComponent(noReason.location!)).toMatch(/^\/integrity\?err=.*理由/);
+    const ok = await http('POST', '/action', { body: { csrf, op: 'integrity_dismiss', integrity_id: String(n), reason: '書誌の表記の更新のみで内容に影響しない（試験）', back: '/integrity' } });
+    expect(ok.location).toMatch(/^\/integrity\?ok=/);
+    expect((await db.query(`SELECT status, adjudicated_by FROM integrity_events WHERE integrity_id=$1`, [n])).rows[0]).toEqual({ status: 'dismissed', adjudicated_by: rev });
+  });
+
+  it('renders the version diff page', async () => {
+    const r = await http('GET', `/asset/${OPT}/diff`);
+    expect(r.status).toBe(200);
+    expect(r.body).toContain('版の差分');
+    expect(r.body).toContain('<ins>');
   });
 
   it('renders the queue, a study and an article side by side', async () => {
