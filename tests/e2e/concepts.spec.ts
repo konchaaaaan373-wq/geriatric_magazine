@@ -66,3 +66,26 @@ test.describe('concept pages (specimen build)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('表示見本');
   });
 });
+
+test.describe('structured data and topic links (specimen build)', () => {
+  test.skip(!HAS_SPECIMEN, 'run "npm run build:specimen" first');
+
+  test('public concept page carries MedicalWebPage JSON-LD without internal ids; preview carries none', async ({ page }) => {
+    await page.goto(`${PUBLIC}${PAGE}`);
+    const raw = await page.locator('script[type="application/ld+json"]').allTextContents();
+    expect(raw).toHaveLength(1);
+    const ld = JSON.parse(raw[0]!) as Record<string, unknown>;
+    expect(ld['@type']).toBe('MedicalWebPage');
+    expect(raw[0]).not.toMatch(/GME-\d{6}/);
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /表示見本/);
+    await page.goto(`${PREVIEW}${PAGE}`);
+    await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
+  });
+
+  test('topic page links to its concepts and the concept page links back', async ({ page }) => {
+    await page.goto(`${PUBLIC}/topics/frailty/`);
+    await page.getByRole('link', { name: '表示見本' }).click();
+    await expect(page).toHaveURL(/\/concepts\/specimen-page\/$/);
+    await expect(page.getByRole('link', { name: 'フレイルと生活機能' })).toHaveAttribute('href', '/topics/frailty/');
+  });
+});

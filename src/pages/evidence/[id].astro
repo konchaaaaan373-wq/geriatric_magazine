@@ -5,6 +5,7 @@ import Status from '../../components/Status.astro';
 import { evidenceList, topicList, articleList, isPreview } from '../../lib/data';
 import { DATA_STATUS_LABEL, FIELD_LABEL, LANG_LABEL, TRANSLATION_LABEL, formatEstimate, formatPartialDateJa, verifiedLabel } from '../../lib/labels';
 import type { EvidenceView, FieldView } from '../../../pipeline/snapshot-types';
+import { evidenceLd } from '../../lib/structured-data';
 
 export function getStaticPaths() {
   return evidenceList().map((e) => ({ params: { id: e.evidence_id }, props: { e } }));
@@ -33,7 +34,7 @@ const reviewed = e.summary?.human_approved === true;
 const aiScope = e.summary?.extra['verification_scope'];
 const locatorText = (o: EvidenceView['outcomes'][number], key: string) => typeof o.locator?.[key] === 'string' ? String(o.locator[key]) : '';
 ---
-<Base title={e.title_ja?.text ?? e.title_original} section="evidence" description={`${e.design?.label_ja ?? '研究'}：${e.title_original}`}>
+<Base title={e.title_ja?.text ?? e.title_original} section="evidence" description={`${e.design?.label_ja ?? '研究'}：${e.title_original}`} jsonLd={evidenceLd(e, Astro.site?.origin)} ogType="article">
   <article class="wrap ev">
     <nav class="crumbs" aria-label="現在地"><a href="/evidence/">最新エビデンス</a> <span aria-hidden="true">›</span> <span class="num">{e.evidence_id}</span></nav>
     <header class="ev__head">

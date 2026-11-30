@@ -107,3 +107,18 @@ describe('primary source links (PR #6)', () => {
     expect(primarySource([{ type: 'isrctn', value: '32453368' }, { type: 'other', value: '10.1001/jama.2020.4871' }])).toBeNull();
   });
 });
+
+describe('structured data (U06)', () => {
+  it('is emitted only for approved pages, without internal ids or invented reviewers', async () => {
+    const { conceptLd, evidenceLd, websiteLd, ldJson } = await import('../../src/lib/structured-data.ts');
+    const c = { concept_id: 'c', name_ja: '模式', name_en: 'specimen', taxonomy: 'concept' as const, topic_id: null, aliases: ['別名'], sort_order: 1,
+      page: view(true), criteria: [crit({ source: { evidence_id: 'GME-000123', title: '模式出典', document_type: 'report', identifiers: [{ type: 'url', value: 'https://example.org/s', url: null }], url: 'https://example.org/s' } })] };
+    const ld = conceptLd(c, 'https://example.org')!;
+    expect(ld).toMatchObject({ '@type': 'MedicalWebPage', url: 'https://example.org/concepts/c/', about: { '@type': 'DefinedTerm', name: '模式', alternateName: ['specimen', '別名'] } });
+    expect(JSON.stringify(ld)).not.toMatch(/GME-\d{6}|reviewedBy|author|publisher/);
+    expect(conceptLd({ ...c, page: view(false) })).toBeNull();
+    expect(evidenceLd({ summary: null, retracted: false } as never)).toBeNull();
+    expect(websiteLd()).not.toHaveProperty('potentialAction');
+    expect(ldJson({ x: '</script><b>' })).not.toContain('</script>');
+  });
+});

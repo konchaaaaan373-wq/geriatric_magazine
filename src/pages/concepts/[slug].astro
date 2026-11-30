@@ -2,7 +2,8 @@
 import Base from '../../layouts/Base.astro';
 import Body from '../../components/Body.astro';
 import Status from '../../components/Status.astro';
-import { conceptList, isPreview } from '../../lib/data';
+import { conceptList, isPreview, topicById } from '../../lib/data';
+import { conceptLd } from '../../lib/structured-data';
 import { CHECK_SCOPE_LABEL, CRITERION_ROLE_LABEL, DATA_STATUS_LABEL, SEX_LABEL, TAXONOMY_LABEL, thresholdText } from '../../lib/labels';
 import type { ConceptView, CriterionView } from '../../../pipeline/snapshot-types';
 
@@ -29,8 +30,9 @@ const links = (s: CriterionView['source']) => {
 };
 const statusText = (k: CriterionView) => (k.human_verified ? (k.data_status === 'reported' ? '人が原典と照合済み' : `${DATA_STATUS_LABEL[k.data_status]}（人が照合）`) : DATA_STATUS_LABEL[k.data_status]);
 const reviewed = page?.human_approved === true;
+const topic = c.topic_id ? topicById(c.topic_id) : undefined;
 ---
-<Base title={c.name_ja} section="concepts" description={page?.dek ?? `${c.name_ja}の定義と、版ごとの評価・診断の基準`}>
+<Base title={c.name_ja} section="concepts" description={page?.dek ?? `${c.name_ja}の定義と、版ごとの評価・診断の基準`} jsonLd={conceptLd(c, Astro.site?.origin)} ogType="article">
   <div class="wrap">
     <header class="page-head">
       <p class="kicker"><a href="/concepts/">基本概念</a>・{TAXONOMY_LABEL[c.taxonomy] ?? c.taxonomy}</p>
@@ -43,6 +45,11 @@ const reviewed = page?.human_approved === true;
         {page && <span class="num">第{page.version_no}版</span>}
       </p>
       {c.aliases.length > 0 && <p class="concept-aliases">別名・略語：{c.aliases.join('、')}</p>}
+      {topic && (
+        <p class="concept-topic">関連テーマ：<a href={`/topics/${topic.topic_id}/`}>{topic.name_ja}</a>
+          {topic.evidence_ids.length > 0 && <>・<a href={`/evidence/?topic=${topic.topic_id}`}>このテーマの研究 {topic.evidence_ids.length}件</a></>}
+        </p>
+      )}
     </header>
 
     <p class="caution">基準は版・対象集団・測定法によって異なります。個人の診断や治療の判断に使う前に、原典と最新の版を確認してください。このページは医学的助言ではありません。</p>
@@ -106,6 +113,8 @@ const reviewed = page?.human_approved === true;
 <style>
   .concept-en { margin: calc(-1 * var(--space-2)) 0 var(--space-3); color: var(--ink-2); font-size: var(--fs-sm); }
   .concept-aliases { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  .concept-topic { margin: var(--space-2) 0 0; font-size: var(--fs-sm); }
+  .concept-topic a { display: inline-block; min-height: 24px; }
   .caution { margin: 0 0 var(--space-5); padding: var(--space-3) var(--space-4); background: var(--paper-sunk); border-left: 3px solid var(--rule-strong); font-size: var(--fs-sm); max-width: 52rem; }
   .concept-body { border-top: 2px solid var(--rule-strong); padding-top: var(--space-4); }
   .concept-body :global(h2:first-child) { margin-top: 0; }

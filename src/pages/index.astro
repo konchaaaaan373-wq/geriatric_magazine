@@ -4,6 +4,7 @@ import EvidenceRow from '../components/EvidenceRow.astro';
 import Status from '../components/Status.astro';
 import EmptyState from '../components/EmptyState.astro';
 import { evidenceList, articleList, topicList, conceptList, isPreview } from '../lib/data';
+import { websiteLd } from '../lib/structured-data';
 
 const evidence = evidenceList().slice(0, 6);
 const articles = articleList();
@@ -14,7 +15,7 @@ const total = evidenceList().length;
 const awaitingPublication = total === 0 && articles.length === 0;
 const concepts = conceptList();
 ---
-<Base title="老年医学マガジン" section="home">
+<Base title="老年医学マガジン" section="home" jsonLd={websiteLd(Astro.site?.origin)}>
   <section class="intro" aria-labelledby="mission">
     <div class="wrap intro__grid">
       <div>

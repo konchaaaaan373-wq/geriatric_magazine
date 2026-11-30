@@ -1,13 +1,20 @@
 ---
 import '../styles/global.css';
 import { isPreview, allowIndexing, snapshot } from '../lib/data';
+import { ldJson, SITE_NAME } from '../lib/structured-data';
 
 interface Props {
   title: string;
   description?: string;
   section?: 'home' | 'evidence' | 'topics' | 'concepts' | 'learn' | 'about' | 'internal';
+  /** schema.org の JSON-LD（公開チャンネルの承認済みページだけ。src/lib/structured-data.ts） */
+  jsonLd?: Record<string, unknown> | null;
+  ogType?: 'website' | 'article';
 }
-const { title, description = '世界の老年医学の最新エビデンスを集め、専門医だけでなく、医療・介護に関わる人と市民に届ける。', section } = Astro.props;
+const { title, description = '世界の老年医学の最新エビデンスを集め、専門医だけでなく、医療・介護に関わる人と市民に届ける。', section, jsonLd = null, ogType = 'website' } = Astro.props;
+// 正規URL：SITE_URL（ドメイン決定後）があるときだけ。試作版には出さない
+const canonical = !isPreview && Astro.site ? new URL(Astro.url.pathname, Astro.site).href : null;
+const ld = !isPreview && jsonLd ? ldJson(jsonLd) : null;
 const meta = snapshot().meta;
 const fullTitle = section === 'home' ? '老年医学マガジン' : `${title}｜老年医学マガジン`;
 const nav = [
@@ -26,6 +33,15 @@ const nav = [
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {!allowIndexing && <meta name="robots" content="noindex, nofollow, noarchive" />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:locale" content="ja_JP" />
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta name="twitter:card" content="summary" />
+    {ld && <script type="application/ld+json" is:inline set:html={ld} />}
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>

@@ -5,6 +5,7 @@ import Status from '../../components/Status.astro';
 import { articleList, evidenceById, topicById, isPreview } from '../../lib/data';
 import { primarySource } from '../../lib/source-link';
 import { formatUpdated } from '../../lib/labels';
+import { articleLd } from '../../lib/structured-data';
 import type { AssetView } from '../../../pipeline/snapshot-types';
 
 export function getStaticPaths() {
@@ -16,7 +17,7 @@ const topic = a.topic_id ? topicById(a.topic_id) : undefined;
 const evidence = a.evidence_ids.map(evidenceById).filter((e) => e !== undefined);
 const consult = Array.isArray(a.extra['consult']) ? (a.extra['consult'] as unknown[]).filter((x): x is string => typeof x === 'string') : [];
 ---
-<Base title={a.title} section="learn" description={a.dek ?? a.title}>
+<Base title={a.title} section="learn" description={a.dek ?? a.title} jsonLd={articleLd(a, evidence, Astro.site?.origin)} ogType="article">
   <article class="wrap article">
     <header class="article__head">
       <p class="kicker kicker--public">一般向け{topic && <> ・<a href={`/topics/${topic.topic_id}/`}>{topic.name_ja}</a></>}</p>

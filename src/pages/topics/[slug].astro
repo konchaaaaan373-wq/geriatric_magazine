@@ -4,7 +4,7 @@ import Body from '../../components/Body.astro';
 import Status from '../../components/Status.astro';
 import EvidenceRow from '../../components/EvidenceRow.astro';
 import EmptyState from '../../components/EmptyState.astro';
-import { topicList, evidenceById, articleById, isPreview } from '../../lib/data';
+import { topicList, evidenceById, articleById, conceptList, isPreview } from '../../lib/data';
 import type { TopicView } from '../../../pipeline/snapshot-types';
 
 export function getStaticPaths() {
@@ -16,7 +16,8 @@ const topicNames = Object.fromEntries(topicList().map((x) => [x.topic_id, x.name
 const evidence = t.evidence_ids.map(evidenceById).filter((e) => e !== undefined);
 const articles = t.article_ids.map(articleById).filter((a) => a !== undefined);
 const page = t.page;
-const hasContent = page || evidence.length || articles.length;
+const concepts = conceptList().filter((c) => c.topic_id === t.topic_id);
+const hasContent = page || evidence.length || articles.length || concepts.length;
 ---
 <Base title={t.name_ja} section="topics" description={page?.dek ?? `${t.name_ja}に関する老年医学の研究と読みもの`}>
   <div class="wrap">
@@ -42,6 +43,19 @@ const hasContent = page || evidence.length || articles.length;
         )}
       </div>
       <aside class="topic-aside" aria-labelledby="h-learn">
+        {concepts.length > 0 && (
+          <section class="topic-concepts" aria-labelledby="h-concepts">
+            <div class="section-head">
+              <p class="kicker kicker--pro">定義と基準</p>
+              <h2 id="h-concepts">基本概念</h2>
+            </div>
+            <ul class="plain-list aside-list">
+              {concepts.map((c) => (
+                <li><a href={`/concepts/${c.concept_id}/`}>{c.name_ja}</a>{isPreview && c.page && <Status status={c.page.editorial_status} />}</li>
+              ))}
+            </ul>
+          </section>
+        )}
         <div class="section-head">
           <p class="kicker kicker--public">一般向け</p>
           <h2 id="h-learn">読みもの</h2>
@@ -77,4 +91,5 @@ const hasContent = page || evidence.length || articles.length;
   .aside-list li { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); justify-items: start; }
   .aside-list a { font-weight: 700; }
   .topic-evidence { margin-top: var(--space-7); }
+  .topic-concepts { margin-bottom: var(--space-6); }
 </style>
