@@ -10,10 +10,11 @@ import Base from '../../layouts/Base.astro';
 import Status from '../../components/Status.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import FigureTableView from '../../components/FigureTableView.astro';
+import EditionTimeline from '../../components/EditionTimeline.astro';
 import EvidenceRow from '../../components/EvidenceRow.astro';
 import { conceptSources, evidenceList, topicList, isPreview } from '../../lib/data';
 import {
-  activeClusters, clusterHasPages, clusterPages, conceptOf, perspectivesForCluster, resolvedPages, setLink, type ResolvedPage,
+  activeClusters, clusterHasPages, clusterPages, conceptOf, perspectivesForCluster, resolvedPages, setLink, timelineFor, type ResolvedPage,
 } from '../../lib/reference';
 import { figuresFor } from '../../lib/figures';
 import { figureUrl } from '../../lib/reference';
@@ -79,6 +80,8 @@ const jump = concept ? [
 ] : [];
 
 const members = cluster ? clusterPages(cluster) : [];
+// 版の年表は、ハブ・概要（〜とは）・変遷のページに出す（目録の書誌情報だけ）
+const timeline = cluster && (hub || page?.type === 'overview' || page?.type === 'history') ? timelineFor(cluster) : null;
 const perspectives = cluster ? perspectivesForCluster(cluster) : [];
 const related = cluster ? evidenceList().filter((e) => e.topics.some((t) => cluster.topic_ids.includes(t))).slice(0, 5) : [];
 const updated = c?.updated_at.slice(0, 10) ?? '';
@@ -110,6 +113,7 @@ const jsonLd = [
             <li><span class="ref-members__type">{PAGE_TYPE_LABEL[m.page.type]}</span>{m.asset ? <a href={m.path}>{m.page.title}</a> : <span>{m.page.title}<span class="sub">監修中</span></span>}</li>
           ))}
         </ol>
+        {timeline && <EditionTimeline timeline={timeline} />}
       </>
     )}
 
@@ -183,6 +187,8 @@ const jsonLd = [
             {s.paragraphs.map((p) => <p>{p.text}{cites(p.citations).map((x) => <a class="cite" href={`#src-${x.key}`} title={x.locator} aria-label={`原典${x.n}（${x.locator}）`}>[{x.n}]</a>)}</p>)}
           </section>
         ))}
+
+        {timeline && <EditionTimeline timeline={timeline} />}
 
         {concept.timeline.length > 0 && (
           <section id="history" class="ref__history" aria-labelledby="h-history">

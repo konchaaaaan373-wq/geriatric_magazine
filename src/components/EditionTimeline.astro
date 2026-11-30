@@ -1,0 +1,52 @@
+---
+/**
+ * 診断基準の版の年表（ADR-0013）。目録の書誌情報だけから作る。SVG（/figures/{cluster}-editions.svg）と同じモデル。
+ * 版の基準ページがこのチャネルにあるときだけリンクする（public は承認済みだけ）。
+ */
+import type { EditionTimeline } from '../../pipeline/reference/timeline';
+interface Props { timeline: EditionTimeline }
+const { timeline: t } = Astro.props;
+const figure = `/figures/${t.cluster}-editions.svg`;
+---
+<section class="tl" aria-labelledby={`h-tl-${t.cluster}`}>
+  <h2 id={`h-tl-${t.cluster}`}>基準の版の年表</h2>
+  <ol class="tl__families">
+    {t.families.map((f) => (
+      <li class="tl__family">
+        <p class="tl__name">{f.label}<span class="sub">{f.issuer}</span></p>
+        <ol class="tl__editions">
+          {f.editions.map((e) => (
+            <li class:list={['tl__edition', e.latest && 'is-latest']}>
+              <span class="tl__year num">{e.year}年</span>
+              {e.href ? <a href={e.href}>{e.label}</a> : <span>{e.label}</span>}
+              {e.latest && <span class="tl__badge">最新</span>}
+              {e.note && <span class="sub">{e.note}</span>}
+            </li>
+          ))}
+        </ol>
+      </li>
+    ))}
+  </ol>
+  <p class="tl__note">基準名と年は各原典の書誌情報によります。各版の内容は、それぞれの基準ページと原典で確かめてください。</p>
+  <details class="tl__image">
+    <summary>年表を図（SVG画像）で見る・保存する</summary>
+    <a href={figure}><img src={figure} alt={`${t.title}。内容は上の一覧と同じ。`} width="1200" loading="lazy" decoding="async" /></a>
+  </details>
+</section>
+<style>
+  .tl__families { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
+  @media (min-width: 48rem) { .tl__families { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); } }
+  .tl__name { font-weight: 700; margin: 0 0 var(--space-2); }
+  .sub { display: block; color: var(--ink-2); font-size: var(--fs-xs); font-weight: 400; }
+  .tl__editions { list-style: none; margin: 0; padding: 0 0 0 var(--space-4); border-left: 2px solid var(--rule-strong); }
+  .tl__edition { position: relative; padding: var(--space-1) 0 var(--space-2); display: flex; flex-wrap: wrap; gap: 0 var(--space-2); align-items: baseline; }
+  .tl__edition::before { content: ''; position: absolute; left: calc(-1 * var(--space-4) - 7px); top: 0.7em; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--pro); background: var(--paper); }
+  .tl__edition.is-latest::before { background: var(--pro); }
+  .tl__edition a { display: inline-flex; min-height: 44px; align-items: center; }
+  .tl__year { font-weight: 700; min-width: 4.5em; }
+  .tl__badge { font-size: var(--fs-xs); font-weight: 700; color: var(--pro); border: 1px solid currentColor; padding: 0 0.35em; }
+  .tl__note { font-size: var(--fs-sm); color: var(--ink-2); }
+  .tl__image { font-size: var(--fs-sm); }
+  .tl__image summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+  .tl__image img { display: block; max-width: 100%; height: auto; border: 1px solid var(--rule); background: #fff; }
+</style>

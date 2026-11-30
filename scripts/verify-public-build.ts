@@ -41,7 +41,9 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
   // Reference（ADR-0013）：承認済みの概念ページの URL と、承認済みのページを持つクラスタの入口だけ
   const allowedReference = new Set<string>(['/reference/', ...[...approvedConcepts].map(pathForSlug)]);
   for (const c of REFERENCE_CLUSTERS) if (c.pages.some((pg) => approvedConcepts.has(pg.id))) allowedReference.add(`/reference/${c.id}/`);
-  const figureAllowed = (id: string) => [...approvedConcepts].some((slug) => id === `${slug}-criteria` || id === `${slug}-comparison`);
+  const clustersWithApproved = new Set(REFERENCE_CLUSTERS.filter((c) => c.pages.some((pg) => approvedConcepts.has(pg.id))).map((c) => c.id));
+  const figureAllowed = (id: string) => [...approvedConcepts].some((slug) => id === `${slug}-criteria` || id === `${slug}-comparison`)
+    || [...clustersWithApproved].some((c) => id === `${c}-editions`);
 
   if (existsSync(join(dist, 'internal'))) add('internal/', 'internal-pages', 'internal directory exists in public build');
 
