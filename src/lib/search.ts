@@ -3,8 +3,12 @@
  * - NFKC で全角英数・半角カナを統一し、小文字化
  * - カタカナをひらがなに寄せる（「フレイル」「ふれいる」を同一視）
  * - 空白・記号を除いて部分一致
+ * - 空白で区切った語はすべてを含むもの（AND）。各語は同義語・略語に広げる（OR、src/lib/search-vocab.ts）
+ * - 題名・誌名・研究デザイン・識別子に加え、テーマ名でも当てる
  * 形態素解析は行わない。全文検索が必要になれば Pagefind 等を検討する（ADR-0004）。
  */
+import { SYNONYM_GROUPS, type SynonymGroups } from './search-vocab.ts';
+
 export function normalizeForSearch(s: string): string {
   return s
     .normalize('NFKC')
@@ -40,16 +44,48 @@ export interface Filters {
   sort: 'new' | 'old' | 'title';
 }
 
-export function filterAndSort(items: IndexItem[], f: Filters, keys?: Map<string, string>): IndexItem[] {
-  const q = normalizeForSearch(f.q);
+/** 検索の対象文字列（正規化済み）。テーマ名を含める */
+export function searchKey(it: IndexItem, topicNames: Record<string, string> = {}): string {
+  return normalizeForSearch([it.t, it.o, it.j, it.d, it.id, ...it.ids, ...it.tp.map((t) => topicNames[t] ?? '')].join(' '));
+}
+
+/** 正規化した語 → 同じ組の語（自分を含む）。辞書は一度だけ作る */
+const expansionCache = new WeakMap<SynonymGroups, Map<string, string[]>>();
+function expansionIndex(groups: SynonymGroups): Map<string, string[]> {
+  let m = expansionCache.get(groups);
+  if (m) return m;
+  m = new Map();
+  for (const g of groups) {
+    const terms = [...new Set(g.map(normalizeForSearch).filter(Boolean))];
+    for (const t of terms) m.set(t, [...new Set([...(m.get(t) ?? []), ...terms])]);
+  }
+  expansionCache.set(groups, m);
+  return m;
+}
+
+/**
+ * 検索語を「語ごとの候補」に分ける。語と語は AND、候補どうしは OR。
+ * 語が同義語の組のどれかと一致すれば、その組の語すべてを候補にする（「多剤併用」→ polypharmacy など）。
+ * 空白を含む同義語（"systematic review" など）に一致する入力は、語に分けずにひとまとまりで扱う。
+ */
+export function expandQuery(q: string, groups: SynonymGroups = SYNONYM_GROUPS): string[][] {
+  const idx = expansionIndex(groups);
+  const whole = normalizeForSearch(q);
+  if (!whole) return [];
+  if (idx.has(whole)) return [idx.get(whole)!];
+  return q.split(/[\s　]+/).map(normalizeForSearch).filter(Boolean).map((t) => idx.get(t) ?? [t]);
+}
+
+export function filterAndSort(items: IndexItem[], f: Filters, keys?: Map<string, string>, groups: SynonymGroups = SYNONYM_GROUPS, topicNames: Record<string, string> = {}): IndexItem[] {
+  const terms = expandQuery(f.q, groups);
   const out = items.filter((it) => {
     if (f.topic && !it.tp.includes(f.topic)) return false;
     if (f.design && it.dc !== f.design) return false;
     if (f.year && !it.y.startsWith(f.year)) return false;
     if (f.lang && !it.lg.includes(f.lang)) return false;
-    if (q) {
-      const key = keys?.get(it.id) ?? normalizeForSearch([it.t, it.o, it.j, it.d, it.id, ...it.ids].join(' '));
-      if (!key.includes(q)) return false;
+    if (terms.length) {
+      const key = keys?.get(it.id) ?? searchKey(it, topicNames);
+      if (!terms.every((alts) => alts.some((a) => key.includes(a)))) return false;
     }
     return true;
   });

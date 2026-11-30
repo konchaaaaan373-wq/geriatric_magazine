@@ -75,6 +75,18 @@ test('search: URL parameters apply on load and filters are reflected in the URL'
   expect(dates.length).toBe(CGA);
 });
 
+test('search: Japanese synonyms and abbreviations find English-titled studies; spaces narrow (AND)', async ({ page }) => {
+  await page.goto('/evidence/');
+  await page.fill('#f-q', '多剤併用');
+  const poly = await page.locator('#ev-list > li').count();
+  expect(poly).toBeGreaterThan(0);
+  await page.fill('#f-q', '多剤併用 有病率');
+  await expect.poll(() => page.locator('#ev-list > li').count()).toBeLessThan(poly);
+  expect(await page.locator('#ev-list > li').count()).toBeGreaterThan(0);
+  await page.fill('#f-q', 'CGA');
+  await expect.poll(() => page.locator('#ev-list > li').count()).toBeGreaterThan(0);
+});
+
 test('search from the home page carries the query', async ({ page }) => {
   await page.goto('/');
   await page.fill('#home-q', 'PMID 35521829'.replace('PMID ', ''));
