@@ -127,6 +127,28 @@ END $$ LANGUAGE plpgsql;
 CREATE TRIGGER concept_item_check_append_only BEFORE UPDATE OR DELETE ON concept_item_checks
   FOR EACH ROW EXECUTE FUNCTION trg_concept_item_check_immutable();
 
+-- 公開中・承認済みの概念で、人が「原典と不一致」「確認できない」「照合の取り消し」を記録したら、保留にして公開から外す。
+-- 再公開には照合し直しと、保留より後の再承認が要る（has_valid_approval の hold_since）。
+CREATE FUNCTION trg_concept_item_check_hold() RETURNS trigger AS $$
+DECLARE v_reason text;
+BEGIN
+  IF NEW.action = 'verify' THEN RETURN NEW; END IF;
+  IF EXISTS (SELECT 1 FROM live_assets l WHERE l.asset_id = NEW.asset_id)
+     OR EXISTS (SELECT 1 FROM editorial_assets a WHERE a.asset_id = NEW.asset_id AND a.editorial_status IN ('approved','published')) THEN
+    v_reason := 'concept item ' || NEW.item_id || ' ' || NEW.action || ' (check #' || NEW.check_id || ')';
+    UPDATE editorial_assets
+       SET editorial_status = CASE WHEN editorial_status IN ('excluded','archived') THEN editorial_status ELSE 'needs_recheck' END,
+           hold_reason = v_reason, hold_since = clock_timestamp()
+     WHERE asset_id = NEW.asset_id;
+    INSERT INTO audit_events (actor, action, target, detail)
+    VALUES ('db-trigger', 'hold_asset', NEW.asset_id, jsonb_build_object('item_id', NEW.item_id, 'action', NEW.action, 'reviewer_id', NEW.reviewer_id));
+  END IF;
+  RETURN NEW;
+END $$ LANGUAGE plpgsql;
+
+CREATE TRIGGER concept_item_check_hold AFTER INSERT ON concept_item_checks
+  FOR EACH ROW EXECUTE FUNCTION trg_concept_item_check_hold();
+
 -- ---------------------------------------------------------------
 -- 承認・公開の前提
 -- ---------------------------------------------------------------

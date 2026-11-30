@@ -42,7 +42,16 @@ async function exactEvidence(tx: Tx, s: ReferenceSource): Promise<string | null>
   const r = await tx.query<{ evidence_id: string }>(
     `SELECT DISTINCT evidence_id FROM identifiers WHERE (id_type='pmid' AND value_normalized=$1) OR (id_type='doi' AND value_normalized=$2)`, [pmid, doi]);
   if (r.rows.length > 1) throw new Error(`source ${s.id}: identifiers match more than one record (${r.rows.map((x) => x.evidence_id).join(', ')})`);
-  return r.rows[0]?.evidence_id ?? null;
+  const match = r.rows[0]?.evidence_id ?? null;
+  if (!match) return null;
+  // 一方の識別子だけが一致し、もう一方が食い違う場合は結び付けない（pipeline/reference/workbench.ts の matchReferenceSource と同じ規則）
+  const ids = (await tx.query<{ id_type: string; value_normalized: string }>(
+    `SELECT id_type, value_normalized FROM identifiers WHERE evidence_id=$1 AND id_type IN ('pmid','doi')`, [match])).rows;
+  for (const i of ids) {
+    if (i.id_type === 'pmid' && pmid && i.value_normalized !== pmid) throw new Error(`source ${s.id}: PMID ${pmid} conflicts with ${match} (PMID ${i.value_normalized})`);
+    if (i.id_type === 'doi' && doi && i.value_normalized !== doi) throw new Error(`source ${s.id}: DOI ${doi} conflicts with ${match} (DOI ${i.value_normalized})`);
+  }
+  return match;
 }
 
 async function ensureAiRun(tx: Tx, b: ReferenceBundle, hash: string): Promise<number> {
