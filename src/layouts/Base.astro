@@ -1,22 +1,32 @@
 ---
 import '../styles/global.css';
-import { isPreview, isDesignSpecimen, allowIndexing, snapshot } from '../lib/data';
+import { isPreview, isDesignSpecimen, allowIndexing, snapshot, absoluteUrl } from '../lib/data';
+import { serializeJsonLd, type JsonLd } from '../lib/seo';
 
 interface Props {
   title: string;
   description?: string;
-  section?: 'home' | 'evidence' | 'concepts' | 'topics' | 'learn' | 'about' | 'internal';
+  section?: 'home' | 'reference' | 'evidence' | 'perspectives' | 'topics' | 'learn' | 'about' | 'internal';
+  /** canonical に使うパス（既定は現在のパス） */
+  canonicalPath?: string;
+  /** 構造化データ（公開中の版だけを渡す） */
+  jsonLd?: (JsonLd | null)[];
+  ogType?: 'website' | 'article';
 }
-const { title, description = '世界の老年医学の最新エビデンスを集め、専門医だけでなく、医療・介護に関わる人と市民に届ける。', section } = Astro.props;
+const { title, description = '老年医学の基本概念・診断基準、世界の最新研究、専門的な論説を、原典に戻れる形で。', section, canonicalPath, jsonLd = [], ogType = 'website' } = Astro.props;
 const meta = snapshot().meta;
 const fullTitle = section === 'home' ? '老年医学マガジン' : `${title}｜老年医学マガジン`;
+const canonical = absoluteUrl(canonicalPath ?? Astro.url.pathname);
+// 三本柱（Reference / Evidence / Perspective）を先頭に置く。狭い画面では短い名前で3列×2段にする
 const nav = [
-  { href: '/evidence/', label: '最新エビデンス', key: 'evidence', hint: '医療者向け' },
-  { href: '/concepts/', label: '基本概念', key: 'concepts', hint: '定義・基準' },
-  { href: '/topics/', label: 'テーマ', key: 'topics', hint: '' },
-  { href: '/learn/', label: '読みもの', key: 'learn', hint: '一般向け' },
-  { href: '/about/', label: '理念と方法', key: 'about', hint: '' },
+  { href: '/reference/', label: '基本概念・診断基準', short: '診断基準', key: 'reference', hint: 'Reference' },
+  { href: '/evidence/', label: '最新研究', short: '最新研究', key: 'evidence', hint: 'Evidence' },
+  { href: '/perspectives/', label: '論説', short: '論説', key: 'perspectives', hint: 'Perspective' },
+  { href: '/learn/', label: '読みもの', short: '読みもの', key: 'learn', hint: '一般向け' },
+  { href: '/topics/', label: 'テーマ', short: 'テーマ', key: 'topics', hint: '' },
+  { href: '/about/', label: '理念と方法', short: '理念', key: 'about', hint: '' },
 ];
+const ld = jsonLd.filter((x): x is JsonLd => !!x);
 ---
 <!doctype html>
 <html lang="ja">
@@ -28,6 +38,14 @@ const nav = [
     {!allowIndexing && <meta name="robots" content="noindex, nofollow, noarchive" />}
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content="老年医学マガジン" />
+    <meta property="og:locale" content="ja_JP" />
+    {ld.map((x) => <script type="application/ld+json" is:inline set:html={serializeJsonLd(x)} />)}
   </head>
   <body>
     <a class="skip-link" href="#main">本文へ移動</a>
@@ -49,8 +67,8 @@ const nav = [
           <ul class="nav">
             {nav.map((n) => (
               <li>
-                <a href={n.href} aria-current={section === n.key ? 'page' : undefined}>
-                  {n.label}{n.hint && <span class="nav__hint">{n.hint}</span>}
+                <a href={n.href} aria-label={n.label} aria-current={section === n.key ? 'page' : undefined}>
+                  <span class="nav__label">{n.label}</span><span class="nav__short">{n.short}</span>{n.hint && <span class="nav__hint" lang={/^[A-Za-z]/.test(n.hint) ? 'en' : undefined}>{n.hint}</span>}
                 </a>
               </li>
             ))}
@@ -67,6 +85,7 @@ const nav = [
         <div>
           <p class="site-footer__name">老年医学マガジン</p>
           <p>老年医学は、専門医だけでは完結しない。</p>
+          <p class="site-footer__pillars">基本概念・診断基準／最新研究／論説</p>
         </div>
         <ul class="site-footer__links">
           <li><a href="/about/">理念と編集方針</a></li>
@@ -97,15 +116,18 @@ const nav = [
   .nav a:hover { border-bottom-color: var(--ink-3); }
   .nav a[aria-current='page'] { border-bottom-color: var(--ink); }
   .nav__hint { font-weight: 400; font-size: var(--fs-xs); color: var(--ink-2); }
+  .nav__short { display: none; }
   @media (max-width: 47.99rem) {
-    .site-header__inner { gap: 0; padding-top: var(--space-2); padding-bottom: var(--space-2); }
+    .site-header__inner { gap: 0; padding-top: var(--space-2); padding-bottom: var(--space-1); }
     .masthead { display: inline-flex; align-items: center; min-height: 44px; }
     .masthead__name { font-size: clamp(1.375rem, 6vw, 1.75rem); }
     .site-header nav { width: 100%; }
-    .nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-3); row-gap: 0; }
+    /* 6項目を3列×2段。1項目だけが次の段に残らない */
+    .nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--space-2); row-gap: 0; }
     .nav a { width: 100%; }
+    .nav__label, .nav__hint { display: none; }
+    .nav__short { display: inline; }
   }
-  @media (max-width: 23rem) { .nav__hint { display: none; } }
   main:focus { outline: none; }
   .site-footer { margin-top: var(--space-8); border-top: 1px solid var(--rule-strong); background: var(--paper-sunk); font-size: var(--fs-sm); }
   .site-footer__inner { display: grid; gap: var(--space-4); padding-top: var(--space-6); padding-bottom: var(--space-6); }
@@ -114,5 +136,6 @@ const nav = [
   .site-footer p { margin: 0 0 var(--space-2); }
   .site-footer__links { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
   .site-footer__links a { display: inline-block; padding: 0.35rem 0; }
+  .site-footer__pillars { color: var(--ink-2); }
   .site-footer__note { grid-column: 1 / -1; color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: var(--space-3); }
 </style>

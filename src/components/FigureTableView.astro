@@ -1,0 +1,81 @@
+---
+/**
+ * 基準表・比較表（ADR-0013）。FigureTable を HTML の表として描く。SVG の図（/figures/*.svg）と同じモデル。
+ * 表は横に長いので、キーボードで横移動できるスクロール領域に入れる。
+ */
+import type { FigureTable } from '../../pipeline/reference/figure-table';
+import { STATE_LABEL } from '../../pipeline/reference/figure-table';
+import { figureAlt } from '../../pipeline/reference/svg';
+import { figureUrl } from '../lib/reference';
+
+interface Props { table: FigureTable; sourceNumber: (key: string) => number | undefined; showImage?: boolean }
+const { table: t, sourceNumber, showImage = true } = Astro.props;
+const capId = `cap-${t.id}`;
+---
+<figure class="ftable" id={t.id}>
+  <figcaption id={capId} class="ftable__cap">
+    <span class="ftable__title">{t.title}</span>
+    <span class="ftable__sub">{t.caption}</span>
+  </figcaption>
+  <div class="table-scroll" role="region" aria-labelledby={capId} tabindex="0">
+    <table>
+      <thead>
+        <tr><th scope="col">{t.rowHeader}</th>{t.columns.map((c) => <th scope="col">{c}</th>)}</tr>
+      </thead>
+      {t.groups.map((g) => (
+        <tbody>
+          <tr class="ftable__group"><th scope="rowgroup" colspan={t.columns.length + 1}>{g.label}</th></tr>
+          {g.rows.map((r) => (
+            <tr>
+              <th scope="row">{r.header.lines.map((l, i) => i === 0 ? <span class="ftable__main">{l}</span> : <span class="sub">{l}</span>)}</th>
+              {r.cells.map((c) => (
+                <td class:list={[c.state && c.state !== 'none' && `is-${c.state}`]}>
+                  {c.state && !['none', 'same'].includes(c.state) && <span class="ftable__state">{STATE_LABEL[c.state]}</span>}
+                  {c.lines.map((l, i) => (c.emphasis && (t.kind === 'comparison' || i === 0))
+                    ? <strong class="ftable__value">{l}</strong>
+                    : i === 0 && c.sourceKey && sourceNumber(c.sourceKey)
+                      ? <span><a href={`#src-${c.sourceKey}`}>[{sourceNumber(c.sourceKey)}]</a> {l}</span>
+                      : <span class:list={[i > 0 && 'sub']}>{l}</span>)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      ))}
+    </table>
+  </div>
+  <ul class="ftable__notes">{t.notes.map((n) => <li>{n}</li>)}</ul>
+  <p class="ftable__credit">{t.meta.credit}。図表の版：{t.meta.version}・更新：<time datetime={t.meta.updated}>{t.meta.updated}</time></p>
+  {showImage && (
+    <details class="ftable__image">
+      <summary>この表を図（SVG画像）で見る・保存する</summary>
+      <a href={figureUrl(t.id)}><img src={figureUrl(t.id)} alt={figureAlt(t)} width="1200" loading="lazy" decoding="async" /></a>
+      <p class="sub">図は上の表と同じデータから作っています。引用するときは、このページのURL・版・更新日と原典を併記してください。</p>
+    </details>
+  )}
+</figure>
+
+<style>
+  .ftable { margin: var(--space-5) 0 0; }
+  .ftable__cap { display: grid; gap: var(--space-1); margin-bottom: var(--space-2); }
+  .ftable__title { font-weight: 700; font-size: var(--fs-md); }
+  .ftable__sub { color: var(--ink-2); font-size: var(--fs-sm); }
+  .table-scroll { overflow-x: auto; border: 1px solid var(--rule); }
+  .table-scroll:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  table { border-collapse: collapse; width: 100%; min-width: 44rem; font-size: var(--fs-sm); }
+  th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--rule); }
+  thead th { background: var(--paper-sunk); font-weight: 700; }
+  .ftable__group th { background: var(--paper); color: var(--ink-2); font-size: var(--fs-xs); letter-spacing: 0.04em; padding-top: var(--space-3); }
+  .ftable__main { display: block; font-weight: 700; }
+  .sub { display: block; color: var(--ink-2); font-size: 0.92em; font-weight: 400; }
+  .ftable__value { display: block; font-variant-numeric: tabular-nums; }
+  td.is-changed, td.is-added, td.is-removed { background: var(--status-draft-bg); }
+  td.is-unavailable { color: var(--ink-3); }
+  .ftable__state { display: inline-block; font-size: var(--fs-xs); font-weight: 700; color: var(--status-draft-ink); border: 1px solid currentColor; padding: 0 0.35em; margin-bottom: var(--space-1); }
+  .ftable__notes { margin: var(--space-3) 0 0; padding-left: 1.2em; font-size: var(--fs-sm); color: var(--ink-2); }
+  .ftable__notes li { margin: var(--space-1) 0; }
+  .ftable__credit { font-size: var(--fs-xs); color: var(--ink-2); margin: var(--space-2) 0 0; }
+  .ftable__image { margin-top: var(--space-3); font-size: var(--fs-sm); }
+  .ftable__image summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+  .ftable__image img { display: block; max-width: 100%; height: auto; border: 1px solid var(--rule); background: #fff; }
+</style>

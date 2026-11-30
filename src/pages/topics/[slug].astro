@@ -6,6 +6,8 @@ import EvidenceRow from '../../components/EvidenceRow.astro';
 import EmptyState from '../../components/EmptyState.astro';
 import { topicList, evidenceById, articleById, isPreview } from '../../lib/data';
 import type { TopicView } from '../../../pipeline/snapshot-types';
+import { clusterPages } from '../../lib/reference';
+import { clusterForTopic } from '../../../pipeline/reference/catalog';
 
 export function getStaticPaths() {
   return topicList().map((t) => ({ params: { slug: t.topic_id }, props: { t } }));
@@ -17,6 +19,8 @@ const evidence = t.evidence_ids.map(evidenceById).filter((e) => e !== undefined)
 const articles = t.article_ids.map(articleById).filter((a) => a !== undefined);
 const page = t.page;
 const hasContent = page || evidence.length || articles.length;
+// テーマから Reference へ（このチャネルに版があるページだけ。ADR-0013）
+const referenceLinks = clusterForTopic(t.topic_id).flatMap((c) => clusterPages(c).filter((p) => p.asset).map((p) => ({ path: p.path, title: p.page.title })));
 ---
 <Base title={t.name_ja} section="topics" description={page?.dek ?? `${t.name_ja}に関する老年医学の研究と読みもの`}>
   <div class="wrap">
@@ -33,6 +37,13 @@ const hasContent = page || evidence.length || articles.length;
         </p>
       )}
     </header>
+
+    {referenceLinks.length > 0 && (
+      <nav class="topic-reference" aria-label="このテーマの基本概念・診断基準">
+        <p class="kicker kicker--pro">基本概念・診断基準</p>
+        <ul class="plain-list">{referenceLinks.map((x) => <li><a href={x.path}>{x.title}</a></li>)}</ul>
+      </nav>
+    )}
 
     {!hasContent ? <EmptyState title="このテーマの記事を準備しています" description="解説・研究・読みものを、原著との照合と監修を終えたものから掲載します。" /> : <>
     <div class="topic-grid">
@@ -70,6 +81,9 @@ const hasContent = page || evidence.length || articles.length;
   </div>
 </Base>
 <style>
+  .topic-reference { margin-top: var(--space-4); border-top: 1px solid var(--rule); padding-top: var(--space-2); }
+  .topic-reference ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); }
+  .topic-reference a { display: inline-flex; min-height: 44px; align-items: center; }
   .topic-en { margin: calc(-1 * var(--space-2)) 0 var(--space-3); color: var(--ink-2); font-size: var(--fs-sm); }
   .topic-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); border-top: 2px solid var(--rule-strong); padding-top: var(--space-4); }
   @media (min-width: 60rem) { .topic-grid { grid-template-columns: minmax(0, 1fr) 20rem; gap: var(--space-7); } }

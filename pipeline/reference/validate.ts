@@ -54,6 +54,7 @@ export function assertReferenceBundle(raw: unknown): asserts raw is ReferenceBun
     demand(obj(p), 'Invalid page'); const id = unique(p['id']);
     demand(text(p['title']) && text(p['dek']) && ['concept','syndrome','assessment','diagnostic_criteria'].includes(String(p['taxonomy'])), `Page metadata missing: ${id}`);
     paragraph(p['definition']);
+    demand(p['criteria_coverage'] === undefined || p['criteria_coverage'] === 'complete' || p['criteria_coverage'] === 'partial', `Invalid criteria_coverage: ${id}`);
     demand(Array.isArray(p['sections']) && Array.isArray(p['criteria']) && Array.isArray(p['timeline']) && Array.isArray(p['review_questions']) && Array.isArray(p['related']), `Page lists missing: ${id}`);
     for (const s of p['sections']) {
       demand(obj(s) && text(s['heading']) && Array.isArray(s['paragraphs']), `Invalid section: ${id}`); unique(s['id']);
@@ -72,6 +73,7 @@ export function assertReferenceBundle(raw: unknown): asserts raw is ReferenceBun
       demand(c['value'] === null || (typeof c['value'] === 'number' && Number.isFinite(c['value'])), `Non-finite criterion: ${cid}`);
       demand(c['unit'] === null || text(c['unit']), `Invalid unit: ${cid}`);
       demand(['primary_checked','official_summary_checked','not_accessible'].includes(String(c['ai_check'])), `Invalid check scope: ${cid}`);
+      demand(c['align_key'] === undefined || slug(c['align_key']), `Invalid align_key: ${cid}`);
       if (c['ai_check'] === 'primary_checked') {
         const s = sources.get(c['source_id'])!;
         demand(s['kind'] === 'original' || s['kind'] === 'official', `Derivative source cannot be primary checked: ${cid}`);

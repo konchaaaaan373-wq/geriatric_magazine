@@ -59,7 +59,7 @@ export interface BodySectionView {
 
 export interface AssetView {
   asset_id: string;
-  asset_kind: 'evidence_summary' | 'topic_page' | 'article' | 'concept';
+  asset_kind: 'evidence_summary' | 'topic_page' | 'article' | 'concept' | 'perspective';
   audience: 'professional' | 'public';
   slug: string;
   topic_id: string | null;
@@ -75,7 +75,17 @@ export interface AssetView {
   created_by_kind: 'human' | 'ai';
   updated_at: string;
   hold_reason: string | null;
+  /**
+   * 公開表示に同意した人のクレジット（ADR-0013）。公開中の版だけに付く。
+   * author / co_author：論説の執筆者（署名済み）、reviewer：その版を承認した監修者。
+   * 名前は reviewers.public_credit_allowed=true の人だけ。未設定のときは付けない（架空の監修者を作らない）。
+   */
+  credits?: CreditView[];
+  /** 公開の履歴（人の承認を経て公開された版と日時）。公開中の版だけに付く */
+  revisions?: { version_no: number; published_at: string }[];
 }
+
+export interface CreditView { role: 'author' | 'co_author' | 'reviewer'; display_name: string }
 
 export interface IdentifierView {
   type: string;
@@ -142,7 +152,7 @@ export interface Snapshot {
     channel: Channel;
     generated_at: string;
     content_hash: string;
-    counts: { evidence: number; topics: number; articles: number; concepts?: number };
+    counts: { evidence: number; topics: number; articles: number; concepts?: number; perspectives?: number };
     /** 生成元。公開用スナップショット（data/published）に記録する。content_hash には含めない */
     source?: 'fixture' | 'database';
   };
@@ -151,7 +161,9 @@ export interface Snapshot {
   articles: AssetView[];
   /** 基本概念（定義・診断基準、ADR-0012）。本文は extra.concept。public は人の承認済みで公開中の版だけ */
   concepts: AssetView[];
-  /** concepts が引用する原典。public は公開中の概念が引用するものだけ（人の利用判断が済んだもの） */
+  /** concepts と perspectives が引用する原典。public は公開中のページが引用するものだけ（人の利用判断が済んだもの） */
   concept_sources: ConceptSourceView[];
+  /** 論説・批判的レビュー・Expert Opinion（ADR-0013）。本文は extra.perspective。public は人の承認済みで公開中の版だけ */
+  perspectives: AssetView[];
   internal: InternalView | null;
 }

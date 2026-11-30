@@ -27,7 +27,7 @@ export function verifyPublicSnapshot(snap: Snapshot): SnapshotProblem[] {
   const add = (rule: string, detail: string) => p.push({ rule, detail });
   if (snap.meta.channel !== 'public') add('channel', `snapshot channel is ${snap.meta.channel}`);
   if (snap.internal !== null) add('internal-in-snapshot', 'public snapshot carries internal view');
-  const body = { evidence: snap.evidence, topics: snap.topics, articles: snap.articles, concepts: snap.concepts, concept_sources: snap.concept_sources, internal: snap.internal };
+  const body = { evidence: snap.evidence, topics: snap.topics, articles: snap.articles, concepts: snap.concepts, concept_sources: snap.concept_sources, perspectives: snap.perspectives, internal: snap.internal };
   if (sha256(body) !== snap.meta.content_hash) add('content-hash', 'content does not match meta.content_hash (edited by hand?)');
   for (const e of snap.evidence) {
     if (!e.summary?.human_approved) add('snapshot-unapproved-evidence', e.evidence_id);
@@ -44,5 +44,15 @@ export function verifyPublicSnapshot(snap: Snapshot): SnapshotProblem[] {
     if (!c.extra['concept']) add('snapshot-concept-without-content', c.asset_id);
   }
   for (const s of snap.concept_sources ?? []) if (s.rights_decision !== 'approved_for_summary') add('snapshot-concept-source-rights', s.source_key);
+  if (!Array.isArray(snap.perspectives)) add('snapshot-shape', 'perspectives missing (regenerate with npm run snapshot:publish)');
+  for (const x of snap.perspectives ?? []) {
+    if (!x.human_approved || x.asset_kind !== 'perspective') add('snapshot-unapproved-perspective', x.asset_id);
+    const c = x.extra['perspective'] as { byline?: { kind?: string } } | undefined;
+    if (!c) add('snapshot-perspective-without-content', x.asset_id);
+    // 実在の執筆者の論説には、署名済みで公開表示に同意した執筆者のクレジットが必ずある（ないなら DB の規則を経ていない）
+    if (c?.byline?.kind === 'named_authors' && !(x.credits ?? []).some((k) => k.role === 'author' || k.role === 'co_author')) add('snapshot-perspective-without-author', x.asset_id);
+  }
+  // クレジットは公開中の版だけ。未承認の資産に名前を載せない
+  for (const a of [...snap.articles, ...(snap.concepts ?? []), ...(snap.perspectives ?? [])]) if (!a.human_approved && a.credits?.length) add('snapshot-credit-on-unapproved', a.asset_id);
   return p;
 }

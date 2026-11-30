@@ -1,0 +1,73 @@
+---
+/**
+ * 論説の一覧（ADR-0013）。公開中の論説（public は人の承認済みだけ）と、企画中の題名（医学的主張を含まない）を出す。
+ */
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Status from '../../components/Status.astro';
+import { perspectiveList, isPreview } from '../../lib/data';
+import { breadcrumbJsonLd } from '../../lib/seo';
+import { FORMAT_LABEL, type PerspectiveContent } from '../../../pipeline/perspective/content';
+import { PERSPECTIVE_PLANS } from '../../../pipeline/perspective/plan';
+
+const crumbs = [{ label: 'ホーム', href: '/' }, { label: '論説', href: '/perspectives/' }];
+const items = perspectiveList();
+const planned = PERSPECTIVE_PLANS.filter((x) => !items.some((p) => p.slug === x.id));
+---
+<Base title="論説" section="perspectives" description="新しい診断基準・ガイドラインの改訂・議論のある研究を、根拠に戻って吟味する批判的レビューと論説。" jsonLd={[breadcrumbJsonLd(crumbs)]}>
+  <div class="wrap">
+    <Breadcrumbs items={crumbs} />
+    <header class="page-head">
+      <p class="kicker kicker--pro" lang="en">Perspective</p>
+      <h1>論説</h1>
+      <p class="page-head__lead">
+        新しい診断基準、ガイドラインの改訂、議論のある研究を、根拠に戻って吟味します。学会の見解を紹介するだけでなく、異なる立場や反論も検討します。
+        文ごとに、確立した事実・研究結果・基準の記載・編集部の解釈・仮説・執筆者の意見を区別して示します。
+      </p>
+      <p class="pv-index__rule">Expert Opinion は、実在の執筆者が署名し、監修者が承認したものだけを掲載します。AIの下書きを専門家の意見として扱いません。</p>
+    </header>
+
+    {items.length > 0 ? (
+      <ol class="plain-list pv-list">
+        {items.map((p) => {
+          const c = p.extra['perspective'] as PerspectiveContent;
+          const authors = (p.credits ?? []).filter((k) => k.role === 'author' || k.role === 'co_author');
+          return (
+            <li>
+              <p class="pv-list__format">{FORMAT_LABEL[c.format]}</p>
+              <h2><a href={`/perspectives/${p.slug}/`}>{p.title}</a></h2>
+              {p.dek && <p class="pv-list__dek">{p.dek}</p>}
+              <p class="pv-list__meta">
+                {c.byline.kind === 'named_authors' ? (authors.length ? `執筆：${authors.map((a) => a.display_name).join('、')}` : '執筆者の署名・承認の前') : '編集部'}
+                {isPreview && !p.human_approved && <Status status={p.editorial_status} />}
+              </p>
+            </li>
+          );
+        })}
+      </ol>
+    ) : <p class="pv-index__empty">公開中の論説はまだありません。執筆者・監修者の確認と承認を経てから掲載します。</p>}
+
+    {planned.length > 0 && (
+      <section class="pv-planned" aria-labelledby="h-planned">
+        <h2 id="h-planned">準備中の論説</h2>
+        <ul class="plain-list">
+          {planned.map((x) => <li><span class="pv-list__format">{FORMAT_LABEL[x.format]}</span><strong>{x.title}</strong></li>)}
+        </ul>
+      </section>
+    )}
+  </div>
+</Base>
+<style>
+  .pv-index__rule { margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--ink-2); max-width: 46rem; }
+  .pv-index__empty { color: var(--ink-2); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); }
+  .pv-list { border-top: 2px solid var(--rule-strong); }
+  .pv-list li { padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); }
+  .pv-list h2 { font-family: var(--font-serif); font-size: var(--fs-lg); line-height: 1.5; }
+  .pv-list h2 a { color: var(--ink); }
+  .pv-list__format { margin: 0 0 var(--space-1); font-size: var(--fs-xs); font-weight: 700; color: var(--pro); display: block; }
+  .pv-list__dek { margin: var(--space-2) 0 0; color: var(--ink-2); }
+  .pv-list__meta { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); display: flex; gap: var(--space-2); align-items: center; }
+  .pv-planned { margin-top: var(--space-7); }
+  .pv-planned h2 { font-size: var(--fs-lg); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); }
+  .pv-planned li { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); }
+</style>

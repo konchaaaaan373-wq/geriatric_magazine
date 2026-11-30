@@ -7,7 +7,7 @@ import type { Snapshot } from '../../pipeline/snapshot-types.ts';
 const committed = JSON.parse(readFileSync(new URL(`../../${PUBLISHED_PUBLIC_SNAPSHOT_PATH}`, import.meta.url), 'utf8')) as Snapshot;
 
 function rehash(s: Snapshot): Snapshot {
-  const body = { evidence: s.evidence, topics: s.topics, articles: s.articles, concepts: s.concepts, concept_sources: s.concept_sources, internal: s.internal };
+  const body = { evidence: s.evidence, topics: s.topics, articles: s.articles, concepts: s.concepts, concept_sources: s.concept_sources, perspectives: s.perspectives, internal: s.internal };
   return { ...s, meta: { ...s.meta, content_hash: sha256(body) } };
 }
 
@@ -41,6 +41,20 @@ describe('verifyPublicSnapshot', () => {
     expect(rules).toEqual(expect.arrayContaining(['snapshot-unapproved-concept', 'snapshot-concept-source-rights']));
     const ok = { ...concept, human_approved: true };
     expect(verifyPublicSnapshot(rehash({ ...committed, concepts: [ok], concept_sources: [{ ...source, rights_decision: 'approved_for_summary' }] }))).toEqual([]);
+  });
+
+  it('rejects unapproved perspectives, named-author perspectives without a signed author, and credits on drafts (ADR-0013)', () => {
+    const base = { asset_id: 'perspective-x', asset_kind: 'perspective', audience: 'professional', slug: 'x', topic_id: null, title: 't', dek: null, sections: [],
+      evidence_ids: [], editorial_status: 'draft', human_approved: false, version_no: 1, created_by_kind: 'human', updated_at: '', hold_reason: null } as const;
+    const named = { ...base, extra: { perspective: { byline: { kind: 'named_authors', authors: [{ reviewer_id: 'r', role: 'author' }] } } } } as unknown as Snapshot['perspectives'][number];
+    const rules = verifyPublicSnapshot(rehash({ ...committed, perspectives: [named] })).map((p) => p.rule);
+    expect(rules).toEqual(expect.arrayContaining(['snapshot-unapproved-perspective', 'snapshot-perspective-without-author']));
+    const signed = { ...named, human_approved: true, credits: [{ role: 'author', display_name: '執筆者' }] } as Snapshot['perspectives'][number];
+    expect(verifyPublicSnapshot(rehash({ ...committed, perspectives: [signed] }))).toEqual([]);
+    const draftWithCredit = { ...named, credits: [{ role: 'reviewer', display_name: 'x' }] } as Snapshot['perspectives'][number];
+    expect(verifyPublicSnapshot(rehash({ ...committed, perspectives: [draftWithCredit] })).map((p) => p.rule)).toContain('snapshot-credit-on-unapproved');
+    const board = { ...base, human_approved: true, extra: { perspective: { byline: { kind: 'editorial_board', authors: [] } } } } as unknown as Snapshot['perspectives'][number];
+    expect(verifyPublicSnapshot(rehash({ ...committed, perspectives: [board] }))).toEqual([]);
   });
 
   it('rejects unapproved, unverified, retracted, noticed or preview content', () => {

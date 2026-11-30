@@ -13,9 +13,10 @@ import type { PartialDate } from './dates.ts';
 import type { EditorialStatus } from './types.ts';
 import type { ConceptContent, ConceptSourceView } from './concept/content.ts';
 import { conceptSourceKeys } from './concept/content.ts';
+import { perspectiveSourceKeys, type PerspectiveContent } from './perspective/content.ts';
 import {
   SNAPSHOT_SCHEMA_VERSION,
-  type AssetView, type Channel, type EvidenceView, type InternalView, type Snapshot, type TopicView,
+  type AssetView, type Channel, type CreditView, type EvidenceView, type InternalView, type Snapshot, type TopicView,
 } from './snapshot-types.ts';
 
 /** DBから読み出した、チャネル選別前のモデル */
@@ -30,6 +31,9 @@ export interface AssetModel {
   hold_reason: string | null;
   current: VersionModel | null;
   live: VersionModel | null; // 公開中かつ承認が有効な版（live_assets ビュー）
+  /** 公開中の版のクレジット（公開表示に同意した人だけ）と公開の履歴。live がないときは空 */
+  liveCredits?: CreditView[];
+  revisions?: { version_no: number; published_at: string }[];
 }
 export interface VersionModel {
   version_no: number;
@@ -54,7 +58,7 @@ export interface FullModel {
 const EXCLUDED: EditorialStatus[] = ['excluded', 'archived', 'candidate'];
 
 function toAssetView(a: AssetModel, v: VersionModel, approved: boolean): AssetView {
-  return {
+  const view: AssetView = {
     asset_id: a.asset_id,
     asset_kind: a.asset_kind,
     audience: a.audience,
@@ -72,6 +76,12 @@ function toAssetView(a: AssetModel, v: VersionModel, approved: boolean): AssetVi
     updated_at: v.created_at,
     hold_reason: approved ? null : a.hold_reason,
   };
+  // クレジットと公開の履歴は、人の承認を経て公開中の版だけに付ける
+  if (approved) {
+    view.credits = a.liveCredits ?? [];
+    view.revisions = a.revisions ?? [];
+  }
+  return view;
 }
 
 /** チャネルに応じて資産の表示版を決める。public は live のみ。 */
@@ -94,7 +104,12 @@ export function selectForChannel(model: FullModel, channel: Channel, generatedAt
   }
   const articles = [...views.values()].filter((v) => v.asset_kind === 'article');
   const concepts = [...views.values()].filter((v) => v.asset_kind === 'concept' && v.extra['concept']).sort((a, b) => a.slug.localeCompare(b.slug));
-  const citedKeys = new Set(concepts.flatMap((c) => conceptSourceKeys(c.extra['concept'] as ConceptContent)));
+  const perspectives = [...views.values()].filter((v) => v.asset_kind === 'perspective' && v.extra['perspective'])
+    .sort((a, b) => b.updated_at.localeCompare(a.updated_at) || a.slug.localeCompare(b.slug));
+  const citedKeys = new Set([
+    ...concepts.flatMap((c) => conceptSourceKeys(c.extra['concept'] as ConceptContent)),
+    ...perspectives.flatMap((p) => perspectiveSourceKeys(p.extra['perspective'] as PerspectiveContent)),
+  ]);
   const concept_sources = model.referenceSources.filter((s) => citedKeys.has(s.source_key));
 
   const evidence: EvidenceView[] = [];
@@ -119,7 +134,7 @@ export function selectForChannel(model: FullModel, channel: Channel, generatedAt
   }
   const evidenceIds = new Set(evidence.map((e) => e.evidence_id));
   // 記事が参照する根拠のうち、このチャネルに存在するものだけを残す（リンク切れ防止）
-  for (const a of articles) a.evidence_ids = a.evidence_ids.filter((id) => evidenceIds.has(id));
+  for (const a of [...articles, ...perspectives]) a.evidence_ids = a.evidence_ids.filter((id) => evidenceIds.has(id));
 
   const topics: TopicView[] = model.topics
     .map((t) => {
@@ -134,14 +149,14 @@ export function selectForChannel(model: FullModel, channel: Channel, generatedAt
     .sort((a, b) => a.sort_order - b.sort_order);
 
   evidence.sort((a, b) => (b.pub_date?.iso ?? '').localeCompare(a.pub_date?.iso ?? '') || a.evidence_id.localeCompare(b.evidence_id));
-  const body = { evidence, topics, articles, concepts, concept_sources, internal: channel === 'preview' ? model.internal : null };
+  const body = { evidence, topics, articles, concepts, concept_sources, perspectives, internal: channel === 'preview' ? model.internal : null };
   return {
     meta: {
       schema_version: SNAPSHOT_SCHEMA_VERSION,
       channel,
       generated_at: generatedAt,
       content_hash: sha256(body),
-      counts: { evidence: evidence.length, topics: topics.length, articles: articles.length, concepts: concepts.length },
+      counts: { evidence: evidence.length, topics: topics.length, articles: articles.length, concepts: concepts.length, perspectives: perspectives.length },
     },
     ...body,
   };
@@ -223,10 +238,31 @@ export async function loadModel(db: Db): Promise<FullModel> {
     const v = id == null ? undefined : vmap.get(String(id));
     return v ? { version_no: v.version_no, title: v.title, dek: v.dek, body: v.body, evidence_ids: v.evidence_ids, created_by_kind: v.created_by_kind, created_at: iso(v.created_at)! } : null;
   };
+  // 公開中の版のクレジット：その版を承認した監修者と、論説の署名済み執筆者。公開表示に同意した人（public_credit_allowed）だけ
+  const creditRows = (await db.query<{ asset_id: string; role: CreditView['role']; display_name: string; ord: number }>(`
+    SELECT DISTINCT l.asset_id, 'reviewer' AS role, u.display_name, 2 AS ord
+      FROM live_assets l JOIN asset_versions v ON v.version_id = l.version_id
+      JOIN review_events r ON r.version_id = l.version_id AND r.action = 'approve' AND r.content_hash = v.content_hash
+      JOIN reviewers u ON u.reviewer_id = r.reviewer_id AND u.active AND u.public_credit_allowed
+    UNION
+    SELECT DISTINCT l.asset_id, (x ->> 'role') AS role, u.display_name, CASE WHEN x ->> 'role' = 'author' THEN 0 ELSE 1 END AS ord
+      FROM live_assets l JOIN asset_versions v ON v.version_id = l.version_id
+      CROSS JOIN LATERAL jsonb_path_query(v.body, '$.extra.perspective.byline.authors[*]') x
+      JOIN reviewers u ON u.reviewer_id = x ->> 'reviewer_id' AND u.active AND u.public_credit_allowed
+      JOIN perspective_signoffs g ON g.version_id = l.version_id AND g.reviewer_id = u.reviewer_id AND g.content_hash = v.content_hash
+     WHERE v.body #>> '{extra,perspective,byline,kind}' = 'named_authors'
+    ORDER BY 1, 4, 3`)).rows;
+  const revisionRows = (await db.query<{ asset_id: string; version_no: number; published_at: unknown }>(`
+    SELECT p.asset_id, v.version_no, p.created_at AS published_at
+      FROM publication_events p JOIN asset_versions v ON v.version_id = p.version_id
+     WHERE p.action = 'publish' AND p.asset_id IN (SELECT asset_id FROM live_assets)
+     ORDER BY p.asset_id, p.publication_id`)).rows;
   const assets: AssetModel[] = assetsQ.rows.map((a) => ({
     asset_id: a.asset_id, asset_kind: a.asset_kind, audience: a.audience, slug: a.slug, topic_id: a.topic_id,
     primary_evidence_id: a.primary_evidence_id, editorial_status: a.editorial_status, hold_reason: a.hold_reason,
     current: toVersion(a.current_version_id), live: toVersion(a.live_version_id),
+    liveCredits: creditRows.filter((c) => c.asset_id === a.asset_id).map((c) => ({ role: c.role, display_name: c.display_name })),
+    revisions: revisionRows.filter((r) => r.asset_id === a.asset_id).map((r) => ({ version_no: Number(r.version_no), published_at: iso(r.published_at)! })),
   }));
 
   const topics = (await db.query(`SELECT topic_id, name_ja, name_en, sort_order FROM topics ORDER BY sort_order`)).rows;

@@ -8,6 +8,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import type { Snapshot } from '../pipeline/snapshot-types.ts';
 import { PUBLISHED_PUBLIC_SNAPSHOT, verifyPublicSnapshot } from '../pipeline/published-snapshot.ts';
+import { REFERENCE_CLUSTERS, pathForSlug } from '../pipeline/reference/catalog.ts';
 
 export interface Violation { file: string; rule: string; detail: string; }
 
@@ -36,6 +37,11 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
   const approvedEvidence = new Set(snap.evidence.filter((e) => e.summary?.human_approved && !e.retracted).map((e) => e.evidence_id));
   const approvedSlugs = new Set(snap.articles.filter((a) => a.human_approved).map((a) => a.slug));
   const approvedConcepts = new Set((snap.concepts ?? []).filter((c) => c.human_approved).map((c) => c.slug));
+  const approvedPerspectives = new Set((snap.perspectives ?? []).filter((x) => x.human_approved).map((x) => x.slug));
+  // Reference（ADR-0013）：承認済みの概念ページの URL と、承認済みのページを持つクラスタの入口だけ
+  const allowedReference = new Set<string>(['/reference/', ...[...approvedConcepts].map(pathForSlug)]);
+  for (const c of REFERENCE_CLUSTERS) if (c.pages.some((pg) => approvedConcepts.has(pg.id))) allowedReference.add(`/reference/${c.id}/`);
+  const figureAllowed = (id: string) => [...approvedConcepts].some((slug) => id === `${slug}-criteria` || id === `${slug}-comparison`);
 
   if (existsSync(join(dist, 'internal'))) add('internal/', 'internal-pages', 'internal directory exists in public build');
 
@@ -51,10 +57,20 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     const cm = file.match(/^concepts\/([^/]+)\/index\.html$/);
     if (cm && !approvedConcepts.has(cm[1]!)) add(file, 'unapproved-concept-page', cm[1]!);
     for (const m of text.matchAll(/href="\/concepts\/([^/"#]+)\//g)) if (!approvedConcepts.has(m[1]!)) add(file, 'unapproved-concept-link', m[1]!);
+    const rm = file.match(/^reference\/(.+)\/index\.html$/);
+    if (rm && !allowedReference.has(`/reference/${rm[1]}/`)) add(file, 'unapproved-reference-page', rm[1]!);
+    for (const m of text.matchAll(/href="(\/reference\/[^"#?]*)/g)) if (!allowedReference.has(m[1]!)) add(file, 'unapproved-reference-link', m[1]!);
+    const pm = file.match(/^perspectives\/([^/]+)\/index\.html$/);
+    if (pm && !approvedPerspectives.has(pm[1]!)) add(file, 'unapproved-perspective-page', pm[1]!);
+    for (const m of text.matchAll(/href="\/perspectives\/([^/"#]+)\//g)) if (!approvedPerspectives.has(m[1]!)) add(file, 'unapproved-perspective-link', m[1]!);
+    const fm = file.match(/^figures\/(.+)\.svg$/);
+    if (fm && !figureAllowed(fm[1]!)) add(file, 'unapproved-figure', fm[1]!);
+    for (const m of text.matchAll(/(?:href|src)="\/figures\/([^"#?]+)\.svg"/g)) if (!figureAllowed(m[1]!)) add(file, 'unapproved-figure-link', m[1]!);
     if (file.endsWith('.html')) {
       const markup = text.replace(/<script\b[\s\S]*?<\/script>/g, '');
       if (/<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>/.test(text)) add(file, 'inline-script', 'inline executable script breaks CSP script-src self');
       if (text.includes('preview-bar')) add(file, 'preview-banner', 'preview bar rendered');
+      if (/人の監修を受けていない|実在の専門家の意見ではありません/.test(markup)) add(file, 'unreviewed-warning', 'unreviewed draft warning rendered');
       if (/href="\/internal\//.test(text)) add(file, 'internal-link', 'link to /internal/');
       if (/class="status"[^>]*>AIによる下書き</.test(markup)) add(file, 'ai-draft-badge', 'AI draft label rendered');
       if (!LEGEND_PAGES.has(file) && /status--draft/.test(markup)) add(file, 'draft-badge', 'draft/unverified badge rendered');
@@ -83,6 +99,9 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     if (ar && !approvedSlugs.has(ar[1]!)) add('sitemap.xml', 'sitemap-unapproved', path);
     const cp = path.match(/^\/concepts\/([^/]+)\/$/);
     if (cp && !approvedConcepts.has(cp[1]!)) add('sitemap.xml', 'sitemap-unapproved', path);
+    if (path.startsWith('/reference/') && !allowedReference.has(path)) add('sitemap.xml', 'sitemap-unapproved', path);
+    const pp = path.match(/^\/perspectives\/([^/]+)\/$/);
+    if (pp && !approvedPerspectives.has(pp[1]!)) add('sitemap.xml', 'sitemap-unapproved', path);
   }
   return v;
 }

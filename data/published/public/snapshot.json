@@ -2,13 +2,14 @@
  "meta": {
   "schema_version": 1,
   "channel": "public",
-  "generated_at": "2026-11-30T13:57:09.628Z",
-  "content_hash": "31c6ebb85cef7a786917a14bac673bab0404dcf70188dfbf802de13a1603bf7b",
+  "generated_at": "2026-11-30T14:34:03.900Z",
+  "content_hash": "95368825f9f23b31c71447245cdaffdb826a7f946f1b934cb5638d45d5a8a0ed",
   "counts": {
    "evidence": 0,
    "topics": 3,
    "articles": 0,
-   "concepts": 0
+   "concepts": 0,
+   "perspectives": 0
   },
   "source": "fixture"
  },
@@ -45,5 +46,6 @@
  "articles": [],
  "concepts": [],
  "concept_sources": [],
+ "perspectives": [],
  "internal": null
 }

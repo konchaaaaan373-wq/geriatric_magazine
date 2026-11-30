@@ -1,62 +1,95 @@
 ---
+/**
+ * トップ（ADR-0013）。三本柱（Reference：基本概念・診断基準／Evidence：最新研究／Perspective：論説）を最初の画面に置き、
+ * 調べものの入口を理念の説明より先に見せる。リンクは、このチャネルに版があるページだけ（public は人の承認済みだけ）。
+ */
 import Base from '../layouts/Base.astro';
 import EvidenceRow from '../components/EvidenceRow.astro';
 import Status from '../components/Status.astro';
-import EmptyState from '../components/EmptyState.astro';
-import { evidenceList, articleList, topicList, conceptList, isPreview } from '../lib/data';
-import { CONCEPT_CATALOG } from '../lib/concepts';
+import { evidenceList, articleList, topicList, perspectiveList, isPreview } from '../lib/data';
+import { activeClusters, clusterPages, plannedClusters } from '../lib/reference';
+import { websiteJsonLd } from '../lib/seo';
+import { FORMAT_LABEL, type PerspectiveContent } from '../../pipeline/perspective/content';
+import { PERSPECTIVE_PLANS } from '../../pipeline/perspective/plan';
 
-const evidence = evidenceList().slice(0, 6);
+const evidence = evidenceList().slice(0, 5);
 const articles = articleList();
 const [feature, ...more] = articles;
 const topics = topicList();
 const topicNames = Object.fromEntries(topics.map((t) => [t.topic_id, t.name_ja]));
 const total = evidenceList().length;
-const awaitingPublication = total === 0 && articles.length === 0;
-const concepts = conceptList();
-const conceptEntries = CONCEPT_CATALOG.map((e) => ({ ...e, page: concepts.find((c) => c.slug === e.slug) ?? null }));
+// 各クラスタの主要ページ（優先度1）を入口に出す
+const reference = activeClusters().map((c) => ({ cluster: c, pages: clusterPages(c).filter((p) => p.page.priority === 1) }));
+const perspectives = perspectiveList().slice(0, 3);
+const plannedPerspectives = PERSPECTIVE_PLANS.filter((x) => !perspectives.some((p) => p.slug === x.id)).slice(0, 2);
 ---
-<Base title="老年医学マガジン" section="home">
+<Base title="老年医学マガジン" section="home" jsonLd={[websiteJsonLd()]}>
   <section class="intro" aria-labelledby="mission">
-    <div class="wrap intro__grid">
-      <div>
-        <p class="kicker">老年医学を、すべての人へ。</p>
-        <h1 id="mission" class="intro__title"><span>老年医学は、</span><span>専門医だけでは</span><span>完結しない。</span></h1>
-        <p class="intro__lead">医師・看護師、医療・介護に携わる人、そして市民が理解し、実践すること。それが老年医学の本質です。</p>
-        <p class="intro__lead">世界の研究を、日々の診療と暮らしへ。</p>
-      </div>
-      {awaitingPublication ? (
-        <aside class="intro__publication" aria-label="掲載状況">
-          <p class="kicker">掲載状況</p>
-          <h2>研究・記事の公開を準備しています</h2>
-          <p>原著との照合と監修を終えたものから掲載します。</p>
-          <a href="/methods/">研究の選び方・確認方法</a>
-        </aside>
-      ) : <form class="intro__search" action="/evidence/" method="get" role="search">
-        <label for="home-q">研究を探す</label>
-        <div class="intro__search-row">
-          <input id="home-q" name="q" type="search" placeholder="例：フレイル、減処方、CGA、PMID" autocomplete="off" />
-          <button class="button" type="submit">検索</button>
-        </div>
-        <p class="intro__count">{isPreview ? `試作データ ${total}件（人の監修前）` : `公開中の研究 ${total}件`}</p>
-      </form>}
+    <div class="wrap">
+      <p class="kicker">老年医学を、すべての人へ。</p>
+      <h1 id="mission" class="intro__title"><span>老年医学は、</span><span>専門医だけでは</span><span>完結しない。</span></h1>
+      <p class="intro__lead">基本概念と診断基準、世界の最新研究、専門的な論説を、原典に戻れる形で。<a href="/about/">私たちの理念</a></p>
     </div>
   </section>
 
-  {!awaitingPublication && <div class="wrap home-grid">
-    <section class="home-evidence" aria-labelledby="h-evidence">
-      <div class="section-head">
-        <p class="kicker kicker--pro">医療者向け</p>
-        <h2 id="h-evidence">最新エビデンス</h2>
-        <a class="section-head__more" href="/evidence/">すべての研究を見る</a>
-      </div>
-      {evidence.length > 0 ? (
-        <ol class="plain-list">{evidence.map((e) => <EvidenceRow e={e} topicNames={topicNames} />)}</ol>
+  <div class="wrap pillars">
+    <section class="pillar pillar--reference" aria-labelledby="h-reference">
+      <p class="pillar__en" lang="en">Reference</p>
+      <h2 id="h-reference"><a href="/reference/">基本概念・診断基準</a></h2>
+      <p class="pillar__lead">定義・診断基準・評価方法を、版ごとのページで。新旧の比較と原典への近道。</p>
+      {reference.map(({ cluster, pages }) => (
+        <div class="pillar__cluster">
+          <h3>{pages.some((p) => p.asset) ? <a href={`/reference/${cluster.id}/`}>{cluster.name}</a> : cluster.name}</h3>
+          <ul class="plain-list">
+            {pages.map((p) => (
+              <li>
+                {p.asset ? <a href={p.path}>{p.page.title}</a> : <span class="pillar__pending">{p.page.title}</span>}
+                <span class="pillar__state">{p.asset?.human_approved ? '監修済み' : p.asset && isPreview ? <Status status={p.asset.editorial_status} /> : '監修中'}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <p class="pillar__more">続いて {plannedClusters().slice(0, 5).map((c) => c.name).join('・')} などへ展開します。<a href="/reference/">一覧</a></p>
+    </section>
+
+    <section class="pillar pillar--evidence" aria-labelledby="h-evidence">
+      <p class="pillar__en" lang="en">Evidence</p>
+      <h2 id="h-evidence"><a href="/evidence/">最新研究</a></h2>
+      <p class="pillar__lead">世界の主要誌・学会・ガイドラインから、研究デザイン・対象・効果量・限界・臨床的意義まで構造化して。</p>
+      {total > 0 ? (
+        <>
+          <form class="pillar__search" action="/evidence/" method="get" role="search">
+            <label for="home-q">研究を探す</label>
+            <div class="pillar__search-row">
+              <input id="home-q" name="q" type="search" placeholder="例：フレイル、減処方、CGA、PMID" autocomplete="off" />
+              <button class="button" type="submit">検索</button>
+            </div>
+            <p class="pillar__count">{isPreview ? `試作データ ${total}件（人の監修前）` : `公開中の研究 ${total}件`}</p>
+          </form>
+          <ol class="plain-list">{evidence.map((e) => <EvidenceRow e={e} topicNames={topicNames} />)}</ol>
+        </>
       ) : (
-        <EmptyState title="研究の公開を準備しています" compact />
+        <p class="pillar__empty">原著との照合と監修を終えた研究から掲載します。<a href="/methods/">研究の選び方・確認方法</a></p>
       )}
     </section>
 
+    <section class="pillar pillar--perspective" aria-labelledby="h-perspective">
+      <p class="pillar__en" lang="en">Perspective</p>
+      <h2 id="h-perspective"><a href="/perspectives/">論説</a></h2>
+      <p class="pillar__lead">新しい基準・指針の改訂・議論のある研究を、根拠に戻って吟味する。異なる立場や反論も。</p>
+      <ul class="plain-list">
+        {perspectives.map((p) => (
+          <li><span class="pillar__format">{FORMAT_LABEL[(p.extra['perspective'] as PerspectiveContent).format]}</span><a href={`/perspectives/${p.slug}/`}>{p.title}</a></li>
+        ))}
+        {plannedPerspectives.map((x) => (
+          <li><span class="pillar__format">{FORMAT_LABEL[x.format]}・準備中</span><span class="pillar__pending">{x.title}</span></li>
+        ))}
+      </ul>
+    </section>
+  </div>
+
+  <div class="wrap home-sub">
     <section class="home-learn" aria-labelledby="h-learn">
       <div class="section-head">
         <p class="kicker kicker--public">一般向け</p>
@@ -64,89 +97,81 @@ const conceptEntries = CONCEPT_CATALOG.map((e) => ({ ...e, page: concepts.find((
         <a class="section-head__more" href="/learn/">記事一覧</a>
       </div>
       {feature ? (
-        <article class="feature">
-          <h3 class="feature__title"><a href={`/learn/${feature.slug}/`}>{feature.title}</a></h3>
-          {feature.dek && <p class="feature__dek">{feature.dek}</p>}
-          <Status status={feature.editorial_status} />
-        </article>
-      ) : <EmptyState title="読みものの公開を準備しています" compact />}
-      {more.length > 0 && (
-        <ul class="plain-list more">
-          {more.map((a) => (
-            <li>
-              <a href={`/learn/${a.slug}/`}>{a.title}</a>
-              <Status status={a.editorial_status} />
-            </li>
-          ))}
-        </ul>
-      )}
+        <>
+          <article class="feature">
+            <h3 class="feature__title"><a href={`/learn/${feature.slug}/`}>{feature.title}</a></h3>
+            {feature.dek && <p class="feature__dek">{feature.dek}</p>}
+            <Status status={feature.editorial_status} />
+          </article>
+          {more.length > 0 && (
+            <ul class="plain-list more">
+              {more.map((a) => <li><a href={`/learn/${a.slug}/`}>{a.title}</a><Status status={a.editorial_status} /></li>)}
+            </ul>
+          )}
+        </>
+      ) : <p class="home-sub__empty">一般の方・ご家族・介護に関わる方に向けた読みものを、監修を終えたものから掲載します。</p>}
     </section>
-  </div>}
 
-  <section class="wrap concepts-strip" aria-labelledby="h-concepts">
-    <div class="section-head">
-      <p class="kicker kicker--pro">定義・基準</p>
-      <h2 id="h-concepts">基本概念</h2>
-      <a class="section-head__more" href="/concepts/">基本概念の一覧</a>
-    </div>
-    <p class="concepts-strip__lead">定義と、評価方法・診断基準の版ごとの違いを、原典に戻れる形で確かめる。</p>
-    <ul class="concepts-strip__list">
-      {conceptEntries.map((e) => (
-        <li>
-          <a href={e.page ? `/concepts/${e.slug}/` : '/concepts/'}>{e.name}</a>
-          <span>{e.scope}・{e.page?.human_approved ? '監修済み' : e.page && isPreview ? '下書き（試作版のみ）' : '監修中'}</span>
-        </li>
-      ))}
-    </ul>
-  </section>
-
-  <section class="wrap topics-strip" aria-labelledby="h-topics">
-    <h2 id="h-topics">{awaitingPublication ? 'これから取り上げるテーマ' : 'テーマから学ぶ'}</h2>
-    <ul class="topics-strip__list">
-      {topics.map((t) => (
-        <li>
-          <a href={`/topics/${t.topic_id}/`}>{t.name_ja}</a>
-          <span>{t.evidence_ids.length || t.article_ids.length ? `研究 ${t.evidence_ids.length}件・記事 ${t.article_ids.length}本` : '公開準備中'}</span>
-        </li>
-      ))}
-    </ul>
-  </section>
+    <section class="topics-strip" aria-labelledby="h-topics">
+      <div class="section-head">
+        <h2 id="h-topics">テーマから探す</h2>
+        <a class="section-head__more" href="/topics/">テーマ一覧</a>
+      </div>
+      <ul class="topics-strip__list">
+        {topics.map((t) => (
+          <li>
+            <a href={`/topics/${t.topic_id}/`}>{t.name_ja}</a>
+            {(t.evidence_ids.length > 0 || t.article_ids.length > 0) && <span>研究 {t.evidence_ids.length}件・記事 {t.article_ids.length}本</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
 
   <section class="wrap how" aria-labelledby="h-how">
     <h2 id="h-how">このサイトのつくり方</h2>
     <p>
-      論文の書誌情報、研究内容の構造化、編集記事を分けて管理し、医学的な内容は人が原文と照合して承認したものだけを公開します。
-      AIは収集・整理・下書きを補助しますが、監修者の代わりにはしません。<a href="/methods/">方法論を読む</a>
+      医学的な内容は、監修者が原典と照合して承認したものだけを公開します。基準の値・研究の数値は原典の位置とともに示し、図はページの表と同じデータから作ります。
+      AIは収集・整理・下書きを補助しますが、監修者や執筆者の代わりにはしません。<a href="/methods/">方法論を読む</a>
     </p>
   </section>
 </Base>
 
 <style>
-  .intro { border-bottom: 1px solid var(--rule); padding: var(--space-6) 0 var(--space-5); }
-  .intro__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-items: end; }
-  @media (min-width: 60rem) { .intro__grid { grid-template-columns: 1.5fr 1fr; gap: var(--space-7); } }
-  .intro__title { font-family: var(--font-serif); font-size: var(--fs-2xl); line-height: 1.35; letter-spacing: 0.02em; margin-bottom: var(--space-4); }
+  .intro { border-bottom: 1px solid var(--rule); padding: var(--space-5) 0 var(--space-4); }
+  .intro__title { font-family: var(--font-serif); font-size: var(--fs-2xl); line-height: 1.35; letter-spacing: 0.02em; margin-bottom: var(--space-3); }
   .intro__title span { display: inline-block; white-space: nowrap; }
-  .intro__title span:first-child { display: block; }
-  .intro__lead { margin: 0; max-width: 40rem; color: var(--ink); }
-  .intro__lead + .intro__lead { margin-top: var(--space-3); }
-  .intro__publication { border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); }
-  .intro__publication h2 { font-size: var(--fs-md); text-wrap: pretty; }
-  .intro__publication p:not(.kicker) { margin: var(--space-2) 0; color: var(--ink-2); }
-  .intro__publication a { display: inline-flex; min-height: 44px; align-items: center; gap: var(--space-2); }
-  @media (max-width: 47.99rem) { .intro { padding-top: var(--space-5); } .intro__grid { gap: var(--space-4); } }
-  .intro__search label { display: block; font-weight: 700; margin-bottom: var(--space-2); }
-  .intro__search-row { display: flex; gap: var(--space-2); }
-  .intro__search-row input { flex: 1; min-width: 0; }
-  .intro__count { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
-  .home-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding-top: var(--space-6); }
-  @media (min-width: 60rem) { .home-grid { grid-template-columns: 1.6fr 1fr; gap: var(--space-7); } }
+  .intro__lead { margin: 0; max-width: 46rem; }
+  .intro__lead a { margin-left: 0.5em; white-space: nowrap; }
+  @media (max-width: 47.99rem) { .intro { padding-top: var(--space-4); } }
+  .pillars { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-top: var(--space-5); }
+  @media (min-width: 60rem) { .pillars { grid-template-columns: 1.35fr 1fr 1fr; gap: var(--space-6); } }
+  .pillar { border-top: 3px solid var(--rule-strong); padding-top: var(--space-3); }
+  .pillar--reference { border-top-color: var(--pro); }
+  .pillar__en { margin: 0; font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pro); }
+  .pillar h2 { font-family: var(--font-serif); font-size: var(--fs-xl); line-height: 1.3; margin: var(--space-1) 0 var(--space-2); }
+  .pillar h2 a { color: var(--ink); text-decoration: none; }
+  .pillar h2 a:hover { text-decoration: underline; }
+  .pillar__lead { margin: 0 0 var(--space-3); color: var(--ink-2); font-size: var(--fs-sm); }
+  .pillar__cluster h3 { font-size: var(--fs-md); margin: var(--space-3) 0 var(--space-1); }
+  .pillar li { border-bottom: 1px solid var(--rule); padding: var(--space-1) 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-3); }
+  .pillar li a, .pillar__pending { display: inline-flex; min-height: 44px; align-items: center; }
+  .pillar__pending { color: var(--ink-2); }
+  .pillar__state { font-size: var(--fs-xs); color: var(--ink-2); }
+  .pillar__format { display: block; width: 100%; font-size: var(--fs-xs); color: var(--pro); font-weight: 700; padding-top: var(--space-2); }
+  .pillar__more, .pillar__empty { font-size: var(--fs-sm); color: var(--ink-2); margin: var(--space-3) 0 0; }
+  .pillar__search label { display: block; font-weight: 700; margin-bottom: var(--space-2); font-size: var(--fs-sm); }
+  .pillar__search-row { display: flex; gap: var(--space-2); }
+  .pillar__search-row input { flex: 1; min-width: 0; }
+  .pillar__count { margin: var(--space-2) 0 var(--space-2); font-size: var(--fs-sm); color: var(--ink-2); }
+  .home-sub { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); margin-top: var(--space-7); }
+  @media (min-width: 60rem) { .home-sub { grid-template-columns: 1.4fr 1fr; gap: var(--space-7); } }
+  .home-sub__empty { color: var(--ink-2); font-size: var(--fs-sm); margin: var(--space-3) 0 0; }
   .section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); }
   .section-head .kicker { width: 100%; margin: 0; }
   .section-head h2 { font-size: var(--fs-lg); }
   .section-head__more { margin-left: auto; font-size: var(--fs-sm); }
   .plain-list { list-style: none; margin: 0; padding: 0; }
-  .empty { color: var(--ink-2); padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); }
   .feature { padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); }
   .feature__title { font-family: var(--font-serif); font-size: var(--fs-xl); line-height: 1.45; margin-bottom: var(--space-3); }
   .feature__title a { color: var(--ink); text-decoration: none; }
@@ -154,21 +179,11 @@ const conceptEntries = CONCEPT_CATALOG.map((e) => ({ ...e, page: concepts.find((
   .feature__dek { margin: 0 0 var(--space-3); color: var(--ink-2); }
   .more li { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); justify-items: start; }
   .more a { font-family: var(--font-serif); font-weight: 700; font-size: var(--fs-md); color: var(--ink); text-decoration: none; line-height: 1.5; }
-  .more a:hover { text-decoration: underline; }
-  .concepts-strip { margin-top: var(--space-7); }
-  .concepts-strip__lead { margin: var(--space-3) 0 0; color: var(--ink-2); max-width: 46rem; }
-  .concepts-strip__list { list-style: none; padding: 0; margin: var(--space-3) 0 0; display: grid; }
-  @media (min-width: 48rem) { .concepts-strip__list { grid-template-columns: repeat(3, 1fr); column-gap: var(--space-5); } }
-  .concepts-strip__list li { border-bottom: 1px solid var(--rule); padding: var(--space-3) 0; display: grid; }
-  .concepts-strip__list a { font-weight: 700; font-size: var(--fs-md); font-family: var(--font-serif); min-height: 44px; display: inline-flex; align-items: center; }
-  .concepts-strip__list span { font-size: var(--fs-sm); color: var(--ink-2); }
-  .topics-strip { margin-top: var(--space-7); }
-  .topics-strip h2, .how h2 { font-size: var(--fs-lg); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); }
-  .topics-strip__list { list-style: none; padding: 0; margin: var(--space-3) 0 0; display: grid; gap: 0; }
-  @media (min-width: 48rem) { .topics-strip__list { grid-template-columns: repeat(3, 1fr); column-gap: var(--space-5); } }
-  .topics-strip__list li { border-bottom: 1px solid var(--rule); padding: var(--space-3) 0; display: grid; }
-  .topics-strip__list a { font-weight: 700; font-size: var(--fs-md); }
+  .topics-strip__list { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: grid; gap: 0; }
+  .topics-strip__list li { border-bottom: 1px solid var(--rule); padding: var(--space-2) 0; display: grid; }
+  .topics-strip__list a { font-weight: 700; display: inline-flex; min-height: 44px; align-items: center; }
   .topics-strip__list span { font-size: var(--fs-sm); color: var(--ink-2); }
   .how { margin-top: var(--space-7); }
+  .how h2 { font-size: var(--fs-lg); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); }
   .how p { max-width: 46rem; }
 </style>

@@ -19,6 +19,8 @@ export interface ReferenceCriterion {
   source_id: string; locator: string;
   ai_check: 'primary_checked' | 'official_summary_checked' | 'not_accessible';
   note: string;
+  /** 任意（ADR-0013）。版をまたいで同じ測定項目の行を比較表で横に並べるための鍵（例 'grip-strength'）。表記の違う行を人が対応付けるときだけ使う */
+  align_key?: string;
 }
 export interface ReferencePage {
   id: string; title: string; dek: string; taxonomy: 'concept' | 'syndrome' | 'assessment' | 'diagnostic_criteria';
@@ -26,6 +28,11 @@ export interface ReferencePage {
   sections: { id: string; heading: string; paragraphs: ReferenceParagraph[] }[];
   timeline: { year: string; text: string; citations: ReferenceParagraph['citations'] }[];
   criteria: ReferenceCriterion[];
+  /**
+   * 任意（ADR-0013）。criteria がその版の基準の構成要素をすべて含むか。'complete' は監修者が原典と見比べて確かめたときだけ。
+   * 比較表は、両方の版が complete のときだけ「追加」「削除」と表示する（未掲載を削除と誤らない）。既定は partial。
+   */
+  criteria_coverage?: 'complete' | 'partial';
   review_questions: string[];
   related: { label: string; url: string }[];
 }
