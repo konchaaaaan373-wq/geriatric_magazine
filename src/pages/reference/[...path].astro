@@ -1,0 +1,292 @@
+---
+/**
+ * Reference のページ（ADR-0013）。URL は目録（pipeline/reference/catalog.ts）が決める。
+ *   /reference/{cluster}/            概要（〜とは）。概要の版がまだなければ、公開中のページへの入口（ハブ）だけを出す
+ *   /reference/{cluster}/{segment}/  版別の診断基準・比較・スクリーニング・測定方法・変遷など
+ * public は人が項目ごとに原典と照合し、原典の利用判断と承認を経た版だけ（スナップショットの選別と公開ゲート）。
+ * 比較表・基準表の図は、公開中の基準ページの値から導出する（src/lib/figures.ts）。
+ */
+import Base from '../../layouts/Base.astro';
+import Status from '../../components/Status.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import FigureTableView from '../../components/FigureTableView.astro';
+import EvidenceRow from '../../components/EvidenceRow.astro';
+import { conceptSources, evidenceList, topicList, isPreview } from '../../lib/data';
+import {
+  activeClusters, clusterHasPages, clusterPages, conceptOf, perspectivesForCluster, resolvedPages, setLink, type ResolvedPage,
+} from '../../lib/reference';
+import { figuresFor } from '../../lib/figures';
+import { figureUrl } from '../../lib/reference';
+import { articleJsonLd, breadcrumbJsonLd } from '../../lib/seo';
+import {
+  PAGE_TYPE_LABEL, breadcrumbs, comparisonsFor, criteriaSet, editionNeighbours, pagePath, type ReferenceCluster,
+} from '../../../pipeline/reference/catalog';
+import { SOURCE_KIND_LABEL, conceptItems, itemSourceKeys } from '../../../pipeline/concept/content';
+import { FORMAT_LABEL } from '../../../pipeline/perspective/content';
+
+type Props = { kind: 'page'; r: ResolvedPage } | { kind: 'hub'; cluster: ReferenceCluster };
+
+export function getStaticPaths() {
+  const pages = resolvedPages().map((r) => ({ params: { path: r.path.replace(/^\/reference\//, '').replace(/\/$/, '') }, props: { kind: 'page' as const, r } }));
+  const taken = new Set(pages.map((p) => p.params.path));
+  const hubs = activeClusters().filter((c) => clusterHasPages(c) && !taken.has(c.id)).map((cluster) => ({ params: { path: cluster.id }, props: { kind: 'hub' as const, cluster } }));
+  return [...pages, ...hubs];
+}
+
+const props = Astro.props as Props;
+const topicNames = Object.fromEntries(topicList().map((t) => [t.topic_id, t.name_ja]));
+
+// ---- ハブ（概要の版がまだないクラスタ） ----
+const hub = props.kind === 'hub' ? props.cluster : null;
+
+// ---- 通常のページ ----
+const r = props.kind === 'page' ? props.r : null;
+const c = r?.asset ?? null;
+const concept = c ? conceptOf(c) : null;
+const ref = r?.ref ?? null;
+const cluster = ref?.cluster ?? hub;
+const page = ref?.page ?? null;
+const crumbs = ref ? breadcrumbs(ref) : hub ? [{ label: 'ホーム', href: '/' }, { label: '基本概念・診断基準', href: '/reference/' }, { label: hub.name, href: `/reference/${hub.id}/` }] : [];
+const figures = r ? figuresFor(r) : [];
+
+// 出典番号：本文で最初に現れた順、続いて図表（比較表は他の基準ページの出典を含む）
+const order: string[] = [];
+if (concept) for (const i of conceptItems(concept)) for (const k of itemSourceKeys(i.item)) if (!order.includes(k)) order.push(k);
+for (const f of figures) for (const s of f.sources) if (!order.includes(s.key)) order.push(s.key);
+const allSources = new Map(conceptSources().map((s) => [s.source_key, s]));
+const sources = order.map((k) => allSources.get(k)).filter((s): s is NonNullable<typeof s> => !!s);
+const num = new Map(sources.map((s, n) => [s.source_key, n + 1]));
+const sourceNumber = (k: string) => num.get(k);
+const cites = (keys: { source_id: string; locator: string }[]) => keys.map((k) => ({ n: num.get(k.source_id), key: k.source_id, locator: k.locator })).filter((x) => x.n);
+
+// 版の前後（基準ページ）
+const set = cluster && page?.criteria_set ? criteriaSet(cluster, page.criteria_set) ?? null : null;
+const ed = cluster && set ? editionNeighbours(cluster, set.key) : null;
+const newer = cluster && ed ? setLink(cluster, ed.newer) : null;
+const older = cluster && ed ? setLink(cluster, ed.older) : null;
+const latest = cluster && ed && !ed.isLatest ? setLink(cluster, ed.latest) : null;
+const comparisons = cluster && set ? comparisonsFor(cluster, set.key).map((p) => ({ title: p.title, path: pagePath({ cluster, page: p }), available: clusterPages(cluster).find((x) => x.page.id === p.id)?.asset })) : [];
+const compared = cluster && page?.type === 'comparison' ? (page.compares ?? []).map((k) => setLink(cluster, criteriaSet(cluster, k) ?? null)).filter((x) => !!x) : [];
+
+const leadHeading = !page || page.type === 'overview' ? '定義' : page.type === 'criteria' ? 'この基準の要点' : page.type === 'comparison' ? '比較の要点' : '要点';
+const jump = concept ? [
+  { id: 'lead', label: leadHeading },
+  ...(figures.length ? [{ id: 'tables', label: page?.type === 'comparison' ? '比較表' : '基準表' }] : []),
+  ...concept.sections.map((s) => ({ id: `s-${s.id}`, label: s.heading })),
+  ...(concept.timeline.length ? [{ id: 'history', label: '変遷' }] : []),
+  { id: 'sources', label: '原典' },
+  { id: 'updates', label: '監修・更新履歴' },
+] : [];
+
+const members = cluster ? clusterPages(cluster) : [];
+const perspectives = cluster ? perspectivesForCluster(cluster) : [];
+const related = cluster ? evidenceList().filter((e) => e.topics.some((t) => cluster.topic_ids.includes(t))).slice(0, 5) : [];
+const updated = c?.updated_at.slice(0, 10) ?? '';
+const title = c?.title ?? (hub ? `${hub.name}（基本概念・診断基準）` : '');
+const description = c?.dek ?? (cluster ? `${cluster.name}：${cluster.scope}` : '');
+const path = r?.path ?? (hub ? `/reference/${hub.id}/` : '/reference/');
+const jsonLd = [
+  breadcrumbJsonLd(crumbs),
+  c ? articleJsonLd({
+    asset: c, path, description,
+    images: figures.map((f) => ({ url: figureUrl(f.id), caption: f.caption })),
+    citations: sources.map((s) => s.url),
+  }) : null,
+];
+---
+<Base title={title} section="reference" description={description} canonicalPath={path} jsonLd={jsonLd} ogType={c ? 'article' : 'website'}>
+  <article class="wrap ref">
+    <Breadcrumbs items={crumbs} />
+
+    {hub && (
+      <>
+        <header class="page-head">
+          <p class="kicker kicker--pro">基本概念・診断基準</p>
+          <h1>{hub.name}</h1>
+          <p class="page-head__lead">{hub.scope}。公開中のページから読めます。ほかのページは、監修者が原典と照合してから公開します。</p>
+        </header>
+        <ol class="plain-list ref-members">
+          {members.map((m) => (
+            <li><span class="ref-members__type">{PAGE_TYPE_LABEL[m.page.type]}</span>{m.asset ? <a href={m.path}>{m.page.title}</a> : <span>{m.page.title}<span class="sub">監修中</span></span>}</li>
+          ))}
+        </ol>
+      </>
+    )}
+
+    {c && concept && page !== undefined && (
+      <>
+        <header class="page-head ref__head">
+          <p class="kicker kicker--pro">{cluster ? `${cluster.name}・${page ? PAGE_TYPE_LABEL[page.type] : '基本概念'}` : '基本概念・診断基準'}</p>
+          <h1>{c.title}</h1>
+          {c.dek && <p class="page-head__lead">{c.dek}</p>}
+          <p class="ref__state">
+            {c.human_approved
+              ? <span>監修者が原典と照合して承認した第{c.version_no}版（{updated}）</span>
+              : <><Status status={c.editorial_status} /><span>{c.created_by_kind === 'ai' ? 'AIによる下書き' : '人が編集した版'}・第{c.version_no}版・原典との照合と監修の前</span></>}
+          </p>
+          {isPreview && !c.human_approved && <p class="ref__warn" role="note">この版は人の監修を受けていません。数値・基準は原典で確かめるまで使わないでください。公開版には表示されません。</p>}
+        </header>
+
+        {set && latest && (
+          <p class="ref__edition-note" role="note">
+            これは旧版（{set.label}）です。現在の最新版は
+            {latest.href ? <a href={latest.href}>{latest.label}</a> : <span>{latest.label}（監修中）</span>}
+            です。過去の研究で用いられた基準を確かめるために残しています。
+          </p>
+        )}
+
+        {set && (
+          <dl class="ref__facts">
+            <div><dt>基準</dt><dd>{set.label}</dd></div>
+            <div><dt>発行</dt><dd>{set.issuer}<span class="sub" lang="en">{set.issuer_en}</span></dd></div>
+            <div><dt>基準年</dt><dd>{set.year}年{set.note && <span class="sub">{set.note}</span>}</dd></div>
+            <div><dt>版</dt><dd>{ed?.isLatest ? '最新版' : '旧版'}</dd></div>
+            {(newer || older) && (
+              <div><dt>ほかの版</dt><dd>
+                {newer && <span class="ref__ed">新しい版：{newer.href ? <a href={newer.href}>{newer.label}</a> : <>{newer.label}（監修中）</>}</span>}
+                {older && <span class="ref__ed">旧版：{older.href ? <a href={older.href}>{older.label}</a> : <>{older.label}（監修中）</>}</span>}
+              </dd></div>
+            )}
+            {comparisons.length > 0 && (
+              <div><dt>比較</dt><dd>{comparisons.map((p) => <span class="ref__ed">{p.available ? <a href={p.path}>{p.title}</a> : <>{p.title}（監修中）</>}</span>)}</dd></div>
+            )}
+          </dl>
+        )}
+
+        {compared.length > 0 && (
+          <p class="ref__compared">比較する基準：{compared.map((x, i) => <>{i > 0 && '・'}{x.href ? <a href={x.href}>{x.label}</a> : <>{x.label}（監修中）</>}</>)}</p>
+        )}
+
+        <nav class="ref__jump" aria-label={`${c.title}の内容`}>
+          <ul>{jump.map((j) => <li><a href={`#${j.id}`}>{j.label}</a></li>)}</ul>
+        </nav>
+
+        <section id="lead" class="ref__lead" aria-labelledby="h-lead">
+          <h2 id="h-lead">{leadHeading}</h2>
+          <p>{concept.definition.text}{cites(concept.definition.citations).map((x) => <a class="cite" href={`#src-${x.key}`} title={x.locator} aria-label={`原典${x.n}（${x.locator}）`}>[{x.n}]</a>)}</p>
+        </section>
+
+        {figures.length > 0 && (
+          <section id="tables" class="ref__tables" aria-labelledby="h-tables">
+            <h2 id="h-tables">{page?.type === 'comparison' ? '比較表' : '基準表'}</h2>
+            <p class="ref__note">基準は版・対象集団・性別・測定法・補正ごとに異なります。値だけを取り出して使わず、原典の該当箇所を確かめてください。個人の診断・治療の判断に使うものではありません。</p>
+            {figures.map((f) => <FigureTableView table={f} sourceNumber={sourceNumber} />)}
+          </section>
+        )}
+        {page?.type === 'comparison' && figures.length === 0 && (
+          <p class="ref__note">比較する基準ページが2つ以上公開されると、ここに比較表を表示します。</p>
+        )}
+
+        {concept.sections.map((s) => (
+          <section id={`s-${s.id}`} class="ref__section" aria-labelledby={`h-${s.id}`}>
+            <h2 id={`h-${s.id}`}>{s.heading}</h2>
+            {s.paragraphs.map((p) => <p>{p.text}{cites(p.citations).map((x) => <a class="cite" href={`#src-${x.key}`} title={x.locator} aria-label={`原典${x.n}（${x.locator}）`}>[{x.n}]</a>)}</p>)}
+          </section>
+        ))}
+
+        {concept.timeline.length > 0 && (
+          <section id="history" class="ref__history" aria-labelledby="h-history">
+            <h2 id="h-history">変遷</h2>
+            <ol>
+              {concept.timeline.map((t) => (
+                <li><span class="year num">{t.year}</span><p>{t.text}{cites(t.citations).map((x) => <a class="cite" href={`#src-${x.key}`} title={x.locator} aria-label={`原典${x.n}（${x.locator}）`}>[{x.n}]</a>)}</p></li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        <section id="sources" class="ref__sources" aria-labelledby="h-sources">
+          <h2 id="h-sources">原典</h2>
+          <ol>
+            {sources.map((s) => (
+              <li id={`src-${s.source_key}`}>
+                <a href={s.url} rel="noopener noreferrer">{s.title}</a>
+                <span class="sub">{SOURCE_KIND_LABEL[s.kind]}・{s.edition}{s.pmid && <>・<a href={`https://pubmed.ncbi.nlm.nih.gov/${s.pmid}/`} rel="noopener noreferrer">PubMed {s.pmid}</a></>}{s.doi && <>・<a href={`https://doi.org/${s.doi}`} rel="noopener noreferrer">DOI</a></>}</span>
+              </li>
+            ))}
+          </ol>
+          <p class="ref__note">原典の文章・図表・質問票は転載せず、編集部の要約と原典へのリンクで示しています。</p>
+        </section>
+
+        <section id="updates" class="ref__updates" aria-labelledby="h-updates">
+          <h2 id="h-updates">監修・更新履歴</h2>
+          {c.human_approved ? (
+            <>
+              {(c.credits ?? []).some((k) => k.role === 'reviewer')
+                ? <p>監修：{(c.credits ?? []).filter((k) => k.role === 'reviewer').map((k) => k.display_name).join('、')}</p>
+                : <p>監修者が項目ごとに原典と照合し、承認しました（監修者名の表示は本人の同意後）。</p>}
+              <ol class="ref__revisions">{(c.revisions ?? []).map((v) => <li>第{v.version_no}版を公開：<time datetime={v.published_at}>{v.published_at.slice(0, 10)}</time></li>)}</ol>
+            </>
+          ) : <p>この版はまだ監修を受けていません。</p>}
+          <p class="ref__note">編集・確認の方法は<a href="/methods/">方法論</a>、誤りのご指摘は<a href="/about/#corrections">訂正の方針</a>をご覧ください。</p>
+        </section>
+      </>
+    )}
+
+    {cluster && (
+      <aside class="ref__cluster" aria-labelledby="h-cluster">
+        <h2 id="h-cluster">{cluster.name}のページ</h2>
+        <ol class="plain-list ref-members">
+          {members.map((m) => (
+            <li>
+              <span class="ref-members__type">{PAGE_TYPE_LABEL[m.page.type]}</span>
+              {m.page.id === c?.slug ? <span aria-current="page"><strong>{m.page.title}</strong></span>
+                : m.asset ? <a href={m.path}>{m.page.title}</a> : <span>{m.page.title}<span class="sub">監修中</span></span>}
+            </li>
+          ))}
+        </ol>
+        {perspectives.length > 0 && (
+          <>
+            <h3>論説</h3>
+            <ul class="plain-list">{perspectives.map((p) => <li><a href={`/perspectives/${p.slug}/`}>{p.title}</a><span class="sub">{FORMAT_LABEL[(p.extra['perspective'] as { format: keyof typeof FORMAT_LABEL }).format]}</span></li>)}</ul>
+          </>
+        )}
+        {related.length > 0 && (
+          <>
+            <h3>関連する研究</h3>
+            <ol class="plain-list">{related.map((e) => <EvidenceRow e={e} topicNames={topicNames} />)}</ol>
+          </>
+        )}
+      </aside>
+    )}
+    <p class="ref__back"><a href="/reference/">基本概念・診断基準の一覧へ</a></p>
+  </article>
+</Base>
+<style>
+  .ref { max-width: 62rem; }
+  .ref__state { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; font-size: var(--fs-sm); color: var(--ink-2); margin: var(--space-3) 0 0; }
+  .ref__warn, .ref__edition-note { margin: var(--space-3) 0 0; padding: var(--space-3); background: var(--status-draft-bg); color: var(--status-draft-ink); font-size: var(--fs-sm); }
+  .ref__edition-note a { color: inherit; font-weight: 700; }
+  .ref__facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: var(--space-4) 0 0; border-top: 1px solid var(--rule); }
+  @media (min-width: 48rem) { .ref__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); } }
+  .ref__facts > div { display: grid; grid-template-columns: 6rem 1fr; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); font-size: var(--fs-sm); }
+  .ref__facts dt { font-weight: 700; color: var(--ink-2); }
+  .ref__facts dd { margin: 0; }
+  .ref__ed { display: block; }
+  .ref__ed a { display: inline-flex; min-height: 44px; align-items: center; }
+  .ref__compared { font-size: var(--fs-sm); margin: var(--space-3) 0 0; }
+  .ref__jump ul { list-style: none; margin: var(--space-4) 0 0; padding: var(--space-2) 0; display: flex; flex-wrap: wrap; gap: 0 var(--space-4); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .ref__jump a { display: inline-flex; min-height: 44px; align-items: center; }
+  .ref section, .ref__cluster { margin-top: var(--space-6); }
+  .ref h2 { font-family: var(--font-serif); font-size: var(--fs-lg); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); margin-bottom: var(--space-3); }
+  .ref h3 { font-size: var(--fs-md); margin: var(--space-5) 0 var(--space-2); }
+  .ref p { max-width: 42rem; line-height: 1.9; }
+  .ref__lead p { font-size: var(--fs-md); }
+  .cite { font-size: 0.8em; margin-left: 0.15em; vertical-align: super; text-decoration: none; }
+  .ref__note { font-size: var(--fs-sm); color: var(--ink-2); }
+  .sub { display: block; color: var(--ink-2); font-size: 0.92em; font-weight: 400; }
+  .ref__history ol { list-style: none; padding: 0; margin: 0; }
+  .ref__history li { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); }
+  @media (min-width: 48rem) { .ref__history li { grid-template-columns: 9rem 1fr; gap: var(--space-4); } }
+  .ref__history p { margin: 0; }
+  .year { font-weight: 700; }
+  .ref__sources ol { padding-left: 1.5em; }
+  .ref__sources li { padding: var(--space-2) 0; }
+  .ref__sources li:target { background: var(--status-draft-bg); }
+  .ref__revisions { padding-left: 1.2em; font-size: var(--fs-sm); }
+  .ref-members { border-top: 1px solid var(--rule); }
+  .ref-members li { display: grid; grid-template-columns: 7rem 1fr; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
+  .ref-members a, .ref-members span[aria-current] { display: inline-flex; min-height: 44px; align-items: center; }
+  .ref-members__type { font-size: var(--fs-xs); color: var(--ink-2); }
+  .ref__back { margin-top: var(--space-6); }
+</style>

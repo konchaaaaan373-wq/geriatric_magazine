@@ -63,3 +63,10 @@ dist-preview/（試作版）→ アクセス制限のある配信先のみ（ADR
 | 公開物に未承認を含めない | `selectForChannel`（純関数・単体テスト）＋ `verify-public-build`（ビルド後検査） |
 | 外部取得・AI・課金・定期実行は既定で無効 | 環境変数フラグ、`paidServicesEnabled=false`、`daily.yml` の schedule 無効 |
 | 公開前は検索エンジンに出さない | noindex meta、robots 全拒否（ビルド検査で確認） |
+
+## 三本柱と Reference のクラスタ（ADR-0013）
+- Reference の恒久URLは目録 `pipeline/reference/catalog.ts`（目次と書誌だけ）が決める。本文は concept 資産の承認済みの版。
+- 基準の値は基準ページにだけ置き、比較表と SVG 図（`/figures/*.svg`）は公開中の基準ページから導出する（`pipeline/reference/figure-table.ts` → `FigureTableView.astro` / `svg.ts`）。
+- Perspective は asset_kind='perspective'。文ごとの主張の種類・出典・署名を DB（`perspective_blockers`）が承認・公開の前に確かめる。
+- SEO：canonical（`SITE_URL`）・パンくず・構造化データ（公開中の版だけ）・サイトマップ（承認済みのみ）。noindex は公開承認まで維持。
+

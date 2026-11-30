@@ -5,6 +5,9 @@ import Status from '../../components/Status.astro';
 import { evidenceList, topicList, articleList, isPreview, isDesignSpecimen } from '../../lib/data';
 import { DATA_STATUS_LABEL, FIELD_LABEL, LANG_LABEL, TRANSLATION_LABEL, formatEstimate, formatPartialDateJa, verifiedLabel } from '../../lib/labels';
 import type { EvidenceView, FieldView } from '../../../pipeline/snapshot-types';
+import { clusterPages } from '../../lib/reference';
+import { clusterForTopic } from '../../../pipeline/reference/catalog';
+const clusterForTopicIds = (ids: string[]) => [...new Set(ids.flatMap((t) => clusterForTopic(t)))];
 
 export function getStaticPaths() {
   return evidenceList().map((e) => ({ params: { id: e.evidence_id }, props: { e } }));
@@ -14,6 +17,8 @@ const { e } = Astro.props;
 const topics = topicList().filter((t) => e.topics.includes(t.topic_id));
 const articles = articleList().filter((a) => e.related_articles.includes(a.asset_id));
 const sameTopic = evidenceList().filter((x) => x.evidence_id !== e.evidence_id && x.topics.some((t) => e.topics.includes(t))).slice(0, 5);
+// 研究と Reference を相互に接続する：研究のテーマに対応するクラスタの、このチャネルにあるページ（ADR-0013）
+const referenceLinks = clusterForTopicIds(e.topics).flatMap((c) => clusterPages(c).filter((p) => p.asset).map((p) => ({ path: p.path, title: p.page.title }))).slice(0, 6);
 const ids = Object.fromEntries(e.identifiers.map((i) => [i.type, i]));
 const primaryLink = ids['doi']?.url ?? ids['pmid']?.url ?? null;
 
@@ -158,6 +163,12 @@ const locatorText = (o: EvidenceView['outcomes'][number], key: string) => typeof
           <h2>テーマ</h2>
           <ul class="plain">{topics.map((t) => <li><a href={`/topics/${t.topic_id}/`}>{t.name_ja}</a></li>)}</ul>
         </section>
+        {referenceLinks.length > 0 && (
+          <section>
+            <h2>関連する基本概念・診断基準</h2>
+            <ul class="plain">{referenceLinks.map((x) => <li><a href={x.path}>{x.title}</a></li>)}</ul>
+          </section>
+        )}
         <section>
           <h2>更新履歴</h2>
           <ul class="plain small">

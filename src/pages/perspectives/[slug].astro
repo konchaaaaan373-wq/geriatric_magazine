@@ -1,0 +1,143 @@
+---
+/**
+ * 論説のページ（ADR-0013）。public は人の承認を経て公開中の版だけ。
+ * 文ごとに「事実／研究結果／基準・指針の記載／編集部の解釈／仮説／執筆者の意見」を表示し、混同させない。
+ * 執筆者名は、本人が公開表示に同意し、その版に署名した場合だけ（DB の規則とスナップショットの選別）。
+ */
+import Base from '../../layouts/Base.astro';
+import Status from '../../components/Status.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { perspectiveList, conceptSources, evidenceById, isPreview } from '../../lib/data';
+import { perspectiveSubjects } from '../../lib/reference';
+import { articleJsonLd, breadcrumbJsonLd } from '../../lib/seo';
+import { FORMAT_LABEL, STATEMENT_LABEL, type PerspectiveContent } from '../../../pipeline/perspective/content';
+import { SOURCE_KIND_LABEL } from '../../../pipeline/concept/content';
+import type { AssetView } from '../../../pipeline/snapshot-types';
+
+export function getStaticPaths() {
+  return perspectiveList().map((p) => ({ params: { slug: p.slug }, props: { p } }));
+}
+interface Props { p: AssetView }
+const { p } = Astro.props;
+const c = p.extra['perspective'] as PerspectiveContent;
+const path = `/perspectives/${p.slug}/`;
+const crumbs = [{ label: 'ホーム', href: '/' }, { label: '論説', href: '/perspectives/' }, { label: p.title, href: path }];
+
+// 出典：原典（reference_source）と研究（evidence）を本文で現れた順に番号付け
+type Cite = { kind: 'evidence' | 'reference_source'; ref: string };
+const order: Cite[] = [];
+for (const s of c.sections) for (const st of s.statements) for (const x of st.citations) if (!order.some((o) => o.kind === x.kind && o.ref === x.ref)) order.push({ kind: x.kind, ref: x.ref });
+const num = (x: Cite) => order.findIndex((o) => o.kind === x.kind && o.ref === x.ref) + 1;
+const sourceMap = new Map(conceptSources().map((s) => [s.source_key, s]));
+const authors = (p.credits ?? []).filter((k) => k.role === 'author' || k.role === 'co_author');
+const reviewers = (p.credits ?? []).filter((k) => k.role === 'reviewer');
+const named = c.byline.kind === 'named_authors';
+const subjects = perspectiveSubjects(p);
+const counter = new Set(c.counterpoint_sections);
+const usedKinds = [...new Set(c.sections.flatMap((s) => s.statements.map((st) => st.kind)))];
+const updated = p.updated_at.slice(0, 10);
+const jsonLd = [breadcrumbJsonLd(crumbs), articleJsonLd({ asset: p, path, description: p.dek ?? p.title })];
+---
+<Base title={p.title} section="perspectives" description={p.dek ?? p.title} canonicalPath={path} jsonLd={jsonLd} ogType="article">
+  <article class="wrap pv">
+    <Breadcrumbs items={crumbs} />
+    <header class="page-head">
+      <p class="kicker kicker--pro">{FORMAT_LABEL[c.format]}・論説</p>
+      <h1>{p.title}</h1>
+      {p.dek && <p class="page-head__lead">{p.dek}</p>}
+      <p class="pv__byline">
+        {named
+          ? (authors.length ? <span>執筆：{authors.map((a) => a.display_name).join('、')}</span> : <span>執筆者の署名・承認の前</span>)
+          : <span>老年医学マガジン編集部{p.created_by_kind === 'ai' ? (p.human_approved ? '（AIの下書きを編集部が確認・編集）' : '（AIによる下書き）') : ''}</span>}
+        {reviewers.length > 0 && <span>監修：{reviewers.map((r) => r.display_name).join('、')}</span>}
+        {p.human_approved ? <span>第{p.version_no}版（{updated}）</span> : <><Status status={p.editorial_status} /><span>第{p.version_no}版・監修の前</span></>}
+      </p>
+      {isPreview && !p.human_approved && <p class="pv__warn" role="note">この論説は人の監修を受けていない下書きです。実在の専門家の意見ではありません。公開版には表示されません。</p>}
+      {!named && <p class="pv__about">この論説は編集部によるもので、特定の専門家個人の意見ではありません。</p>}
+    </header>
+
+    <section class="pv__legend" aria-labelledby="h-legend">
+      <h2 id="h-legend" class="pv__legend-title">このページの読み方</h2>
+      <p>文ごとに、どの種類の主張かを示しています。事実・研究結果・基準の記載には原典を付けています。</p>
+      <ul class="plain-list pv__kinds">{usedKinds.map((k) => <li><span class={`pv__tag pv__tag--${k}`}>{STATEMENT_LABEL[k]}</span></li>)}</ul>
+    </section>
+
+    {subjects.length > 0 && (
+      <p class="pv__subjects">論じる対象：{subjects.map((s, i) => <>{i > 0 && '・'}{s.href ? <a href={s.href}>{s.label}</a> : <>{s.label}</>}</>)}</p>
+    )}
+
+    {c.questions.length > 0 && (
+      <section class="pv__questions" aria-labelledby="h-q">
+        <h2 id="h-q">論点</h2>
+        <ol>{c.questions.map((q) => <li>{q}</li>)}</ol>
+      </section>
+    )}
+
+    {c.sections.map((s) => (
+      <section id={`s-${s.id}`} class:list={['pv__section', counter.has(s.id) && 'pv__section--counter']} aria-labelledby={`h-${s.id}`}>
+        <h2 id={`h-${s.id}`}>{s.heading}{counter.has(s.id) && <span class="pv__counter-label">異なる立場・反論</span>}</h2>
+        {s.statements.map((st) => (
+          <p class="pv__st">
+            <span class={`pv__tag pv__tag--${st.kind}`}>{STATEMENT_LABEL[st.kind]}</span>
+            {st.text}
+            {st.citations.map((x) => <a class="cite" href={`#ref-${num(x)}`} title={x.locator} aria-label={`出典${num(x)}（${x.locator}）`}>[{num(x)}]</a>)}
+          </p>
+        ))}
+      </section>
+    ))}
+
+    <section class="pv__refs" aria-labelledby="h-refs">
+      <h2 id="h-refs">出典</h2>
+      <ol>
+        {order.map((x, i) => {
+          if (x.kind === 'reference_source') {
+            const s = sourceMap.get(x.ref);
+            return <li id={`ref-${i + 1}`}>{s ? <><a href={s.url} rel="noopener noreferrer">{s.title}</a><span class="sub">{SOURCE_KIND_LABEL[s.kind]}・{s.edition}</span></> : <span>{x.ref}</span>}</li>;
+          }
+          const e = evidenceById(x.ref);
+          return <li id={`ref-${i + 1}`}>{e ? <><a href={`/evidence/${e.evidence_id}/`}>{e.title_ja?.text ?? e.title_original}</a><span class="sub">{e.journal ?? ''}</span></> : <span>研究 {x.ref}（このサイトでは未公開）</span>}</li>;
+        })}
+      </ol>
+    </section>
+
+    <section class="pv__coi" aria-labelledby="h-coi">
+      <h2 id="h-coi">利益相反</h2>
+      <p>{c.coi_statement}</p>
+    </section>
+
+    {p.human_approved && (p.revisions ?? []).length > 0 && (
+      <section class="pv__updates" aria-labelledby="h-up">
+        <h2 id="h-up">更新履歴</h2>
+        <ol>{(p.revisions ?? []).map((v) => <li>第{v.version_no}版を公開：<time datetime={v.published_at}>{v.published_at.slice(0, 10)}</time></li>)}</ol>
+      </section>
+    )}
+    <p class="pv__back"><a href="/perspectives/">論説の一覧へ</a></p>
+  </article>
+</Base>
+<style>
+  .pv { max-width: 46rem; }
+  .pv__byline { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; font-size: var(--fs-sm); color: var(--ink-2); margin: var(--space-3) 0 0; }
+  .pv__warn { margin: var(--space-3) 0 0; padding: var(--space-3); background: var(--status-draft-bg); color: var(--status-draft-ink); font-size: var(--fs-sm); }
+  .pv__about { font-size: var(--fs-sm); color: var(--ink-2); margin: var(--space-2) 0 0; }
+  .pv__legend { margin-top: var(--space-5); padding: var(--space-3) var(--space-4); background: var(--paper-sunk); font-size: var(--fs-sm); }
+  .pv__legend-title { font-size: var(--fs-sm); margin: 0 0 var(--space-1); }
+  .pv__legend p { margin: 0 0 var(--space-2); }
+  .pv__kinds { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .pv__tag { display: inline-block; font-size: var(--fs-xs); font-weight: 700; padding: 0 0.4em; margin-right: 0.5em; border: 1px solid currentColor; vertical-align: 0.1em; white-space: nowrap; }
+  .pv__tag--established_fact, .pv__tag--study_finding, .pv__tag--guideline_statement { color: var(--pro); }
+  .pv__tag--editorial_interpretation { color: var(--ink-2); }
+  .pv__tag--hypothesis { color: var(--status-draft-ink); }
+  .pv__tag--expert_opinion { color: var(--accent); }
+  .pv__subjects { font-size: var(--fs-sm); margin: var(--space-4) 0 0; }
+  .pv section:not(.pv__legend) { margin-top: var(--space-6); }
+  .pv h2:not(.pv__legend-title) { font-family: var(--font-serif); font-size: var(--fs-lg); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); margin-bottom: var(--space-3); }
+  .pv__counter-label { display: inline-block; margin-left: var(--space-2); font-family: var(--font-sans); font-size: var(--fs-xs); font-weight: 700; color: var(--accent); }
+  .pv__st { line-height: 1.9; }
+  .cite { font-size: 0.8em; margin-left: 0.15em; vertical-align: super; text-decoration: none; }
+  .sub { display: block; color: var(--ink-2); font-size: 0.92em; }
+  .pv__refs ol { padding-left: 1.5em; font-size: var(--fs-sm); }
+  .pv__refs li { padding: var(--space-1) 0; }
+  .pv__refs li:target { background: var(--status-draft-bg); }
+  .pv__updates ol { padding-left: 1.2em; font-size: var(--fs-sm); }
+  .pv__back { margin-top: var(--space-6); }
+</style>

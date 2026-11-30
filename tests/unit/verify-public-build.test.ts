@@ -7,7 +7,7 @@ import { sha256 } from '../../pipeline/hash.ts';
 import type { Snapshot } from '../../pipeline/snapshot-types.ts';
 
 // content_hash は空の本文のハッシュ（verifyPublicSnapshot が手編集を検出するため、正しい値にしておく）
-const snap = { meta: { schema_version: 1, channel: 'public', generated_at: '', content_hash: sha256({ evidence: [], topics: [], articles: [], concepts: [], concept_sources: [], internal: null }), counts: { evidence: 0, topics: 0, articles: 0 } }, evidence: [], topics: [], articles: [], concepts: [], concept_sources: [], internal: null } as Snapshot;
+const snap = { meta: { schema_version: 1, channel: 'public', generated_at: '', content_hash: sha256({ evidence: [], topics: [], articles: [], concepts: [], concept_sources: [], perspectives: [], internal: null }), counts: { evidence: 0, topics: 0, articles: 0 } }, evidence: [], topics: [], articles: [], concepts: [], concept_sources: [], perspectives: [], internal: null } as Snapshot;
 const page = (body: string) => `<html><head><meta name="robots" content="noindex, nofollow"></head><body>${body}</body></html>`;
 
 function dist(files: Record<string, string>) {
@@ -44,6 +44,18 @@ describe('verifyPublicBuild', () => {
     }));
     for (const k of ['unapproved-concept-page', 'unapproved-concept-link', 'sitemap-unapproved']) expect(r).toContain(k);
     expect(rules(dist({ 'concepts/index.html': page('<a href="/concepts/">一覧</a>') }))).toEqual([]);
+  });
+  it('rejects unapproved reference pages, figures, perspectives and their links (ADR-0013)', () => {
+    const r = rules(dist({
+      'reference/index.html': page('<a href="/reference/sarcopenia/awgs-2025/">AWGS 2025</a><a href="/reference/">一覧</a>'),
+      'reference/sarcopenia/awgs-2025/index.html': page('<img src="/figures/sarcopenia-awgs-2025-criteria.svg" alt="">'),
+      'figures/sarcopenia-awgs-2025-criteria.svg': '<svg></svg>',
+      'perspectives/index.html': page('<a href="/perspectives/awgs-2025-critical-review/">論説</a>'),
+      'perspectives/awgs-2025-critical-review/index.html': page('<p>この論説は人の監修を受けていない下書きです。</p>'),
+      'sitemap.xml': '<urlset><url><loc>https://x/reference/sarcopenia/awgs-2025/</loc></url><url><loc>https://x/perspectives/awgs-2025-critical-review/</loc></url></urlset>',
+    }));
+    for (const k of ['unapproved-reference-page', 'unapproved-reference-link', 'unapproved-figure', 'unapproved-figure-link', 'unapproved-perspective-page', 'unapproved-perspective-link', 'unreviewed-warning', 'sitemap-unapproved']) expect(r).toContain(k);
+    expect(rules(dist({ 'reference/index.html': page('<a href="/reference/">一覧</a>'), 'perspectives/index.html': page('<a href="/perspectives/">論説</a>') }))).toEqual([]);
   });
   it('flags inline executable scripts but allows external and JSON data scripts', () => {
     expect(rules(dist({ 'a.html': page('<script>alert(1)</script>') }))).toContain('inline-script');

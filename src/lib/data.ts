@@ -49,3 +49,9 @@ export const articleById = (id: string) => snapshot().articles.find((a) => a.ass
 export const conceptList = (): AssetView[] => snapshot().concepts ?? [];
 export const conceptSources = () => snapshot().concept_sources ?? [];
 export const conceptBySlug = (slug: string) => conceptList().find((c) => c.slug === slug);
+/** 論説（ADR-0013）。古い公開用スナップショット（perspectives なし）も読めるようにする */
+export const perspectiveList = (): AssetView[] => snapshot().perspectives ?? [];
+export const perspectiveBySlug = (slug: string) => perspectiveList().find((p) => p.slug === slug);
+/** 恒久URLの基点（canonical・構造化データ・サイトマップ）。公開ドメインが決まったら SITE_URL で切り替える */
+export const siteOrigin = (process.env['SITE_URL'] ?? 'https://geriatrics-magazine.netlify.app').replace(/\/$/, '');
+export const absoluteUrl = (path: string) => `${siteOrigin}${path}`;
