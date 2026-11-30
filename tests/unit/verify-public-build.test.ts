@@ -7,7 +7,7 @@ import { sha256 } from '../../pipeline/hash.ts';
 import type { Snapshot } from '../../pipeline/snapshot-types.ts';
 
 // content_hash は空の本文のハッシュ（verifyPublicSnapshot が手編集を検出するため、正しい値にしておく）
-const snap = { meta: { schema_version: 1, channel: 'public', generated_at: '', content_hash: sha256({ evidence: [], topics: [], articles: [], internal: null }), counts: { evidence: 0, topics: 0, articles: 0 } }, evidence: [], topics: [], articles: [], internal: null } as Snapshot;
+const snap = { meta: { schema_version: 1, channel: 'public', generated_at: '', content_hash: sha256({ evidence: [], topics: [], articles: [], concepts: [], concept_sources: [], internal: null }), counts: { evidence: 0, topics: 0, articles: 0 } }, evidence: [], topics: [], articles: [], concepts: [], concept_sources: [], internal: null } as Snapshot;
 const page = (body: string) => `<html><head><meta name="robots" content="noindex, nofollow"></head><body>${body}</body></html>`;
 
 function dist(files: Record<string, string>) {
@@ -35,6 +35,15 @@ describe('verifyPublicBuild', () => {
     });
     const r = rules(d);
     for (const k of ['internal-pages', 'preview-banner', 'internal-link', 'draft-badge', 'unapproved-evidence-ref', 'unapproved-article-page', 'search-index-unapproved', 'missing-noindex', 'secret-like', 'sitemap-unapproved']) expect(r).toContain(k);
+  });
+  it('rejects unapproved concept pages, links and sitemap entries (ADR-0012)', () => {
+    const r = rules(dist({
+      'concepts/index.html': page('<a href="/concepts/frailty/">フレイル</a>'),
+      'concepts/frailty/index.html': page('draft'),
+      'sitemap.xml': '<urlset><url><loc>https://x/concepts/frailty/</loc></url></urlset>',
+    }));
+    for (const k of ['unapproved-concept-page', 'unapproved-concept-link', 'sitemap-unapproved']) expect(r).toContain(k);
+    expect(rules(dist({ 'concepts/index.html': page('<a href="/concepts/">一覧</a>') }))).toEqual([]);
   });
   it('flags inline executable scripts but allows external and JSON data scripts', () => {
     expect(rules(dist({ 'a.html': page('<script>alert(1)</script>') }))).toContain('inline-script');

@@ -3,11 +3,12 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 
 // 件数はプレビュー用スナップショットから求める（取込件数が変わってもテストを書き換えない）
-const SNAP = JSON.parse(readFileSync(new URL('../../data/snapshots/preview/snapshot.json', import.meta.url), 'utf8')) as { evidence: { topics: string[] }[] };
+const SNAP = JSON.parse(readFileSync(new URL('../../data/snapshots/preview/snapshot.json', import.meta.url), 'utf8')) as { evidence: { topics: string[] }[]; concepts?: { slug: string; human_approved: boolean }[] };
+const CONCEPT_PAGES = (SNAP.concepts ?? []).map((c) => `/concepts/${c.slug}/`);
 const TOTAL = SNAP.evidence.length;
 const CGA = SNAP.evidence.filter((e) => e.topics.includes('cga')).length;
 
-const PAGES = ['/', '/evidence/', '/evidence/GME-000001/', '/topics/', '/topics/polypharmacy/', '/learn/', '/learn/too-many-medicines/', '/about/', '/methods/', '/internal/', '/internal/sources/', '/internal/design/'];
+const PAGES = ['/', '/evidence/', '/evidence/GME-000001/', '/topics/', '/topics/polypharmacy/', '/learn/', '/learn/too-many-medicines/', '/about/', '/methods/', '/internal/', '/internal/sources/', '/internal/design/', '/concepts/', ...CONCEPT_PAGES];
 const WIDTHS = [320, 375, 390, 768, 1280, 1440];
 
 test.describe('layout: no horizontal scrolling', () => {
@@ -68,6 +69,7 @@ test('search: URL parameters apply on load and filters are reflected in the URL'
   await page.goto('/evidence/?topic=cga');
   await expect(page.locator('#f-topic')).toHaveValue('cga');
   await expect(page.locator('#result-count')).toContainText(`${TOTAL}件中 ${CGA}件`);
+  await page.locator('#advanced-filters summary').click();
   await page.selectOption('#f-sort', 'old');
   await expect(page).toHaveURL(/sort=old/);
   const dates = await page.locator('#ev-list .ev-row__meta .num').allTextContents();
@@ -90,8 +92,62 @@ test('preview labels unreviewed material on every evidence row', async ({ page }
   await expect(page.locator('#ev-list .status--ok')).toHaveCount(0);
 });
 
-test('evidence detail never shows numbers that were not human verified', async ({ page }) => {
+test('source link is preserved when the list is filtered and rendered again', async ({ page }) => {
+  await page.goto('/evidence/');
+  const source = page.locator('[data-id="GME-000001"] .ev-row__source a');
+  await expect(source).toBeVisible();
+  const href = await source.getAttribute('href');
+  expect(href).toMatch(/^https:\/\/(doi\.org|pubmed\.ncbi\.nlm\.nih\.gov)\//);
+  await page.fill('#f-q', 'GME-000001');
+  await expect(page.locator('#ev-list > li')).toHaveCount(1);
+  await expect(source).toHaveAttribute('href', href!);
+});
+
+test('a bibliography-only record does not acquire invented outcomes', async ({ page }) => {
   await page.goto('/evidence/GME-000001/');
-  await expect(page.getByText('人が原文と照合するまで表示しません')).toBeVisible();
+  await expect(page.getByText('この研究の結果はまだ入力されていません。')).toBeVisible();
   await expect(page.locator('table.outcomes')).toHaveCount(0);
+});
+
+test('a known original-source discrepancy remains visible beside draft results', async ({ page }) => {
+  await page.goto('/evidence/?q=32453368');
+  await expect(page.locator('#ev-list > li')).toHaveCount(1);
+  await page.locator('#ev-list .ev-row__title a').click();
+  await expect(page.locator('table.outcomes')).toContainText('97.5%片側CI 0.92〜∞');
+  await expect(page.locator('.outcome-notes')).toContainText('本文Results/Table 3の95%CI下限1.0と抄録1.1が不一致');
+  await expect(page.locator('.outcome-notes a').first()).toHaveAttribute('href', 'https://pubmed.ncbi.nlm.nih.gov/32453368/');
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    const table = page.getByRole('region', { name: '主要な結果の表', exact: true });
+    if (await table.evaluate((el) => el.scrollWidth > el.clientWidth)) {
+      await table.focus(); await page.keyboard.press('ArrowRight');
+      await expect.poll(() => table.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    }
+  }
+});
+
+test('home and navigation lead to the basic concepts', async ({ page }) => {
+  await page.goto('/');
+  const section = page.getByRole('region', { name: '基本概念' });
+  await expect(section.getByRole('link', { name: 'フレイル' })).toBeVisible();
+  await expect(section.getByRole('link', { name: 'サルコペニア' })).toBeVisible();
+  await section.getByRole('link', { name: '基本概念の一覧' }).click();
+  await expect(page).toHaveURL(/\/concepts\/$/);
+  await expect(page.getByRole('heading', { level: 1, name: '基本概念' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: '主要' }).getByRole('link', { name: /基本概念/ })).toHaveAttribute('aria-current', 'page');
+});
+
+test('a draft concept page states it is unreviewed and keeps criteria tables keyboard-scrollable', async ({ page }) => {
+  test.skip(CONCEPT_PAGES.length === 0, 'no concept drafts in this preview snapshot');
+  await page.goto(CONCEPT_PAGES[0]!);
+  const draft = !(SNAP.concepts ?? [])[0]!.human_approved;
+  if (draft) await expect(page.getByRole('note').filter({ hasText: '人の監修を受けていません' })).toBeVisible();
+  const region = page.locator('.table-scroll').first();
+  if (await region.count()) {
+    await region.focus();
+    await expect(region).toBeFocused();
+  }
+  await page.getByRole('navigation', { name: /の内容$/ }).getByRole('link', { name: '原典' }).click();
+  await expect(page).toHaveURL(/#sources$/);
 });

@@ -81,6 +81,8 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+/* author の display:flex/grid より hidden 属性を優先する（ページ送り等）。 */
+[hidden] { display: none !important; }
 
 html {
   -webkit-text-size-adjust: 100%;
@@ -117,7 +119,7 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .skip-link:focus { top: var(--space-2); color: var(--paper); }
 
-h1, h2, h3, h4 { line-height: 1.4; margin: 0; font-weight: 700; }
+h1, h2, h3, h4 { line-height: 1.4; margin: 0; font-weight: 700; text-wrap: balance; }
 
 .wrap { max-width: var(--page); margin: 0 auto; padding: 0 var(--space-4); }
 @media (min-width: 48rem) { .wrap { padding: 0 var(--space-6); } }
@@ -142,8 +144,8 @@ h1, h2, h3, h4 { line-height: 1.4; margin: 0; font-weight: 700; }
 
 /* 状態ラベル */
 .status {
-  display: inline-block; font-size: var(--fs-xs); font-weight: 700; line-height: 1.5;
-  padding: 0.05em 0.5em; border-radius: var(--radius); white-space: nowrap;
+  display: inline-block; font-size: var(--fs-sm); font-weight: 700; line-height: 1.5;
+  padding: 0.05em 0.5em; border-radius: var(--radius); max-width: 100%;
   background: var(--status-neutral-bg); color: var(--status-neutral-ink);
 }
 .status--draft { background: var(--status-draft-bg); color: var(--status-draft-ink); }
@@ -187,6 +189,8 @@ input[type="search"], select {
 .ev-row__meta { margin: 0; display: flex; flex-wrap: wrap; gap: 0 var(--space-3); font-size: var(--fs-sm); color: var(--ink-2); }
 .ev-row__topic::before { content: '#'; }
 .ev-row__state { margin: var(--space-1) 0 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ev-row__source { margin: 0; font-size: var(--fs-sm); }
+.ev-row__source a { display: inline-flex; align-items: center; min-height: 44px; }
 
 .page-head { padding: var(--space-6) 0 var(--space-4); }
 .page-head h1 { font-size: var(--fs-2xl); font-family: var(--font-serif); margin-bottom: var(--space-3); }

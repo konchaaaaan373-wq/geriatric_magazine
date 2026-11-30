@@ -1,0 +1,18 @@
+<figure class="route-figure" aria-labelledby="route-caption">
+  <ol>
+    <li><strong>問い</strong><span>何を確かめたいか</span></li>
+    <li><strong>方法</strong><span>誰を、どう比べたか</span></li>
+    <li><strong>結果と限界</strong><span>どこまで分かったか</span></li>
+    <li><strong>出典</strong><span>原著に戻って確かめる</span></li>
+  </ol>
+  <figcaption id="route-caption">表示試験用に作成した導線図。実在論文の図表や研究結果ではありません。</figcaption>
+</figure>
+<style>
+  .route-figure { margin: var(--space-5) 0; border-top: 2px solid var(--pro); border-bottom: 1px solid var(--rule); padding: var(--space-4) 0; }
+  .route-figure ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+  .route-figure li { border-left: 3px solid var(--rule); padding-left: var(--space-3); }
+  .route-figure strong, .route-figure span { display: block; }
+  .route-figure strong { color: var(--pro); }
+  .route-figure span, figcaption { font-size: var(--fs-sm); }
+  figcaption { color: var(--ink-2); margin-top: var(--space-4); }
+</style>

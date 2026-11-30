@@ -22,6 +22,10 @@
     "snapshot:publish": "tsx scripts/publish-snapshot.ts",
     "review": "tsx pipeline/cli.ts review",
     "review:serve": "tsx scripts/review-server.ts",
+    "verify": "tsx pipeline/cli.ts verify",
+    "integrity": "tsx pipeline/cli.ts integrity",
+    "import:reference": "tsx pipeline/cli.ts import-reference",
+    "reference:build": "tsx scripts/build-reference-review.ts",
     "daily": "tsx pipeline/cli.ts daily",
     "import:work": "tsx pipeline/cli.ts import-work",
     "validate:work": "tsx pipeline/cli.ts validate-work",
@@ -30,7 +34,9 @@
     "verify:preview": "tsx scripts/verify-preview-build.ts dist-preview",
     "snapshot:fixture": "tsx scripts/build-fixture-snapshot.ts preview public",
     "netlify:build": "tsx scripts/netlify-build.ts",
-    "test:all": "vitest run"
+    "test:all": "vitest run",
+    "build:specimen": "node --import tsx scripts/build-design-specimen.ts && ASTRO_TELEMETRY_DISABLED=1 SNAPSHOT_CHANNEL=preview DESIGN_SPECIMEN=true SNAPSHOT_FILE=data/snapshots/design-specimen/snapshot.json ASTRO_OUT_DIR=dist-specimen astro build",
+    "test:quality": "playwright test -c playwright.quality.config.ts --trace off"
   },
   "dependencies": {
     "astro": "7.4.13",

@@ -36,8 +36,39 @@ function outcomeView(r: Record<string, unknown>): Omit<OutcomeRow, 'row_hash'> {
   };
 }
 
+/** 照合した位置を locator（jsonb）に足す。照合済みの「記載あり」には位置が必要（移行 20261130000100 の CHECK） */
+function hasLocator(l: unknown): boolean {
+  return l != null && typeof l === 'object' && !Array.isArray(l) && Object.keys(l as object).length > 0;
+}
+const LOCATOR_MERGE = (urlParam: string, secParam: string) =>
+  `COALESCE(locator,'{}'::jsonb) || jsonb_strip_nulls(jsonb_build_object('source_url', ${urlParam}::text, 'section', ${secParam}::text))`;
+
 function checkHash(actual: string, expected: string | undefined, what: string) {
   if (expected !== undefined && actual !== expected) throw new ReviewConflict(`${what} は画面を開いた後に変更されています。開き直してから操作してください。`);
+}
+
+/**
+ * 人が直した・追加した結果の信頼区間の規則（ADR-0011）。満たさなければ理由を返す。
+ * - 水準は 0〜1 の小数（0.975 を 97.5% として表示する。丸めない）
+ * - 片側区間は反対側を無限とし、その側の値を持たない（999 などの代用値を入れない）
+ * - 両側区間は上下とも記載があるか、両方とも記載なし
+ */
+export function intervalProblem(o: { ci_low: number | null; ci_high: number | null; ci_level: number; ci_sided: string; ci_lower_unbounded: boolean; ci_upper_unbounded: boolean }): string | null {
+  if (!(o.ci_level > 0 && o.ci_level < 1)) return `信頼水準は 0〜1 の小数で入力してください（例 0.95、0.975。入力：${o.ci_level}）。`;
+  if (o.ci_sided === 'lower_one_sided') {
+    if (o.ci_high != null || !o.ci_upper_unbounded || o.ci_lower_unbounded) return '片側（下限）の区間は、上限を空欄にして「上限は ∞」だけを選んでください。';
+    if (o.ci_low == null) return '片側（下限）の区間には下限が必要です。';
+  } else if (o.ci_sided === 'upper_one_sided') {
+    if (o.ci_low != null || !o.ci_lower_unbounded || o.ci_upper_unbounded) return '片側（上限）の区間は、下限を空欄にして「下限は −∞」だけを選んでください。';
+    if (o.ci_high == null) return '片側（上限）の区間には上限が必要です。';
+  } else if (o.ci_sided === 'two_sided') {
+    if (o.ci_lower_unbounded || o.ci_upper_unbounded) return '両側の区間に無限の端は使えません。';
+    if ((o.ci_low == null) !== (o.ci_high == null)) return '両側の区間は下限と上限の両方を入力してください（記載がなければ両方とも空欄）。';
+  } else {
+    return `区間の種類が不明です：${o.ci_sided}`;
+  }
+  if (o.ci_low != null && o.ci_high != null && o.ci_low > o.ci_high) return '信頼区間の下限が上限より大きくなっています。';
+  return null;
 }
 
 const EDITABLE_OUTCOME = ['name', 'comparison', 'population', 'timepoint', 'measure', 'value', 'ci_low', 'ci_high', 'ci_level', 'ci_sided', 'ci_lower_unbounded', 'ci_upper_unbounded', 'unit'] as const;
@@ -50,7 +81,12 @@ export async function verifyOutcome(db: Db, i: { reviewerId: string; outcomeId: 
     const before = outcomeView(r);
     checkHash(outcomeHash(before), i.expectedHash, `結果 ${i.outcomeId}`);
     if (before.value == null) throw new Error('値のない結果は照合済みにできません。「報告なし」か修正を使ってください。');
-    await tx.query(`UPDATE outcomes SET verified_by=$1, verified_at=now(), data_status='reported', extracted_by_kind=COALESCE(extracted_by_kind,'human') WHERE outcome_id=$2`, [i.reviewerId, i.outcomeId]);
+    if (!hasLocator(r['locator']) && !i.locator?.trim()) throw new Error('照合には、原著の該当箇所（例：Results, Table 3）が必要です。');
+    await tx.query(
+      `UPDATE outcomes SET verified_by=$1, verified_at=clock_timestamp(), data_status='reported', extracted_by_kind=COALESCE(extracted_by_kind,'human'),
+         locator = ${LOCATOR_MERGE('$3', '$4')}
+       WHERE outcome_id=$2`,
+      [i.reviewerId, i.outcomeId, i.sourceUrl?.trim() || null, i.locator?.trim() || null]);
     const after = outcomeView(await lockOutcome(tx, i.outcomeId));
     await tx.query(
       `INSERT INTO verification_events (evidence_id, target_kind, outcome_id, action, reviewer_id, before_value, after_value, source_url, locator, note)
@@ -70,10 +106,11 @@ export async function correctOutcome(db: Db, i: { reviewerId: string; outcomeId:
     checkHash(outcomeHash(before), i.expectedHash, `結果 ${i.outcomeId}`);
     const next = { ...before, ...i.patch };
     if (next.value == null) throw new Error('値を空にする場合は「報告なし」を使ってください。');
-    if (next.ci_low != null && next.ci_high != null && next.ci_low > next.ci_high) throw new Error('信頼区間の下限が上限より大きくなっています。');
+    const bad = intervalProblem(next);
+    if (bad) throw new Error(bad);
     const sets = EDITABLE_OUTCOME.map((k, n) => `${k}=$${n + 3}`).join(', ');
     await tx.query(
-      `UPDATE outcomes SET ${sets}, verified_by=$1, verified_at=now(), data_status='reported',
+      `UPDATE outcomes SET ${sets}, verified_by=$1, verified_at=clock_timestamp(), data_status='reported', extracted_by_kind='human',
          locator = COALESCE(locator,'{}'::jsonb) || jsonb_build_object('source_url', $${EDITABLE_OUTCOME.length + 3}::text, 'section', $${EDITABLE_OUTCOME.length + 4}::text)
        WHERE outcome_id=$2`,
       [i.reviewerId, i.outcomeId, ...EDITABLE_OUTCOME.map((k) => next[k]), i.sourceUrl, i.locator]);
@@ -93,12 +130,13 @@ export async function addOutcome(db: Db, i: { reviewerId: string; evidenceId: st
   if (!i.sourceUrl || !/^https:\/\//.test(i.sourceUrl)) throw new Error('追加には、照合した原著の URL（https）が必要です。');
   if (!i.locator?.trim()) throw new Error('追加には、照合した位置（例：Results, Table 2）が必要です。');
   const p = { ci_level: 0.95, ci_sided: 'two_sided', ci_lower_unbounded: false, ci_upper_unbounded: false, ...i.patch };
-  if (p.ci_low != null && p.ci_high != null && p.ci_low > p.ci_high) throw new Error('信頼区間の下限が上限より大きくなっています。');
+  const bad = intervalProblem({ ci_low: p.ci_low ?? null, ci_high: p.ci_high ?? null, ci_level: p.ci_level, ci_sided: p.ci_sided, ci_lower_unbounded: p.ci_lower_unbounded, ci_upper_unbounded: p.ci_upper_unbounded });
+  if (bad) throw new Error(bad);
   return withTx(db, async (tx) => {
     const r = await tx.query<{ outcome_id: string }>(
       `INSERT INTO outcomes (evidence_id, name, comparison, population, timepoint, measure, value, ci_low, ci_high, ci_level, ci_sided,
           ci_lower_unbounded, ci_upper_unbounded, unit, data_status, locator, extracted_by_kind, verified_by, verified_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'reported',$15,'human',$16,now()) RETURNING outcome_id`,
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'reported',$15,'human',$16,clock_timestamp()) RETURNING outcome_id`,
       [i.evidenceId, p.name.trim(), p.comparison ?? null, p.population ?? null, p.timepoint ?? null, p.measure ?? null, p.value, p.ci_low ?? null, p.ci_high ?? null,
         p.ci_level, p.ci_sided, p.ci_lower_unbounded, p.ci_upper_unbounded, p.unit ?? null, { source_url: i.sourceUrl, section: i.locator.trim() }, i.reviewerId]);
     const outcomeId = Number(r.rows[0]!.outcome_id);
@@ -118,7 +156,7 @@ export async function markOutcomeNotReported(db: Db, i: { reviewerId: string; ou
   return withTx(db, async (tx) => {
     const before = outcomeView(await lockOutcome(tx, i.outcomeId));
     checkHash(outcomeHash(before), i.expectedHash, `結果 ${i.outcomeId}`);
-    await tx.query(`UPDATE outcomes SET value=NULL, ci_low=NULL, ci_high=NULL, data_status='not_reported', verified_by=$1, verified_at=now() WHERE outcome_id=$2`, [i.reviewerId, i.outcomeId]);
+    await tx.query(`UPDATE outcomes SET value=NULL, ci_low=NULL, ci_high=NULL, data_status='not_reported', verified_by=$1, verified_at=clock_timestamp() WHERE outcome_id=$2`, [i.reviewerId, i.outcomeId]);
     const after = outcomeView(await lockOutcome(tx, i.outcomeId));
     await tx.query(
       `INSERT INTO verification_events (evidence_id, target_kind, outcome_id, action, reviewer_id, before_value, after_value, source_url, locator, note)
@@ -159,10 +197,19 @@ export async function verifyField(db: Db, i: { reviewerId: string; evidenceId: s
     checkHash(fieldHash(before), i.expectedHash, `項目 ${i.fieldKey}`);
     const value = correcting ? i.value : before.value;
     if (value == null) throw new Error('値のない項目は照合済みにできません。');
+    const stored = (await tx.query(`SELECT locator FROM study_fields WHERE evidence_id=$1 AND field_key=$2`, [i.evidenceId, i.fieldKey])).rows[0]?.locator;
+    if (before.statement_kind === 'fact' && !hasLocator(stored) && !i.locator?.trim()) {
+      throw new Error('原著に記載がある事実を照合済みにするには、原著の該当箇所（例：Methods）が必要です。');
+    }
+    // 値を訂正した場合は人の入力とし、AI・規則による由来を外す。確かめただけなら由来を残す
     await tx.query(
-      `UPDATE study_fields SET value=$3, data_status='reported', verified_by=$4, verified_at=now(), extracted_by_kind=CASE WHEN $5 THEN 'human' ELSE extracted_by_kind END
+      `UPDATE study_fields SET value=$3, data_status='reported', verified_by=$4, verified_at=clock_timestamp(),
+         extracted_by_kind=CASE WHEN $5 THEN 'human' ELSE extracted_by_kind END,
+         ai_run_id=CASE WHEN $5 THEN NULL ELSE ai_run_id END,
+         derived_from=CASE WHEN $5 THEN NULL ELSE derived_from END,
+         locator = ${LOCATOR_MERGE('$6', '$7')}
        WHERE evidence_id=$1 AND field_key=$2`,
-      [i.evidenceId, i.fieldKey, JSON.stringify(value), i.reviewerId, correcting]);
+      [i.evidenceId, i.fieldKey, JSON.stringify(value), i.reviewerId, correcting, i.sourceUrl?.trim() || null, i.locator?.trim() || null]);
     const after = await lockField(tx, i.evidenceId, i.fieldKey);
     await tx.query(
       `INSERT INTO verification_events (evidence_id, target_kind, field_key, action, reviewer_id, before_value, after_value, source_url, locator, note)

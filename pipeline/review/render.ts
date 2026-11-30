@@ -5,6 +5,7 @@
 import { DATA_STATUS_LABEL, EDITORIAL_LABEL, FIELD_LABEL, formatEstimate, type IntervalLike } from '../../src/lib/labels.ts';
 import type { DataStatus, EditorialStatus } from '../types.ts';
 import { CHECKLIST } from './actions.ts';
+import type { ConceptQueueRow } from '../concept/review.ts';
 import type { AssetDetail, EvidenceDetail, FieldRow, IssueRow, OutcomeRow, ParagraphView, QueueAsset, QueueEvidence } from './model.ts';
 import type { TokenMatch } from './numbers.ts';
 
@@ -38,7 +39,7 @@ mark{padding:0 .1em;border-radius:3px}mark.n-verified{background:var(--okbg);out
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.legend>span{margin-right:1rem}.counts{font-variant-numeric:tabular-nums}
 `;
 
-function layout(ctx: PageContext, title: string, body: string): string {
+export function layout(ctx: PageContext, title: string, body: string): string {
   const flash = ctx.flash ? `<p class="flash ${ctx.flash.kind}" role="${ctx.flash.kind === 'error' ? 'alert' : 'status'}">${esc(ctx.flash.text)}</p>` : '';
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>${esc(title)}｜監修作業台</title><style>${STYLE}</style></head>
@@ -46,7 +47,7 @@ function layout(ctx: PageContext, title: string, body: string): string {
 <span class="who">監修者：${esc(ctx.reviewerName)}（${esc(ctx.reviewerId)}）</span></header><main>${flash}${body}</main></body></html>`;
 }
 
-const hidden = (ctx: PageContext, fields: Record<string, string | number>) =>
+export const hidden = (ctx: PageContext, fields: Record<string, string | number>) =>
   `<input type="hidden" name="csrf" value="${esc(ctx.csrf)}">` + Object.entries(fields).map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}">`).join('');
 
 function statusBadge(verifiedBy: string | null, dataStatus: string): string {
@@ -55,7 +56,7 @@ function statusBadge(verifiedBy: string | null, dataStatus: string): string {
   return `<span class="badge b-n">${esc(DATA_STATUS_LABEL[dataStatus as DataStatus] ?? dataStatus)}</span>`;
 }
 
-function editorialBadge(s: string): string {
+export function editorialBadge(s: string): string {
   const tone = s === 'approved' || s === 'published' ? 'b-ok' : s === 'changes_requested' || s === 'needs_recheck' ? 'b-bad' : s === 'in_review' ? 'b-warn' : 'b-n';
   return `<span class="badge ${tone}">${esc(EDITORIAL_LABEL[s as EditorialStatus] ?? s)}</span>`;
 }
@@ -81,7 +82,11 @@ export function markNumbers(text: string, numbers: TokenMatch[]): string {
 const LEGEND = `<p class="legend note"><span><mark class="n-verified">0.93</mark> 照合済みの値と一致</span><span><mark class="n-unverified">0.76</mark> 一致するが未照合</span><span><mark class="n-unmatched">564</mark> 根拠に見当たらない</span></p>`;
 
 // ------------------------------------------------------------------
-export function renderQueue(ctx: PageContext, q: { evidence: QueueEvidence[]; assets: QueueAsset[] }): string {
+export function renderQueue(ctx: PageContext, q: { evidence: QueueEvidence[]; assets: QueueAsset[]; concepts?: ConceptQueueRow[] }): string {
+  const cs = (q.concepts ?? []).map((c) => `<tr><td><a href="/concept/${esc(c.asset_id)}">${esc(c.title)}</a><br><span class="note">${esc(c.asset_id)}</span></td>
+    <td>${editorialBadge(c.editorial_status)}</td><td>第${c.version_no}版（${c.created_by_kind === 'ai' ? 'AI下書き' : '人が編集'}）</td>
+    <td class="counts">${c.verified}/${c.items}</td><td class="counts">${c.rights_pending ? `<span class="badge b-warn">${c.rights_pending}</span>` : '0'}</td>
+    <td>${c.blocking_issues ? `<span class="badge b-bad">重大 ${c.blocking_issues}</span>` : '—'}</td></tr>`).join('');
   const ev = q.evidence.map((e) => `<tr><td><a href="/evidence/${esc(e.evidence_id)}">${esc(e.evidence_id)}</a><br><span class="note">PMID ${esc(e.pmid ?? '—')}</span></td>
     <td>${esc(e.title)}</td><td class="counts">${e.outcomes_verified}/${e.outcomes}</td><td class="counts">${e.fields_verified}/${e.fields}</td>
     <td>${e.blocking ? `<span class="badge b-bad">重大 ${e.blocking}</span> ` : ''}${e.advisory ? `<span class="badge b-warn">注意 ${e.advisory}</span>` : ''}${!e.blocking && !e.advisory ? '—' : ''}</td>
@@ -92,12 +97,13 @@ export function renderQueue(ctx: PageContext, q: { evidence: QueueEvidence[]; as
     <td>${a.blocking ? `<span class="badge b-bad">重大 ${a.blocking}</span> ` : ''}${a.advisory ? `<span class="badge b-warn">注意 ${a.advisory}</span>` : ''}${!a.blocking && !a.advisory ? '—' : ''}</td></tr>`).join('');
   return layout(ctx, '一覧', `<h1>監修の一覧</h1>
 <p class="note">手順：①研究ごとに数値と項目を原著で照合・修正する → ②記事を開き、本文の数値が照合済みの値と一致するか確かめて直す → ③未確認事項を解決する → ④チェックリストを確認して承認する。公開は別の操作で、ここでは行わない。</p>
+<h2>基本概念（定義・診断基準）（${(q.concepts ?? []).length}）</h2>${cs ? `<table><thead><tr><th scope="col">題名</th><th scope="col">状態</th><th scope="col">版</th><th scope="col">項目 照合/全数</th><th scope="col">利用判断待ちの原典</th><th scope="col">未確認事項</th></tr></thead><tbody>${cs}</tbody></table>` : '<p class="note">取り込まれた基本概念はありません（npm run import:reference -- &lt;非公開ファイル&gt;）。</p>'}
 <h2>記事・要約（${q.assets.length}）</h2><table><thead><tr><th scope="col">題名</th><th scope="col">種類</th><th scope="col">状態</th><th scope="col">版</th><th scope="col">根拠</th><th scope="col">未確認事項</th></tr></thead><tbody>${as}</tbody></table>
 <h2>研究（${q.evidence.length}）</h2><table><thead><tr><th scope="col">ID</th><th scope="col">題名</th><th scope="col">結果 照合/全数</th><th scope="col">項目 照合/全数</th><th scope="col">未確認事項</th><th scope="col">要約</th></tr></thead><tbody>${ev}</tbody></table>`);
 }
 
 // ------------------------------------------------------------------
-function issueBlock(ctx: PageContext, i: IssueRow, back: string): string {
+export function issueBlock(ctx: PageContext, i: IssueRow, back: string): string {
   const closed = i.status !== 'open';
   const origin = i.origin === 'work_quality_review' ? 'Work の自己検証' : i.origin === 'auto_check' ? '自動照合' : `監修者 ${i.raised_by ?? ''}`;
   const links = i.source_urls.map((u) => `<a href="${esc(u)}" rel="noreferrer noopener" target="_blank">${esc(u)}</a>`).join('<br>');
@@ -108,10 +114,10 @@ function issueBlock(ctx: PageContext, i: IssueRow, back: string): string {
   return `<div class="issue ${i.severity}${closed ? ' closed' : ''}"><h3>${i.severity === 'blocking' ? '<span class="badge b-bad">重大</span>' : '<span class="badge b-warn">注意</span>'} ${esc(i.summary)}
     ${closed ? `<span class="badge b-ok">${i.status === 'resolved' ? '解決' : '対応しない'}</span>` : ''}</h3>
     ${i.detail ? `<p>${esc(i.detail)}</p>` : ''}${i.locator ? `<p class="note">位置：${esc(i.locator)}</p>` : ''}${links ? `<p class="note">${links}</p>` : ''}
-    <p class="note">起票：${esc(origin)}・${esc(i.category)}${i.asset_id ? `・記事 <a href="/asset/${esc(i.asset_id)}">${esc(i.asset_id)}</a>` : ''}${closed ? `・${esc(i.resolved_by ?? '自動')}：${esc(i.resolution)}` : ''}</p>${form}</div>`;
+    <p class="note">起票：${esc(origin)}・${esc(i.category)}${i.asset_id ? `・${i.asset_id.startsWith('concept-') ? `基本概念 <a href="/concept/${esc(i.asset_id)}">` : `記事 <a href="/asset/${esc(i.asset_id)}">`}${esc(i.asset_id)}</a>` : ''}${closed ? `・${esc(i.resolved_by ?? '自動')}：${esc(i.resolution)}` : ''}</p>${form}</div>`;
 }
 
-function raiseForm(ctx: PageContext, target: { evidence_id?: string; asset_id?: string }, back: string): string {
+export function raiseForm(ctx: PageContext, target: { evidence_id?: string; asset_id?: string }, back: string): string {
   return `<details><summary>未確認事項を起票する</summary><form method="post" action="/action">${hidden(ctx, { op: 'raise_issue', back, ...(target.evidence_id ? { evidence_id: target.evidence_id } : {}), ...(target.asset_id ? { asset_id: target.asset_id } : {}) })}
     <label>要旨<input type="text" name="summary" required></label><label>詳細<textarea name="detail"></textarea></label>
     <label>原著の URL<input type="url" name="source_url" placeholder="https://"></label><label>位置（例：Results, Table 2）<input type="text" name="locator"></label>
@@ -125,7 +131,9 @@ function outcomeForms(ctx: PageContext, o: OutcomeRow, back: string): string {
   const sec = o.locator?.section ?? '';
   const num = (name: string, v: number | null, label: string, step = 'any') => `<label>${label}<input type="number" step="${step}" name="${name}" value="${v ?? ''}"></label>`;
   const verify = o.verified_by ? '' : o.value != null ? `<form method="post" action="/action">${hidden(ctx, { op: 'verify_outcome', ...h })}
-      <input type="hidden" name="source_url" value="${esc(src)}"><input type="hidden" name="locator" value="${esc(sec)}">
+      ${o.locator && Object.keys(o.locator).length > 0
+        ? `<input type="hidden" name="source_url" value="${esc(src)}"><input type="hidden" name="locator" value="${esc(sec)}">`
+        : `<label>照合した原著の URL<input type="url" name="source_url" value="${esc(src)}"></label><label>照合した位置（必須。例：Results, Table 3）<input type="text" name="locator" required></label>`}
       <button>原著と一致：照合済みにする</button></form>` : '';
   return `${verify}
   <details><summary>原著に合わせて修正する</summary><form method="post" action="/action">${hidden(ctx, { op: 'correct_outcome', ...h })}
@@ -161,7 +169,7 @@ function fieldRow(ctx: PageContext, f: FieldRow, back: string): string {
   const h = { evidence_id: f.evidence_id, field_key: f.field_key, expected: f.row_hash, back };
   return `<tr><th scope="row">${esc(FIELD_LABEL[f.field_key] ?? f.field_key)}<br><span class="note">${f.statement_kind === 'interpretation' ? '解釈' : '事実'}</span></th>
     <td class="para">${esc(fieldValueText(f.value))}</td><td>${statusBadge(f.verified_by, f.data_status)}${f.verified_by ? `<br><span class="note">${esc(f.verified_by)}</span>` : ''}</td>
-    <td>${f.verified_by ? '' : `<form method="post" action="/action">${hidden(ctx, { op: 'verify_field', ...h })}<button class="sec">一致：照合済み</button></form>`}
+    <td>${f.verified_by ? '' : `<form method="post" action="/action">${hidden(ctx, { op: 'verify_field', ...h })}${f.statement_kind === 'fact' && !(f.locator && Object.keys(f.locator).length > 0) ? `<label>照合した位置（必須。例：Methods）<input type="text" name="locator" required></label><label>原著の URL<input type="url" name="source_url"></label>` : ''}<button class="sec">一致：照合済み</button></form>`}
     <details><summary>修正する</summary><form method="post" action="/action">${hidden(ctx, { op: 'correct_field', ...h, json: typeof f.value === 'string' ? 0 : 1 })}
       <label>値${typeof f.value === 'string' ? '' : '（JSON）'}<textarea name="value" required>${esc(fieldValueText(f.value))}</textarea></label>
       <label>原著の URL（必須）<input type="url" name="source_url" required value="${esc(f.locator?.source_url ?? '')}"></label>

@@ -30,6 +30,12 @@
 | `derived_from` | 規則による派生のときの根拠（例 PubMed publication type） |
 | `verified_by` / `verified_at` | 人が原文と照合した記録。両方そろって初めて公開対象 |
 
+照合の規則（移行 `20261130000100`、ADR-0011。DB が強制。照合・訂正は監修作業台で行い `verification_events` に記録）：
+- 照合できるのは有効な人のレビュアーだけ。照合済みの値は `not_verified` を持たない（結果は `reported` / `not_reported` / `not_applicable` / `not_accessible`）。
+- `reported` の事実（`fact`）を照合済みにするには、空でない `locator` が必要。
+- 照合した値・状態・`locator` を、照合し直さずに書き換えると照合は失効し `not_verified` に戻る（失効は `audit_events` に記録）。
+- 値を訂正して照合した場合は `extracted_by_kind='human'` とし、AI・規則の由来（`ai_run_id` / `derived_from`）を外す。作業台で入力した位置は `locator` の `section` / `source_url` に入る。取込は照合済みと人が入力・訂正した値を上書きしない。
+
 ## 4. 結果（outcomes）
 `name, comparison, population, timepoint, measure（RR/OR/HR/RD/MD/SMD/IRR/NNT/proportion/other）, value, ci_low, ci_high, ci_level, ci_sided, ci_lower_unbounded, ci_upper_unbounded, unit, absolute_effect, adjusted, data_status, locator, extracted_by_kind, import_key, verified_by/at`
 
@@ -42,6 +48,7 @@
 | `import_key` | 外部の受渡しファイルから取り込んだ行の冪等キー。人の入力では NULL |
 
 - 信頼区間は原文の値をそのまま。丸め直さない。両側95%以外を両側95%として入れない。
+- 照合の規則は §3 と同じ（locator 必須・内容を変えると失効）。照合では数値・信頼区間を一緒に確かめ、訂正の前後の値は `verification_events` に残す。片側区間の反対側に値を入れる・水準を百分率で入れる訂正は作業台が拒否する。
 - 表示例：`RR 1.06（95%CI 1.01〜1.1）`、`RR 0.98（97.5%片側CI 0.92〜∞）`。
 - 共通の指標にない種類（例：部分分布ハザード比 sHR）は `measure='other'` とし、`name` に原表記を残す。
 - 絶対効果は原文に記載があるときだけ。換算した場合は `interpretation` として明記する。
@@ -102,6 +109,9 @@ candidate → draft → in_review → approved → published
 
 - 再取込は冪等。人が照合した値（`verified_by` あり）と人が作った版は上書きしない。
 - 訂正・撤回の候補がある研究の要約・記事は作成順にかかわらず保留され、通知を人が裁定するまで公開できない（DB が拒否）。
+- 通知の裁定（`integrity_events`）：`dismissed`（この研究に当たらない）と `resolved`（内容を確認し反映した）には、
+  人のレビュアー・日時・理由（`adjudicated_by` / `adjudicated_at` / `adjudication_note`）が必要。通知の対象・種類は変更できない。
+  裁定しても自動では再公開しない（保留より後の人の再承認が必要）。撤回は解決後も公開版に入らない。
 
 ### 6.3 記事の下書き（今後）
 `data/work-import/articles/` の Markdown 6本は未取込。段落ごとの主張と根拠の割付を人が確認してから、
@@ -130,10 +140,13 @@ meta: { schema_version, channel, generated_at, content_hash, counts, source? }  
 evidence[]: EvidenceView（書誌・識別子・テーマ・fields・outcomes・assessments・summary・integrity・retracted・notice_open）
 topics[]:   TopicView（page と evidence_ids / article_ids）
 articles[]: AssetView
+concepts[]: AssetView（asset_kind='concept'。本文は extra.concept：definition / sections[].paragraphs / timeline / criteria、ADR-0012）
+concept_sources[]: concepts が引用する原典（source_key・title・url・doi・pmid・kind・edition・scope・rights_decision）
 internal:   preview のみ（レビュー待ち・取込記録・情報源・AI利用）
 ```
 - `public` には、人の承認を経た版、人が照合した項目・数値・訳題だけが入る。訂正・撤回・懸念表明が未裁定または確定の研究（`notice_open`）は入らない。
 - `content_hash` は `generated_at` を含まない。同じ内容なら同じ値。
+- 基本概念は、すべての項目を人が原典で照合し、引用する原典の利用を人が判断し、承認・公開した版だけが public に入る。`concept_sources` の `rights_decision` は public では常に `approved_for_summary`。
 
 ## 8. 操作（CLI）
 ```
@@ -142,13 +155,23 @@ npm run db:seed
 npm run snapshot -- public|preview
 npm run validate:work                               # work-clinical/1 の検証のみ
 npm run import:work                                 # 実研究20件の下書きを取込（未照合・AI下書き）
+npm run import:reference -- <非公開ファイル>        # 基本概念（work-reference/1）を AI の版として取込。リポジトリ外のファイルのみ（ADR-0012）
 npm run review -- add-reviewer <id> <表示名>        # 人のみ。AIは登録できない
 npm run review -- submit <asset_id>
 npm run review -- approve <asset_id> <reviewer_id> [メモ]
 npm run review -- request-changes <asset_id> <reviewer_id> [メモ]
 npm run review -- publish <asset_id> <reviewer_id>
 npm run review -- emergency-unpublish <asset_id> <actor> <理由>
-npx tsx pipeline/cli.ts integrity record <evidence_id> <kind> <検出元>
-npx tsx pipeline/cli.ts integrity confirm <integrity_id> <reviewer_id>
+# 人による原文照合：照合・訂正・結果の追加・取り消しは監修作業台で行う（npm run review:serve -- --reviewer <id>）
+npm run verify -- progress                          # 研究ごとの照合の進み具合（読み取り専用）
+npm run verify -- list <evidence_id>                # 照合用の一覧（現在の値・根拠位置・状態。読み取り専用）
+# 訂正・撤回・懸念表明の通知の裁定
+npm run integrity -- list [--all]                   # 未裁定の通知と影響する資産
+npm run integrity -- show <integrity_id>
+npm run integrity -- record <evidence_id> <kind> <検出元> [詳細]
+npm run integrity -- confirm <integrity_id> <reviewer_id>
+npm run integrity -- dismiss <integrity_id> <reviewer_id> <理由>
+npm run integrity -- resolve <integrity_id> <reviewer_id> <理由> [--keep-verifications]
+npm run integrity -- reopen <integrity_id> <reviewer_id> <理由>
 npx tsx pipeline/cli.ts backup <file> / restore <file>
 ```

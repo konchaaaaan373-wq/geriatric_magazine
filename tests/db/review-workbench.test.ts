@@ -123,7 +123,7 @@ describe('verification actions', () => {
     expect(d.outcomes[0]).toMatchObject({ ci_high: 109.63, data_status: 'reported', verified_by: rev });
     expect(d.history[0]).toMatchObject({ action: 'correct', locator: 'Results, Table 2' });
     const f = d.fields.find((x) => x.field_key === 'study_design')!;
-    await verifyField(db, { reviewerId: rev, evidenceId: id, fieldKey: 'study_design', expectedHash: f.row_hash });
+    await verifyField(db, { reviewerId: rev, evidenceId: id, fieldKey: 'study_design', expectedHash: f.row_hash, locator: 'Methods' });
     expect((await evidenceDetail(db, id))!.fields.find((x) => x.field_key === 'study_design')!.verified_by).toBe(rev);
   });
 
@@ -139,7 +139,7 @@ describe('verification actions', () => {
     // 要約の本文に出てくる数値（項目の文中の分母など）も照合する
     await expect(approveAsset(db, { reviewerId: rev, assetId: sum, expectedVersionNo: v, checklist: ALL })).rejects.toThrow(/blocking/);
     for (const f of (await evidenceDetail(db, id))!.fields.filter((x) => !x.verified_by)) {
-      await verifyField(db, { reviewerId: rev, evidenceId: id, fieldKey: f.field_key, expectedHash: f.row_hash });
+      await verifyField(db, { reviewerId: rev, evidenceId: id, fieldKey: f.field_key, expectedHash: f.row_hash, locator: 'Methods' });
     }
     await approveAsset(db, { reviewerId: rev, assetId: sum, expectedVersionNo: v, checklist: ALL });
     expect((await db.query(`SELECT editorial_status FROM editorial_assets WHERE asset_id=$1`, [sum])).rows[0].editorial_status).toBe('approved');

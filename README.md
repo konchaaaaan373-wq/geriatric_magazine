@@ -43,8 +43,19 @@ DATABASE_URL_TEST=postgres://…/gm_test npm run test:db   # DB結合テスト�
 npm run build:preview && npm run e2e                     # ブラウザテスト（幅320〜1440・キーボード・axe）
 npm run perf -- 1000 10000 50000                         # 模式データでの性能測定
 npm run review:serve -- --reviewer <id>                  # 監修作業台（手元専用、docs/review-workbench.md）
+npm run import:reference -- <非公開ファイル>              # 基本概念（フレイル・サルコペニア等）を取込（ADR-0012、未監修本文はリポジトリに入れない）
+npm run reference:build -- <private-input.json> <empty-private-output-dir> # 基本概念の閲覧・受渡し資料のみ。DB取込/承認/公開はしない
 npm run snapshot:publish                                 # 公開用スナップショットの更新（ADR-0006）
 ```
+
+## 照合と裁定（人の作業）
+人が原文と照合した値と、人が裁定した訂正・撤回通知だけが公開の判断に使われます（DBで強制、ADR-0011）。
+```sh
+npm run verify -- progress                 # 照合の進み具合（照合・訂正は npm run review:serve の作業台で）
+npm run verify -- list GME-000031          # 原文と見比べる一覧
+npm run integrity -- list                  # 未裁定の通知
+```
+コマンドの一覧は `docs/data-spec.md` §8。
 
 ## 既定で無効にしているもの（変更には本人の承認が必要）
 外部APIからの自動取得、AI APIの有料呼び出し、定期実行（日次ジョブ）、本番デプロイ、検索エンジンへの公開。詳しくは `docs/status.md`。
@@ -56,3 +67,20 @@ npm run snapshot:publish                                 # 公開用スナップ
 - [docs/adr/](docs/adr/)：技術選定の記録
 - [docs/design-system.md](docs/design-system.md)、[docs/editorial-guide.md](docs/editorial-guide.md)
 - [docs/quality/report.md](docs/quality/report.md)：テスト・性能・画面確認の結果
+
+
+## 画面品質の模式検査（Work PR #6 から取り込み）
+
+```sh
+npm run build:specimen
+npm run test:quality
+QUALITY_BUILD=specimen npm run test:quality
+```
+
+模式データのビルドは `dist-specimen/` のみに出力する、ローカル表示試験用です。
+実研究・DOI/PMID・監修者を作らず、全ページに模式データの表示を出します。
+通常の公開用スナップショット、DB、Netlify のビルド入口には組み込みません。
+PR #6 の監修資料 CLI（`review:pack`）は監修作業台と重複するため取り込んでいません（照合・承認は作業台に一本化）。
+
+PR #2 を丸ごと取り込まず、必要な差分だけ現行配置へ移した理由は
+[統合引継ぎ](docs/work/visual-quality-integration-20261129.md)を参照してください。

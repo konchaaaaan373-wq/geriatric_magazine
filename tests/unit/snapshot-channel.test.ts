@@ -25,6 +25,7 @@ const model: FullModel = {
   metadataPublishable: { 'DB-PUBMED': true, 'DB-NOPUB': false },
   translations: { 'GME-000001': { text: 'AI訳', status: 'ai_draft' }, 'GME-000002': { text: '確認訳', status: 'verified' } },
   topics: [{ topic_id: 'cga', name_ja: 'CGA', name_en: null, sort_order: 1 }],
+  referenceSources: [],
   assets: [
     // GME-000001: 公開中の要約（current は未承認の新版、live は旧承認版）
     asset({ asset_id: 's1', asset_kind: 'evidence_summary', primary_evidence_id: 'GME-000001', editorial_status: 'draft', current: v('新版・未承認'), live: v('承認済み旧版') }),

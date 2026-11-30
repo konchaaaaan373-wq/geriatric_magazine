@@ -2,7 +2,9 @@
 import Base from '../layouts/Base.astro';
 import EvidenceRow from '../components/EvidenceRow.astro';
 import Status from '../components/Status.astro';
-import { evidenceList, articleList, topicList, isPreview } from '../lib/data';
+import EmptyState from '../components/EmptyState.astro';
+import { evidenceList, articleList, topicList, conceptList, isPreview } from '../lib/data';
+import { CONCEPT_CATALOG } from '../lib/concepts';
 
 const evidence = evidenceList().slice(0, 6);
 const articles = articleList();
@@ -10,30 +12,38 @@ const [feature, ...more] = articles;
 const topics = topicList();
 const topicNames = Object.fromEntries(topics.map((t) => [t.topic_id, t.name_ja]));
 const total = evidenceList().length;
+const awaitingPublication = total === 0 && articles.length === 0;
+const concepts = conceptList();
+const conceptEntries = CONCEPT_CATALOG.map((e) => ({ ...e, page: concepts.find((c) => c.slug === e.slug) ?? null }));
 ---
 <Base title="老年医学マガジン" section="home">
   <section class="intro" aria-labelledby="mission">
     <div class="wrap intro__grid">
       <div>
         <p class="kicker">老年医学を、すべての人へ。</p>
-        <h1 id="mission" class="intro__title">老年医学は、専門医だけでは完結しない。</h1>
-        <p class="intro__lead">
-          専門医以外の医師、看護師をはじめとする医療・介護に携わる人、そして市民が、それぞれの立場で理解し実践すること。それが老年医学の本質です。
-          世界の老年医学のエビデンスを集め、専門や職種、言語の壁を越えて届けます。
-        </p>
+        <h1 id="mission" class="intro__title"><span>老年医学は、</span><span>専門医だけでは</span><span>完結しない。</span></h1>
+        <p class="intro__lead">医師・看護師、医療・介護に携わる人、そして市民が理解し、実践すること。それが老年医学の本質です。</p>
+        <p class="intro__lead">世界の研究を、日々の診療と暮らしへ。</p>
       </div>
-      <form class="intro__search" action="/evidence/" method="get" role="search">
+      {awaitingPublication ? (
+        <aside class="intro__publication" aria-label="掲載状況">
+          <p class="kicker">掲載状況</p>
+          <h2>研究・記事の公開を準備しています</h2>
+          <p>原著との照合と監修を終えたものから掲載します。</p>
+          <a href="/methods/">研究の選び方・確認方法</a>
+        </aside>
+      ) : <form class="intro__search" action="/evidence/" method="get" role="search">
         <label for="home-q">研究を探す</label>
         <div class="intro__search-row">
           <input id="home-q" name="q" type="search" placeholder="例：フレイル、減処方、CGA、PMID" autocomplete="off" />
           <button class="button" type="submit">検索</button>
         </div>
-        <p class="intro__count">{isPreview ? `試作データ ${total}件（書誌のみ・未照合）` : `公開中の研究 ${total}件`}</p>
-      </form>
+        <p class="intro__count">{isPreview ? `試作データ ${total}件（人の監修前）` : `公開中の研究 ${total}件`}</p>
+      </form>}
     </div>
   </section>
 
-  <div class="wrap home-grid">
+  {!awaitingPublication && <div class="wrap home-grid">
     <section class="home-evidence" aria-labelledby="h-evidence">
       <div class="section-head">
         <p class="kicker kicker--pro">医療者向け</p>
@@ -43,7 +53,7 @@ const total = evidenceList().length;
       {evidence.length > 0 ? (
         <ol class="plain-list">{evidence.map((e) => <EvidenceRow e={e} topicNames={topicNames} />)}</ol>
       ) : (
-        <p class="empty">人の承認を受けて公開された研究は、まだありません。</p>
+        <EmptyState title="研究の公開を準備しています" compact />
       )}
     </section>
 
@@ -59,7 +69,7 @@ const total = evidenceList().length;
           {feature.dek && <p class="feature__dek">{feature.dek}</p>}
           <Status status={feature.editorial_status} />
         </article>
-      ) : <p class="empty">公開中の記事は、まだありません。</p>}
+      ) : <EmptyState title="読みものの公開を準備しています" compact />}
       {more.length > 0 && (
         <ul class="plain-list more">
           {more.map((a) => (
@@ -71,15 +81,32 @@ const total = evidenceList().length;
         </ul>
       )}
     </section>
-  </div>
+  </div>}
+
+  <section class="wrap concepts-strip" aria-labelledby="h-concepts">
+    <div class="section-head">
+      <p class="kicker kicker--pro">定義・基準</p>
+      <h2 id="h-concepts">基本概念</h2>
+      <a class="section-head__more" href="/concepts/">基本概念の一覧</a>
+    </div>
+    <p class="concepts-strip__lead">定義と、評価方法・診断基準の版ごとの違いを、原典に戻れる形で確かめる。</p>
+    <ul class="concepts-strip__list">
+      {conceptEntries.map((e) => (
+        <li>
+          <a href={e.page ? `/concepts/${e.slug}/` : '/concepts/'}>{e.name}</a>
+          <span>{e.scope}・{e.page?.human_approved ? '監修済み' : e.page && isPreview ? '下書き（試作版のみ）' : '監修中'}</span>
+        </li>
+      ))}
+    </ul>
+  </section>
 
   <section class="wrap topics-strip" aria-labelledby="h-topics">
-    <h2 id="h-topics">テーマから学ぶ</h2>
+    <h2 id="h-topics">{awaitingPublication ? 'これから取り上げるテーマ' : 'テーマから学ぶ'}</h2>
     <ul class="topics-strip__list">
       {topics.map((t) => (
         <li>
           <a href={`/topics/${t.topic_id}/`}>{t.name_ja}</a>
-          <span class="num">研究 {t.evidence_ids.length}件・記事 {t.article_ids.length}本</span>
+          <span>{t.evidence_ids.length || t.article_ids.length ? `研究 ${t.evidence_ids.length}件・記事 ${t.article_ids.length}本` : '公開準備中'}</span>
         </li>
       ))}
     </ul>
@@ -99,7 +126,15 @@ const total = evidenceList().length;
   .intro__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-items: end; }
   @media (min-width: 60rem) { .intro__grid { grid-template-columns: 1.5fr 1fr; gap: var(--space-7); } }
   .intro__title { font-family: var(--font-serif); font-size: var(--fs-2xl); line-height: 1.35; letter-spacing: 0.02em; margin-bottom: var(--space-4); }
+  .intro__title span { display: inline-block; white-space: nowrap; }
+  .intro__title span:first-child { display: block; }
   .intro__lead { margin: 0; max-width: 40rem; color: var(--ink); }
+  .intro__lead + .intro__lead { margin-top: var(--space-3); }
+  .intro__publication { border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); }
+  .intro__publication h2 { font-size: var(--fs-md); text-wrap: pretty; }
+  .intro__publication p:not(.kicker) { margin: var(--space-2) 0; color: var(--ink-2); }
+  .intro__publication a { display: inline-flex; min-height: 44px; align-items: center; gap: var(--space-2); }
+  @media (max-width: 47.99rem) { .intro { padding-top: var(--space-5); } .intro__grid { gap: var(--space-4); } }
   .intro__search label { display: block; font-weight: 700; margin-bottom: var(--space-2); }
   .intro__search-row { display: flex; gap: var(--space-2); }
   .intro__search-row input { flex: 1; min-width: 0; }
@@ -120,6 +155,13 @@ const total = evidenceList().length;
   .more li { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); justify-items: start; }
   .more a { font-family: var(--font-serif); font-weight: 700; font-size: var(--fs-md); color: var(--ink); text-decoration: none; line-height: 1.5; }
   .more a:hover { text-decoration: underline; }
+  .concepts-strip { margin-top: var(--space-7); }
+  .concepts-strip__lead { margin: var(--space-3) 0 0; color: var(--ink-2); max-width: 46rem; }
+  .concepts-strip__list { list-style: none; padding: 0; margin: var(--space-3) 0 0; display: grid; }
+  @media (min-width: 48rem) { .concepts-strip__list { grid-template-columns: repeat(3, 1fr); column-gap: var(--space-5); } }
+  .concepts-strip__list li { border-bottom: 1px solid var(--rule); padding: var(--space-3) 0; display: grid; }
+  .concepts-strip__list a { font-weight: 700; font-size: var(--fs-md); font-family: var(--font-serif); min-height: 44px; display: inline-flex; align-items: center; }
+  .concepts-strip__list span { font-size: var(--fs-sm); color: var(--ink-2); }
   .topics-strip { margin-top: var(--space-7); }
   .topics-strip h2, .how h2 { font-size: var(--fs-lg); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); }
   .topics-strip__list { list-style: none; padding: 0; margin: var(--space-3) 0 0; display: grid; gap: 0; }

@@ -1,6 +1,7 @@
 import type { EvidenceView } from '../../pipeline/snapshot-types';
 import type { IndexItem } from './search';
 import { formatPartialDateJa } from './labels';
+import { primarySource } from './source-link';
 
 export function toIndexItem(e: EvidenceView): IndexItem {
   return {
@@ -15,6 +16,7 @@ export function toIndexItem(e: EvidenceView): IndexItem {
     lg: e.languages,
     tp: e.topics,
     ids: e.identifiers.map((i) => i.value),
+    source: primarySource(e.identifiers),
     r: e.summary?.human_approved === true,
     ai: e.title_ja?.status === 'ai_draft',
     x: e.retracted,

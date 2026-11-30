@@ -18,6 +18,12 @@ import {
 } from '../pipeline/review/actions.ts';
 import { assetDetail, evidenceDetail, reviewQueue } from '../pipeline/review/model.ts';
 import { renderAsset, renderError, renderEvidence, renderQueue, type PageContext } from '../pipeline/review/render.ts';
+import type { ReferenceCriterion } from '../pipeline/reference/types.ts';
+import { renderConcept } from '../pipeline/review/render-concept.ts';
+import {
+  approveConcept, checkConceptItem, conceptDetail, conceptQueue, decideSourceRights, requestConceptChanges, reviseConceptText, reviseCriterion, submitConcept,
+  ConceptConflict, CONCEPT_CHECKLIST, type CriterionPatch,
+} from '../pipeline/concept/review.ts';
 
 const MAX_BODY = 64 * 1024;
 
@@ -29,7 +35,8 @@ function send(res: ServerResponse, status: number, html: string) {
     'cache-control': 'no-store',
     'x-content-type-options': 'nosniff',
     'x-frame-options': 'DENY',
-    'referrer-policy': 'no-referrer',
+    // no-referrer だとブラウザがフォーム送信の Origin を "null" にし、同一オリジンの送信まで拒否してしまう。外部へは送らない same-origin にする
+    'referrer-policy': 'same-origin',
     'x-robots-tag': 'noindex, nofollow',
     'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
   });
@@ -50,7 +57,7 @@ function readBody(req: IncomingMessage): Promise<URLSearchParams> {
   });
 }
 
-const safeBack = (b: string | null) => (b && /^\/(?:evidence|asset)\/[A-Za-z0-9_.-]+$/.test(b) ? b : '/');
+const safeBack = (b: string | null) => (b && /^\/(?:evidence|asset|concept)\/[A-Za-z0-9_.-]+$/.test(b) ? b : '/');
 const numOrNull = (v: string | null) => (v == null || v.trim() === '' ? null : Number(v));
 const textOrNull = (v: string | null) => (v == null || v.trim() === '' ? null : v.trim());
 
@@ -74,11 +81,16 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
       ctx.flash = err ? { kind: 'error', text: err } : msg ? { kind: 'ok', text: msg } : null;
 
       if (req.method === 'GET') {
-        if (url.pathname === '/') return send(res, 200, renderQueue(ctx, await reviewQueue(db)));
+        if (url.pathname === '/') return send(res, 200, renderQueue(ctx, { ...(await reviewQueue(db)), concepts: await conceptQueue(db) }));
         let m = url.pathname.match(/^\/evidence\/(GME-\d{6})$/);
         if (m) {
           const d = await evidenceDetail(db, m[1]!);
           return d ? send(res, 200, renderEvidence(ctx, d)) : send(res, 404, renderError(ctx, 404, '研究が見つかりません。'));
+        }
+        m = url.pathname.match(/^\/concept\/([A-Za-z0-9_.-]+)$/);
+        if (m) {
+          const d = await conceptDetail(db, m[1]!);
+          return d ? send(res, 200, renderConcept(ctx, d)) : send(res, 404, renderError(ctx, 404, '基本概念が見つかりません。'));
         }
         m = url.pathname.match(/^\/asset\/([A-Za-z0-9_.-]+)$/);
         if (m) {
@@ -177,11 +189,49 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
               const r = await syncAutoIssues(db, f.get('asset_id') ?? '');
               return go('ok', `自動照合を更新しました（未解決 ${r.open} 件、重大 ${r.blocking} 件）。`);
             }
+            case 'concept_check': {
+              const action = f.get('action');
+              if (action !== 'verify' && action !== 'mismatch' && action !== 'not_accessible' && action !== 'unverify') throw new Error('照合の種類が不明です。');
+              await checkConceptItem(db, { reviewerId, assetId: f.get('asset_id') ?? '', expectedVersionNo: Number(f.get('version_no')), itemId: f.get('item_id') ?? '', action, locator: textOrNull(f.get('locator')), note: textOrNull(f.get('note')) });
+              return go('ok', action === 'verify' ? '照合済みにしました。' : action === 'unverify' ? '照合を取り消しました。' : '記録し、重大な未確認事項を起票しました。');
+            }
+            case 'concept_revise_text': {
+              const v = await reviseConceptText(db, { reviewerId, assetId: f.get('asset_id') ?? '', expectedVersionNo: Number(f.get('version_no')), itemId: f.get('item_id') ?? '', text: f.get('text') ?? '', locator: textOrNull(f.get('locator')), note: textOrNull(f.get('note')) });
+              return go('ok', v ? `第${v.versionNo}版として保存しました。承認は失効し、下書きに戻りました。` : '変更はありませんでした。');
+            }
+            case 'concept_revise_criterion': {
+              const cmp = f.get('comparator');
+              const patch: CriterionPatch = {
+                edition: f.get('edition') ?? '', component: f.get('component') ?? '', population: f.get('population') ?? '', age: f.get('age') ?? '',
+                method: f.get('method') ?? '', normalization: f.get('normalization') ?? '', locator: f.get('locator') ?? '', note: f.get('note') ?? '',
+                role: (f.get('role') ?? 'definition') as ReferenceCriterion['role'], sex: (f.get('sex') ?? 'all') as ReferenceCriterion['sex'],
+                comparator: cmp ? (cmp as NonNullable<ReferenceCriterion['comparator']>) : null, value: numOrNull(f.get('value')), unit: textOrNull(f.get('unit')),
+              };
+              const v = await reviseCriterion(db, { reviewerId, assetId: f.get('asset_id') ?? '', expectedVersionNo: Number(f.get('version_no')), itemId: f.get('item_id') ?? '', patch, note: textOrNull(f.get('reason')) });
+              return go('ok', v ? `第${v.versionNo}版として保存しました。承認は失効し、下書きに戻りました。` : '変更はありませんでした。');
+            }
+            case 'concept_rights': {
+              const d = f.get('decision');
+              if (d !== 'approved_for_summary' && d !== 'rejected' && d !== 'pending') throw new Error('判断の種類が不明です。');
+              await decideSourceRights(db, { reviewerId, sourceKey: f.get('source_key') ?? '', decision: d, note: f.get('note') ?? '', expectedDecision: f.get('expected_decision') ?? undefined });
+              return go('ok', '原典の利用判断を記録しました。');
+            }
+            case 'concept_submit':
+              await submitConcept(db, { actorId: reviewerId, assetId: f.get('asset_id') ?? '' });
+              return go('ok', '監修に提出しました。');
+            case 'concept_approve': {
+              const checklist = Object.fromEntries(CONCEPT_CHECKLIST.map(([k]) => [k, f.get(k) === '1']));
+              await approveConcept(db, { reviewerId, assetId: f.get('asset_id') ?? '', expectedVersionNo: Number(f.get('version_no')), checklist, note: textOrNull(f.get('note')) });
+              return go('ok', '承認しました。公開は別の操作です。');
+            }
+            case 'concept_request_changes':
+              await requestConceptChanges(db, { reviewerId, assetId: f.get('asset_id') ?? '', note: f.get('note') ?? '' });
+              return go('ok', '差し戻しました。');
             default:
               return go('err', '不明な操作です。');
           }
         } catch (e) {
-          const text = e instanceof ReviewConflict ? e.message : (e as Error).message.replace(/^error:\s*/i, '');
+          const text = e instanceof ReviewConflict || e instanceof ConceptConflict ? e.message : (e as Error).message.replace(/^error:\s*/i, '');
           return go('err', text);
         }
       }
