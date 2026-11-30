@@ -84,6 +84,17 @@ describe('criteria table and figure from the same rows', () => {
     expect(t.notes.some((n) => n.startsWith('測定条件：'))).toBe(true);
   });
 
+  it('labels each edition when one page carries rows from several editions', () => {
+    const t = criteriaFigure({
+      pageId: 'p', title: '模式ページ', set: null, sourceLabel: label, version: '第1版', updated: '2026-11-30', url: 'https://example.org/p/',
+      rows: [row('a', '模式版X'), row('b', '模式版Y', { value: 12 })],
+    });
+    expect(t.groups.map((g) => g.label)).toEqual(['模式版X・診断の構成要素', '模式版Y・診断の構成要素']);
+    expect(t.groups.map((g) => g.rows[0]!.cells[1]!.lines[0])).toEqual(['< 10 模式単位', '< 12 模式単位']);
+    const single = criteriaFigure({ pageId: 'p', title: '模式ページ', set: null, sourceLabel: label, version: '第1版', updated: '2026-11-30', url: 'https://example.org/p/', rows: [row('a', '模式版X')] });
+    expect(single.groups.map((g) => g.label)).toEqual(['診断の構成要素']);
+  });
+
   it('renders every table text into the SVG (no value exists only in one of them)', () => {
     const t = criteriaFigure({
       pageId: 'p', title: '模式ページ', set: { label: '模式基準 & <2>', year: 2002 }, sourceLabel: label, version: '第3版', updated: '2026-11-30', url: 'https://example.org/p/',
@@ -155,6 +166,16 @@ describe('comparison table', () => {
     expect(r.cells[1]!.state).toBe('unavailable');
     expect(r.cells[1]!.lines.join('')).not.toMatch(/\d/);
     expect(t.notes.join('')).toContain('模式 2は監修中');
+  });
+
+  it('keeps the population with each threshold and detects a population change', () => {
+    const t = cols([row('x', 'S3', { population: '模式集団A' }), row('y', 'S3', { population: '模式集団B', value: 12 })], [row('z', 'S2', { population: '模式集団C' })], []);
+    const r = t.groups[0]!.rows[0]!;
+    expect(r.cells[0]!.lines.join('|')).toContain('模式集団A');
+    expect(r.cells[0]!.lines.join('|')).toContain('模式集団B');
+    // 値が同じでも対象集団が変われば「変更」
+    const u = cols([row('x', 'S3', { population: '模式集団A' })], [row('z', 'S2', { population: '模式集団C' })], []);
+    expect(u.groups[0]!.rows[0]!.cells[0]!.state).toBe('changed');
   });
 
   it('keeps multiple age strata of one edition in the same cell', () => {

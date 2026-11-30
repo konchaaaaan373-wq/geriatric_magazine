@@ -85,9 +85,14 @@ export interface CriteriaTableInput {
 
 /** 1つの基準セット（版）の基準表 */
 export function criteriaFigure(input: CriteriaTableInput): FigureTable {
-  const groups: TableGroup[] = groupByRole(input.rows).map((g) => ({
-    id: g.role,
-    label: ROLE_LABEL[g.role],
+  // 1ページに複数の版の行がある場合（概要ページ・目録にない概念など）は、版ごとに分けて見出しに版名を出す。
+  // 版名のない行を並べると、どの閾値がどの版のものか分からなくなるため
+  const editions = uniq(input.rows.map((r) => r.edition));
+  const mixed = editions.length > 1;
+  const byEdition = mixed ? editions.map((ed) => ({ ed, rows: input.rows.filter((r) => r.edition === ed) })) : [{ ed: '', rows: input.rows }];
+  const groups: TableGroup[] = byEdition.flatMap(({ ed, rows }) => groupByRole(rows).map((g) => ({
+    id: mixed ? `${ed}|${g.role}` : g.role,
+    label: mixed ? `${ed}・${ROLE_LABEL[g.role]}` : ROLE_LABEL[g.role],
     rows: g.rows.map((k) => ({
       id: k.id,
       header: { lines: [k.component] },
@@ -98,7 +103,7 @@ export function criteriaFigure(input: CriteriaTableInput): FigureTable {
         { lines: [k.locator], sourceKey: k.source_id, locator: k.locator },
       ],
     })),
-  }));
+  })));
   const sourceKeys = uniq(input.rows.map((r) => r.source_id));
   const edition = input.set?.label ?? summary(input.rows.map((r) => r.edition), 2);
   const meta: FigureMeta = {
@@ -157,8 +162,11 @@ export function alignKey(k: ReferenceCriterion): string {
   return [k.role, squash(k.component), k.sex, squash(k.method), squash(k.normalization)].join('|');
 }
 
+/** 比較表のセルの1項目。対象集団・年齢を必ず添える（集団ごとに異なる閾値を区別し、集団の変更も「変更」として検出する） */
 const entryText = (k: ReferenceCriterion, withMethod = false) =>
-  withMethod ? `${criterionText(k)}（${squash(k.age)}・${squash(k.method)}・${squash(k.normalization)}）` : `${criterionText(k)}（${squash(k.age)}）`;
+  withMethod
+    ? `${criterionText(k)}（${squash(k.population)}・${squash(k.age)}・${squash(k.method)}・${squash(k.normalization)}）`
+    : `${criterionText(k)}（${squash(k.population)}・${squash(k.age)}）`;
 
 /**
  * 比較表。列は catalog の compares の順（新しい版から古い版へ）。
