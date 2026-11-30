@@ -14,14 +14,32 @@ import { topicQueries, type Topic } from './collect/queries.ts';
 import { metadataToRaw } from './collect/to-raw.ts';
 import { PUBMED_SOURCE_ID } from './collect/vocab.ts';
 import type { RawRecord } from './types.ts';
-import { writeSnapshot } from './snapshot.ts';
+import { loadModel, selectForChannel, writeSnapshot } from './snapshot.ts';
+import { PUBLISHED_PUBLIC_SNAPSHOT, verifyPublicSnapshot } from './published-snapshot.ts';
+import type { Snapshot } from './snapshot-types.ts';
 
 export interface DailyReport {
   started_at: string;
+  dry_run: boolean;
   sources: { source_id: string; status: 'skipped' | 'succeeded' | 'failed'; detail: string }[];
   public_changed: boolean;
   preview_changed: boolean;
+  /** 配信に使う公開用スナップショット（data/published/public/snapshot.json）と、正本DBから作った公開版が違う */
+  published_stale: boolean;
+  /** 正本DBから作った公開版が公開ゲートの検査に通らない（配信してはいけない） */
+  gate_problems: string[];
   deploy_needed: boolean;
+  failed: boolean;
+}
+
+/** 配信に使う公開用スナップショットの content_hash（ファイルがなければ null） */
+async function publishedHash(file = PUBLISHED_PUBLIC_SNAPSHOT): Promise<string | null> {
+  const { readFile } = await import('node:fs/promises');
+  try {
+    return (JSON.parse(await readFile(file, 'utf8')) as Snapshot).meta.content_hash;
+  } catch {
+    return null;
+  }
 }
 
 /** 検索式の版。collect/queries.ts の式を変えたら上げる。 */
@@ -51,8 +69,20 @@ export async function pubmedAbstractAcquisitionPermitted(db: Db): Promise<boolea
   return r.rows[0]?.acquire === 'allowed' || r.rows[0]?.acquire === 'conditional';
 }
 
-export async function runDaily(db: Db, now = new Date()): Promise<DailyReport> {
-  const report: DailyReport = { started_at: now.toISOString(), sources: [], public_changed: false, preview_changed: false, deploy_needed: false };
+/**
+ * dryRun：取得・スナップショットの書き出し・記録を行わず、正本DBから作った公開版と配信中の公開用スナップショットを比べるだけ（S07）。
+ * 本稼働（定期実行・外部取得）は本人の承認まで無効（ADR-0007）。
+ */
+export async function runDaily(db: Db, now = new Date(), opts: { dryRun?: boolean; publishedFile?: string } = {}): Promise<DailyReport> {
+  const dryRun = opts.dryRun === true;
+  const report: DailyReport = {
+    started_at: now.toISOString(), dry_run: dryRun, sources: [], public_changed: false, preview_changed: false,
+    published_stale: false, gate_problems: [], deploy_needed: false, failed: false,
+  };
+  if (dryRun) {
+    report.sources.push({ source_id: '*', status: 'skipped', detail: 'dry run (no fetch, no writes)' });
+    return finishReport(db, report, opts.publishedFile);
+  }
   await recoverStaleRuns(db);
   const enabled = await db.query<{ source_id: string }>(`SELECT source_id FROM sources WHERE enabled ORDER BY source_id`);
   if (!config.externalFetchEnabled || enabled.rowCount === 0) {
@@ -88,7 +118,17 @@ export async function runDaily(db: Db, now = new Date()): Promise<DailyReport> {
   }
   report.public_changed = (await writeSnapshot(db, 'public')).changed;
   report.preview_changed = (await writeSnapshot(db, 'preview')).changed;
-  report.deploy_needed = report.public_changed;
-  await audit(db, 'pipeline', 'daily_run', null, report as unknown as Record<string, unknown>);
+  return finishReport(db, report, opts.publishedFile);
+}
+
+/** 公開用スナップショットとの比較・公開ゲートの検査・失敗の判定。dry run では記録しない */
+async function finishReport(db: Db, report: DailyReport, publishedFile?: string): Promise<DailyReport> {
+  const next = selectForChannel(await loadModel(db), 'public', report.started_at);
+  report.gate_problems = verifyPublicSnapshot(next).map((p) => `${p.rule}: ${p.detail}`);
+  report.published_stale = (await publishedHash(publishedFile)) !== next.meta.content_hash;
+  report.failed = report.sources.some((s) => s.status === 'failed') || report.gate_problems.length > 0;
+  // 配信が必要なのは、公開用スナップショットが古く、新しい公開版がゲートに通るときだけ
+  report.deploy_needed = report.published_stale && report.gate_problems.length === 0;
+  if (!report.dry_run) await audit(db, 'pipeline', 'daily_run', null, report as unknown as Record<string, unknown>);
   return report;
 }

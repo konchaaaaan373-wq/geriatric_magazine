@@ -25,9 +25,14 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      # 取得の失敗・公開ゲートの不合格は終了コード 1 で止まる（S07）。dry run は `npx tsx pipeline/cli.ts daily --dry-run`
       - id: daily
         run: npx tsx pipeline/cli.ts daily
+      # 配信に使う公開用スナップショットを正本DBから作り直す（公開ゲートの検査つき）。差分がなければここまで来ない
+      - name: update published snapshot (public)
+        if: steps.daily.outputs.deploy_needed == 'true'
+        run: npm run snapshot:publish -- --source db
       - name: build (public)
         if: steps.daily.outputs.deploy_needed == 'true'
         run: npm run build
-      # デプロイ手順は配信先の決定後に追加する（ADR-0006）
+      # 公開用スナップショットのコミットとデプロイは、配信先と権限（contents: write）の承認後に追加する（ADR-0006/0007）
