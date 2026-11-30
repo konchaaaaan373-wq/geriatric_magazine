@@ -44,8 +44,8 @@ beforeAll(async () => {
      JOIN source_permissions p ON p.source_id = rv.source_id AND p.data_kind = 'metadata' AND p.publish IN ('allowed','conditional')
      WHERE a.asset_kind='evidence_summary' ORDER BY a.asset_id LIMIT 1`)).rows[0];
   expect(a).toBeDefined();
-  await db.query(`UPDATE outcomes SET verified_by=$1, verified_at=now(), data_status='reported' WHERE evidence_id=$2 AND value IS NOT NULL`, [rev, a.primary_evidence_id]);
-  await db.query(`UPDATE study_fields SET verified_by=$1, verified_at=now() WHERE evidence_id=$2 AND field_key='study_design'`, [rev, a.primary_evidence_id]);
+  await db.query(`UPDATE outcomes SET verified_by=$1, verified_at=now(), data_status='reported', locator=COALESCE(locator,'{}'::jsonb) || '{"section":"Results"}' WHERE evidence_id=$2 AND value IS NOT NULL`, [rev, a.primary_evidence_id]);
+  await db.query(`UPDATE study_fields SET verified_by=$1, verified_at=now(), data_status='reported', locator=COALESCE(locator,'{}'::jsonb) || '{"section":"Methods"}' WHERE evidence_id=$2 AND field_key='study_design'`, [rev, a.primary_evidence_id]);
   await submitForReview(db, a.asset_id, 'editor');
   await recordReview(db, { assetId: a.asset_id, reviewerId: rev, action: 'approve', checklist: { source_checked: true } });
   await publish(db, a.asset_id, rev);

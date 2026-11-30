@@ -125,7 +125,9 @@ function outcomeForms(ctx: PageContext, o: OutcomeRow, back: string): string {
   const sec = o.locator?.section ?? '';
   const num = (name: string, v: number | null, label: string, step = 'any') => `<label>${label}<input type="number" step="${step}" name="${name}" value="${v ?? ''}"></label>`;
   const verify = o.verified_by ? '' : o.value != null ? `<form method="post" action="/action">${hidden(ctx, { op: 'verify_outcome', ...h })}
-      <input type="hidden" name="source_url" value="${esc(src)}"><input type="hidden" name="locator" value="${esc(sec)}">
+      ${o.locator && Object.keys(o.locator).length > 0
+        ? `<input type="hidden" name="source_url" value="${esc(src)}"><input type="hidden" name="locator" value="${esc(sec)}">`
+        : `<label>照合した原著の URL<input type="url" name="source_url" value="${esc(src)}"></label><label>照合した位置（必須。例：Results, Table 3）<input type="text" name="locator" required></label>`}
       <button>原著と一致：照合済みにする</button></form>` : '';
   return `${verify}
   <details><summary>原著に合わせて修正する</summary><form method="post" action="/action">${hidden(ctx, { op: 'correct_outcome', ...h })}
@@ -161,7 +163,7 @@ function fieldRow(ctx: PageContext, f: FieldRow, back: string): string {
   const h = { evidence_id: f.evidence_id, field_key: f.field_key, expected: f.row_hash, back };
   return `<tr><th scope="row">${esc(FIELD_LABEL[f.field_key] ?? f.field_key)}<br><span class="note">${f.statement_kind === 'interpretation' ? '解釈' : '事実'}</span></th>
     <td class="para">${esc(fieldValueText(f.value))}</td><td>${statusBadge(f.verified_by, f.data_status)}${f.verified_by ? `<br><span class="note">${esc(f.verified_by)}</span>` : ''}</td>
-    <td>${f.verified_by ? '' : `<form method="post" action="/action">${hidden(ctx, { op: 'verify_field', ...h })}<button class="sec">一致：照合済み</button></form>`}
+    <td>${f.verified_by ? '' : `<form method="post" action="/action">${hidden(ctx, { op: 'verify_field', ...h })}${f.statement_kind === 'fact' && !(f.locator && Object.keys(f.locator).length > 0) ? `<label>照合した位置（必須。例：Methods）<input type="text" name="locator" required></label><label>原著の URL<input type="url" name="source_url"></label>` : ''}<button class="sec">一致：照合済み</button></form>`}
     <details><summary>修正する</summary><form method="post" action="/action">${hidden(ctx, { op: 'correct_field', ...h, json: typeof f.value === 'string' ? 0 : 1 })}
       <label>値${typeof f.value === 'string' ? '' : '（JSON）'}<textarea name="value" required>${esc(fieldValueText(f.value))}</textarea></label>
       <label>原著の URL（必須）<input type="url" name="source_url" required value="${esc(f.locator?.source_url ?? '')}"></label>

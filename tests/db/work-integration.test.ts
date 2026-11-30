@@ -8,6 +8,9 @@ import { runIngestion } from '../../pipeline/ingest.ts';
 import { importWorkClinical, loadWorkImport, type WorkImportResult } from '../../pipeline/import/work-clinical.ts';
 import { pubmedAbstractAcquisitionPermitted, pubmedFetcher } from '../../pipeline/daily.ts';
 import { publish, recordReview, submitForReview } from '../../pipeline/editorial.ts';
+import { correctOutcome, verifyField } from '../../pipeline/review/actions.ts';
+import { DESIGN_LABELS } from '../../pipeline/design.ts';
+import { resolveIntegrity } from '../../pipeline/integrity.ts';
 import { loadModel, selectForChannel } from '../../pipeline/snapshot.ts';
 import { makeIdentifier, type Identifier } from '../../pipeline/ids.ts';
 import { addHumanReviewer, freshDb } from './helpers.ts';
@@ -100,12 +103,13 @@ describe('protecting existing bibliographic data', () => {
   it('a human-verified value is not overwritten by a re-import', async () => {
     const rev = await addHumanReviewer(db);
     const id = first.evidence[OPTIMISE]!;
-    await db.query(`UPDATE study_fields SET value='"人が照合した値"', verified_by=$1, verified_at=now() WHERE evidence_id=$2 AND field_key='question'`, [rev, id]);
-    await db.query(`UPDATE outcomes SET value=0.97, verified_by=$1, verified_at=now() WHERE evidence_id=$2`, [rev, id]);
+    await verifyField(db, { evidenceId: id, fieldKey: 'question', reviewerId: rev, value: '人が照合した値', sourceUrl: 'https://example.org/source', locator: 'Methods' });
+    const outcomeId = Number((await db.query(`SELECT outcome_id FROM outcomes WHERE evidence_id=$1 ORDER BY outcome_id LIMIT 1`, [id])).rows[0].outcome_id);
+    await correctOutcome(db, { outcomeId, reviewerId: rev, patch: { value: 0.97 }, sourceUrl: 'https://example.org/source', locator: 'Results' });
     const r = await importWorkClinical(db, await loadWorkImport());
     expect(r.skippedVerified).toBeGreaterThan(0);
     expect((await db.query(`SELECT value FROM study_fields WHERE evidence_id=$1 AND field_key='question'`, [id])).rows[0].value).toBe('人が照合した値');
-    expect(Number((await db.query(`SELECT value FROM outcomes WHERE evidence_id=$1`, [id])).rows[0].value)).toBe(0.97);
+    expect(Number((await db.query(`SELECT value FROM outcomes WHERE outcome_id=$1`, [outcomeId])).rows[0].value)).toBe(0.97);
   });
 });
 
@@ -139,7 +143,8 @@ describe('corrections, retractions and the publication gate', () => {
     const rev = await addHumanReviewer(db);
     const id = first.evidence[OPERAM]!;
     const asset = `summary-${id}`;
-    await db.query(`UPDATE integrity_events SET status='resolved', confirmed_by=$1, confirmed_at=now() WHERE evidence_id=$2 AND kind='correction'`, [rev, id]);
+    const iid = Number((await db.query(`SELECT integrity_id FROM integrity_events WHERE evidence_id=$1 AND kind='correction'`, [id])).rows[0].integrity_id);
+    await resolveIntegrity(db, iid, rev, '訂正通知を確認し、要約に影響しないことを確かめた');
     expect(await n(`SELECT count(*)::int n FROM live_assets WHERE asset_id=$1`, [asset])).toBe(0); // 裁定だけでは公開されない
     await publish(db, asset, rev);
     expect(await n(`SELECT count(*)::int n FROM live_assets WHERE asset_id=$1`, [asset])).toBe(1);
@@ -148,9 +153,10 @@ describe('corrections, retractions and the publication gate', () => {
   it('an approved, unaffected summary does publish, and the preview shows every draft with its status', async () => {
     const rev = await addHumanReviewer(db);
     const id = first.evidence['28898390']!;
-    await db.query(`INSERT INTO study_fields (evidence_id, field_key, value, data_status, extracted_by_kind, verified_by, verified_at)
-                    VALUES ($1,'study_design','"systematic_review"','reported','human',$2,now())
-                    ON CONFLICT (evidence_id, field_key) DO UPDATE SET verified_by=$2, verified_at=now()`, [id, rev]);
+    await verifyField(db, {
+      evidenceId: id, fieldKey: 'study_design', reviewerId: rev, sourceUrl: 'https://example.org/source', locator: 'Abstract / Methods',
+      value: { code: 'systematic_review', label_ja: DESIGN_LABELS.systematic_review, basis: '人が原文と照合' },
+    });
     await submitForReview(db, `summary-${id}`, 'editor');
     await recordReview(db, { assetId: `summary-${id}`, reviewerId: rev, action: 'approve' });
     await publish(db, `summary-${id}`, rev);
@@ -205,7 +211,8 @@ describe('the scheduled PubMed path (EFetch connector, network mocked)', () => {
     };
     const r1 = await run('800001');
     const id = r1.evidenceIds[0]!;
-    await db.query(`UPDATE integrity_events SET status='resolved', confirmed_by=$1, confirmed_at=now() WHERE evidence_id=$2`, [rev, id]);
+    const iid = Number((await db.query(`SELECT integrity_id FROM integrity_events WHERE evidence_id=$1`, [id])).rows[0].integrity_id);
+    await resolveIntegrity(db, iid, rev, '訂正文を確認した');
     await run('800001'); // 同じ通知の再取得では増えない
     expect(await n(`SELECT count(*)::int n FROM integrity_events WHERE evidence_id=$1 AND kind='correction'`, [id])).toBe(1);
     await run('800002'); // 別の訂正文

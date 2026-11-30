@@ -29,6 +29,12 @@ export const DATA_STATUS_LABEL: Record<DataStatus, string> = {
   not_accessible: '原文を確認できない',
 };
 
+/** 照合の状態。照合済みでも「記載なし」「該当なし」などはその旨を残す（値がないことを照合した、と分かるように） */
+export function verifiedLabel(x: { human_verified: boolean; data_status: DataStatus }): string {
+  if (!x.human_verified) return DATA_STATUS_LABEL[x.data_status];
+  return x.data_status === 'reported' ? '人が原文と照合済み' : `${DATA_STATUS_LABEL[x.data_status]}（人が原文と照合済み）`;
+}
+
 export const FIELD_LABEL: Record<string, string> = {
   study_design: '研究デザイン',
   question: '検証した問い',
