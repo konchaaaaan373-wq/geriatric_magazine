@@ -3,10 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { backup, restore, tableCounts } from '../../pipeline/backup.ts';
-import type { Db } from '../../pipeline/db.ts';
-import { writeSnapshot } from '../../pipeline/snapshot.ts';
-import { freshDb, TEST_URL } from './helpers.ts';
+import { backup, restore, tableCounts, verifyRestore } from '../../pipeline/backup.ts';
+import { createPool, withTx, type Db } from '../../pipeline/db.ts';
+import { loadModel, selectForChannel, writeSnapshot } from '../../pipeline/snapshot.ts';
+import { createVersion, publish, recordReview, submitForReview } from '../../pipeline/editorial.ts';
+import { setPassphrase, authenticate } from '../../pipeline/auth.ts';
+import { addHumanReviewer, freshDb, TEST_PASSPHRASE, TEST_URL } from './helpers.ts';
 
 let db: Db;
 const RESTORE_URL = TEST_URL.replace(/\/[^/]+$/, '/gm_restore_test');
@@ -36,5 +38,37 @@ describe('backup and restore', () => {
     await backup(TEST_URL, file);
     await restore(RESTORE_URL, file);
     expect(await tableCounts(RESTORE_URL)).toEqual(await tableCounts(TEST_URL));
+  });
+
+  it('restores approvals, publications, roles and credentials exactly, and the gates still work (O03)', async () => {
+    const rev = await addHumanReviewer(db, 'rev-backup');
+    await addHumanReviewer(db, 'rev-noroles', []);
+    await setPassphrase(db, rev, TEST_PASSPHRASE);
+    await db.query(`INSERT INTO editorial_assets (asset_id, asset_kind, audience, slug) VALUES ('backup-article','article','public','backup-article')`);
+    await withTx(db, (tx) => createVersion(tx, { assetId: 'backup-article', title: '試験の記事', body: [{ heading: '', blocks: [{ type: 'paragraphs', text: ['試験の本文'] }] }], evidence: [], createdByKind: 'human' }));
+    await submitForReview(db, 'backup-article', rev);
+    await recordReview(db, { assetId: 'backup-article', reviewerId: rev, action: 'approve' });
+    await publish(db, 'backup-article', rev);
+    const before = selectForChannel(await loadModel(db), 'public', 'x');
+    expect(before.articles.map((a) => a.asset_id)).toContain('backup-article');
+
+    const admin = new pg.Client({ connectionString: TEST_URL });
+    await admin.connect();
+    await admin.query('DROP DATABASE IF EXISTS gm_restore_test');
+    await admin.query('CREATE DATABASE gm_restore_test');
+    await admin.end();
+    const file = join(mkdtempSync(join(tmpdir(), 'gm-bak-')), 'db.dump');
+    await backup(TEST_URL, file);
+    await restore(RESTORE_URL, file);
+    expect(await verifyRestore(TEST_URL, RESTORE_URL)).toEqual([]);
+
+    const restored = createPool(RESTORE_URL);
+    try {
+      expect(selectForChannel(await loadModel(restored), 'public', 'x').meta.content_hash).toBe(before.meta.content_hash);
+      await expect(authenticate(restored, rev, TEST_PASSPHRASE)).resolves.toMatchObject({ reviewerId: rev });
+      await expect(restored.query(`INSERT INTO publication_events (asset_id, version_id, action, actor_id) SELECT asset_id, current_version_id, 'publish', 'rev-noroles' FROM editorial_assets WHERE asset_id='backup-article'`)).rejects.toThrow(/requires role publisher/);
+    } finally {
+      await restored.end();
+    }
   });
 });

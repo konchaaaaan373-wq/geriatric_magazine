@@ -1,0 +1,33 @@
+{
+ "measured_at": "2026-11-30T15:12:57.696Z",
+ "node": "v22.23.5",
+ "backup_ms": 133,
+ "restore_ms": 312,
+ "verify_ms": 87,
+ "rto_ms": 532,
+ "dump_bytes": 206782,
+ "counts": {
+  "records": 39,
+  "identifiers": 106,
+  "record_versions": 41,
+  "editorial_assets": 32,
+  "asset_versions": 32,
+  "review_events": 0,
+  "publication_events": 0,
+  "integrity_events": 4,
+  "sources": 80,
+  "schema_migrations": 8,
+  "study_fields": 289,
+  "outcomes": 32,
+  "verification_events": 0,
+  "review_issues": 7,
+  "ai_runs": 3,
+  "audit_events": 7,
+  "reference_sources": 0,
+  "concept_item_checks": 0,
+  "reviewers": 0,
+  "reviewer_credentials": 0
+ },
+ "public_snapshot_hash": "31c6ebb85cef7a786917a14bac673bab0404dcf70188dfbf802de13a1603bf7b",
+ "mismatches": []
+}
