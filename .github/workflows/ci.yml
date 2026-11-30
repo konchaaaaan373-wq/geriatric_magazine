@@ -67,5 +67,5 @@ jobs:
         with:
           name: reference-specimen-screenshots
           path: test-results/reference-*/**/*.jpg
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 7

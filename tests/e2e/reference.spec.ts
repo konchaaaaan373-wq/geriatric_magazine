@@ -1,6 +1,6 @@
 import { test,expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { referenceFixture } from '../unit/reference-fixture.ts';
 import { renderReferenceReview,renderReferenceIndex } from '../../pipeline/reference/render.ts';
 
@@ -14,7 +14,9 @@ for (const width of [320,390,1440]) {
     await expect(page.getByText('≤ 12.5 模式単位',{exact:true})).toBeVisible();
     const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
     expect(result.violations).toEqual([]);
-    await info.attach(`reference-${width}.jpg`,{body:await page.screenshot({type:'jpeg',quality:85}),contentType:'image/jpeg'});
+    const screenshot = info.outputPath(`reference-${width}.jpg`);
+    await writeFile(screenshot, await page.screenshot({type:'jpeg',quality:85}));
+    await info.attach(`reference-${width}.jpg`,{path:screenshot,contentType:'image/jpeg'});
     const region=page.getByRole('region',{name:/模式版.*基準表/});
     if(width<700){
       await region.focus();await page.keyboard.press('ArrowRight');
