@@ -1,0 +1,75 @@
+/**
+ * リポジトリ境界の漏えい検査（I07）。公開リポジトリに、未監修の医学内容の受渡し・私的な出力・秘密・DB のダンプが入っていないかを、
+ * Git で管理しているファイル（git ls-files）について確かめる。公開ビルドの検査（verify-public-build）とは別の層。
+ *
+ *   npx tsx scripts/verify-repo-boundary.ts
+ *
+ * - work-reference/1 の受渡し（基本概念の本文・基準値）は非公開資料に置く（ADR-0012）。試験の模式データ（tests/）だけを許す
+ * - 私的な出力先（private-reference/ reference-review-output/ specimen-out/ dist-specimen-*）・DB のダンプ・.env を管理しない
+ * - 接続文字列・API キーらしき文字列を入れない（.env.example の書式例は許す）
+ */
+import { execFileSync } from 'node:child_process';
+import { readFileSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+export interface BoundaryViolation { file: string; rule: string; detail: string }
+
+const PRIVATE_PATHS = [/^private-reference\//, /^reference-review-output\//, /^specimen-out\//, /^dist-specimen-/, /^backups\//, /^data\/snapshots\//];
+const DUMP = /\.(dump|backup|sql\.gz|pgdump)$/i;
+const SECRETS: [string, RegExp][] = [
+  // 試験用のローカル DB（127.0.0.1 / localhost、CI のサービスコンテナ）は除く
+  ['postgres-url-with-password', /postgres(?:ql)?:\/\/[^\s:@/"'`]+:[^\s@/"'`]+@(?!(?:127\.0\.0\.1|localhost)[:/])/i],
+  ['anthropic-key', /sk-ant-[A-Za-z0-9_-]{10,}/],
+  ['openai-key', /\bsk-[A-Za-z0-9]{20,}/],
+  ['github-token', /\bgh[pousr]_[A-Za-z0-9]{20,}/],
+  ['private-key', /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/],
+];
+/** 秘密の検査から外すファイル（検査規則そのものを書いたもの） */
+const SECRET_RULE_FILES = new Set(['scripts/verify-repo-boundary.ts', 'scripts/verify-public-build.ts', 'tests/unit/repo-boundary.test.ts', 'tests/unit/verify-public-build.test.ts']);
+
+export function checkFile(file: string, text: string | null): BoundaryViolation[] {
+  const v: BoundaryViolation[] = [];
+  const add = (rule: string, detail: string) => v.push({ file, rule, detail });
+  if (PRIVATE_PATHS.some((re) => re.test(file))) add('private-output-tracked', 'private output directory must not be committed');
+  if (DUMP.test(file)) add('db-dump-tracked', 'database dumps must not be committed');
+  if (/(^|\/)\.env($|\.)/.test(file) && file !== '.env.example') add('env-tracked', '.env files must not be committed');
+  if (text == null) return v;
+  if (/"schema_version"\s*:\s*"work-reference\/1"/.test(text) && !file.startsWith('tests/')) {
+    add('private-reference-bundle', 'work-reference/1 bundles (unreviewed concept content) belong in the private handoff, not the public repository');
+  }
+  if (!SECRET_RULE_FILES.has(file)) {
+    for (const [name, re] of SECRETS) {
+      const m = text.match(re);
+      if (m && !(file === '.env.example' && /postgres:\/\/postgres@/.test(m[0]))) add('secret-like', name);
+    }
+  }
+  return v;
+}
+
+export function verifyRepoBoundary(root = process.cwd()): BoundaryViolation[] {
+  const files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
+  const out: BoundaryViolation[] = [];
+  for (const f of files) {
+    const abs = resolve(root, f);
+    let text: string | null = null;
+    try {
+      const st = statSync(abs);
+      if (st.isFile() && st.size < 8 * 1024 * 1024 && !/\.(png|jpe?g|webp|gif|ico|woff2?|zip)$/i.test(f)) text = readFileSync(abs, 'utf8');
+    } catch {
+      /* 作業ツリーにない（削除予定）ファイルは名前だけ確かめる */
+    }
+    out.push(...checkFile(f, text));
+  }
+  return out;
+}
+
+const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
+if (isMain) {
+  const v = verifyRepoBoundary();
+  if (v.length) {
+    console.error(`repository boundary check FAILED: ${v.length} violation(s)`);
+    for (const x of v.slice(0, 50)) console.error(`  [${x.rule}] ${x.file}: ${x.detail}`);
+    process.exit(1);
+  }
+  console.log('repository boundary check passed');
+}

@@ -46,6 +46,8 @@ npm run review:serve -- --reviewer <id>                  # 監修作業台（手
 npm run reference:build -- <private-input.json> <empty-private-output-dir> # 基本概念の閲覧・受渡し資料のみ。DB取込/承認/公開はしない
 npm run import:reference -- <work-reference.json>        # 基本概念・版別基準を手元の正本DBへ取込（未照合・AI下書き。ADR-0012）
 npm run build:specimen                                   # 模式データで基本概念の縦断を組み込みDBで再現し、preview/public をビルド・検査
+npm run verify:repo                                      # リポジトリ境界の検査（未監修の受渡し・私的な出力・DBダンプ・秘密らしき文字列）
+npm run backup:drill -- --target <復元用DBのURL>          # バックアップ→復元→件数と中身の指紋・公開スナップショットの一致・時間（docs/quality/report.md §4）
 npm run snapshot:publish                                 # 公開用スナップショットの更新（ADR-0006）
 ```
 
