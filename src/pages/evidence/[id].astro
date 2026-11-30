@@ -84,7 +84,7 @@ const locatorText = (o: EvidenceView['outcomes'][number], key: string) => typeof
                       <th scope="row">{o.name}{o.population && <span class="sub">{o.population}</span>}</th>
                       <td>{[o.comparison, o.timepoint].filter(Boolean).join('／') || '—'}</td>
                       <td class="num-cell"><span class="num">{formatEstimate(o) ?? DATA_STATUS_LABEL[o.data_status]}</span>{o.absolute_effect && <span class="sub">{o.absolute_effect}</span>}</td>
-                      <td>{verifiedLabel(o)}</td>
+                      <td>{verifiedLabel(o)}{o.human_verified && locatorText(o, 'section') && <span class="sub">原文：{locatorText(o, 'section')}</span>}{o.human_verified && /^https:\/\//.test(locatorText(o, 'source_url')) && <a class="sub" href={locatorText(o, 'source_url')} rel="noopener">原典を開く</a>}</td>
                     </tr>
                   ))}
                 </tbody>

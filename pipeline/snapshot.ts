@@ -81,6 +81,15 @@ export function pickAssetView(a: AssetModel, channel: Channel): AssetView | null
   return toAssetView(a, a.current, false);
 }
 
+/** 公開版の原文位置：人が照合した位置と https の出典 URL だけ（AI の抽出メモ・確認範囲の注記は除く） */
+export function publicLocator(l: Record<string, unknown> | null): Record<string, unknown> | null {
+  if (!l) return null;
+  const out: Record<string, unknown> = {};
+  if (typeof l['section'] === 'string' && l['section'].trim()) out['section'] = l['section'];
+  if (typeof l['source_url'] === 'string' && /^https:\/\//.test(l['source_url'])) out['source_url'] = l['source_url'];
+  return Object.keys(out).length ? out : null;
+}
+
 export function selectForChannel(model: FullModel, channel: Channel, generatedAt = new Date().toISOString()): Snapshot {
   const views = new Map<string, AssetView>();
   for (const a of model.assets) {
@@ -112,7 +121,8 @@ export function selectForChannel(model: FullModel, channel: Channel, generatedAt
       title_ja: tr && (channel === 'preview' || tr.status === 'verified' || tr.status === 'official') ? tr : null,
       // public では人の検証済みの値だけを出す
       fields: channel === 'public' ? Object.fromEntries(Object.entries(e.fields).filter(([, f]) => f.human_verified)) : e.fields,
-      outcomes: channel === 'public' ? e.outcomes.filter((o) => o.human_verified) : e.outcomes,
+      // public では人の検証済みの値だけを出す。原文位置は人が照合した位置（section）と出典 URL だけにし、抽出時の AI メモ（note）は出さない
+      outcomes: channel === 'public' ? e.outcomes.filter((o) => o.human_verified).map((o) => ({ ...o, locator: publicLocator(o.locator) })) : e.outcomes,
       summary,
       related_articles: articles.filter((a) => a.evidence_ids.includes(e.evidence_id)).map((a) => a.asset_id),
     });
