@@ -1,7 +1,9 @@
 ---
 /**
  * 基準表・比較表（ADR-0013）。FigureTable を HTML の表として描く。SVG の図（/figures/*.svg）と同じモデル。
- * 表は横に長いので、キーボードで横移動できるスクロール領域に入れる。
+ * 広い画面では表として、狭い画面（40rem 未満）では行ごとのカードとして表示する（横スクロールなしで読める）。
+ * カード表示では display を変えるため、表の意味が読み上げで失われないよう table/row/cell の role を明示する。
+ * 各セルの data-label に列見出しを持たせ、カードでは見出しを各値の前に出す。
  */
 import type { FigureTable } from '../../pipeline/reference/figure-table';
 import { STATE_LABEL } from '../../pipeline/reference/figure-table';
@@ -18,18 +20,18 @@ const capId = `cap-${t.id}`;
     <span class="ftable__sub">{t.caption}</span>
   </figcaption>
   <div class="table-scroll" role="region" aria-labelledby={capId} tabindex="0">
-    <table>
-      <thead>
-        <tr><th scope="col">{t.rowHeader}</th>{t.columns.map((c) => <th scope="col">{c}</th>)}</tr>
+    <table role="table" class:list={[t.kind === 'comparison' && 'is-comparison']}>
+      <thead role="rowgroup">
+        <tr role="row"><th scope="col" role="columnheader">{t.rowHeader}</th>{t.columns.map((c) => <th scope="col" role="columnheader">{c}</th>)}</tr>
       </thead>
       {t.groups.map((g) => (
-        <tbody>
-          <tr class="ftable__group"><th scope="rowgroup" colspan={t.columns.length + 1}>{g.label}</th></tr>
+        <tbody role="rowgroup">
+          <tr class="ftable__group" role="row"><th scope="rowgroup" role="rowheader" colspan={t.columns.length + 1}>{g.label}</th></tr>
           {g.rows.map((r) => (
-            <tr>
-              <th scope="row">{r.header.lines.map((l, i) => i === 0 ? <span class="ftable__main">{l}</span> : <span class="sub">{l}</span>)}</th>
-              {r.cells.map((c) => (
-                <td class:list={[c.state && c.state !== 'none' && `is-${c.state}`]}>
+            <tr role="row">
+              <th scope="row" role="rowheader">{r.header.lines.map((l, i) => i === 0 ? <span class="ftable__main">{l}</span> : <span class="sub">{l}</span>)}</th>
+              {r.cells.map((c, ci) => (
+                <td role="cell" data-label={t.columns[ci]} class:list={[c.state && c.state !== 'none' && `is-${c.state}`]}>
                   {c.state && !['none', 'same'].includes(c.state) && <span class="ftable__state">{STATE_LABEL[c.state]}</span>}
                   {c.lines.map((l, i) => (c.emphasis && (t.kind === 'comparison' || i === 0))
                     ? <strong class="ftable__value">{l}</strong>
@@ -78,4 +80,21 @@ const capId = `cap-${t.id}`;
   .ftable__image { margin-top: var(--space-3); font-size: var(--fs-sm); }
   .ftable__image summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
   .ftable__image img { display: block; max-width: 100%; height: auto; border: 1px solid var(--rule); background: #fff; }
+  /* 狭い画面：行ごとのカード。列見出しは視覚的に隠し、各値の前に data-label を出す */
+  @media (max-width: 39.99rem) {
+    .table-scroll { overflow-x: visible; border: 0; }
+    table { min-width: 0; }
+    table, tbody, tr, th, td { display: block; width: 100%; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    tbody + tbody { margin-top: var(--space-3); }
+    .ftable__group th { padding: var(--space-2) 0 var(--space-1); border-bottom: 2px solid var(--rule-strong); background: transparent; }
+    tr:not(.ftable__group) { border: 1px solid var(--rule); border-top: 0; padding: var(--space-2) var(--space-3); }
+    tr:not(.ftable__group) > th { border-bottom: 1px solid var(--rule); padding: var(--space-1) 0 var(--space-2); }
+    td { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); column-gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px dashed var(--rule); }
+    td:last-child { border-bottom: 0; }
+    td::before { content: attr(data-label); grid-row: 1 / span 20; font-size: var(--fs-xs); font-weight: 700; color: var(--ink-2); }
+    td > * { grid-column: 2; }
+    td > .ftable__state { justify-self: start; }
+    td.is-changed, td.is-added, td.is-removed { background: var(--status-draft-bg); padding-left: var(--space-2); padding-right: var(--space-2); }
+  }
 </style>
