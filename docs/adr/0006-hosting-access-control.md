@@ -36,6 +36,7 @@
 - 生成元は `meta.source` に記録する。本番DBができるまでは `fixture`（リポジトリ内の入力を組み込み PostgreSQL に流す。人の承認を含まないので、常に承認済み 0 件）。本番DBができたら `--source db` に切り替える。
 - 公開ゲートは3段。① `selectForChannel` が承認済みだけを選ぶ。② `verifyPublicSnapshot` が、書き出す前と、コミット済みのファイルを CI で検査する（チャネル、内部データなし、要約の承認、撤回・裁定待ちなし、未検証の値なし、内容ハッシュの一致で手編集を検出）。③ `verify-public-build` がビルド結果を検査する。
 - CI はクリーンな checkout のまま、DB 接続なしで `snapshot:publish --check`（コミット済みが最新か）と `npm run build` を実行する。
+- 正本DB由来に切り替えた後も CI は妨げにならない（2026-11-29 検証、`tests/db/published-from-db.test.ts`）。`--check` はコミット済みファイルの `meta.source` を見て、`database` なら公開ゲートの検査だけを行い、fixture とは比べない。`database` 由来のファイルを fixture で上書きしようとすると拒否する（承認済みの内容を消さないため。意図的な切替は `--allow-source-change`）。承認済みの研究を含むスナップショットで、公開ビルドと漏えい検査が通ることも確かめた。
 
 将来の日次更新（承認後に有効化。いまは作らない）：
 1. 定期ジョブが `npm run daily`（取込）の後に `npm run snapshot:publish -- --source db` を実行する。

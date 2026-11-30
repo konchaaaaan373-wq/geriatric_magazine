@@ -269,7 +269,7 @@
       "age": "70歳以上",
       "frailty": "G8スコア14点以下",
       "comorbidities": "大腸がん。術後補助または一次緩和化学療法",
-      "setting": "大腸がん化学療法診療"
+      "setting": "デンマークのHerlev/GentofteおよびNordsjællandsの病院部門。登録153人、除外11人後の解析142人"
     },
     "metrics": [
       {
@@ -279,11 +279,11 @@
         "ci95": null,
         "unit": "%",
         "comparison": "介入群（対照群28%）",
-        "population": "試験全体142人、群別分母は抄録未記載",
+        "population": "解析142人。登録153人から11人除外され、登録全数とは異なる",
         "timepoint": "予定化学療法期間",
         "source_ref": "https://pubmed.ncbi.nlm.nih.gov/33828260/",
         "source_locator": "Abstract / Results",
-        "note": "P=0.0366。95%CIは抄録未報告"
+        "note": "P=0.0366。95%CIは抄録未報告 本文Methodsの主要評価ではoxaliplatinを除く化療の完遂を評価。完全例解析である。"
       },
       {
         "label": "予定治療完遂（対照群）",
@@ -303,7 +303,9 @@
     "bias_and_limitations": [
       "小規模試験",
       "術後補助と緩和療法で適用条件が異なる",
-      "抄録のみの照合で介入の実施量・割付隠蔽は未評価"
+      "抄録のみの照合で介入の実施量・割付隠蔽は未評価",
+      "登録153人から11人除外（CGA前の毒性による化療中止3人を含む）。除外時点・割付後の除外とITT適合性は要確認",
+      "本文は全解析をcomplete casesと記載。主要評価の完遂定義ではoxaliplatinが除外される"
     ],
     "applicability_to_older_adults": "G8で選択された高齢大腸がん患者への外的妥当性を中心に考える",
     "practice_boundary": "がん種や全高齢者へ一律に一般化せず、治療目的を確認する",
@@ -379,7 +381,7 @@
     "population": {
       "sample_size": 718,
       "age": "70歳以上、平均77.2歳",
-      "frailty": "老年医学的評価領域に1項目以上の障害。平均4.5領域",
+      "frailty": "老年医学的評価領域に1項目以上の障害。平均4.5領域（選択基準のGA障害は多剤服用以外を少なくとも1領域）",
       "comorbidities": "治癒困難な固形がんまたはリンパ腫、新たな高リスク治療開始",
       "setting": "米国40地域腫瘍診療クラスター"
     },
@@ -398,7 +400,7 @@
         "timepoint": "3か月",
         "source_ref": "https://pubmed.ncbi.nlm.nih.gov/34741815/",
         "source_locator": "Abstract / Findings",
-        "note": "177/349対263/369。モデルのRRを粗RRで置換しない"
+        "note": "177/349対263/369。モデルのRRを粗RRで置換しない 主要解析は拠点random interceptを含む二項分布・log linkのGLMM。実登録は40cluster（介入16、対照24）。"
       }
     ],
     "interpretation": "評価の実施に加えて管理への接続を行う介入で重篤毒性が減少した。",
@@ -1069,40 +1071,44 @@
     "population": {
       "sample_size": 60,
       "age": "平均74.0歳",
-      "frailty": "Fried表現型でfrail",
+      "frailty": "Fried表現型。本文Table 1の解析58人は前フレイル35人・フレイル23人",
       "comorbidities": "併存疾患の分布は抄録未記載",
       "setting": "運動介入と通常活動、24週間"
     },
     "metrics": [
       {
-        "label": "フレイル状態モデルの介入群係数",
+        "label": "フレイル順序モデルのBWIT群主効果",
         "measure": "OR",
         "estimate": 15.44,
-        "ci95": null,
+        "ci95": [
+          2.17,
+          109.63
+        ],
         "unit": null,
-        "comparison": "介入群 / 対照群（モデル係数の定義は全文確認待ち）",
-        "population": "無作為化60人",
+        "comparison": "BWIT群 / 対照群（順序モデルの群主効果。時間効果・群×時間交互作用とは別）",
+        "population": "無作為化60人、非開始2人を除く解析58人（BWIT28 / 対照30）",
         "timepoint": "12・24週反復評価",
-        "source_ref": "https://pubmed.ncbi.nlm.nih.gov/42584791/",
-        "source_locator": "Abstract / Results",
-        "note": "P=0.006。95%CI、アウトカム符号化・交互作用は抄録未記載。改善確率が15倍とは表現しない"
+        "source_ref": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13755087/",
+        "source_locator": "Results / Table 2 and ordinal-model paragraph",
+        "note": "本文の95%CIは2.17–109.63、Table 2は上限110に丸め。ORの広い区間とモデル構造を保持し、改善確率が15倍とは表現しない。"
       }
     ],
     "interpretation": "改善の方向が報告されたが、モデルと信頼区間が未確認であり、効果の大きさの解釈は保留する。",
     "bias_and_limitations": [
-      "小規模",
+      "小規模。60人無作為化後に介入非開始2人を除いた解析58人で、無作為化全員の完全なITTではない",
       "試験登録が後ろ向き",
-      "95%CIとモデル仕様未確認"
+      "群ORの95%CIは2.17–109.63と広く、モデル主効果と時点別の変化を同一視しない",
+      "Methodsはfrailのみを適格と記す一方、Table 1には前フレイル35/58人を含む。本文内の適格条件と実対象の整合は未解決"
     ],
     "applicability_to_older_adults": "frail高齢者の探索的知見。重篤併存疾患や施設入所者への一般化は未確認",
-    "practice_boundary": "数値の大きさを推奨強度に変換せず、全文・有害事象・登録を確認する",
+    "practice_boundary": "前フレイル・フレイルを含む小規模な単一条件の試験。群の順序ORを個人の改善確率や他集団の効果へ換算しない。",
     "related_evidence_ids": [
       "ev-43091438"
     ],
     "verification": {
       "scope": "abstract_checked",
       "source_url": "https://pubmed.ncbi.nlm.nih.gov/42584791/",
-      "source_locator": "PubMed収載の原著抄録。数値はResults/Main results、対象・設計はMethods/Participantsを照合。全文・補足資料は未確認。",
+      "source_locator": "PubMed収載の原著抄録。数値はResults/Main results、対象・設計はMethods/Participantsを照合。全文・補足資料は未確認。 追補：本文Results、Table 1/2、順序モデルの説明とLicenseを再照合。全文全箇所・補足・登録原票の確認済みとはしない。",
       "checked_at": "2026-11-28T02:30:02Z",
       "ai_checked": true,
       "human_reviewer_id": null,
@@ -1297,7 +1303,7 @@
         "ci95": null,
         "unit": null,
         "comparison": "1剤減量 / 通常ケア",
-        "population": "無作為化569人、完了534人",
+        "population": "無作為化569人、主要評価の観測値265人 / 269人（計534人）",
         "timepoint": "12週",
         "source_ref": "https://pubmed.ncbi.nlm.nih.gov/32453368/",
         "source_locator": "Abstract / Results",
@@ -1325,14 +1331,15 @@
         "timepoint": "12週",
         "source_ref": "https://pubmed.ncbi.nlm.nih.gov/32453368/",
         "source_locator": "Abstract / Results",
-        "note": ""
+        "note": " 再照合で本文Results/Table 3の95%CI下限1.0と抄録1.1が不一致。ここは抄録由来値を保持し、quality-reviewのQ-OPT-CIを未解決とする。"
       }
     ],
     "interpretation": "選択された患者で短期血圧管理の非劣性が示された。平均血圧は減薬群でやや高くなり、長期転帰は別の研究で評価された。",
     "bias_and_limitations": [
       "12週間の短期評価",
       "主治医が減薬可能と考えた患者に限定",
-      "非盲検で全高齢者の安全性を保証しない"
+      "非盲検で全高齢者の安全性を保証しない",
+      "SBP群間差の95%CI下限は抄録1.1と本文表3の1.0で不一致。出典版の確認まで数値の統一を保留"
     ],
     "applicability_to_older_adults": "血圧が管理され降圧薬2剤以上を使用する80歳以上が対象",
     "practice_boundary": "主治医と経過確認を伴う1剤減量の検討であり、一斉中止の根拠ではない",
@@ -1434,7 +1441,8 @@
     "bias_and_limitations": [
       "治療再開など割付後の曝露変化",
       "減薬維持割合51%は介入群生存者213人中109人が分母",
-      "原試験の選択集団に依存"
+      "原試験の選択集団に依存",
+      "原試験は認知症等により同意能力を欠く人を除外。長期追跡は臨床転帰の非劣性を検出する検出力を持つ設計ではない"
     ],
     "applicability_to_older_adults": "短期試験と同じ患者集団の長期追跡であり独立した再現試験ではない",
     "practice_boundary": "元試験とのtrial familyを関連づけ、別論文として保持する",
@@ -1640,7 +1648,7 @@
     "bias_and_limitations": [
       "介入提案が一時点",
       "提案の低い採用率",
-      "2021年訂正通知の存在を確認したが、本文取得ができず内容・数値への影響は未確認"
+      "2021年訂正：追跡不能数と全死亡の評価期間表示を修正。主評価のADR14日と全死亡12週を区別。人間による裁定は未完"
     ],
     "applicability_to_older_adults": "多疾患・多剤の入院高齢者に関連するが現場の実装支援が不可欠",
     "practice_boundary": "訂正通知本文と原著の改訂値を確認するまで公開しない",
@@ -1665,9 +1673,11 @@
         "https://pubmed.ncbi.nlm.nih.gov/32484850/"
       ],
       "notice_urls": [
-        "https://pubmed.ncbi.nlm.nih.gov/34166483/"
+        "https://pubmed.ncbi.nlm.nih.gov/34166483/",
+        "https://doi.org/10.1093/ageing/afab120",
+        "https://academic.oup.com/ageing/article/50/6/e10/6300172?searchresult=1"
       ],
-      "note": "訂正DOI 10.1093/ageing/afab120、PMID34166483を確認。出版社本文は取得できず訂正内容未確認。公開は保留。"
+      "note": "2021年訂正文を出版社の一次資料で再確認。Figure 1の追跡不能56→40、Table 3の全死亡評価期間30日→12週。著者は統計結果・結論不変と記載する。AIによる照合であり人間の訂正裁定・公開承認は未完。"
     },
     "rights": {
       "abstract_reproduced": false,
@@ -1859,7 +1869,8 @@
     "bias_and_limitations": [
       "単一学術医療環境",
       "報告システムの重篤有害事象ゼロは有害性ゼロを意味しない",
-      "抄録の登録番号NCT005538065は標準8桁と合わず登録原票の確認待ち"
+      "抄録の登録番号NCT005538065は標準8桁と合わず登録原票の確認待ち",
+      "本文の減薬アウトカムには能動的中止・再注文なし・減量を含む。実際の服薬中止や患者利益の直接測定とは異なる。請求データによる有害転帰は本文で未報告"
     ],
     "applicability_to_older_adults": "特定薬剤を長期使用する高齢外来患者の処方支援に関連する",
     "practice_boundary": "検証済み登録番号として不正形式を流通させず、共通スキーマでは未確認の原表記を別欄に保管する",
@@ -1948,18 +1959,19 @@
         ],
         "unit": "剤/人",
         "comparison": "減薬中心レビュー − 通常ケア",
-        "population": "155人 / 163人",
+        "population": "登録318人（155 / 163）、本文のITT解析304人、PP解析240人",
         "timepoint": "6か月",
-        "source_ref": "https://pubmed.ncbi.nlm.nih.gov/42472621/",
-        "source_locator": "Abstract / Results",
-        "note": "平均2.5剤対1.7剤。総処方数の純減とは異なる"
+        "source_ref": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13381036/",
+        "source_locator": "Results participant flow; primary outcome / Table 2 note b",
+        "note": "平均2.5剤対1.7剤。総処方数の純減とは異なる 本文では304完了者がITT解析にデータを提供。ITTの名称だけで全318人の完全追跡としない。"
       }
     ],
     "interpretation": "減量・中止件数は増加したが、総薬剤数やQOLに明確な改善は示されていない。",
     "bias_and_limitations": [
       "薬剤調剤情報による評価",
       "特定の調剤方式を利用する患者",
-      "健康転帰の検出力や長期効果は未確認"
+      "健康転帰の検出力や長期効果は未確認",
+      "非盲検の薬局がcluster割付後に患者募集。解析は4か月以上の調剤データを要するため、ITTという名称だけで完全追跡と扱わない"
     ],
     "applicability_to_older_adults": "超多剤かつ多剤分包システムを使用する高齢者が対象",
     "practice_boundary": "薬剤数を減らすこと自体を一律の目標にせず処方内容を確認する",
@@ -2154,7 +2166,7 @@
       "sample_size": 31,
       "age": "55～80歳、平均68.8歳",
       "frailty": "frailtyの分布は抄録未記載",
-      "comorbidities": "前立腺肥大に伴う下部尿路症状、タムスロシン12か月以上継続",
+      "comorbidities": "前立腺肥大に伴う下部尿路症状、タムスロシン12か月以上継続。日次AUASIは24時間想起に変更された尺度で、その版のMCIDは確立されていない",
       "setting": "単一大学泌尿器科、30人が全プロトコルを試行"
     },
     "metrics": [
@@ -2168,7 +2180,7 @@
         ],
         "unit": "点",
         "comparison": "タムスロシン − プラセボ",
-        "population": "登録31人、全試行30人",
+        "population": "登録31人、全N-of-1プロトコルを試みた30人（うち4人はplacebo導入で症状悪化し継続不可）",
         "timepoint": "複数の2週間期間（間にwashout）",
         "source_ref": "https://pubmed.ncbi.nlm.nih.gov/42406401/",
         "source_locator": "Abstract / Results",
@@ -2179,7 +2191,7 @@
     "bias_and_limitations": [
       "小規模・単施設",
       "55～64歳も含み、超高齢者やfrailty集団の代表性は限定",
-      "プラセボ導入で症状悪化により継続できない人がいた"
+      "全プロトコルを試みた30人を完遂30人と扱わない。4人はplacebo導入で症状悪化し継続不可"
     ],
     "applicability_to_older_adults": "長期服用中の比較的若い高齢男性が中心で、80歳超や女性に外挿しない",
     "practice_boundary": "実施するなら医師管理下の個別評価とし、急な中止の推奨にはしない",

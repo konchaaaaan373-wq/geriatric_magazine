@@ -63,9 +63,12 @@ export async function createVersion(tx: Tx, v: VersionInput): Promise<{ versionI
   return { versionId, hash, versionNo };
 }
 
-async function currentStatus(db: Db | Tx, assetId: string) {
+/** 画面で見た版と、記録しようとしている版が食い違う */
+export class VersionConflict extends Error {}
+
+async function currentStatus(db: Db | Tx, assetId: string, forUpdate = false) {
   const r = await db.query<{ editorial_status: EditorialStatus; current_version_id: string | null }>(
-    'SELECT editorial_status, current_version_id FROM editorial_assets WHERE asset_id=$1', [assetId]);
+    `SELECT editorial_status, current_version_id FROM editorial_assets WHERE asset_id=$1${forUpdate ? ' FOR UPDATE' : ''}`, [assetId]);
   if (!r.rows[0]) throw new Error(`asset ${assetId} not found`);
   return r.rows[0];
 }
@@ -79,10 +82,19 @@ export async function submitForReview(db: Db, assetId: string, actor: string) {
 
 export async function recordReview(
   db: Db,
-  input: { assetId: string; reviewerId: string; action: 'approve' | 'request_changes' | 'comment' | 'exclude'; checklist?: Record<string, boolean>; note?: string | undefined },
+  input: {
+    assetId: string; reviewerId: string; action: 'approve' | 'request_changes' | 'comment' | 'exclude';
+    checklist?: Record<string, boolean>; note?: string | undefined;
+    /** 審査者が見た版。指定すると、行ロックの下で現在の版と一致する場合だけ記録する */
+    expectedVersionId?: string | undefined;
+  },
 ) {
   return withTx(db, async (tx) => {
-    const cur = await currentStatus(tx, input.assetId);
+    // 行ロックで版の差し替え（createVersion の UPDATE）と直列化し、確認した版と記録する版を同じトランザクションで結び付ける
+    const cur = await currentStatus(tx, input.assetId, true);
+    if (input.expectedVersionId !== undefined && cur.current_version_id !== input.expectedVersionId) {
+      throw new VersionConflict(`asset ${input.assetId} was revised after it was opened`);
+    }
     if (input.action === 'approve' && cur.editorial_status !== 'in_review') {
       throw new Error(`approve requires in_review (current: ${cur.editorial_status})`);
     }

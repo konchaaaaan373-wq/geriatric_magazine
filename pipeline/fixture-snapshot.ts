@@ -9,6 +9,7 @@ import type { Channel } from './config.ts';
 import { migrate } from './migrate.ts';
 import { seedAll } from './seed.ts';
 import { importWorkClinical } from './import/work-clinical.ts';
+import { importWorkReview } from './import/work-review.ts';
 import { loadModel, selectForChannel } from './snapshot.ts';
 import type { Snapshot } from './snapshot-types.ts';
 
@@ -17,6 +18,7 @@ export async function loadFixtureInputs(db: Db): Promise<void> {
   await migrate(db);
   await seedAll(db);
   await importWorkClinical(db);
+  await importWorkReview(db);
   const n = Number((await db.query(`SELECT (SELECT count(*) FROM reviewers) + (SELECT count(*) FROM review_events) + (SELECT count(*) FROM publication_events) AS n`)).rows[0].n);
   if (n !== 0) throw new Error('fixture inputs must not contain reviewers, approvals or publications');
 }

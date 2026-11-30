@@ -1,0 +1,220 @@
+/**
+ * 監修作業台（手元専用のサーバ）。公開サイトとは別物で、配信しない（ADR-0010）。
+ *
+ *   npm run review:serve -- --reviewer <reviewer_id> [--port 4330]
+ *
+ * - 127.0.0.1 にだけ待ち受ける。Host ヘッダが 127.0.0.1 / localhost 以外の要求は拒否する（DNS リバインディング対策）。
+ * - 監修者は起動時に指定する。reviewers に登録済みで有効な人だけ（AI は DB で登録できない）。
+ * - 変更の操作は POST だけ。起動ごとの CSRF トークンと Origin を確かめる。
+ * - 正本DB（DATABASE_URL）に直接書く。承認・公開の最終的な強制は DB トリガが行う。
+ */
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { parseArgs } from 'node:util';
+import { createPool, type Db } from '../pipeline/db.ts';
+import {
+  addOutcome, approveAsset, correctOutcome, markOutcomeNotReported, raiseIssue, requestChanges, resolveIssue, reviseParagraph, submitAsset,
+  syncAutoIssues, unverifyOutcome, verifyField, verifyOutcome, ReviewConflict, CHECKLIST, type OutcomePatch,
+} from '../pipeline/review/actions.ts';
+import { assetDetail, evidenceDetail, reviewQueue } from '../pipeline/review/model.ts';
+import { renderAsset, renderError, renderEvidence, renderQueue, type PageContext } from '../pipeline/review/render.ts';
+
+const MAX_BODY = 64 * 1024;
+
+export interface ReviewServerOptions { db: Db; reviewerId: string; port?: number; host?: string }
+
+function send(res: ServerResponse, status: number, html: string) {
+  res.writeHead(status, {
+    'content-type': 'text/html; charset=utf-8',
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+    'x-frame-options': 'DENY',
+    'referrer-policy': 'no-referrer',
+    'x-robots-tag': 'noindex, nofollow',
+    'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+  });
+  res.end(html);
+}
+
+function readBody(req: IncomingMessage): Promise<URLSearchParams> {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks: Buffer[] = [];
+    req.on('data', (c: Buffer) => {
+      size += c.length;
+      if (size > MAX_BODY) { reject(new Error('request too large')); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(new URLSearchParams(Buffer.concat(chunks).toString('utf8'))));
+    req.on('error', reject);
+  });
+}
+
+const safeBack = (b: string | null) => (b && /^\/(?:evidence|asset)\/[A-Za-z0-9_.-]+$/.test(b) ? b : '/');
+const numOrNull = (v: string | null) => (v == null || v.trim() === '' ? null : Number(v));
+const textOrNull = (v: string | null) => (v == null || v.trim() === '' ? null : v.trim());
+
+export async function startReviewServer(opts: ReviewServerOptions): Promise<{ server: Server; url: string; csrf: string }> {
+  const { db, reviewerId } = opts;
+  const host = opts.host ?? '127.0.0.1';
+  if (!['127.0.0.1', '::1', 'localhost'].includes(host)) throw new Error('the review server only listens on loopback');
+  const rev = (await db.query<{ display_name: string; active: boolean }>(`SELECT display_name, active FROM reviewers WHERE reviewer_id=$1`, [reviewerId])).rows[0];
+  if (!rev) throw new Error(`reviewer "${reviewerId}" is not registered (npm run review -- add-reviewer)`);
+  if (!rev.active) throw new Error(`reviewer "${reviewerId}" is not active`);
+  const csrf = randomBytes(24).toString('base64url');
+  let allowedHosts: Set<string> = new Set();
+
+  const server = createServer(async (req, res) => {
+    const ctx: PageContext = { reviewerId, reviewerName: rev.display_name, csrf, flash: null };
+    try {
+      if (!allowedHosts.has(req.headers.host ?? '')) return send(res, 421, renderError(ctx, 421, 'この作業台は 127.0.0.1 / localhost からだけ使えます。'));
+      const url = new URL(req.url ?? '/', `http://${req.headers.host}`);
+      const msg = url.searchParams.get('ok');
+      const err = url.searchParams.get('err');
+      ctx.flash = err ? { kind: 'error', text: err } : msg ? { kind: 'ok', text: msg } : null;
+
+      if (req.method === 'GET') {
+        if (url.pathname === '/') return send(res, 200, renderQueue(ctx, await reviewQueue(db)));
+        let m = url.pathname.match(/^\/evidence\/(GME-\d{6})$/);
+        if (m) {
+          const d = await evidenceDetail(db, m[1]!);
+          return d ? send(res, 200, renderEvidence(ctx, d)) : send(res, 404, renderError(ctx, 404, '研究が見つかりません。'));
+        }
+        m = url.pathname.match(/^\/asset\/([A-Za-z0-9_.-]+)$/);
+        if (m) {
+          const d = await assetDetail(db, m[1]!);
+          return d ? send(res, 200, renderAsset(ctx, d)) : send(res, 404, renderError(ctx, 404, '記事が見つかりません。'));
+        }
+        return send(res, 404, renderError(ctx, 404, 'ページが見つかりません。'));
+      }
+
+      if (req.method === 'POST' && url.pathname === '/action') {
+        const origin = req.headers.origin;
+        if (origin && !allowedHosts.has(origin.replace(/^https?:\/\//, ''))) return send(res, 403, renderError(ctx, 403, '別のサイトからの送信は受け付けません。'));
+        const f = await readBody(req);
+        const token = Buffer.from(f.get('csrf') ?? '');
+        const expected = Buffer.from(csrf);
+        if (token.length !== expected.length || !timingSafeEqual(token, expected)) return send(res, 403, renderError(ctx, 403, 'フォームの有効期限が切れています。ページを開き直してください。'));
+        const back = safeBack(f.get('back'));
+        const go = (q: 'ok' | 'err', text: string) => { res.writeHead(303, { location: `${back}?${q}=${encodeURIComponent(text)}`, 'cache-control': 'no-store' }); res.end(); };
+        try {
+          const op = f.get('op');
+          const outcomeId = Number(f.get('outcome_id'));
+          const expectedHash = f.get('expected') ?? undefined;
+          switch (op) {
+            case 'verify_outcome':
+              await verifyOutcome(db, { reviewerId, outcomeId, expectedHash, sourceUrl: textOrNull(f.get('source_url')), locator: textOrNull(f.get('locator')) });
+              return go('ok', '照合済みにしました。');
+            case 'correct_outcome': {
+              const patch: OutcomePatch = {
+                value: numOrNull(f.get('value')), ci_low: numOrNull(f.get('ci_low')), ci_high: numOrNull(f.get('ci_high')),
+                ci_level: numOrNull(f.get('ci_level')) ?? 0.95, ci_sided: (f.get('ci_sided') ?? 'two_sided'),
+                ci_lower_unbounded: f.get('ci_lower_unbounded') === '1', ci_upper_unbounded: f.get('ci_upper_unbounded') === '1',
+                unit: textOrNull(f.get('unit')), population: textOrNull(f.get('population')), comparison: textOrNull(f.get('comparison')), timepoint: textOrNull(f.get('timepoint')),
+              };
+              await correctOutcome(db, { reviewerId, outcomeId, expectedHash, patch, sourceUrl: f.get('source_url') ?? '', locator: f.get('locator') ?? '', note: textOrNull(f.get('note')) });
+              return go('ok', '修正して照合済みにしました。');
+            }
+            case 'add_outcome': {
+              const value = numOrNull(f.get('value'));
+              if (value == null) throw new Error('値を入力してください。');
+              await addOutcome(db, {
+                reviewerId, evidenceId: f.get('evidence_id') ?? '', sourceUrl: f.get('source_url') ?? '', locator: f.get('locator') ?? '',
+                patch: { name: f.get('name') ?? '', value, measure: textOrNull(f.get('measure')), ci_low: numOrNull(f.get('ci_low')), ci_high: numOrNull(f.get('ci_high')),
+                  ci_level: numOrNull(f.get('ci_level')) ?? 0.95, unit: textOrNull(f.get('unit')), population: textOrNull(f.get('population')),
+                  comparison: textOrNull(f.get('comparison')), timepoint: textOrNull(f.get('timepoint')) },
+              });
+              return go('ok', '結果を追加し、照合済みにしました。');
+            }
+            case 'not_reported_outcome':
+              await markOutcomeNotReported(db, { reviewerId, outcomeId, expectedHash, note: f.get('note') ?? '', sourceUrl: textOrNull(f.get('source_url')) });
+              return go('ok', '報告なしとして記録しました。');
+            case 'unverify_outcome':
+              await unverifyOutcome(db, { reviewerId, outcomeId, expectedHash, note: f.get('note') ?? '' });
+              return go('ok', '照合を取り消しました。');
+            case 'verify_field':
+            case 'correct_field': {
+              let value: unknown;
+              if (op === 'correct_field') {
+                const raw = f.get('value') ?? '';
+                if (f.get('json') === '1') {
+                  try { value = JSON.parse(raw); } catch { throw new Error('値は JSON として読めませんでした。'); }
+                } else value = raw.trim();
+              }
+              await verifyField(db, { reviewerId, evidenceId: f.get('evidence_id') ?? '', fieldKey: f.get('field_key') ?? '', expectedHash, value, sourceUrl: textOrNull(f.get('source_url')), locator: textOrNull(f.get('locator')) });
+              return go('ok', op === 'verify_field' ? '項目を照合済みにしました。' : '項目を修正して照合済みにしました。');
+            }
+            case 'raise_issue':
+              await raiseIssue(db, {
+                reviewerId, evidenceId: textOrNull(f.get('evidence_id')), assetId: textOrNull(f.get('asset_id')),
+                severity: f.get('severity') === 'advisory' ? 'advisory' : 'blocking', summary: f.get('summary') ?? '', detail: textOrNull(f.get('detail')),
+                sourceUrl: textOrNull(f.get('source_url')), locator: textOrNull(f.get('locator')),
+              });
+              return go('ok', '未確認事項を起票しました。');
+            case 'resolve_issue':
+              await resolveIssue(db, { reviewerId, issueId: Number(f.get('issue_id')), status: f.get('status') === 'wont_fix' ? 'wont_fix' : 'resolved', resolution: f.get('resolution') ?? '' });
+              return go('ok', '未確認事項を閉じました。');
+            case 'revise_paragraph': {
+              const v = await reviseParagraph(db, {
+                reviewerId, assetId: f.get('asset_id') ?? '', expectedVersionNo: Number(f.get('version_no')),
+                sectionIndex: Number(f.get('s')), blockIndex: Number(f.get('b')), paragraphIndex: Number(f.get('p')), text: f.get('text') ?? '', note: textOrNull(f.get('note')),
+              });
+              return go('ok', v ? `第${v.versionNo}版として保存しました。承認は失効し、下書きに戻りました。` : '変更はありませんでした。');
+            }
+            case 'submit': {
+              const r = await submitAsset(db, { actorId: reviewerId, assetId: f.get('asset_id') ?? '' });
+              return go('ok', `監修に提出しました。自動照合の未確認事項 ${r.open} 件（重大 ${r.blocking}）。`);
+            }
+            case 'approve': {
+              const checklist = Object.fromEntries(CHECKLIST.map(([k]) => [k, f.get(k) === '1']));
+              await approveAsset(db, { reviewerId, assetId: f.get('asset_id') ?? '', expectedVersionNo: Number(f.get('version_no')), checklist, note: textOrNull(f.get('note')) });
+              return go('ok', '承認しました。公開は別の操作です。');
+            }
+            case 'request_changes':
+              await requestChanges(db, { reviewerId, assetId: f.get('asset_id') ?? '', note: f.get('note') ?? '' });
+              return go('ok', '差し戻しました。');
+            case 'sync_auto': {
+              const r = await syncAutoIssues(db, f.get('asset_id') ?? '');
+              return go('ok', `自動照合を更新しました（未解決 ${r.open} 件、重大 ${r.blocking} 件）。`);
+            }
+            default:
+              return go('err', '不明な操作です。');
+          }
+        } catch (e) {
+          const text = e instanceof ReviewConflict ? e.message : (e as Error).message.replace(/^error:\s*/i, '');
+          return go('err', text);
+        }
+      }
+      return send(res, 405, renderError(ctx, 405, '使えない操作です。'));
+    } catch (e) {
+      console.error(e);
+      return send(res, 500, renderError(ctx, 500, '処理中にエラーが起きました。端末の表示を確認してください。'));
+    }
+  });
+
+  await new Promise<void>((resolve) => server.listen(opts.port ?? 4330, host, resolve));
+  const addr = server.address();
+  const port = typeof addr === 'object' && addr ? addr.port : opts.port ?? 4330;
+  allowedHosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`]);
+  return { server, url: `http://127.0.0.1:${port}/`, csrf };
+}
+
+const isMain = process.argv[1] && new URL(import.meta.url).pathname === (await import('node:path')).resolve(process.argv[1]);
+if (isMain) {
+  const { values } = parseArgs({ options: { reviewer: { type: 'string' }, port: { type: 'string', default: '4330' } } });
+  if (!values.reviewer) {
+    console.error('usage: npm run review:serve -- --reviewer <reviewer_id> [--port 4330]');
+    process.exit(2);
+  }
+  const url = process.env['DATABASE_URL'];
+  if (!url) {
+    console.error('DATABASE_URL is not set. See .env.example');
+    process.exit(2);
+  }
+  const db = createPool(url);
+  const { url: at } = await startReviewServer({ db, reviewerId: values.reviewer, port: Number(values.port) });
+  console.log(`監修作業台：${at}（Ctrl+C で終了。手元専用、公開しない）`);
+  const stop = async () => { await db.end(); process.exit(0); };
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
+}
