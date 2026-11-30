@@ -25,6 +25,7 @@ export interface IndexItem {
   lg: string[];   // 言語コード
   tp: string[];   // テーマID
   ids: string[];  // DOI/PMID/PMCID
+  source?: { label: string; href: string } | null; // 登録された識別子型から作る。旧索引では省略可
   r: boolean;     // 人の承認済み要約あり
   ai: boolean;    // 訳題がAI下書き
   x: boolean;     // 撤回

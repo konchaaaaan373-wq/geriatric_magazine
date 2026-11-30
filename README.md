@@ -66,3 +66,20 @@ npm run integrity -- list                  # 未裁定の通知
 - [docs/adr/](docs/adr/)：技術選定の記録
 - [docs/design-system.md](docs/design-system.md)、[docs/editorial-guide.md](docs/editorial-guide.md)
 - [docs/quality/report.md](docs/quality/report.md)：テスト・性能・画面確認の結果
+
+
+## 画面品質の模式検査（Work PR #6 から取り込み）
+
+```sh
+npm run build:specimen
+npm run test:quality
+QUALITY_BUILD=specimen npm run test:quality
+```
+
+模式データのビルドは `dist-specimen/` のみに出力する、ローカル表示試験用です。
+実研究・DOI/PMID・監修者を作らず、全ページに模式データの表示を出します。
+通常の公開用スナップショット、DB、Netlify のビルド入口には組み込みません。
+PR #6 の監修資料 CLI（`review:pack`）は監修作業台と重複するため取り込んでいません（照合・承認は作業台に一本化）。
+
+PR #2 を丸ごと取り込まず、必要な差分だけ現行配置へ移した理由は
+[統合引継ぎ](docs/work/visual-quality-integration-20261129.md)を参照してください。

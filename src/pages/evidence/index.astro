@@ -1,7 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
 import EvidenceRow from '../../components/EvidenceRow.astro';
-import { evidenceList, topicList, isPreview } from '../../lib/data';
+import EmptyState from '../../components/EmptyState.astro';
+import { evidenceList, topicList, isPreview, isDesignSpecimen } from '../../lib/data';
 import { LANG_LABEL } from '../../lib/labels';
 
 const PAGE = 50;
@@ -18,18 +19,16 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
       <p class="kicker kicker--pro">医療者向け</p>
       <h1>最新エビデンス</h1>
       <p class="page-head__lead">
-        研究・システマティックレビュー・ガイドラインを、テーマや研究デザインで探せます。
-        各研究の詳細ページで、対象集団、結果と信頼区間、限界、高齢者への適用可能性、原文へのリンクを確認できます。
+        {all.length ? '老年医学の研究を、テーマや研究デザインから探せます。原著へのリンクと、確認できた範囲を各研究に示します。' : '老年医学の研究を、原著へのリンクとともに紹介するページです。'}
       </p>
       {isPreview && (
         <p class="page-head__caution">
-          試作データは PubMed の書誌情報のみです。研究内容（対象、結果、限界など）は人による原文照合の前のため表示していません。
-          研究デザインは PubMed の出版種別から機械的に付けた暫定ラベルです。
+          {isDesignSpecimen ? '検索・表示を確かめる模式データです。実在の論文や研究結果は含まれません。' : '試作には書誌情報と、原著をもとにAIが整理した下書きが含まれます。数値と解釈は人による原文照合・監修前です。公開版には表示されません。研究デザインは PubMed の出版種別から機械的に付けた暫定ラベルです。'}
         </p>
       )}
     </header>
 
-    <form class="filters" id="filters" role="search" aria-label="研究の絞り込み">
+    <form class="filters" id="filters" role="search" aria-label="研究の絞り込み" hidden={all.length === 0}>
       <div class="filters__q">
         <label for="f-q">キーワード・識別子</label>
         <input id="f-q" name="q" type="search" placeholder="題名、誌名、PMID、DOI" autocomplete="off" />
@@ -41,6 +40,9 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
           {topics.map((t) => <option value={t.topic_id}>{t.name_ja}</option>)}
         </select>
       </div>
+      <details class="filters__advanced" id="advanced-filters">
+        <summary>詳しい条件・並び順</summary>
+        <div class="filters__advanced-grid">
       <div>
         <label for="f-design">研究デザイン</label>
         <select id="f-design" name="design">
@@ -70,22 +72,25 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
           <option value="title">原題のアルファベット順</option>
         </select>
       </div>
+        </div>
+      </details>
       <div class="filters__actions">
         <button class="button" type="submit">絞り込む</button>
         <button class="button button--ghost" type="reset" id="f-reset">条件を解除</button>
       </div>
     </form>
 
-    <p class="result-count" id="result-count" aria-live="polite">
+    <p class="result-count" id="result-count" aria-live="polite" hidden={all.length === 0}>
       {all.length}件中 {Math.min(PAGE, all.length)}件を表示
     </p>
-    <noscript><p class="note">絞り込み・並び替えには JavaScript が必要です。一覧は出版日の新しい順に表示しています。</p></noscript>
+    {all.length > 0 && <noscript><p class="note">絞り込み・並び替えには JavaScript が必要です。一覧は出版日の新しい順に表示しています。</p></noscript>}
+    <p class="note" id="search-error" role="status" hidden>検索データを読み込めませんでした。下の一覧から研究を選ぶか、ページを再読み込みしてください。</p>
 
     {all.length === 0 && (
-      <p class="empty" id="empty-static">人の承認を受けて公開された研究は、まだありません。</p>
+      <div id="empty-static"><EmptyState title="研究の公開を準備しています" /></div>
     )}
     <ol class="ev-list" id="ev-list">
-      {all.slice(0, PAGE).map((e) => <EvidenceRow e={e} topicNames={topicNames} />)}
+      {all.slice(0, PAGE).map((e) => <EvidenceRow e={e} topicNames={topicNames} headingLevel="h2" />)}
     </ol>
     <div class="empty" id="empty-filtered" hidden>
       <p><strong>条件に合う研究はありません。</strong></p>
@@ -135,7 +140,7 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
     const li = el('li', 'ev-row');
     li.dataset['id'] = it.id;
     li.append(el('p', 'ev-row__design', it.d));
-    const h = el('h3', 'ev-row__title');
+    const h = el('h2', 'ev-row__title');
     const a = el('a', undefined, it.t) as HTMLAnchorElement;
     a.href = `/evidence/${it.id}/`;
     h.append(a);
@@ -146,10 +151,16 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
     for (const t of it.tp) meta.append(el('span', 'ev-row__topic', cfg.topicNames[t] ?? t));
     li.append(meta);
     const st = el('p', 'ev-row__state');
-    st.append(it.r ? el('span', 'status status--ok', '編集要約あり・人の承認済み') : el('span', 'status status--draft', '書誌のみ・研究内容は未照合'));
+    st.append(it.r ? el('span', 'status status--ok', '編集要約あり・人の承認済み') : el('span', 'status status--draft', '人による原文照合・監修前'));
     if (it.ai) st.append(el('span', 'status', '訳題はAI下書き'));
     if (it.x) st.append(el('span', 'status status--warn', '撤回'));
     li.append(st);
+    const source = it.source;
+    if (source) {
+      const p = el('p', 'ev-row__source');
+      const link = el('a', undefined, source.label) as HTMLAnchorElement;
+      link.href = source.href; p.append(link); li.append(p);
+    }
     return li;
   }
 
@@ -174,13 +185,18 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
   }
 
   async function init() {
+    if (form.hidden) return;
     const res = await fetch('/evidence/index.json');
+    if (!res.ok) throw new Error('search index unavailable');
     items = (await res.json()) as IndexItem[];
     keys = new Map(items.map((it) => [it.id, normalizeForSearch([it.t, it.o, it.j, it.d, it.id, ...it.ids].join(' '))]));
     const params = new URLSearchParams(location.search);
     for (const [k, v] of params) {
       const field = form.elements.namedItem(k) as HTMLInputElement | HTMLSelectElement | null;
       if (field) field.value = v;
+    }
+    if (['design', 'year', 'lang', 'sort'].some((k) => params.has(k))) {
+      (document.getElementById('advanced-filters') as HTMLDetailsElement).open = true;
     }
     render(false);
   }
@@ -197,7 +213,11 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
   document.getElementById('empty-reset')!.addEventListener('click', () => { form.reset(); });
   document.getElementById('prev')!.addEventListener('click', () => { page--; render(false); list.scrollIntoView(); });
   document.getElementById('next')!.addEventListener('click', () => { page++; render(false); list.scrollIntoView(); });
-  init();
+  init().catch(() => {
+    document.getElementById('search-error')!.hidden = false;
+    // Server-rendered rows remain readable; failed initialization must not clear them.
+    for (const field of form.elements) (field as HTMLInputElement).disabled = true;
+  });
 </script>
 
 <style>
@@ -205,11 +225,16 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
   .page-head h1 { font-size: var(--fs-2xl); font-family: var(--font-serif); margin-bottom: var(--space-3); }
   .page-head__lead { max-width: 46rem; margin: 0; }
   .page-head__caution { max-width: 46rem; margin: var(--space-3) 0 0; padding: var(--space-3); background: var(--status-draft-bg); color: var(--status-draft-ink); font-size: var(--fs-sm); }
-  .filters { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); padding: var(--space-4) 0; border-top: 2px solid var(--rule-strong); border-bottom: 1px solid var(--rule); align-items: end; }
+  .filters { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); padding: var(--space-4) 0; border-top: 2px solid var(--rule-strong); border-bottom: 1px solid var(--rule); align-items: end; }
   .filters label { display: block; font-size: var(--fs-sm); font-weight: 700; margin-bottom: var(--space-1); }
   .filters input, .filters select { width: 100%; }
   .filters__q { grid-column: 1 / -1; }
-  @media (min-width: 60rem) { .filters__q { grid-column: span 2; } }
+  .filters__advanced { grid-column: 1 / -1; }
+  .filters__advanced summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--link); text-decoration: underline; text-underline-offset: 0.2em; }
+  .filters__advanced summary::before { content: '+'; margin-right: var(--space-2); font-weight: 700; }
+  .filters__advanced[open] summary::before { content: '−'; }
+  .filters__advanced-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); padding: var(--space-2) 0; }
+  @media (min-width: 48rem) { .filters { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } .filters__q { grid-column: auto; } }
   .filters__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
   .result-count { font-size: var(--fs-sm); color: var(--ink-2); margin: var(--space-3) 0 0; font-variant-numeric: tabular-nums; }
   .ev-list { list-style: none; margin: 0; padding: 0; }

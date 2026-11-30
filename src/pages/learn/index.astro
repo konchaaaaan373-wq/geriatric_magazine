@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Status from '../../components/Status.astro';
+import EmptyState from '../../components/EmptyState.astro';
 import { articleList, topicList, isPreview } from '../../lib/data';
 const articles = articleList();
 const topicNames = Object.fromEntries(topicList().map((t) => [t.topic_id, t.name_ja]));
@@ -24,7 +25,7 @@ const topicNames = Object.fromEntries(topicList().map((t) => [t.topic_id, t.name
           </li>
         ))}
       </ol>
-    ) : <p class="empty">人の監修を受けて公開された記事は、まだありません。</p>}
+    ) : <EmptyState title="読みものの公開を準備しています" description="老年医学の考え方を、暮らしの場面から伝える記事を準備しています。原著の確認と監修を終えたものから掲載します。" />}
   </div>
 </Base>
 <style>

@@ -12,6 +12,9 @@ import { PUBLISHED_PUBLIC_SNAPSHOT } from '../../pipeline/published-snapshot.ts'
 
 export const channel: Channel = process.env['SNAPSHOT_CHANNEL'] === 'preview' ? 'preview' : 'public';
 export const isPreview = channel === 'preview';
+/** 表示試験専用。実研究のfixtureや公開用スナップショットと混ぜない。 */
+export const isDesignSpecimen = process.env['DESIGN_SPECIMEN'] === 'true';
+if (isDesignSpecimen && !isPreview) throw new Error('Design specimens are local preview builds only');
 /** 検索エンジンへの公開は本番公開の承認後に限る。既定は noindex。 */
 export const allowIndexing = !isPreview && process.env['ALLOW_INDEXING'] === 'true';
 

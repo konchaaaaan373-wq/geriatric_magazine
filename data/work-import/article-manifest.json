@@ -1,7 +1,7 @@
 [
   {
     "asset_id": "clinician-cga-setting-and-delivery",
-    "version": 1,
+    "version": 2,
     "audience": "clinician",
     "language": "ja",
     "path": "articles/clinician/cga-setting-and-delivery.md",
@@ -21,7 +21,7 @@
   },
   {
     "asset_id": "clinician-optimise-interval-and-followup",
-    "version": 1,
+    "version": 2,
     "audience": "clinician",
     "language": "ja",
     "path": "articles/clinician/optimise-interval-and-followup.md",
@@ -41,7 +41,7 @@
   },
   {
     "asset_id": "clinician-sprintt-analysis-population",
-    "version": 1,
+    "version": 2,
     "audience": "clinician",
     "language": "ja",
     "path": "articles/clinician/sprintt-analysis-population.md",
@@ -61,7 +61,7 @@
   },
   {
     "asset_id": "public-a-longer-walk-home",
-    "version": 1,
+    "version": 2,
     "audience": "public",
     "language": "ja",
     "path": "articles/public/a-longer-walk-home.md",
@@ -79,7 +79,7 @@
   },
   {
     "asset_id": "public-going-home-and-living",
-    "version": 1,
+    "version": 2,
     "audience": "public",
     "language": "ja",
     "path": "articles/public/going-home-and-living.md",
@@ -97,7 +97,7 @@
   },
   {
     "asset_id": "public-what-your-medicines-do",
-    "version": 1,
+    "version": 2,
     "audience": "public",
     "language": "ja",
     "path": "articles/public/what-your-medicines-do.md",

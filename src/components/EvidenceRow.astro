@@ -2,10 +2,12 @@
 import type { EvidenceView } from '../../pipeline/snapshot-types';
 import { formatPartialDateJa, LANG_LABEL } from '../lib/labels';
 import { isPreview } from '../lib/data';
+import { primarySource } from '../lib/source-link';
 interface Props { e: EvidenceView; headingLevel?: 'h2' | 'h3'; topicNames: Record<string, string>; }
 const { e, headingLevel = 'h3', topicNames } = Astro.props;
 const H = headingLevel;
 const reviewed = e.summary?.human_approved === true;
+const source = primarySource(e.identifiers);
 ---
 <li class="ev-row" data-id={e.evidence_id}>
   <p class="ev-row__design">{e.design?.label_ja ?? '研究デザイン未分類'}{e.design && isPreview && <span class="ev-row__basis">（{e.design.basis}）</span>}</p>
@@ -22,8 +24,9 @@ const reviewed = e.summary?.human_approved === true;
   <p class="ev-row__state">
     {reviewed
       ? <span class="status status--ok">編集要約あり・人の承認済み</span>
-      : <span class="status status--draft">書誌のみ・研究内容は未照合</span>}
+      : <span class="status status--draft">人による原文照合・監修前</span>}
     {e.title_ja && e.title_ja.status === 'ai_draft' && <span class="status">訳題はAI下書き</span>}
     {e.retracted && <span class="status status--warn">撤回</span>}
   </p>
+  {source && <p class="ev-row__source"><a href={source.href}>{source.label}</a></p>}
 </li>

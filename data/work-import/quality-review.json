@@ -438,7 +438,7 @@
       "priority": "routine",
       "rights": {
         "license_label": "CC BY-NC 4.0",
-        "license_url": "http://creativecommons.org/licenses/by-nc/4.0/",
+        "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
         "license_source_url": "https://api.crossref.org/works/10.1136%2Fbmj-2021-068788",
         "source_doi": "10.1136/bmj-2021-068788",
         "basis": "publisher-deposited Crossref license metadata (not a citing paper)",
@@ -551,7 +551,7 @@
       "priority": "routine",
       "rights": {
         "license_label": "CC BY-NC-ND 4.0",
-        "license_url": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+        "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
         "license_source_url": "https://api.crossref.org/works/10.1002%2Fjcsm.12432",
         "source_doi": "10.1002/jcsm.12432",
         "basis": "publisher-deposited Crossref license metadata (not a citing paper)",
@@ -815,7 +815,7 @@
       "priority": "routine",
       "rights": {
         "license_label": "CC BY 4.0",
-        "license_url": "http://creativecommons.org/licenses/by/4.0/",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
         "license_source_url": "https://api.crossref.org/works/10.1016%2FS2666-7568%2824%2900131-4",
         "source_doi": "10.1016/S2666-7568(24)00131-4",
         "basis": "publisher-deposited Crossref license metadata (not a citing paper)",
@@ -867,7 +867,7 @@
       "priority": "focused",
       "rights": {
         "license_label": "CC BY-NC 4.0",
-        "license_url": "http://creativecommons.org/licenses/by-nc/4.0/",
+        "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
         "license_source_url": "https://api.crossref.org/works/10.1136%2Fbmj.n1585",
         "source_doi": "10.1136/bmj.n1585",
         "basis": "publisher-deposited Crossref license metadata (not a citing paper)",
@@ -1268,7 +1268,7 @@
     {
       "asset_id": "clinician-cga-setting-and-delivery",
       "path": "articles/clinician/cga-setting-and-delivery.md",
-      "version": 1,
+      "version": 2,
       "content_sha256": "32f640782e2d84019b66bd3f89baba8a6e5a524362cd2359f73830e76c7b099b",
       "review_kind": "self_verification",
       "audience": "clinician",
@@ -1474,7 +1474,7 @@
     {
       "asset_id": "clinician-optimise-interval-and-followup",
       "path": "articles/clinician/optimise-interval-and-followup.md",
-      "version": 1,
+      "version": 2,
       "content_sha256": "48e52fe27ac38c61ee41fdbfcb21c773da5b92a2507403efd4664e11085b39db",
       "review_kind": "self_verification",
       "audience": "clinician",
@@ -1721,7 +1721,7 @@
     {
       "asset_id": "clinician-sprintt-analysis-population",
       "path": "articles/clinician/sprintt-analysis-population.md",
-      "version": 1,
+      "version": 2,
       "content_sha256": "bf147b063eaedf629212971026a3b93da5d0da4dd0a059af02fd03ee0b1297c5",
       "review_kind": "self_verification",
       "audience": "clinician",
@@ -1968,7 +1968,7 @@
     {
       "asset_id": "public-a-longer-walk-home",
       "path": "articles/public/a-longer-walk-home.md",
-      "version": 1,
+      "version": 2,
       "content_sha256": "baacf86a5e01bb80a000129c670a2d9d64cc4a34479b773cb5ce04a6d71d183c",
       "review_kind": "self_verification",
       "audience": "public",
@@ -2266,7 +2266,7 @@
     {
       "asset_id": "public-going-home-and-living",
       "path": "articles/public/going-home-and-living.md",
-      "version": 1,
+      "version": 2,
       "content_sha256": "716c8bfa1e5eb32b7c9878caba74b8fd838faf8c076fcf6b72dbe07385539f3c",
       "review_kind": "self_verification",
       "audience": "public",
@@ -2544,7 +2544,7 @@
     {
       "asset_id": "public-what-your-medicines-do",
       "path": "articles/public/what-your-medicines-do.md",
-      "version": 1,
+      "version": 2,
       "content_sha256": "fa2aaa4b8615c5886365ed359e579073d48d54b7ca56cedf54780ab17bd514ac",
       "review_kind": "self_verification",
       "audience": "public",
