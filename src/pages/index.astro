@@ -20,6 +20,8 @@ const topicNames = Object.fromEntries(topics.map((t) => [t.topic_id, t.name_ja])
 const total = evidenceList().length;
 // 各クラスタの主要ページ（優先度1）を入口に出す
 const reference = activeClusters().map((c) => ({ cluster: c, pages: clusterPages(c).filter((p) => p.page.priority === 1) }));
+// 1ページも表示できないあいだは、ページごとに「監修中」を繰り返さず、柱の冒頭で1回だけ示す（課題台帳 UI-03）
+const anyReference = reference.some((r) => r.pages.some((p) => p.asset));
 const perspectives = perspectiveList().slice(0, 3);
 const plannedPerspectives = PERSPECTIVE_PLANS.filter((x) => !perspectives.some((p) => p.slug === x.id)).slice(0, 2);
 ---
@@ -37,6 +39,7 @@ const plannedPerspectives = PERSPECTIVE_PLANS.filter((x) => !perspectives.some((
       <p class="pillar__en" lang="en">Reference</p>
       <h2 id="h-reference"><a href="/reference/">基本概念・診断基準</a></h2>
       <p class="pillar__lead">定義・診断基準・評価方法を、版ごとのページで。新旧の比較と原典への近道。</p>
+      {!anyReference && <p class="pillar__empty">次のページを、監修者が原典と照合したものから公開します。</p>}
       {reference.map(({ cluster, pages }) => (
         <div class="pillar__cluster">
           <h3>{pages.some((p) => p.asset) ? <a href={`/reference/${cluster.id}/`}>{cluster.name}</a> : cluster.name}</h3>
@@ -44,7 +47,7 @@ const plannedPerspectives = PERSPECTIVE_PLANS.filter((x) => !perspectives.some((
             {pages.map((p) => (
               <li>
                 {p.asset ? <a href={p.path}>{p.page.title}</a> : <span class="pillar__pending">{p.page.title}</span>}
-                <span class="pillar__state">{p.asset?.human_approved ? '監修済み' : p.asset && isPreview ? <Status status={p.asset.editorial_status} /> : '監修中'}</span>
+                {anyReference && <span class="pillar__state">{p.asset?.human_approved ? '監修済み' : p.asset && isPreview ? <Status status={p.asset.editorial_status} /> : '監修中'}</span>}
               </li>
             ))}
           </ul>
