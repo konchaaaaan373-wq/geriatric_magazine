@@ -8,9 +8,9 @@
 | 種類 | コマンド | 結果 |
 |---|---|---|
 | 型検査（Astro + TypeScript strictest） | `npm run check` | 0 errors / 0 warnings（hint 2件は既存の `pipeline/collect/pubmed.ts` の非推奨 API） |
-| 単体テスト | `npm test` | 16ファイル 124件 合格 |
+| 単体テスト | `npm test` | 16ファイル 125件 合格 |
 | DB結合テスト | `npm run test:db` | 10ファイル 107件 合格 |
-| E2E（Chromium） | `npm run build:specimen && npm run e2e` | 42件 合格（基本概念の模式ビルド 12件を含む） |
+| E2E（Chromium） | `npm run build:specimen && npm run e2e` | 44件 合格（基本概念の模式ビルド 12件、PR #6 から移植した3件を含む） |
 | 公開ビルド＋漏えい検査 | `npm run build` | 合格（研究0件・記事0件・概念0件） |
 | 基本概念の縦断（模式・組み込みDB） | `npm run build:specimen` | 合格（取込→照合→承認→公開→訂正通知で保留・公開版から除外→裁定と再承認で復帰、preview/public ビルドの検査）約4秒 |
 | 試作ビルド | `npm run build:preview` | 55ページ生成（`verify:preview` 合格） |

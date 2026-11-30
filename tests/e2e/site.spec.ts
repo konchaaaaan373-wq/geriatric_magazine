@@ -68,6 +68,7 @@ test('search: URL parameters apply on load and filters are reflected in the URL'
   await page.goto('/evidence/?topic=cga');
   await expect(page.locator('#f-topic')).toHaveValue('cga');
   await expect(page.locator('#result-count')).toContainText(`${TOTAL}件中 ${CGA}件`);
+  await page.locator('#advanced-filters summary').click();
   await page.selectOption('#f-sort', 'old');
   await expect(page).toHaveURL(/sort=old/);
   const dates = await page.locator('#ev-list .ev-row__meta .num').allTextContents();
@@ -90,8 +91,37 @@ test('preview labels unreviewed material on every evidence row', async ({ page }
   await expect(page.locator('#ev-list .status--ok')).toHaveCount(0);
 });
 
-test('evidence detail never shows numbers that were not human verified', async ({ page }) => {
+test('source link is preserved when the list is filtered and rendered again', async ({ page }) => {
+  await page.goto('/evidence/');
+  const source = page.locator('[data-id="GME-000001"] .ev-row__source a');
+  await expect(source).toBeVisible();
+  const href = await source.getAttribute('href');
+  expect(href).toMatch(/^https:\/\/(doi\.org|pubmed\.ncbi\.nlm\.nih\.gov)\//);
+  await page.fill('#f-q', 'GME-000001');
+  await expect(page.locator('#ev-list > li')).toHaveCount(1);
+  await expect(source).toHaveAttribute('href', href!);
+});
+
+test('a bibliography-only record does not acquire invented outcomes', async ({ page }) => {
   await page.goto('/evidence/GME-000001/');
-  await expect(page.getByText('人が原文と照合するまで表示しません')).toBeVisible();
+  await expect(page.getByText('この研究の結果はまだ入力されていません。')).toBeVisible();
   await expect(page.locator('table.outcomes')).toHaveCount(0);
+});
+
+test('a known original-source discrepancy remains visible beside draft results', async ({ page }) => {
+  await page.goto('/evidence/?q=32453368');
+  await expect(page.locator('#ev-list > li')).toHaveCount(1);
+  await page.locator('#ev-list .ev-row__title a').click();
+  await expect(page.locator('table.outcomes')).toContainText('97.5%片側CI 0.92〜∞');
+  await expect(page.locator('.outcome-notes')).toContainText('95%CI下限');
+  await expect(page.locator('.outcome-notes a').first()).toHaveAttribute('href', /^https:\/\//);
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    const table = page.getByRole('region', { name: '主要な結果の表', exact: true });
+    if (await table.evaluate((el) => el.scrollWidth > el.clientWidth)) {
+      await table.focus(); await page.keyboard.press('ArrowRight');
+      await expect.poll(() => table.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    }
+  }
 });

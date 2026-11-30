@@ -8,7 +8,7 @@
 |---|---|---|---|
 | 基本概念リファレンス制作支援（`pipeline/reference/` `scripts/build-reference-review.ts` `tests/unit/reference-*` `tests/e2e/reference.spec.ts` `docs/work/reference-*`、既存CIの模式JPEG保存step） | Work | 実装済み・Draft PR #8（2026-11-30） | main b705ea8を起点。医学本文/診断値は非公開受渡し、公開repoは汎用コードと模式fixtureのみ。共通DB/監修機構/サイト構造は変更せず、既存作業台への受渡し案を提出 |
 | DBスキーマ・移行・パイプライン（`db/` `pipeline/`） | Claude | Phase 2 試作完了 | 変更は ADR と PR で |
-| サイト（`src/`）・デザインシステム | Claude | Phase 2 試作完了 | |
+| サイト（`src/`）・デザインシステム | Claude | Phase 2 試作完了・PR #6 の画面改善を限定取込（2026-11-30） | 採否は `docs/work/pr6-adoption-20261130.md` |
 | テスト・CI（`tests/` `.github/`） | Claude | 試作完了 | |
 | 通知の裁定・照合の確認の CLI（`pipeline/integrity.ts` `pipeline/verify.ts` `pipeline/cli-review.ts`、移行 `20261130000100`） | Claude | 試作完了（ADR-0011） | 照合の記録は作業台に一本化。`npm run verify` は読み取り専用 |
 | 収集コネクタ（`pipeline/collect/`） | Work（修正PR）＋Claude（統合） | 統合済み（ADR-0009） | 外部取得は無効のまま |
@@ -51,7 +51,7 @@
 - GitHub Actions 上での CI 実行（リポジトリ未作成のため未実行。ローカルでは同じコマンドが通る）
 - スクリーンリーダー（VoiceOver / NVDA）での読み上げ。axe の自動検査とキーボード操作のみ確認
 - 実機（iPhone / Android）での表示。Chromium の幅指定のみ
-- 基本概念：Work の実際の受渡し（フレイル・サルコペニア、非公開）を手元DBに取り込んだ確認。リポジトリでは模式データだけで試験した
+- 基本概念：Work の実際の受渡し（Drive `Reference_Concepts_20261130/Reference_Bundle_20261130.json`、非公開）を手元DBに取り込んだ確認。この開発環境には Drive のファイルを保存する手段がなく未実施。リポジトリでは模式データだけで試験した。Work か本人の端末で `npm run import:reference -- <file>` を手元DBに対して実行する
 - 日本語フォント：開発環境に明朝・ゴシックの日本語フォントがなく、スクリーンショットは代替フォント
 - Node 24 での実行（ローカルは Node 22.23.5）
 - 本番規模でのバックアップ・復元時間（試作規模のみ）

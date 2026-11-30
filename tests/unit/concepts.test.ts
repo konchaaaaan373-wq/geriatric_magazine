@@ -97,3 +97,13 @@ describe('criteria display and number matching', () => {
     expect(criterionNumberSources([{ ...base, verified_by: 'r', data_status: 'reported' }]).every((x) => x.verified)).toBe(true);
   });
 });
+
+describe('primary source links (PR #6)', () => {
+  it('offers DOI or PubMed links from identifiers without accepting arbitrary URLs', async () => {
+    const { primarySource } = await import('../../src/lib/source-link.ts');
+    expect(primarySource([{ type: 'pmid', value: '32453368' }, { type: 'doi', value: '10.1001/jama.2020.4871' }])).toEqual({ label: '原著（DOI）', href: 'https://doi.org/10.1001/jama.2020.4871' });
+    expect(primarySource([{ type: 'pmid', value: '32453368' }])?.href).toBe('https://pubmed.ncbi.nlm.nih.gov/32453368/');
+    expect(primarySource([{ type: 'doi', value: 'javascript:alert(1)' }, { type: 'pmid', value: '../secret' }])).toBeNull();
+    expect(primarySource([{ type: 'isrctn', value: '32453368' }, { type: 'other', value: '10.1001/jama.2020.4871' }])).toBeNull();
+  });
+});
