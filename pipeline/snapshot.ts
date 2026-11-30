@@ -12,8 +12,8 @@ import { identifierUrl, type IdType } from './ids.ts';
 import type { PartialDate } from './dates.ts';
 import type { EditorialStatus } from './types.ts';
 import {
-  SNAPSHOT_SCHEMA_VERSION,
-  type AssetView, type Channel, type EvidenceView, type InternalView, type Snapshot, type TopicView,
+  SNAPSHOT_SCHEMA_VERSION, snapshotHashBody,
+  type AssetView, type Channel, type ConceptView, type CriterionView, type EvidenceView, type InternalView, type Snapshot, type TopicView,
 } from './snapshot-types.ts';
 
 /** DBから読み出した、チャネル選別前のモデル */
@@ -24,6 +24,8 @@ export interface AssetModel {
   slug: string;
   topic_id: string | null;
   primary_evidence_id: string | null;
+  /** 基準ページ（reference_page）の概念 */
+  concept_id?: string | null;
   editorial_status: EditorialStatus;
   hold_reason: string | null;
   current: VersionModel | null;
@@ -45,6 +47,8 @@ export interface FullModel {
   metadataPublishable: Record<string, boolean>;
   topics: { topic_id: string; name_ja: string; name_en: string | null; sort_order: number }[];
   assets: AssetModel[];
+  /** 基本概念と全基準行（チャネル選別前） */
+  concepts?: (Omit<ConceptView, 'page' | 'criteria'> & { criteria: CriterionView[] })[];
   internal: InternalView;
 }
 
@@ -128,17 +132,39 @@ export function selectForChannel(model: FullModel, channel: Channel, generatedAt
     .sort((a, b) => a.sort_order - b.sort_order);
 
   evidence.sort((a, b) => (b.pub_date?.iso ?? '').localeCompare(a.pub_date?.iso ?? '') || a.evidence_id.localeCompare(b.evidence_id));
-  const body = { evidence, topics, articles, internal: channel === 'preview' ? model.internal : null };
+  const concepts = selectConcepts(model, views, channel);
+  const body = { evidence, topics, articles, concepts, internal: channel === 'preview' ? model.internal : null };
   return {
     meta: {
       schema_version: SNAPSHOT_SCHEMA_VERSION,
       channel,
       generated_at: generatedAt,
-      content_hash: sha256(body),
+      content_hash: sha256(snapshotHashBody(body)),
       counts: { evidence: evidence.length, topics: topics.length, articles: articles.length },
     },
     ...body,
   };
+}
+
+/**
+ * 基本概念の選別（ADR-0012）。
+ * - public：公開中の基準ページがあり、全基準行が人の照合済みの「記載あり」で境界が揃っている概念だけ。1行でも欠ければ概念ごと出さない
+ * - preview：基準ページの下書き（除外・保管は除く）か基準行がある概念。未照合の行も状態つきで出す
+ */
+export function selectConcepts(model: FullModel, views: Map<string, AssetView>, channel: Channel): ConceptView[] {
+  const out: ConceptView[] = [];
+  for (const c of model.concepts ?? []) {
+    const asset = model.assets.find((a) => a.asset_kind === 'reference_page' && a.concept_id === c.concept_id && a.audience === 'professional');
+    const page = asset ? views.get(asset.asset_id) ?? null : null;
+    if (channel === 'public') {
+      if (!page?.human_approved || c.criteria.length === 0) continue;
+      const ok = c.criteria.every((k) => k.human_verified && k.data_status === 'reported'
+        && (k.threshold_kind === 'categorical' || (k.comparator != null && k.value != null && k.unit != null)));
+      if (!ok) continue;
+    } else if (!page && c.criteria.length === 0) continue;
+    out.push({ ...c, page, criteria: c.criteria });
+  }
+  return out.sort((a, b) => a.sort_order - b.sort_order || a.concept_id.localeCompare(b.concept_id));
 }
 
 // ------------------------------------------------------------------
@@ -219,7 +245,7 @@ export async function loadModel(db: Db): Promise<FullModel> {
   };
   const assets: AssetModel[] = assetsQ.rows.map((a) => ({
     asset_id: a.asset_id, asset_kind: a.asset_kind, audience: a.audience, slug: a.slug, topic_id: a.topic_id,
-    primary_evidence_id: a.primary_evidence_id, editorial_status: a.editorial_status, hold_reason: a.hold_reason,
+    primary_evidence_id: a.primary_evidence_id, concept_id: a.concept_id ?? null, editorial_status: a.editorial_status, hold_reason: a.hold_reason,
     current: toVersion(a.current_version_id), live: toVersion(a.live_version_id),
   }));
 
@@ -247,7 +273,32 @@ export async function loadModel(db: Db): Promise<FullModel> {
   };
   const perms = await db.query<{ source_id: string; publish: string }>(`SELECT source_id, publish FROM source_permissions WHERE data_kind = 'metadata'`);
   const metadataPublishable = Object.fromEntries(perms.rows.map((p) => [p.source_id, p.publish === 'allowed' || p.publish === 'conditional']));
-  return { evidence, translations, metadataPublishable, topics, assets, internal };
+  const concepts = await loadConcepts(db, evidence);
+  return { evidence, translations, metadataPublishable, topics, assets, concepts, internal };
+}
+
+async function loadConcepts(db: Db, evidence: FullModel['evidence']): Promise<NonNullable<FullModel['concepts']>> {
+  const cs = await db.query(`SELECT * FROM concepts ORDER BY sort_order, concept_id`);
+  if (!cs.rowCount) return [];
+  const crit = await db.query(`SELECT * FROM concept_criteria ORDER BY sort_order, criterion_id`);
+  const byId = new Map(evidence.map((e) => [e.evidence_id, e]));
+  const source = (id: string): CriterionView['source'] => {
+    const e = byId.get(id);
+    const ids = e?.identifiers ?? [];
+    return {
+      evidence_id: id, title: e?.title_original ?? id, document_type: e?.document_type ?? 'other', identifiers: ids,
+      url: ids.find((i) => i.type === 'url')?.value ?? ids.find((i) => i.url)?.url ?? null,
+    };
+  };
+  return cs.rows.map((c) => ({
+    concept_id: c.concept_id, name_ja: c.name_ja, name_en: c.name_en, taxonomy: c.taxonomy, topic_id: c.topic_id, aliases: c.aliases, sort_order: c.sort_order,
+    criteria: crit.rows.filter((k) => k.concept_id === c.concept_id).map((k) => ({
+      criterion_key: k.criterion_key, edition: k.edition, role: k.role, component: k.component, population: k.population, age: k.age, sex: k.sex,
+      method: k.method, normalization: k.normalization, threshold_kind: k.threshold_kind, comparator: k.comparator,
+      value: k.value == null ? null : Number(k.value), unit: k.unit, note: k.note, locator_section: (k.locator as { section?: string } | null)?.section ?? null,
+      data_status: k.data_status, human_verified: k.verified_by != null && k.verified_at != null, check_scope: k.check_scope, source: source(k.evidence_id),
+    })),
+  }));
 }
 
 export const SNAPSHOT_DIR = new URL('../data/snapshots/', import.meta.url).pathname;

@@ -1,0 +1,50 @@
+---
+import Base from '../../layouts/Base.astro';
+import Status from '../../components/Status.astro';
+import { conceptList, isPreview } from '../../lib/data';
+import { TAXONOMY_LABEL } from '../../lib/labels';
+const concepts = conceptList();
+---
+<Base title="基本概念" section="concepts" description="老年医学の基本概念の定義と、版ごとに異なる評価・診断の基準を、原典に戻れる形でまとめています。">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>基本概念</h1>
+      <p class="page-head__lead">フレイルやサルコペニアのような基本概念の定義と、版ごとに異なる評価・診断の基準を、原典の位置と一緒に示します。基準の値は、人が原典と照合してから掲載します。</p>
+    </header>
+    {concepts.length > 0 ? (
+      <ol class="plain-list concept-list">
+        {concepts.map((c) => {
+          const editions = [...new Set(c.criteria.map((k) => k.edition))];
+          const verified = c.criteria.filter((k) => k.human_verified && k.data_status === 'reported').length;
+          return (
+            <li class="concept-item">
+              <h2><a href={`/concepts/${c.concept_id}/`}>{c.name_ja}</a></h2>
+              {c.name_en && <p class="concept-item__en" lang="en">{c.name_en}</p>}
+              {c.page?.dek && <p class="concept-item__dek">{c.page.dek}</p>}
+              <p class="concept-item__meta">
+                <span>{TAXONOMY_LABEL[c.taxonomy] ?? c.taxonomy}</span>
+                <span class="num">版 {editions.length}</span>
+                <span class="num">基準 {c.criteria.length}行{isPreview && `（人の照合済み ${verified}）`}</span>
+                {isPreview && c.page && <Status status={c.page.editorial_status} />}
+              </p>
+              {c.aliases.length > 0 && <p class="concept-item__aliases">別名・略語：{c.aliases.join('、')}</p>}
+            </li>
+          );
+        })}
+      </ol>
+    ) : (
+      <p class="empty">基本概念のページは、人が原典と照合し、監修を受けた後に掲載します。</p>
+    )}
+  </div>
+</Base>
+<style>
+  .concept-list { border-top: 2px solid var(--rule-strong); }
+  .concept-item { padding: var(--space-5) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); }
+  .concept-item h2 { font-family: var(--font-serif); font-size: var(--fs-lg); }
+  .concept-item h2 a { color: var(--ink); text-decoration: none; }
+  .concept-item h2 a:hover { text-decoration: underline; }
+  .concept-item__en { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  .concept-item__dek { margin: 0; max-width: var(--measure); }
+  .concept-item__meta { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; font-size: var(--fs-sm); color: var(--ink-2); }
+  .concept-item__aliases { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+</style>

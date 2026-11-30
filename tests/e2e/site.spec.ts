@@ -7,7 +7,7 @@ const SNAP = JSON.parse(readFileSync(new URL('../../data/snapshots/preview/snaps
 const TOTAL = SNAP.evidence.length;
 const CGA = SNAP.evidence.filter((e) => e.topics.includes('cga')).length;
 
-const PAGES = ['/', '/evidence/', '/evidence/GME-000001/', '/topics/', '/topics/polypharmacy/', '/learn/', '/learn/too-many-medicines/', '/about/', '/methods/', '/internal/', '/internal/sources/', '/internal/design/'];
+const PAGES = ['/', '/evidence/', '/evidence/GME-000001/', '/topics/', '/topics/polypharmacy/', '/concepts/', '/learn/', '/learn/too-many-medicines/', '/about/', '/methods/', '/internal/', '/internal/sources/', '/internal/design/'];
 const WIDTHS = [320, 375, 390, 768, 1280, 1440];
 
 test.describe('layout: no horizontal scrolling', () => {

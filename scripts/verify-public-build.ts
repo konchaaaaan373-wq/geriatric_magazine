@@ -35,6 +35,7 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
 
   const approvedEvidence = new Set(snap.evidence.filter((e) => e.summary?.human_approved && !e.retracted).map((e) => e.evidence_id));
   const approvedSlugs = new Set(snap.articles.filter((a) => a.human_approved).map((a) => a.slug));
+  const approvedConcepts = new Set((snap.concepts ?? []).filter((c) => c.page?.human_approved).map((c) => c.concept_id));
 
   if (existsSync(join(dist, 'internal'))) add('internal/', 'internal-pages', 'internal directory exists in public build');
 
@@ -47,6 +48,8 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     for (const m of text.matchAll(/GME-\d{6}/g)) if (!approvedEvidence.has(m[0])) add(file, 'unapproved-evidence-ref', m[0]);
     const lm = file.match(/^learn\/([^/]+)\/index\.html$/);
     if (lm && !approvedSlugs.has(lm[1]!)) add(file, 'unapproved-article-page', lm[1]!);
+    const cm = file.match(/^concepts\/([^/]+)\/index\.html$/);
+    if (cm && !approvedConcepts.has(cm[1]!)) add(file, 'unapproved-concept-page', cm[1]!);
     if (file.endsWith('.html')) {
       const markup = text.replace(/<script\b[\s\S]*?<\/script>/g, '');
       if (/<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>/.test(text)) add(file, 'inline-script', 'inline executable script breaks CSP script-src self');
@@ -77,6 +80,8 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     if (ev && !approvedEvidence.has(ev[1]!)) add('sitemap.xml', 'sitemap-unapproved', path);
     const ar = path.match(/^\/learn\/([^/]+)\/$/);
     if (ar && !approvedSlugs.has(ar[1]!)) add('sitemap.xml', 'sitemap-unapproved', path);
+    const co = path.match(/^\/concepts\/([^/]+)\/$/);
+    if (co && !approvedConcepts.has(co[1]!)) add('sitemap.xml', 'sitemap-unapproved', path);
   }
   return v;
 }
@@ -94,5 +99,5 @@ if (isMain) {
     for (const x of violations.slice(0, 50)) console.error(`  [${x.rule}] ${x.file}: ${x.detail}`);
     process.exit(1);
   }
-  console.log(`public build leak check passed (${dist}, evidence=${snap.evidence.length}, articles=${snap.articles.length})`);
+  console.log(`public build leak check passed (${dist}, evidence=${snap.evidence.length}, articles=${snap.articles.length}, concepts=${snap.concepts?.length ?? 0})`);
 }

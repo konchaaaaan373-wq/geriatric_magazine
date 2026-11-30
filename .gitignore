@@ -16,3 +16,6 @@ playwright-report/
 .netlify/
 dist-preview
 netlify-dist/
+specimen-out/
+dist-specimen-preview/
+dist-specimen-public/

@@ -22,6 +22,8 @@ export interface NumberSource {
   evidenceId: string;
   outcomeId?: number;
   fieldKey?: string;
+  /** 基本概念の基準行（ADR-0012） */
+  criterionId?: number;
 }
 
 export type MatchStatus = 'verified' | 'unverified' | 'unmatched';

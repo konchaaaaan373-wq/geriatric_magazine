@@ -13,7 +13,7 @@
  */
 import { resolve } from 'node:path';
 import { sha256 } from './hash.ts';
-import type { Snapshot } from './snapshot-types.ts';
+import { snapshotHashBody, type Snapshot } from './snapshot-types.ts';
 
 export const PUBLISHED_PUBLIC_SNAPSHOT_PATH = 'data/published/public/snapshot.json';
 /** ビルド・検査はリポジトリ直下から実行する（npm scripts）。Astro のバンドル後も変わらないよう cwd 基準にする */
@@ -27,8 +27,7 @@ export function verifyPublicSnapshot(snap: Snapshot): SnapshotProblem[] {
   const add = (rule: string, detail: string) => p.push({ rule, detail });
   if (snap.meta.channel !== 'public') add('channel', `snapshot channel is ${snap.meta.channel}`);
   if (snap.internal !== null) add('internal-in-snapshot', 'public snapshot carries internal view');
-  const body = { evidence: snap.evidence, topics: snap.topics, articles: snap.articles, internal: snap.internal };
-  if (sha256(body) !== snap.meta.content_hash) add('content-hash', 'content does not match meta.content_hash (edited by hand?)');
+  if (sha256(snapshotHashBody(snap)) !== snap.meta.content_hash) add('content-hash', 'content does not match meta.content_hash (edited by hand?)');
   for (const e of snap.evidence) {
     if (!e.summary?.human_approved) add('snapshot-unapproved-evidence', e.evidence_id);
     if (e.retracted) add('snapshot-retracted-evidence', e.evidence_id);
@@ -38,5 +37,13 @@ export function verifyPublicSnapshot(snap: Snapshot): SnapshotProblem[] {
   }
   for (const a of snap.articles) if (!a.human_approved) add('snapshot-unapproved-article', a.asset_id);
   for (const t of snap.topics) if (t.page && !t.page.human_approved) add('snapshot-unapproved-topic-page', t.topic_id);
+  for (const c of snap.concepts ?? []) {
+    if (!c.page?.human_approved) add('snapshot-unapproved-concept', c.concept_id);
+    if (c.criteria.length === 0) add('snapshot-concept-without-criteria', c.concept_id);
+    for (const k of c.criteria) {
+      if (!k.human_verified || k.data_status !== 'reported') add('snapshot-unverified-criterion', `${c.concept_id}.${k.criterion_key}`);
+      if (k.threshold_kind === 'numeric' && (k.comparator == null || k.value == null || k.unit == null)) add('snapshot-criterion-boundary-missing', `${c.concept_id}.${k.criterion_key}`);
+    }
+  }
   return p;
 }

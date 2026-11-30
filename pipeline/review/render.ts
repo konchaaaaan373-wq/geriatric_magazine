@@ -7,6 +7,9 @@ import type { DataStatus, EditorialStatus } from '../types.ts';
 import { CHECKLIST } from './actions.ts';
 import type { AssetDetail, EvidenceDetail, FieldRow, IssueRow, OutcomeRow, ParagraphView, QueueAsset, QueueEvidence } from './model.ts';
 import type { TokenMatch } from './numbers.ts';
+import { CHECK_SCOPE_LABEL, RIGHTS_LABEL, ROLE_LABEL, SEX_LABEL, thresholdText, type CriterionRow, type RightsRow } from './concepts.ts';
+
+const KIND_LABEL: Record<string, string> = { article: '記事', evidence_summary: '要約', reference_page: '基準ページ', topic_page: 'テーマ' };
 
 export interface PageContext { reviewerId: string; reviewerName: string; csrf: string; flash?: { kind: 'ok' | 'error'; text: string } | null }
 
@@ -87,12 +90,12 @@ export function renderQueue(ctx: PageContext, q: { evidence: QueueEvidence[]; as
     <td>${e.blocking ? `<span class="badge b-bad">重大 ${e.blocking}</span> ` : ''}${e.advisory ? `<span class="badge b-warn">注意 ${e.advisory}</span>` : ''}${!e.blocking && !e.advisory ? '—' : ''}</td>
     <td>${e.summary_status ? editorialBadge(e.summary_status) : '—'}</td></tr>`).join('');
   const as = q.assets.map((a) => `<tr><td><a href="/asset/${esc(a.asset_id)}">${esc(a.title)}</a><br><span class="note">${esc(a.asset_id)}</span></td>
-    <td>${a.asset_kind === 'article' ? '記事' : '要約'}・${a.audience === 'public' ? '一般向け' : '医療者向け'}</td><td>${editorialBadge(a.editorial_status)}</td>
+    <td>${esc(KIND_LABEL[a.asset_kind] ?? a.asset_kind)}・${a.audience === 'public' ? '一般向け' : '医療者向け'}</td><td>${editorialBadge(a.editorial_status)}</td>
     <td>第${a.version_no}版（${a.created_by_kind === 'ai' ? 'AI下書き' : '人が編集'}）</td><td class="counts">${a.evidence}</td>
     <td>${a.blocking ? `<span class="badge b-bad">重大 ${a.blocking}</span> ` : ''}${a.advisory ? `<span class="badge b-warn">注意 ${a.advisory}</span>` : ''}${!a.blocking && !a.advisory ? '—' : ''}</td></tr>`).join('');
   return layout(ctx, '一覧', `<h1>監修の一覧</h1>
 <p class="note">手順：①研究ごとに数値と項目を原著で照合・修正する → ②記事を開き、本文の数値が照合済みの値と一致するか確かめて直す → ③未確認事項を解決する → ④チェックリストを確認して承認する。公開は別の操作で、ここでは行わない。</p>
-<h2>記事・要約（${q.assets.length}）</h2><table><thead><tr><th scope="col">題名</th><th scope="col">種類</th><th scope="col">状態</th><th scope="col">版</th><th scope="col">根拠</th><th scope="col">未確認事項</th></tr></thead><tbody>${as}</tbody></table>
+<h2>記事・要約・基準ページ（${q.assets.length}）</h2><table><thead><tr><th scope="col">題名</th><th scope="col">種類</th><th scope="col">状態</th><th scope="col">版</th><th scope="col">根拠</th><th scope="col">未確認事項</th></tr></thead><tbody>${as}</tbody></table>
 <h2>研究（${q.evidence.length}）</h2><table><thead><tr><th scope="col">ID</th><th scope="col">題名</th><th scope="col">結果 照合/全数</th><th scope="col">項目 照合/全数</th><th scope="col">未確認事項</th><th scope="col">要約</th></tr></thead><tbody>${ev}</tbody></table>`);
 }
 
@@ -213,7 +216,7 @@ function paragraphRow(ctx: PageContext, d: AssetDetail, p: ParagraphView): strin
         <label>段落<textarea name="text" required>${esc(p.text)}</textarea></label><label>修正の理由<input type="text" name="note"></label>
         <button>新しい版として保存する</button><p class="note">保存すると新しい版になり、承認は失効して下書きに戻ります。</p></form></details></div>
     <div><div class="lbl">数値の照合</div>${p.numbers.length ? `<p>${counts.verified ? `<span class="badge b-ok">照合済み ${counts.verified}</span> ` : ''}${counts.unverified ? `<span class="badge b-warn">未照合 ${counts.unverified}</span> ` : ''}${counts.unmatched ? `<span class="badge b-bad">根拠なし ${counts.unmatched}</span>` : ''}</p>
-      <ul>${p.numbers.map((n) => `<li><strong>${esc(n.token.raw)}</strong>：${n.status === 'unmatched' ? '根拠の研究に同じ値がない' : n.matches.slice(0, 3).map((m) => `${esc(m.label)}${m.verified ? '（照合済み）' : `（<a href="/evidence/${esc(m.evidenceId)}${m.outcomeId ? `#o${m.outcomeId}` : ''}">未照合</a>）`}`).join(' / ')}</li>`).join('')}</ul>` : '<p class="note">数値はありません。表現と適用範囲を確認してください。</p>'}
+      <ul>${p.numbers.map((n) => `<li><strong>${esc(n.token.raw)}</strong>：${n.status === 'unmatched' ? '根拠の研究に同じ値がない' : n.matches.slice(0, 3).map((m) => `${esc(m.label)}${m.verified ? '（照合済み）' : m.criterionId ? `（<a href="#c${m.criterionId}">未照合</a>）` : `（<a href="/evidence/${esc(m.evidenceId)}${m.outcomeId ? `#o${m.outcomeId}` : ''}">未照合</a>）`}`).join(' / ')}</li>`).join('')}</ul>` : '<p class="note">数値はありません。表現と適用範囲を確認してください。</p>'}
       <p class="note">${p.explicitRefs ? '出典番号で研究を指定している段落' : '出典番号のない段落（記事の全根拠と照合）'}</p></div>
     <div><div class="lbl">根拠の研究</div>${ev.map((e) => `<h3><a href="/evidence/${esc(e.header.evidence_id)}">${esc(e.header.title_ja ?? e.header.title_original)}</a></h3>
       <ul>${e.outcomes.map((o) => `<li>${statusBadge(o.verified_by, o.data_status)} ${esc(o.name)}：${esc(estimate(o))}</li>`).join('')}</ul>`).join('')}</div>
@@ -238,15 +241,88 @@ export function renderAsset(ctx: PageContext, d: AssetDetail): string {
   ${!canSubmit && h.editorial_status !== 'in_review' ? `<p class="note">現在の状態（${esc(EDITORIAL_LABEL[h.editorial_status as EditorialStatus] ?? h.editorial_status)}）では提出・承認の操作はありません。公開はこの画面では行いません。</p>` : ''}`;
   const reviews = d.reviews.map((r) => `<tr><td>${esc(r.created_at.slice(0, 16).replace('T', ' '))}</td><td>第${r.version_no}版${r.current ? '' : '（旧版）'}</td><td>${esc(r.reviewer_id)}</td><td>${esc(r.action)}</td><td>${esc(r.note ?? '')}</td></tr>`).join('');
   return layout(ctx, h.title, `<p><a href="/">← 一覧</a></p>
-<h1>${esc(h.title)}</h1><p>${editorialBadge(h.editorial_status)} 第${h.version_no}版（${h.created_by_kind === 'ai' ? 'AI下書き' : '人が編集'}）・${h.asset_kind === 'article' ? '記事' : '要約'}・${h.audience === 'public' ? '一般向け' : '医療者向け'}・<span class="note">${esc(h.asset_id)}</span></p>
+<h1>${esc(h.title)}</h1><p>${editorialBadge(h.editorial_status)} 第${h.version_no}版（${h.created_by_kind === 'ai' ? 'AI下書き' : '人が編集'}）・${esc(KIND_LABEL[h.asset_kind] ?? h.asset_kind)}・${h.audience === 'public' ? '一般向け' : '医療者向け'}・<span class="note">${esc(h.asset_id)}</span></p>
 ${h.hold_reason ? `<p class="flash error">保留中：${esc(h.hold_reason)}</p>` : ''}
 <p class="counts">本文の数値：<span class="badge b-ok">照合済み ${counts.verified}</span> <span class="badge b-warn">未照合 ${counts.unverified}</span> <span class="badge b-bad">根拠なし ${counts.unmatched}</span>・未解決の事項 ${open.length}（重大 ${blocking}）</p>
 <form method="post" action="/action">${hidden(ctx, { op: 'sync_auto', asset_id: h.asset_id, back })}<button class="sec">自動照合を更新する</button></form>
 <h2>未確認事項（未解決 ${open.length}）</h2>${open.map((i) => issueBlock(ctx, i, back)).join('') || '<p class="note">未解決の事項はありません。</p>'}${raiseForm(ctx, { asset_id: h.asset_id }, back)}
+${d.reference ? referenceSections(ctx, d) : ''}
 <h2>本文と根拠の照合</h2>${LEGEND}${d.paragraphs.map((p) => paragraphRow(ctx, d, p)).join('')}
 ${actions}
 <h2>監修の記録</h2>${reviews ? `<table><thead><tr><th scope="col">日時(UTC)</th><th scope="col">版</th><th scope="col">監修者</th><th scope="col">操作</th><th scope="col">メモ</th></tr></thead><tbody>${reviews}</tbody></table>` : '<p class="note">まだ記録はありません。</p>'}
 <h2>版</h2><ul>${d.versions.map((v) => `<li>第${v.version_no}版・${v.created_by_kind === 'ai' ? 'AI' : '人'}・${esc(v.created_at.slice(0, 10))}・<span class="note">${esc(v.content_hash.slice(0, 12))}</span></li>`).join('')}</ul>`);
+}
+
+// ------------------------------------------------------------------
+// 基準ページ（ADR-0012）：版別の基準行と、引用文献の利用条件
+// ------------------------------------------------------------------
+const CMP_OPTIONS: [string, string][] = [['', '（なし・未確認）'], ['<', '<'], ['<=', '≤'], ['>', '>'], ['>=', '≥'], ['=', '=']];
+
+function criterionForms(ctx: PageContext, c: CriterionRow, back: string): string {
+  const h = { criterion_id: c.criterion_id, expected: c.row_hash, back };
+  const missing = c.threshold_kind === 'numeric' && (c.comparator == null || c.value == null || c.unit == null);
+  const verify = c.verified_by ? '' : missing
+    ? `<p class="note"><span class="badge b-bad">境界未確認</span> 不等号・値・単位のどれかが未確認です。原典の該当表で確かめ、下の「修正」で埋めてください。</p>`
+    : `<form method="post" action="/action">${hidden(ctx, { op: 'verify_criterion', ...h })}
+      <label>照合した位置（必須。例：Table 2）<input type="text" name="locator" required value="${esc(c.locator.section ?? '')}"></label>
+      <label>照合した原典の URL<input type="url" name="source_url" value="${esc(c.locator.source_url ?? '')}"></label>
+      <button>原典と一致：照合済みにする</button></form>`;
+  const txt = (name: string, label: string, v: string | null) => `<label>${label}<input type="text" name="${name}" value="${esc(v ?? '')}"></label>`;
+  const sel = (name: string, label: string, opts: [string, string][], v: string | null) =>
+    `<label>${label}<select name="${name}">${opts.map(([k, l]) => `<option value="${esc(k)}"${(v ?? '') === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+  return `${verify}
+  <details><summary>原典に合わせて修正する</summary><form method="post" action="/action">${hidden(ctx, { op: 'correct_criterion', ...h })}
+    <div class="grid2">${txt('edition', '版（必須）', c.edition)}${sel('role', '役割', Object.entries(ROLE_LABEL), c.role)}${txt('component', '構成要素（必須）', c.component)}
+    ${sel('sex', '性別', Object.entries(SEX_LABEL), c.sex)}${txt('age', '年齢', c.age)}${txt('population', '対象', c.population)}
+    ${txt('method', '測定法', c.method)}${txt('normalization', '補正', c.normalization)}
+    ${sel('threshold_kind', '種類', [['numeric', '数値の境界'], ['categorical', '区分（数値なし）']], c.threshold_kind)}
+    ${sel('comparator', '不等号', CMP_OPTIONS, c.comparator)}<label>値<input type="number" step="any" name="value" value="${c.value ?? ''}"></label>${txt('unit', '単位', c.unit)}</div>
+    ${txt('note', '注記', c.note)}
+    <label>照合した原典の URL（必須）<input type="url" name="source_url" required value="${esc(c.locator.source_url ?? '')}"></label>
+    <label>照合した位置（必須。例：Table 2）<input type="text" name="locator" required></label>
+    <button>修正して照合済みにする</button><p class="note">原典の記載どおりに入れてください。分からない値を一般的な知識で埋めないでください。</p></form></details>
+  ${c.verified_by ? `<details><summary>照合を取り消す</summary><form method="post" action="/action">${hidden(ctx, { op: 'unverify_criterion', ...h })}<label>理由（必須）<input type="text" name="note" required></label><button class="danger">取り消す</button></form></details>` : ''}
+  <details><summary>この基準行を削除する</summary><form method="post" action="/action">${hidden(ctx, { op: 'remove_criterion', ...h })}<label>理由（必須。例：原典にない・重複・別の概念）<input type="text" name="note" required></label><button class="danger">削除する</button><p class="note">公開中・承認済みのページは保留（要再確認）になります。</p></form></details>`;
+}
+
+function rightsRow(ctx: PageContext, r: RightsRow, back: string): string {
+  const p = r.proposal;
+  return `<tr><th scope="row"><a href="/evidence/${esc(r.evidence_id)}">${esc(r.evidence_id)}</a><br><span class="note">${esc(r.title)}</span></th>
+    <td>${r.status === 'pending' ? '<span class="badge b-warn">未判断</span>' : `<span class="badge b-ok">${esc(RIGHTS_LABEL[r.status])}</span><br><span class="note">${esc(r.decided_by ?? '')}・${esc(r.decided_at?.slice(0, 10) ?? '')}：${esc(r.note ?? '')}</span>`}</td>
+    <td>${p ? `<span class="note">取込元の見立て（判断ではない）：${esc(p.status ?? '')}${p.note ? `／${esc(p.note)}` : ''}${p.basis_url ? `／<a href="${esc(p.basis_url)}" rel="noreferrer noopener" target="_blank">根拠</a>` : ''}</span>` : '—'}</td>
+    <td><details><summary>${r.status === 'pending' ? '判断する' : '判断を変える'}</summary><form method="post" action="/action">${hidden(ctx, { op: 'decide_rights', evidence_id: r.evidence_id, back })}
+      <label>区分<select name="status">${(['link_only', 'cc_by', 'cc_by_nc', 'permission_granted'] as const).map((k) => `<option value="${k}"${r.status === k ? ' selected' : ''}>${esc(RIGHTS_LABEL[k])}</option>`).join('')}</select></label>
+      <label>根拠の URL（ライセンス・許諾のとき必須）<input type="url" name="basis_url" value="${esc(r.basis_url ?? '')}"></label>
+      <label>判断の理由（必須。何を確認したか）<input type="text" name="note" required></label><button>記録する</button>
+      ${r.status !== 'pending' ? '<p class="note">判断を変えると、この文献を引く公開中・承認済みのページは保留になります。</p>' : ''}</form></details></td></tr>`;
+}
+
+export function referenceSections(ctx: PageContext, d: AssetDetail): string {
+  const ref = d.reference!;
+  const back = `/asset/${d.header.asset_id}`;
+  const mentions = (c: CriterionRow) => d.paragraphs.filter((p) => p.numbers.some((n) => n.matches.some((m) => m.criterionId === c.criterion_id)));
+  const verified = ref.criteria.filter((c) => c.verified_by && c.data_status === 'reported').length;
+  const rows = ref.criteria.map((c) => {
+    const m = mentions(c);
+    return `<section class="row3" aria-labelledby="c${c.criterion_id}">
+      <div><div class="lbl">原典の該当箇所</div><p>${esc(c.locator.section ?? '位置の記録なし')}</p>
+        ${c.locator.source_url ? `<p><a href="${esc(c.locator.source_url)}" rel="noreferrer noopener" target="_blank">原典を開く</a></p>` : ''}
+        <p class="note">出典：<a href="/evidence/${esc(c.evidence_id)}">${esc(c.evidence_id)}</a><br>${esc(CHECK_SCOPE_LABEL[c.check_scope] ?? c.check_scope)}（人の照合ではない）</p></div>
+      <div><div class="lbl">基準 ${statusBadge(c.verified_by, c.data_status)}</div><h3 id="c${c.criterion_id}">${esc(c.edition)}／${esc(c.component)}</h3>
+        <p class="est">${esc(thresholdText(c))}</p>
+        <p class="note">役割：${esc(ROLE_LABEL[c.role] ?? c.role)}・性別：${esc(SEX_LABEL[c.sex] ?? c.sex)}・年齢：${esc(c.age)}<br>対象：${esc(c.population)}<br>測定法：${esc(c.method)}・補正：${esc(c.normalization)}${c.note ? `<br>注記：${esc(c.note)}` : ''}<br>抽出：${esc(c.extracted_by_kind)}${c.verified_by ? `・照合：${esc(c.verified_by)}` : ''}</p>
+        ${criterionForms(ctx, c, back)}</div>
+      <div><div class="lbl">本文での記述（${m.length}）</div>${m.length ? m.map((p) => `<p class="para">${markNumbers(p.text, p.numbers)}</p><p class="note">${esc(p.section || '本文')}</p>`).join('') : '<p class="note">この値を使っている本文はありません。</p>'}</div>
+    </section>`;
+  }).join('');
+  return `<h2>承認の前提（DB が確かめる）</h2>${ref.blockers.length
+    ? `<ul>${ref.blockers.map((b) => `<li><span class="badge b-bad">未充足</span> ${esc(b)}</li>`).join('')}</ul><p class="note">すべて満たすまで、この基準ページは承認・公開できません（作業台・CLI・SQL のどれからでも DB が拒否します）。</p>`
+    : '<p><span class="badge b-ok">充足</span> 基準行の照合・引用文献の利用条件・訂正撤回の裁定はそろっています。本文・未確認事項・チェックリストを確認して承認してください。</p>'}
+<h2>版別の基準（照合済み ${verified}/${ref.criteria.length}）</h2>
+<p class="note">概念：${esc(ref.concept.name_ja)}${ref.concept.name_en ? `（${esc(ref.concept.name_en)}）` : ''}・診断の閾値は研究の結果ではありません。値が本文と一致しても医学的な承認にはなりません。</p>
+${rows || '<p>基準行はありません。</p>'}
+<h2>引用文献の利用条件（判断済み ${ref.rights.filter((r) => r.status !== 'pending').length}/${ref.rights.length}）</h2>
+<table><thead><tr><th scope="col">文献</th><th scope="col">判断</th><th scope="col">取込元の見立て</th><th scope="col">操作</th></tr></thead><tbody>${ref.rights.map((r) => rightsRow(ctx, r, back)).join('')}</tbody></table>`;
 }
 
 export function renderError(ctx: PageContext, status: number, message: string): string {

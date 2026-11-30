@@ -7,7 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { AssetView, Channel, EvidenceView, Snapshot, TopicView } from '../../pipeline/snapshot-types.ts';
+import type { AssetView, Channel, ConceptView, EvidenceView, Snapshot, TopicView } from '../../pipeline/snapshot-types.ts';
 import { PUBLISHED_PUBLIC_SNAPSHOT } from '../../pipeline/published-snapshot.ts';
 
 export const channel: Channel = process.env['SNAPSHOT_CHANNEL'] === 'preview' ? 'preview' : 'public';
@@ -42,3 +42,5 @@ export const articleList = (): AssetView[] => snapshot().articles;
 export const evidenceById = (id: string) => snapshot().evidence.find((e) => e.evidence_id === id);
 export const topicById = (id: string) => snapshot().topics.find((t) => t.topic_id === id);
 export const articleById = (id: string) => snapshot().articles.find((a) => a.asset_id === id);
+/** 基本概念（ADR-0012）。概念のない時期のスナップショットにはキーがない */
+export const conceptList = (): ConceptView[] => snapshot().concepts ?? [];

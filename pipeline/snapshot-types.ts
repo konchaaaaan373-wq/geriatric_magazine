@@ -58,7 +58,7 @@ export interface BodySectionView {
 
 export interface AssetView {
   asset_id: string;
-  asset_kind: 'evidence_summary' | 'topic_page' | 'article';
+  asset_kind: 'evidence_summary' | 'topic_page' | 'article' | 'reference_page';
   audience: 'professional' | 'public';
   slug: string;
   topic_id: string | null;
@@ -125,6 +125,44 @@ export interface TopicView {
   article_ids: string[];
 }
 
+/** 基本概念の版別の基準行（ADR-0012）。研究の結果（OutcomeView）とは別物 */
+export interface CriterionView {
+  criterion_key: string;
+  edition: string;
+  role: 'definition' | 'case_finding' | 'diagnostic_component' | 'severity' | 'assessment' | 'outcome';
+  component: string;
+  population: string;
+  age: string;
+  sex: 'male' | 'female' | 'all' | 'as_reported';
+  method: string;
+  normalization: string;
+  threshold_kind: 'numeric' | 'categorical';
+  comparator: '<' | '<=' | '>' | '>=' | '=' | null;
+  value: number | null;
+  unit: string | null;
+  note: string | null;
+  /** 原文中の位置（例：Table 2） */
+  locator_section: string | null;
+  data_status: DataStatus;
+  human_verified: boolean;
+  /** 取込時に AI が確認できた範囲。人の照合ではない */
+  check_scope: 'primary' | 'official_summary' | 'not_accessible';
+  source: { evidence_id: string; title: string; document_type: string; identifiers: IdentifierView[]; url: string | null };
+}
+
+export interface ConceptView {
+  concept_id: string;
+  name_ja: string;
+  name_en: string | null;
+  taxonomy: 'concept' | 'syndrome' | 'assessment' | 'diagnostic_criteria';
+  topic_id: string | null;
+  /** 検索用の別名・略語 */
+  aliases: string[];
+  sort_order: number;
+  page: AssetView | null;
+  criteria: CriterionView[];
+}
+
 export interface InternalView {
   review_queue: { asset_id: string; asset_kind: string; title: string; editorial_status: EditorialStatus; version_no: number; hold_reason: string | null }[];
   ingestion_runs: { run_id: number; source_id: string; status: string; started_at: string; finished_at: string | null; fetched: number; inserted: number; duplicates: number; conflicts: number; error_kind: string | null }[];
@@ -148,5 +186,12 @@ export interface Snapshot {
   evidence: EvidenceView[];
   topics: TopicView[];
   articles: AssetView[];
+  /** 基本概念（ADR-0012）。古いスナップショットには無い。content_hash には空でないときだけ含める */
+  concepts?: ConceptView[];
   internal: InternalView | null;
+}
+
+/** content_hash の対象。concepts は空でないときだけ含める（概念がない時期のスナップショットとハッシュを変えないため） */
+export function snapshotHashBody(s: Pick<Snapshot, 'evidence' | 'topics' | 'articles' | 'internal' | 'concepts'>) {
+  return { evidence: s.evidence, topics: s.topics, articles: s.articles, internal: s.internal, concepts: s.concepts?.length ? s.concepts : undefined };
 }

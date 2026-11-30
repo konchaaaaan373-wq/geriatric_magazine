@@ -2,18 +2,22 @@
 import type { BodySectionView } from '../../pipeline/snapshot-types';
 interface Props { sections: BodySectionView[]; }
 const { sections } = Astro.props;
+// 本文中の https の URL はリンクにする（原典へすぐ戻れるように）。それ以外の文字はそのまま（Astro がエスケープする）
+const URL_RE = /(https:\/\/[^\s<>"'（）]+[^\s<>"'（）.,、。])/;
+const parts = (t: string) => t.split(URL_RE).map((x, i) => ({ text: x, url: i % 2 === 1 }));
 ---
 {sections.map((s) => (
   <section>
     {s.heading && <h2>{s.heading}</h2>}
     {s.blocks.map((b) =>
-      b.type === 'paragraphs' ? b.text?.map((t) => <p>{t}</p>)
-      : b.type === 'questions' ? <ol class="questions">{b.items?.map((i) => <li>{i}</li>)}</ol>
-      : <ul>{b.items?.map((i) => <li>{i}</li>)}</ul>
+      b.type === 'paragraphs' ? b.text?.map((t) => <p>{parts(t).map((x) => (x.url ? <a href={x.text} rel="noopener">{x.text}</a> : x.text))}</p>)
+      : b.type === 'questions' ? <ol class="questions">{b.items?.map((i) => <li>{parts(i).map((x) => (x.url ? <a href={x.text} rel="noopener">{x.text}</a> : x.text))}</li>)}</ol>
+      : <ul>{b.items?.map((i) => <li>{parts(i).map((x) => (x.url ? <a class="body-url" href={x.text} rel="noopener">{x.text}</a> : x.text))}</li>)}</ul>
     )}
   </section>
 ))}
 <style>
+  .body-url { overflow-wrap: anywhere; }
   .questions { list-style: none; padding: 0; counter-reset: q; }
   .questions li { counter-increment: q; padding: var(--space-2) 0 var(--space-2) 2.2em; border-top: 1px solid var(--rule); position: relative; }
   .questions li::before { content: 'Q' counter(q); position: absolute; left: 0; font-weight: 700; color: var(--pro); font-variant-numeric: tabular-nums; }

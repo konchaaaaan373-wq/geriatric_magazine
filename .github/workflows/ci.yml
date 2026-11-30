@@ -57,6 +57,11 @@ jobs:
           npm run netlify:build
           if GM_DEPLOY_CHANNEL=preview npm run netlify:build; then echo "preview must be refused without GM_PREVIEW_ACCESS_PROTECTED"; exit 1; fi
           GM_DEPLOY_CHANNEL=preview GM_PREVIEW_ACCESS_PROTECTED=true npm run netlify:build
+      # 基本概念の縦断（模式データ・組み込みDB）：取込→照合→承認→公開→訂正で保留→再承認、公開ビルドの漏えい検査まで（ADR-0012）
+      - name: concept vertical slice (specimen, no database)
+        env:
+          DATABASE_URL: ''
+        run: npm run build:specimen
       - name: e2e
         if: matrix.node == '24'
         run: npx playwright install --with-deps chromium && npm run e2e

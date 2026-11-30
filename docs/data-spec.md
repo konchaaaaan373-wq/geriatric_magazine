@@ -113,7 +113,22 @@ candidate → draft → in_review → approved → published
   人のレビュアー・日時・理由（`adjudicated_by` / `adjudicated_at` / `adjudication_note`）が必要。通知の対象・種類は変更できない。
   裁定しても自動では再公開しない（保留より後の人の再承認が必要）。撤回は解決後も公開版に入らない。
 
-### 6.3 記事の下書き（今後）
+### 6.3 基本概念・版別基準の下書き（work-reference/1、ADR-0012）
+`pipeline/reference/types.ts` が受渡し形式の正本（Work PR #8）。未監修の本文・実際の基準値は非公開の受渡し資料に置き、公開リポジトリには入れない。
+手元の正本DBへ `npm run import:reference -- <file.json>` で取り込み、監修作業台で照合・承認する。
+
+- 出典の書誌は取得元 `ED-REFERENCE`（編集部による書誌の転記）として `records` に入る。PMID・DOI（なければ URL）が既存の書誌と一致すれば同じ研究IDを使う。
+- 概念（`concepts`）：`page.id` が概念ID・URL のスラッグ。任意で `name_ja` / `name_en` / `aliases`（検索用の別名・略語）/ `topic_id` をページに付けられる（なければ題名の「：」の前を概念名にする）。
+- 基準行（`concept_criteria`、研究の `outcomes` とは別）：役割・版・対象・年齢・性別・測定法・補正・不等号・値・単位・出典・原文中の位置。
+  不明な境界は `null` のまま。`ai_check` は取込時の確認範囲として `check_scope`（primary / official_summary / not_accessible）に入り、人の照合ではない。
+- 基準ページ（`asset_kind = 'reference_page'`、asset_id は `reference-<page.id>`）：本文（定義・節・概念の変遷・出典）を AI 下書きの版として作る。基準行は本文に複製せず表から描画する。
+- 利用条件（`record_rights`）：取込元の `rights` は `proposal`（見立て）に入る。判断（`link_only` / `cc_by` / `cc_by_nc` / `permission_granted`）は人が作業台で行う。
+- `review_questions` は重大な未確認事項になり、人が理由を付けて閉じるまで承認できない。
+- 基準ページの承認・公開には、全基準行の人の照合（記載あり・位置・境界）、引用文献の利用条件の人の判断、訂正・撤回の未裁定がないことが必要（DB が拒否）。
+  承認後に基準行・利用条件が変わる、出典に訂正・撤回・新版が来ると、ページは保留になり再承認まで公開されない。
+- 再取込は冪等。人が照合・修正した行、人の版、人の判断は上書きしない。受渡しから消えた未照合の AI 行は削除する。
+
+### 6.4 記事の下書き（今後）
 `data/work-import/articles/` の Markdown 6本は未取込。段落ごとの主張と根拠の割付を人が確認してから、
 次の形で `draft` の版として取り込む：
 
@@ -140,8 +155,10 @@ meta: { schema_version, channel, generated_at, content_hash, counts, source? }  
 evidence[]: EvidenceView（書誌・識別子・テーマ・fields・outcomes・assessments・summary・integrity・retracted・notice_open）
 topics[]:   TopicView（page と evidence_ids / article_ids）
 articles[]: AssetView
+concepts[]: ConceptView（概念・別名・基準ページ page・基準行 criteria[]）。概念がない時期のファイルにはキーがない
 internal:   preview のみ（レビュー待ち・取込記録・情報源・AI利用）
 ```
+- `concepts` は public には、公開中の基準ページを持ち、全基準行が人の照合済みで境界が揃っている概念だけが入る。`content_hash` は `concepts` が空でないときだけ含める（概念のない時期のハッシュを変えない）。
 - `public` には、人の承認を経た版、人が照合した項目・数値・訳題だけが入る。訂正・撤回・懸念表明が未裁定または確定の研究（`notice_open`）は入らない。
 - `content_hash` は `generated_at` を含まない。同じ内容なら同じ値。
 
@@ -152,6 +169,9 @@ npm run db:seed
 npm run snapshot -- public|preview
 npm run validate:work                               # work-clinical/1 の検証のみ
 npm run import:work                                 # 実研究20件の下書きを取込（未照合・AI下書き）
+npm run import:reference -- <work-reference.json>   # 基本概念・版別基準の下書きを取込（未照合・AI下書き。ADR-0012）
+npm run reference:build -- <in.json> <empty-dir>    # 受渡しの私的な閲覧資料だけを作る（DB には書かない。Work PR #8）
+npm run build:specimen                              # 模式データで基本概念の縦断（取込→照合→承認→公開→訂正で保留→再承認）を組み込みDBで再現
 npm run review -- add-reviewer <id> <表示名>        # 人のみ。AIは登録できない
 npm run review -- submit <asset_id>
 npm run review -- approve <asset_id> <reviewer_id> [メモ]

@@ -106,3 +106,22 @@ export function formatUpdated(iso: string): string {
   const d = new Date(iso);
   return new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'long', day: 'numeric' }).format(d);
 }
+
+// ------------------------------------------------------------------
+// 基本概念（ADR-0012）
+// ------------------------------------------------------------------
+export const CRITERION_ROLE_LABEL: Record<string, string> = {
+  definition: '定義', case_finding: '症例発見', diagnostic_component: '診断の構成要素', severity: '重症度', assessment: '評価尺度', outcome: 'アウトカム',
+};
+export const SEX_LABEL: Record<string, string> = { male: '男性', female: '女性', all: '共通', as_reported: '原典の区分' };
+export const TAXONOMY_LABEL: Record<string, string> = { concept: '概念', syndrome: '老年症候群', assessment: '評価法', diagnostic_criteria: '診断基準' };
+export const CHECK_SCOPE_LABEL: Record<string, string> = {
+  primary: '取込時に AI が原典の指定箇所を確認', official_summary: '取込時は公式解説のみ（原典の表は未確認）', not_accessible: '取込時に原典の数値を確認できず',
+};
+
+/** 基準の境界："≤ 12.5 kg"。欠けた部分は「未確認」と明示し、推測で補わない */
+export function thresholdText(c: { threshold_kind: 'numeric' | 'categorical'; comparator: string | null; value: number | null; unit: string | null }): string {
+  if (c.threshold_kind === 'categorical') return '区分（数値の境界なし）';
+  const cmp = c.comparator === '<=' ? '≤' : c.comparator === '>=' ? '≥' : c.comparator;
+  return `${cmp ?? '不等号未確認'} ${c.value ?? '値未確認'}${c.unit ? ` ${c.unit}` : '（単位未確認）'}`;
+}

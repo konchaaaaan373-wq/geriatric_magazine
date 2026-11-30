@@ -44,6 +44,8 @@ npm run build:preview && npm run e2e                     # ブラウザテスト
 npm run perf -- 1000 10000 50000                         # 模式データでの性能測定
 npm run review:serve -- --reviewer <id>                  # 監修作業台（手元専用、docs/review-workbench.md）
 npm run reference:build -- <private-input.json> <empty-private-output-dir> # 基本概念の閲覧・受渡し資料のみ。DB取込/承認/公開はしない
+npm run import:reference -- <work-reference.json>        # 基本概念・版別基準を手元の正本DBへ取込（未照合・AI下書き。ADR-0012）
+npm run build:specimen                                   # 模式データで基本概念の縦断を組み込みDBで再現し、preview/public をビルド・検査
 npm run snapshot:publish                                 # 公開用スナップショットの更新（ADR-0006）
 ```
 

@@ -92,7 +92,8 @@ export async function recordReview(
   return withTx(db, async (tx) => {
     // 行ロックで版の差し替え（createVersion の UPDATE）と直列化し、確認した版と記録する版を同じトランザクションで結び付ける
     const cur = await currentStatus(tx, input.assetId, true);
-    if (input.expectedVersionId !== undefined && cur.current_version_id !== input.expectedVersionId) {
+    // bigint は pg では文字列、組み込みDB（PGlite）では数値で返るため、文字列にそろえて比べる
+    if (input.expectedVersionId !== undefined && String(cur.current_version_id) !== String(input.expectedVersionId)) {
       throw new VersionConflict(`asset ${input.assetId} was revised after it was opened`);
     }
     if (input.action === 'approve' && cur.editorial_status !== 'in_review') {

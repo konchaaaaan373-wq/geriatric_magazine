@@ -8,6 +8,7 @@ import { identifierUrl } from '../ids.ts';
 import type { BodySection } from '../editorial.ts';
 import { FIELD_LABEL } from '../../src/lib/labels.ts';
 import { matchNumbers, numbersInText, type NumberSource, type TokenMatch } from './numbers.ts';
+import { conceptOfAsset, criteriaOf, criterionNumberSources, referenceBlockers, rightsOf, type ConceptHeader, type CriterionRow, type RightsRow } from './concepts.ts';
 
 export interface Locator { source_url?: string | null; section?: string | null; note?: string | null; scope?: string | null; checked_at?: string | null }
 
@@ -265,7 +266,7 @@ export async function reviewQueue(db: Db): Promise<{ evidence: QueueEvidence[]; 
          OR (x.asset_id IS NULL AND x.evidence_id IN (SELECT e.evidence_id FROM asset_version_evidence e WHERE e.version_id=v.version_id AND e.role IN ('primary','supports')))))::int AS blocking,
       (SELECT count(*) FROM review_issues x WHERE x.status='open' AND x.severity='advisory' AND x.asset_id=a.asset_id)::int AS advisory
     FROM editorial_assets a JOIN asset_versions v ON v.version_id=a.current_version_id
-    WHERE a.asset_kind IN ('article','evidence_summary') AND a.editorial_status NOT IN ('archived','excluded')
+    WHERE a.asset_kind IN ('article','evidence_summary','reference_page') AND a.editorial_status NOT IN ('archived','excluded')
     ORDER BY CASE a.editorial_status WHEN 'in_review' THEN 0 WHEN 'changes_requested' THEN 1 WHEN 'needs_recheck' THEN 2 WHEN 'draft' THEN 3 ELSE 4 END,
              a.asset_kind, a.asset_id`);
   return { evidence: ev.rows as QueueEvidence[], assets: as.rows.map((r) => ({ ...r, version_no: Number(r.version_no) })) as QueueAsset[] };
@@ -314,16 +315,23 @@ export interface AssetDetail {
   issues: IssueRow[];
   reviews: { review_id: number; version_no: number; reviewer_id: string; action: string; checklist: Record<string, unknown>; note: string | null; created_at: string; current: boolean }[];
   versions: { version_no: number; created_by_kind: string; created_at: string; content_hash: string }[];
+  /** 基準ページ（reference_page）だけ：概念・基準行・引用文献の利用条件・DB が示す承認の前提の不足 */
+  reference: { concept: ConceptHeader; criteria: CriterionRow[]; rights: RightsRow[]; blockers: string[] } | null;
 }
 
-/** 出典リストの n 番目の PMID → 研究ID。[n] 参照を段落の根拠に使う */
-function referenceMap(sections: BodySection[], pmidToEvidence: Map<string, string>): Map<number, string> {
+/**
+ * 出典リストの n 番目 → 研究ID。[n] 参照を段落の根拠に使う。
+ * PubMed の URL（PMID）を優先し、なければ DOI、それもなければ識別子として登録した URL で対応付ける。
+ */
+export function referenceMap(sections: BodySection[], idToEvidence: Map<string, string>): Map<number, string> {
   const refs = new Map<number, string>();
   const list = sections.find((s) => s.heading === '出典')?.blocks.find((b) => b.type === 'list');
   if (list && list.type === 'list') {
     list.items.forEach((item, i) => {
       const pmid = item.match(/pubmed\.ncbi\.nlm\.nih\.gov\/(\d+)/)?.[1];
-      const ev = pmid ? pmidToEvidence.get(pmid) : undefined;
+      const doi = item.match(/doi\.org\/(10\.\d{4,9}\/\S+)/)?.[1]?.toLowerCase();
+      const urls = [...item.matchAll(/https:\/\/\S+/g)].map((m) => m[0]);
+      const ev = (pmid && idToEvidence.get(`pmid:${pmid}`)) || (doi && idToEvidence.get(`doi:${doi}`)) || urls.map((u) => idToEvidence.get(`url:${u}`)).find(Boolean);
       if (ev) refs.set(i + 1, ev);
     });
   }
@@ -348,9 +356,12 @@ export async function assetDetail(db: Db, assetId: string): Promise<AssetDetail 
   const outcomes = await outcomesFor(db, ids);
   const fields = await fieldsFor(db, ids);
   const evidence = ev.map((e) => ({ header: headers.get(e.evidence_id)!, role: e.role, outcomes: outcomes.filter((o) => o.evidence_id === e.evidence_id), fields: fields.filter((f) => f.evidence_id === e.evidence_id) }));
-  const pmidToEvidence = new Map<string, string>();
-  for (const h of headers.values()) for (const i of h.identifiers) if (i.type === 'pmid') pmidToEvidence.set(i.value, h.evidence_id);
-  const refs = referenceMap(body.sections, pmidToEvidence);
+  const idToEvidence = new Map<string, string>();
+  for (const h of headers.values()) for (const i of h.identifiers) if (['pmid', 'doi', 'url'].includes(i.type)) idToEvidence.set(`${i.type}:${i.value}`, h.evidence_id);
+  const refs = referenceMap(body.sections, idToEvidence);
+  // 基準ページ：基準行の値も本文の数値の照合候補にする（研究の結果ではないので、別の種類として扱う）
+  const concept = header.asset_kind === 'reference_page' ? await conceptOfAsset(db, assetId) : null;
+  const criteria = concept ? await criteriaOf(db, concept.concept_id) : [];
 
   const paragraphs: ParagraphView[] = [];
   body.sections.forEach((s, si) => {
@@ -360,7 +371,10 @@ export async function assetDetail(db: Db, assetId: string): Promise<AssetDetail 
       texts.forEach((text, pi) => {
         const explicit = [...text.matchAll(/\[(\d+)\]/g)].map((m) => refs.get(Number(m[1]))).filter((x): x is string => !!x);
         const scope = explicit.length ? [...new Set(explicit)] : ids;
-        const sources = numberSources(outcomes.filter((o) => scope.includes(o.evidence_id)), fields.filter((f) => scope.includes(f.evidence_id)));
+        const sources = [
+          ...numberSources(outcomes.filter((o) => scope.includes(o.evidence_id)), fields.filter((f) => scope.includes(f.evidence_id))),
+          ...criterionNumberSources(criteria.filter((c) => scope.includes(c.evidence_id))),
+        ];
         paragraphs.push({ sectionIndex: si, blockIndex: bi, paragraphIndex: pi, section: s.heading, text, evidenceIds: scope, explicitRefs: explicit.length > 0, numbers: matchNumbers(text, sources) });
       });
     });
@@ -374,5 +388,10 @@ export async function assetDetail(db: Db, assetId: string): Promise<AssetDetail 
     .map((r) => ({ ...r, review_id: Number(r.review_id), version_no: Number(r.version_no), created_at: iso(r.created_at)! }));
   const versions = (await db.query(`SELECT version_no, created_by_kind, created_at, content_hash FROM asset_versions WHERE asset_id=$1 ORDER BY version_no DESC`, [assetId])).rows
     .map((r) => ({ ...r, version_no: Number(r.version_no), created_at: iso(r.created_at)! }));
-  return { header, sections: body.sections, extra: body.extra ?? {}, evidence, paragraphs, issues, reviews, versions };
+  let reference: AssetDetail['reference'] = null;
+  if (concept) {
+    const cited = [...new Set([...criteria.map((c) => c.evidence_id), ...ids])];
+    reference = { concept, criteria, rights: await rightsOf(db, cited), blockers: await referenceBlockers(db, assetId, header.version_id) };
+  }
+  return { header, sections: body.sections, extra: body.extra ?? {}, evidence, paragraphs, issues, reviews, versions, reference };
 }

@@ -17,6 +17,7 @@ import {
   syncAutoIssues, unverifyOutcome, verifyField, verifyOutcome, ReviewConflict, CHECKLIST, type OutcomePatch,
 } from '../pipeline/review/actions.ts';
 import { assetDetail, evidenceDetail, reviewQueue } from '../pipeline/review/model.ts';
+import { correctCriterion, CriterionConflict, decideRights, removeCriterion, unverifyCriterion, verifyCriterion, type Comparator, type CriterionPatch, type CriterionRole } from '../pipeline/review/concepts.ts';
 import { renderAsset, renderError, renderEvidence, renderQueue, type PageContext } from '../pipeline/review/render.ts';
 
 const MAX_BODY = 64 * 1024;
@@ -144,6 +145,32 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
               await verifyField(db, { reviewerId, evidenceId: f.get('evidence_id') ?? '', fieldKey: f.get('field_key') ?? '', expectedHash, value, sourceUrl: textOrNull(f.get('source_url')), locator: textOrNull(f.get('locator')) });
               return go('ok', op === 'verify_field' ? '項目を照合済みにしました。' : '項目を修正して照合済みにしました。');
             }
+            case 'verify_criterion':
+              await verifyCriterion(db, { reviewerId, criterionId: Number(f.get('criterion_id')), expectedHash, locator: textOrNull(f.get('locator')), sourceUrl: textOrNull(f.get('source_url')) });
+              return go('ok', '基準行を照合済みにしました。');
+            case 'correct_criterion': {
+              const kind = f.get('threshold_kind') === 'categorical' ? 'categorical' : 'numeric';
+              const patch: CriterionPatch = {
+                edition: f.get('edition') ?? '', role: (f.get('role') ?? 'definition') as CriterionRole, component: f.get('component') ?? '',
+                population: f.get('population') ?? '', age: f.get('age') ?? '', sex: f.get('sex') ?? 'as_reported', method: f.get('method') ?? '',
+                normalization: f.get('normalization') ?? '', threshold_kind: kind,
+                comparator: (textOrNull(f.get('comparator')) as Comparator | null), value: numOrNull(f.get('value')), unit: textOrNull(f.get('unit')), note: textOrNull(f.get('note')),
+              };
+              await correctCriterion(db, { reviewerId, criterionId: Number(f.get('criterion_id')), expectedHash, patch, sourceUrl: f.get('source_url') ?? '', locator: f.get('locator') ?? '' });
+              return go('ok', '基準行を修正して照合済みにしました。');
+            }
+            case 'unverify_criterion':
+              await unverifyCriterion(db, { reviewerId, criterionId: Number(f.get('criterion_id')), expectedHash, note: f.get('note') ?? '' });
+              return go('ok', '基準行の照合を取り消しました。');
+            case 'remove_criterion':
+              await removeCriterion(db, { reviewerId, criterionId: Number(f.get('criterion_id')), expectedHash, note: f.get('note') ?? '' });
+              return go('ok', '基準行を削除しました。');
+            case 'decide_rights': {
+              const status = f.get('status');
+              if (status !== 'link_only' && status !== 'cc_by' && status !== 'cc_by_nc' && status !== 'permission_granted') throw new Error('利用条件の区分が不正です。');
+              await decideRights(db, { reviewerId, evidenceId: f.get('evidence_id') ?? '', status, basisUrl: textOrNull(f.get('basis_url')), note: f.get('note') ?? '' });
+              return go('ok', '利用条件の判断を記録しました。');
+            }
             case 'raise_issue':
               await raiseIssue(db, {
                 reviewerId, evidenceId: textOrNull(f.get('evidence_id')), assetId: textOrNull(f.get('asset_id')),
@@ -181,7 +208,7 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
               return go('err', '不明な操作です。');
           }
         } catch (e) {
-          const text = e instanceof ReviewConflict ? e.message : (e as Error).message.replace(/^error:\s*/i, '');
+          const text = e instanceof ReviewConflict || e instanceof CriterionConflict ? e.message : (e as Error).message.replace(/^error:\s*/i, '');
           return go('err', text);
         }
       }

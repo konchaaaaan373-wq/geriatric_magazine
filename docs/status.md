@@ -13,6 +13,7 @@
 | 通知の裁定・照合の確認の CLI（`pipeline/integrity.ts` `pipeline/verify.ts` `pipeline/cli-review.ts`、移行 `20261130000100`） | Claude | 試作完了（ADR-0011） | 照合の記録は作業台に一本化。`npm run verify` は読み取り専用 |
 | 収集コネクタ（`pipeline/collect/`） | Work（修正PR）＋Claude（統合） | 統合済み（ADR-0009） | 外部取得は無効のまま |
 | 監修作業台（`pipeline/review/` `scripts/review-server.ts`） | Claude | 試作完了（ADR-0010） | 手元専用。`docs/review-workbench.md` |
+| 基本概念の共通DB・取込・作業台・公開ページ（`db/migrations/20261130000200_*` `pipeline/reference/import.ts` `pipeline/review/concepts.ts` `src/pages/concepts/` `scripts/build-specimen.ts`） | Claude | 試作完了（ADR-0012、バックログ I04/I05、I06 は模式データで再現） | 実際の概念の内容は Work の非公開受渡しを手元DBに取り込んで監修する。承認は本人のみ |
 | 研究の原文照合・構造化（`study_fields` `outcomes`） | 未定（人） | 実研究20件の AI 下書きを取込済み（PR #2 の再照合を反映）・人の照合は未着手。作業台で照合できる | 監修者・照合担当の決定待ち |
 | 一般向け記事・テーマ解説の執筆と監修 | 未定（人＋Work 下書き可） | AI下書き3本＋Work の記事下書き6本（取込済み・未承認） | `docs/data-spec.md` §6 の形式で受け渡し |
 | 情報源の利用条件の確認 | 未定 | PubMed 書誌のみ確認済み | 台帳 `data/seed/sources.json` |
@@ -40,6 +41,8 @@
 - Crossref / Europe PMC コネクタの定期処理への組込み（コネクタ自体は統合済み・既定で無効）。Retraction Watch 等の追加経路
 - 全文検索（要約本文）。1万件超での索引分割（ADR-0004）
 - 図表（結果のフォレストプロット等）
+- 基本概念：一般向けの基準ページ（現在は医療者向けだけ）、概念と研究・テーマ・記事の関係（知識グラフ、U02）、概念の別名を研究の検索にも使うこと（U03）
+- 基本概念：作業台での概念名・別名の編集（現在は取込時の値。SQL で変更）
 
 ## 未検証（「合格」と書いていないもの）
 
@@ -48,6 +51,7 @@
 - GitHub Actions 上での CI 実行（リポジトリ未作成のため未実行。ローカルでは同じコマンドが通る）
 - スクリーンリーダー（VoiceOver / NVDA）での読み上げ。axe の自動検査とキーボード操作のみ確認
 - 実機（iPhone / Android）での表示。Chromium の幅指定のみ
+- 基本概念：Work の実際の受渡し（フレイル・サルコペニア、非公開）を手元DBに取り込んだ確認。リポジトリでは模式データだけで試験した
 - 日本語フォント：開発環境に明朝・ゴシックの日本語フォントがなく、スクリーンショットは代替フォント
 - Node 24 での実行（ローカルは Node 22.23.5）
 - 本番規模でのバックアップ・復元時間（試作規模のみ）

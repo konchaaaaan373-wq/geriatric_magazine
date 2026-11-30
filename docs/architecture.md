@@ -28,10 +28,25 @@ dist/（公開版）→ scripts/verify-public-build.ts（漏えい検査）→ �
 dist-preview/（試作版）→ アクセス制限のある配信先のみ（ADR-0006）
 ```
 
+## 基本概念（定義・版別の基準、ADR-0012）
+```
+Work の受渡し（work-reference/1、非公開）── npm run import:reference
+  ▼
+records（出典の書誌、取得元 ED-REFERENCE）・record_rights（文献ごとの利用条件。判断は人）
+concepts（概念・別名）・concept_criteria（版別の基準行。outcomes とは別。照合は人、変われば失効）
+editorial_assets（reference_page）・asset_versions（AI 下書きの本文）
+  │  監修作業台：基準行の照合・修正・削除、利用条件の判断、未確認事項の解決
+人のレビュー ── DB トリガ：全基準行の照合・利用条件の判断・訂正撤回の未裁定なしが承認と公開の前提
+  │  承認後の基準行・利用条件・出典の訂正撤回の変化 → 保留（hold_reference_pages / hold_assets_for_evidence）
+snapshot.concepts（public は公開中・照合済みだけ）→ /concepts/ ・ /concepts/<id>/
+```
+- 検証用ビルド（`npm run build:specimen`）は、模式データでこの流れを組み込みDB上で端から端まで再現し、公開ビルドの漏えい検査まで行う（CI でも実行）。
+
 ## 訂正・撤回の伝播
 - 撤回・訂正・懸念表明を「候補」として記録 → 人が確認すると、その研究を参照するすべての編集資産（主根拠・各版の参照研究）を `needs_recheck` にし、`hold_reason` を設定する（`hold_assets_for_evidence`）。
 - 保留中は `live_assets` から外れる。保留より前の承認は無効で、再レビューが必要。
 - 原文の訂正・撤回通知・新版を取り込んだ場合も同じく即保留。単なる書誌更新は確認候補を作る。
+- 基準ページは、基準行の出典に通知が来た場合も保留する（版の根拠に入っていなくても）。
 - 臨時経路：`npm run review -- emergency-unpublish <asset> <actor> <理由>` → スナップショット → 再ビルド。
 
 ## ディレクトリ

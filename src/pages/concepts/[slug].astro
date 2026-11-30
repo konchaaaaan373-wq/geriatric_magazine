@@ -1,0 +1,140 @@
+---
+import Base from '../../layouts/Base.astro';
+import Body from '../../components/Body.astro';
+import Status from '../../components/Status.astro';
+import { conceptList, isPreview } from '../../lib/data';
+import { CHECK_SCOPE_LABEL, CRITERION_ROLE_LABEL, DATA_STATUS_LABEL, SEX_LABEL, TAXONOMY_LABEL, thresholdText } from '../../lib/labels';
+import type { ConceptView, CriterionView } from '../../../pipeline/snapshot-types';
+
+export function getStaticPaths() {
+  return conceptList().map((c) => ({ params: { slug: c.concept_id }, props: { c } }));
+}
+interface Props { c: ConceptView; }
+const { c } = Astro.props;
+const page = c.page;
+const editions = [...new Set(c.criteria.map((k) => k.edition))];
+const byEdition = editions.map((ed) => ({ edition: ed, rows: c.criteria.filter((k) => k.edition === ed) }));
+// 構成要素×性別ごとに版を並べる（版の比較）。単位・不等号・測定法をそのまま残す
+const compKey = (k: CriterionView) => `${k.component}\u0000${k.sex}`;
+const components = [...new Map(c.criteria.map((k) => [compKey(k), k])).values()];
+const cell = (k: CriterionView, ed: string) => c.criteria.filter((x) => compKey(x) === compKey(k) && x.edition === ed);
+const links = (s: CriterionView['source']) => {
+  const out: { label: string; href: string }[] = [];
+  for (const i of s.identifiers) {
+    if (i.type === 'pmid' && i.url) out.push({ label: `PubMed ${i.value}`, href: i.url });
+    else if (i.type === 'doi' && i.url) out.push({ label: `DOI ${i.value}`, href: i.url });
+    else if (i.type === 'url') out.push({ label: '原典', href: i.value });
+  }
+  return out;
+};
+const statusText = (k: CriterionView) => (k.human_verified ? (k.data_status === 'reported' ? '人が原典と照合済み' : `${DATA_STATUS_LABEL[k.data_status]}（人が照合）`) : DATA_STATUS_LABEL[k.data_status]);
+const reviewed = page?.human_approved === true;
+---
+<Base title={c.name_ja} section="concepts" description={page?.dek ?? `${c.name_ja}の定義と、版ごとの評価・診断の基準`}>
+  <div class="wrap">
+    <header class="page-head">
+      <p class="kicker"><a href="/concepts/">基本概念</a>・{TAXONOMY_LABEL[c.taxonomy] ?? c.taxonomy}</p>
+      <h1>{c.name_ja}</h1>
+      {c.name_en && <p class="concept-en" lang="en">{c.name_en}</p>}
+      {page?.dek && <p class="page-head__lead">{page.dek}</p>}
+      <p class="byline">
+        {page ? <Status status={page.editorial_status} /> : <span class="status status--draft">解説は未作成</span>}
+        {page?.created_by_kind === 'ai' && <span class="status">{reviewed ? 'AIの下書きを人が原典と照合・承認' : 'AIによる下書き'}</span>}
+        {page && <span class="num">第{page.version_no}版</span>}
+      </p>
+      {c.aliases.length > 0 && <p class="concept-aliases">別名・略語：{c.aliases.join('、')}</p>}
+    </header>
+
+    <p class="caution">基準は版・対象集団・測定法によって異なります。個人の診断や治療の判断に使う前に、原典と最新の版を確認してください。このページは医学的助言ではありません。</p>
+
+    <div class="prose concept-body">
+      {page ? <Body sections={page.sections} /> : <p class="empty">この概念の解説は、人の監修を受けた後に掲載します。</p>}
+    </div>
+
+    <section class="criteria" aria-labelledby="h-criteria">
+      <h2 id="h-criteria">版別の基準</h2>
+      <p class="criteria__lead">各行は、ひとつの版の、ひとつの構成要素の基準です。不等号・値・単位・測定法・補正は原典の記載どおりに示し、欠けている部分を推測で補いません。</p>
+      {byEdition.map((g, gi) => (
+        <section class="edition" aria-labelledby={`h-ed-${gi}`}>
+          <h3 id={`h-ed-${gi}`}>{g.edition}</h3>
+          <div class="table-scroll" tabindex="0" role="region" aria-label={`${g.edition}の基準表`}>
+            <table class="crit crit--rows">
+              <thead><tr><th scope="col">構成要素</th><th scope="col">対象・性別・年齢</th><th scope="col">基準</th><th scope="col">原典</th>{isPreview && <th scope="col">状態</th>}</tr></thead>
+              <tbody>
+                {g.rows.map((k) => (
+                  <tr>
+                    <th scope="row">{k.component}<span class="sub">{CRITERION_ROLE_LABEL[k.role] ?? k.role}</span></th>
+                    <td data-label="対象・性別・年齢">{SEX_LABEL[k.sex] ?? k.sex}<span class="sub">{k.age}</span><span class="sub">{k.population}</span></td>
+                    <td class="num-cell" data-label="基準"><strong class="crit__value">{thresholdText(k)}</strong><span class="sub">測定法：{k.method}</span><span class="sub">補正：{k.normalization}</span>{k.note && <span class="sub">{k.note}</span>}</td>
+                    <td class="src-cell" data-label="原典"><span class="src-cell__title">{k.source.title}</span>{k.locator_section && <span class="sub">位置：{k.locator_section}</span>}<span class="src-cell__links">{links(k.source).map((l) => <a href={l.href} rel="noopener" aria-label={`${l.label}（${k.source.title}）`}>{l.label}</a>)}{isPreview && <a href={`/evidence/${k.source.evidence_id}/`}>{k.source.evidence_id}</a>}</span></td>
+                    {isPreview && <td data-label="状態"><span class="crit__status">{statusText(k)}</span><span class="sub">{CHECK_SCOPE_LABEL[k.check_scope] ?? k.check_scope}</span></td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
+      {c.criteria.length === 0 && <p class="empty">基準の行は、人が原典と照合した後に掲載します。</p>}
+
+      {editions.length >= 2 && (
+        <section class="compare" aria-labelledby="h-compare">
+          <h3 id="h-compare">版の比較（構成要素ごと）</h3>
+          <p class="criteria__lead">同じ構成要素でも、版によって境界値・測定法・対象が異なることがあります。単位と測定法をそろえずに値だけを比べないでください。</p>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="版の比較表">
+            <table class="crit crit--compare">
+              <thead><tr><th scope="col">構成要素（性別）</th>{editions.map((ed) => <th scope="col">{ed}</th>)}</tr></thead>
+              <tbody>
+                {components.map((k) => (
+                  <tr>
+                    <th scope="row">{k.component}<span class="sub">{SEX_LABEL[k.sex] ?? k.sex}</span></th>
+                    {editions.map((ed) => {
+                      const xs = cell(k, ed);
+                      return <td class="num-cell">{xs.length ? xs.map((x) => <span class="cmp"><strong>{thresholdText(x)}</strong><span class="sub">{x.method}</span></span>) : <span class="muted">—</span>}</td>;
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+    </section>
+
+  </div>
+</Base>
+<style>
+  .concept-en { margin: calc(-1 * var(--space-2)) 0 var(--space-3); color: var(--ink-2); font-size: var(--fs-sm); }
+  .concept-aliases { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  .caution { margin: 0 0 var(--space-5); padding: var(--space-3) var(--space-4); background: var(--paper-sunk); border-left: 3px solid var(--rule-strong); font-size: var(--fs-sm); max-width: 52rem; }
+  .concept-body { border-top: 2px solid var(--rule-strong); padding-top: var(--space-4); }
+  .concept-body :global(h2:first-child) { margin-top: 0; }
+  .criteria { margin-top: var(--space-7); }
+  .criteria > h2 { font-size: var(--fs-lg); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); margin-bottom: var(--space-3); }
+  .criteria__lead { max-width: 46rem; font-size: var(--fs-sm); color: var(--ink-2); }
+  .edition, .compare { margin-top: var(--space-5); }
+  .edition h3, .compare h3 { font-size: var(--fs-md); margin-bottom: var(--space-2); }
+  .table-scroll { overflow-x: auto; }
+  .table-scroll:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .crit { border-collapse: collapse; width: 100%; min-width: 40rem; font-size: var(--fs-sm); }
+  .crit th, .crit td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3) var(--space-2) 0; border-bottom: 1px solid var(--rule); }
+  .crit thead th { border-bottom: 1px solid var(--rule-strong); font-size: var(--fs-xs); }
+  .crit__value { font-size: var(--fs-base); }
+  /* 狭い画面：版別の表は1行を1枚のカードにする（横スクロールなしで読める）。比較表は横スクロールのまま */
+  @media (max-width: 40rem) {
+    .crit--rows { min-width: 0; }
+    .crit--rows thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .crit--rows, .crit--rows tbody, .crit--rows tr, .crit--rows th, .crit--rows td { display: block; width: 100%; }
+    .crit--rows tr { border-bottom: 1px solid var(--rule-strong); padding: var(--space-2) 0; }
+    .crit--rows th, .crit--rows td { border-bottom: 0; padding: var(--space-1) 0; }
+    .crit--rows td::before { content: attr(data-label); display: block; font-size: var(--fs-xs); font-weight: 700; color: var(--ink-2); }
+  }
+  .num-cell { font-variant-numeric: tabular-nums; }
+  .sub { display: block; font-weight: 400; color: var(--ink-2); font-size: var(--fs-xs); }
+  .cmp { display: block; padding-bottom: var(--space-1); }
+  .muted { color: var(--ink-3); }
+  .src-cell { min-width: 12rem; }
+  .src-cell__title { display: block; font-size: var(--fs-xs); line-height: 1.5; }
+  .src-cell__links { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-top: var(--space-1); }
+  .src-cell__links a { display: inline-block; min-height: 24px; }
+</style>
