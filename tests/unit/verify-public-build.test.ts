@@ -55,6 +55,8 @@ describe('verifyPublicBuild', () => {
       'sitemap.xml': '<urlset><url><loc>https://x/reference/sarcopenia/awgs-2025/</loc></url><url><loc>https://x/perspectives/awgs-2025-critical-review/</loc></url></urlset>',
     }));
     for (const k of ['unapproved-reference-page', 'unapproved-reference-link', 'unapproved-figure', 'unapproved-figure-link', 'unapproved-perspective-page', 'unapproved-perspective-link', 'unreviewed-warning', 'sitemap-unapproved']) expect(r).toContain(k);
+    // 版の年表は、承認済みのページを持つクラスタだけ
+    expect(rules(dist({ 'figures/sarcopenia-editions.svg': '<svg></svg>' }))).toContain('unapproved-figure');
     expect(rules(dist({ 'reference/index.html': page('<a href="/reference/">一覧</a>'), 'perspectives/index.html': page('<a href="/perspectives/">論説</a>') }))).toEqual([]);
   });
   it('flags inline executable scripts but allows external and JSON data scripts', () => {
