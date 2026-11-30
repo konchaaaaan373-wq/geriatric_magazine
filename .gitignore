@@ -1,4 +1,7 @@
 node_modules/
+/node_modules
+/private-reference/
+/reference-review-output/
 dist/
 .astro/
 perf-out/
