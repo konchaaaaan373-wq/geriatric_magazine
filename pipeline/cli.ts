@@ -1,6 +1,6 @@
 /**
  * 運用コマンド。
- *   migrate | seed | snapshot <public|preview> | daily | backup <file> | restore <file>
+ *   migrate | seed | snapshot <public|preview> | daily [--dry-run] | backup <file> | restore <file>
  *   import-work [dir]                     … work-clinical/1 の臨床データ下書き、記事下書き、自己検証の指摘を取り込む（未照合・AI下書き）
  *   validate-work [dir]                   … 取り込まずに検証だけ行う
  *   import-reference <file>               … 基本概念の受け渡し（work-reference/1、非公開ファイル）を AI の版として取り込む（ADR-0012）
@@ -43,8 +43,9 @@ try {
       break;
     }
     case 'daily': {
-      const r = await runDaily(db);
+      const r = await runDaily(db, new Date(), { dryRun: sub === '--dry-run' || rest.includes('--dry-run') });
       console.log(JSON.stringify(r, null, 1));
+      if (r.failed) process.exitCode = 1; // 取得の失敗・公開ゲートの不合格は終了コードで示す
       if (process.env['GITHUB_OUTPUT']) {
         const { appendFile } = await import('node:fs/promises');
         await appendFile(process.env['GITHUB_OUTPUT'], `deploy_needed=${r.deploy_needed}\n`);
