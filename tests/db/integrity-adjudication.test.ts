@@ -130,8 +130,16 @@ describe('reopening a notice', () => {
     expect(await isLive(a)).toBe(true);
     const iid = await noticeOf(id);
     await expect(reopenIntegrity(db, iid, rev, '')).rejects.toThrow(/理由/);
+    // 「訂正・撤回の裁定」の役割がない人はやり直せない。関数を通さず DB を直接書き換えても止まる（ADR-0014・20261201000300）
+    await addHumanReviewer(db, 'reopen-publisher', ['publisher']);
+    await expect(reopenIntegrity(db, iid, 'reopen-publisher', '合成：役割なしの再開')).rejects.toThrow(/訂正・撤回の裁定/);
+    await expect(db.query(`UPDATE integrity_events SET status='candidate', adjudicated_by=NULL, adjudicated_at=NULL, adjudication_note=NULL WHERE integrity_id=$1`, [iid]))
+      .rejects.toThrow(/reopened_by/);
+    await expect(db.query(`UPDATE integrity_events SET status='candidate', adjudicated_by=NULL, adjudicated_at=NULL, adjudication_note=NULL,
+        reopened_by='reopen-publisher', reopened_at=now() WHERE integrity_id=$1`, [iid])).rejects.toThrow(/requires role adjudicator/);
     await reopenIntegrity(db, iid, rev, '合成：訂正文の全文を確認し直す');
     expect(await row(iid)).toMatchObject({ status: 'candidate', adjudicated_by: null, confirmed_by: null });
+    expect((await db.query(`SELECT reopened_by, reopened_at IS NOT NULL AS at FROM integrity_events WHERE integrity_id=$1`, [iid])).rows[0]).toEqual({ reopened_by: rev, at: true });
     expect(await isLive(a)).toBe(false);
     expect((await asset(a)).hold_reason).toMatch(/correction candidate/);
     await dismissIntegrity(db, iid, rev, '合成：再確認の結果、やはり別の論文');

@@ -138,11 +138,13 @@ export async function reopenIntegrity(db: Db, integrityId: number, reviewerId: s
   return withTx(db, async (tx) => {
     const ev = await lockEvent(tx, integrityId);
     requireStatus(ev, ['dismissed', 'resolved'], '再開');
-    const rev = await tx.query(`SELECT 1 FROM reviewers WHERE reviewer_id=$1 AND active`, [reviewerId]);
+    const rev = await tx.query<{ roles: string[] }>(`SELECT roles FROM reviewers WHERE reviewer_id=$1 AND active`, [reviewerId]);
     if (!rev.rowCount) throw new IntegrityError(`${reviewerId} は有効なレビュアーとして登録されていない`);
+    if (!rev.rows[0]!.roles.includes('adjudicator')) throw new IntegrityError(`裁定のやり直しには「訂正・撤回の裁定」の役割が必要（${reviewerId}）`);
+    // やり直した人を行に残す。DB のトリガが adjudicator の役割を確かめる（20261201000300）
     await tx.query(
       `UPDATE integrity_events SET status='candidate', confirmed_by=NULL, confirmed_at=NULL,
-         adjudicated_by=NULL, adjudicated_at=NULL, adjudication_note=NULL WHERE integrity_id=$1`, [integrityId]);
+         adjudicated_by=NULL, adjudicated_at=NULL, adjudication_note=NULL, reopened_by=$2, reopened_at=now() WHERE integrity_id=$1`, [integrityId, reviewerId]);
     await audit(tx, reviewerId, 'reopen_integrity', String(integrityId), { evidence_id: ev.evidence_id, from: ev.status, reason: note });
     return impactedAssets(tx, ev.evidence_id);
   });

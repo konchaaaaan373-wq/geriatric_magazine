@@ -10,7 +10,8 @@ import {
 import { assetDetail, evidenceDetail, reviewQueue } from '../../pipeline/review/model.ts';
 import { recordReview, VersionConflict } from '../../pipeline/editorial.ts';
 import { startReviewServer } from '../../scripts/review-server.ts';
-import { addHumanReviewer, freshDb } from './helpers.ts';
+import { addHumanReviewer, freshDb, TEST_PASSPHRASE } from './helpers.ts';
+import { setPassphrase } from '../../pipeline/auth.ts';
 
 let db: Db;
 let rev: string;
@@ -174,6 +175,16 @@ describe('verification actions', () => {
     await expect(resolveIssue(db, { reviewerId: rev, issueId: Number(auto.issue_id), status: 'resolved', resolution: 'x' })).rejects.toThrow(/自動照合/);
   });
 
+  it('shows the paragraph and character diff between versions (I05)', async () => {
+    const { versionDiff } = await import('../../pipeline/review/model.ts');
+    const d = (await versionDiff(db, OPT))!;
+    expect(d.to).toBeGreaterThan(d.from);
+    const changed = d.ops.filter((o) => o.op === 'change');
+    expect(changed.length).toBeGreaterThan(0);
+    expect(changed.some((o) => o.op === 'change' && o.chars.some((c) => c.op === 'add' && c.text.includes('確認後の改稿')))).toBe(true);
+    expect((await versionDiff(db, OPT, 1, 1))!.ops.every((o) => o.op === 'same')).toBe(true);
+  });
+
   it('lists the queue with counts', async () => {
     const q = await reviewQueue(db);
     expect(q.evidence.length).toBeGreaterThanOrEqual(20);
@@ -186,7 +197,8 @@ describe('review server', () => {
   let base: URL;
   let csrf: string;
   beforeAll(async () => {
-    const s = await startReviewServer({ db, reviewerId: rev, port: 0 });
+    await setPassphrase(db, rev, TEST_PASSPHRASE);
+    const s = await startReviewServer({ db, reviewerId: rev, passphrase: TEST_PASSPHRASE, port: 0 });
     server = s.server; base = new URL(s.url); csrf = s.csrf;
   });
   afterAll(() => new Promise<void>((r) => server.close(() => r())));
@@ -213,6 +225,25 @@ describe('review server', () => {
     expect((await http('POST', '/action', { body: { op: 'sync_auto', asset_id: OPT } })).status).toBe(403);
   });
 
+  it('lists notices and adjudicates one from the screen (reason required)', async () => {
+    const page = await http('GET', '/integrity');
+    expect(page.status).toBe(200);
+    expect(page.body).toContain('公開を止める種類');
+    const n = (await db.query(`SELECT integrity_id FROM integrity_events WHERE kind='source_version_change' AND status='candidate' ORDER BY integrity_id LIMIT 1`)).rows[0].integrity_id;
+    const noReason = await http('POST', '/action', { body: { csrf, op: 'integrity_dismiss', integrity_id: String(n), reason: '', back: '/integrity' } });
+    expect(decodeURIComponent(noReason.location!)).toMatch(/^\/integrity\?err=.*理由/);
+    const ok = await http('POST', '/action', { body: { csrf, op: 'integrity_dismiss', integrity_id: String(n), reason: '書誌の表記の更新のみで内容に影響しない（試験）', back: '/integrity' } });
+    expect(ok.location).toMatch(/^\/integrity\?ok=/);
+    expect((await db.query(`SELECT status, adjudicated_by FROM integrity_events WHERE integrity_id=$1`, [n])).rows[0]).toEqual({ status: 'dismissed', adjudicated_by: rev });
+  });
+
+  it('renders the version diff page', async () => {
+    const r = await http('GET', `/asset/${OPT}/diff`);
+    expect(r.status).toBe(200);
+    expect(r.body).toContain('版の差分');
+    expect(r.body).toContain('<ins>');
+  });
+
   it('renders the queue, a study and an article side by side', async () => {
     expect((await http('GET', '/')).body).toContain('監修の一覧');
     const opt = await evidenceByPmid('32453368');
@@ -228,8 +259,16 @@ describe('review server', () => {
   it('verifies an outcome through the form', async () => {
     const id = await evidenceByPmid('39094592');
     const o = (await evidenceDetail(db, id))!.outcomes.find((x) => x.value != null && !x.verified_by)!;
-    const r = await http('POST', '/action', { origin: `http://${base.host}`, body: { csrf, op: 'verify_outcome', outcome_id: String(o.outcome_id), expected: o.row_hash, back: `/evidence/${id}` } });
+    const r = await http('POST', '/action', { origin: `http://${base.host}`, body: { csrf, op: 'verify_outcome', outcome_id: String(o.outcome_id), expected: o.row_hash, back: `/evidence/${id}`, opened: String(Date.now() - 42_000) } });
     expect(r.status).toBe(303);
+    // 所要時間の実測（O02）：画面を描いてから記録までの時間が照合記録に付く
+    const t = (await db.query(`SELECT elapsed_ms FROM verification_events WHERE outcome_id=$1 ORDER BY verification_id DESC LIMIT 1`, [o.outcome_id])).rows[0].elapsed_ms;
+    expect(t).toBeGreaterThanOrEqual(42_000);
+    expect(t).toBeLessThan(120_000);
+    const { reviewMetrics } = await import('../../pipeline/review/metrics.ts');
+    const m = await reviewMetrics(db);
+    expect(m.per_reviewer.find((x) => x.reviewer_id === rev)!.timed).toBeGreaterThanOrEqual(1);
+    expect(m.estimate_hours).not.toBeNull();
     expect(r.location).toMatch(new RegExp(`^/evidence/${id}\\?ok=`));
     expect((await db.query(`SELECT verified_by FROM outcomes WHERE outcome_id=$1`, [o.outcome_id])).rows[0].verified_by).toBe(rev);
     const again = await http('POST', '/action', { body: { csrf, op: 'verify_outcome', outcome_id: String(o.outcome_id), expected: o.row_hash, back: `/evidence/${id}` } });

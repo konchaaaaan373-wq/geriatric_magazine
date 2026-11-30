@@ -10,7 +10,8 @@ import {
 import { loadModel, selectForChannel } from '../../pipeline/snapshot.ts';
 import { verifyPublicSnapshot } from '../../pipeline/published-snapshot.ts';
 import { referenceFixture } from '../unit/reference-fixture.ts';
-import { addHumanReviewer, freshDb } from './helpers.ts';
+import { addHumanReviewer, freshDb, TEST_PASSPHRASE } from './helpers.ts';
+import { setPassphrase } from '../../pipeline/auth.ts';
 
 const ASSET = 'concept-specimen-page';
 const ALL = { items_checked: true, editions_checked: true, rights_checked: true, wording_checked: true };
@@ -158,7 +159,8 @@ describe('concept reference (ADR-0012)', () => {
   });
 
   it('the workbench renders the concept page and records checks through the form', async () => {
-    const s = await startReviewServer({ db, reviewerId: rev, port: 0 });
+    await setPassphrase(db, rev, TEST_PASSPHRASE);
+    const s = await startReviewServer({ db, reviewerId: rev, passphrase: TEST_PASSPHRASE, port: 0 });
     const base = new URL(s.url);
     const http = (method: string, path: string, body?: Record<string, string>) => new Promise<{ status: number; body: string; headers: Record<string, unknown> }>((resolve, reject) => {
       const b = body ? new URLSearchParams(body).toString() : undefined;
@@ -186,5 +188,36 @@ describe('concept reference (ADR-0012)', () => {
     } finally {
       await new Promise<void>((done) => s.server.close(() => done()));
     }
+  });
+
+  it('does not carry checks of a reviewer who lost the verifier role; the edit still succeeds (ADR-0014)', async () => {
+    const { revokeRoles, grantRoles } = await import('../../pipeline/auth.ts');
+    const before = (await conceptDetail(db, ASSET))!;
+    const verifiedBefore = before.items.filter((i) => i.verified).map((i) => i.id);
+    expect(verifiedBefore.length).toBeGreaterThan(0);
+    await revokeRoles(db, rev, ['verifier'], 'test');
+    try {
+      // 照合した人が役割を失っていても、別の項目の改稿は失敗しない（引き継ぎの INSERT が役割の強制で止まらない）
+      const v = await reviseConceptText(db, { reviewerId: rev, assetId: ASSET, expectedVersionNo: before.header.version_no, itemId: 'specimen-paragraph', text: '役割の取り消し後の改稿（試験）' });
+      expect(v?.versionNo).toBe(before.header.version_no + 1);
+      const after = (await conceptDetail(db, ASSET))!;
+      expect(after.items.filter((i) => i.verified)).toEqual([]);
+    } finally {
+      await grantRoles(db, rev, ['verifier'], 'test');
+    }
+  });
+
+  it('the version diff compares concept items (body.extra.concept), not the empty body sections', async () => {
+    const { versionDiff } = await import('../../pipeline/review/model.ts');
+    const { renderDiff } = await import('../../pipeline/review/render.ts');
+    const cur = (await conceptDetail(db, ASSET))!.header.version_no;
+    const d = (await versionDiff(db, ASSET, cur - 1, cur))!;
+    expect(d.kind).toBe('concept');
+    const changed = d.ops.filter((o) => o.op === 'change');
+    expect(changed).toHaveLength(1);
+    expect(changed[0]!.op === 'change' && changed[0]!.to.text).toContain('specimen-paragraph');
+    expect(changed[0]!.op === 'change' && changed[0]!.to.text).toContain('役割の取り消し後の改稿');
+    const html = renderDiff({ reviewerId: rev, reviewerName: 'x', csrf: 'x' }, d);
+    expect(html).toContain(`href="/concept/${ASSET}"`);
   });
 });

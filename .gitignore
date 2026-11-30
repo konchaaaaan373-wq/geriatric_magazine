@@ -19,3 +19,8 @@ netlify-dist/
 
 dist-specimen/
 review-output/
+
+# 旧ブランチの検証用ビルドの出力（管理しない）
+specimen-out/
+dist-specimen-preview/
+dist-specimen-public/

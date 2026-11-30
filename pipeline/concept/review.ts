@@ -176,7 +176,8 @@ async function reviseConcept(tx: Tx, reviewerId: string, assetId: string, expect
     assetId, title: cur.title, dek: cur.dek, body: [], extra: { ...cur.body.extra, concept, source_keys: sourceKeys },
     evidence: evidence.map((e) => ({ evidenceId: e.evidence_id, role: e.role })), createdByKind: 'human',
   });
-  // 引き継ぎ：前の版で最新の記録が「照合済み」で、内容（と原典）が変わっていない項目だけ。DB が同一性を確かめる
+  // 引き継ぎ：前の版で最新の記録が「照合済み」で、内容（と原典）が変わっていない項目だけ。DB が同一性を確かめる。
+  // 照合した人が今も有効で、照合の役割（ADR-0014）を持つ場合だけ。役割を失った人の照合は引き継がず、その項目は未照合に戻る（照合し直す）
   const carried = await tx.query(
     `WITH latest AS (
        SELECT DISTINCT ON (item_id) * FROM concept_item_checks WHERE version_id=$1 ORDER BY item_id, check_id DESC
@@ -185,7 +186,7 @@ async function reviseConcept(tx: Tx, reviewerId: string, assetId: string, expect
      SELECT $2, $3, l.item_id, '', 'verify', l.reviewer_id, l.locator, '第' || $4::text || '版から引き継ぎ（内容は同じ）', l.check_id
        FROM latest l JOIN concept_items((SELECT body FROM asset_versions WHERE version_id=$3)) c ON c.item_id=l.item_id
       WHERE l.action='verify' AND l.item_hash = concept_item_hash(c.item)
-        AND EXISTS (SELECT 1 FROM reviewers r WHERE r.reviewer_id=l.reviewer_id AND r.active)`,
+        AND EXISTS (SELECT 1 FROM reviewers r WHERE r.reviewer_id=l.reviewer_id AND r.active AND 'verifier' = ANY(r.roles))`,
     [cur.versionId, assetId, v.versionId, cur.versionNo]);
   await audit(tx, reviewerId, 'revise_concept', assetId, { ...auditDetail, version_no: v.versionNo, carried_checks: carried.rowCount ?? 0 });
   return v;

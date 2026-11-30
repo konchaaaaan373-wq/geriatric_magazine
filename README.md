@@ -43,7 +43,8 @@ npm test                      # 単体テスト（DB不要）
 DATABASE_URL_TEST=postgres://…/gm_test npm run test:db   # DB結合テスト（gm_test を毎回作り直す）
 npm run build:preview && npm run e2e                     # ブラウザテスト（幅320〜1440・キーボード・axe）
 npm run perf -- 1000 10000 50000                         # 模式データでの性能測定
-npm run review:serve -- --reviewer <id>                  # 監修作業台（手元専用、docs/review-workbench.md）
+npm run review:serve -- --reviewer <id>                  # 監修作業台（手元専用、パスフレーズで本人確認。docs/review-workbench.md・ADR-0014）
+npm run verify:repo                                      # リポジトリ境界の検査（未監修の受渡し・私的な出力・DBダンプ・秘密らしき文字列）
 npm run import:reference -- <非公開ファイル>              # 基本概念（フレイル・サルコペニア等）を取込（ADR-0012、未監修本文はリポジトリに入れない）
 npm run reference:build -- <private-input.json> <empty-private-output-dir> # 基本概念の閲覧・受渡し資料のみ。DB取込/承認/公開はしない
 npm run reference:split -- <入力> <割付> <出力>              # 1概念のページを Reference の目録（クラスタ）のページへ分ける（ADR-0013、すべて非公開ファイル）
@@ -55,6 +56,7 @@ npm run snapshot:publish                                 # 公開用スナップ
 人が原文と照合した値と、人が裁定した訂正・撤回通知だけが公開の判断に使われます（DBで強制、ADR-0011）。
 ```sh
 npm run verify -- progress                 # 照合の進み具合（照合・訂正は npm run review:serve の作業台で）
+npm run verify -- metrics                  # 監修作業の実測（照合1件の所要時間・残りの量・見積り）
 npm run verify -- list GME-000031          # 原文と見比べる一覧
 npm run integrity -- list                  # 未裁定の通知
 ```

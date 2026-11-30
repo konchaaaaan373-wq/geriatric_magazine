@@ -8,7 +8,8 @@ const v = (title: string, evidence_ids: string[] = []): VersionModel => ({
 const field = (human_verified: boolean): FieldView => ({ value: 'x', data_status: 'reported', statement_kind: 'fact', derived_from: null, human_verified });
 const outcome = (human_verified: boolean): OutcomeView => ({
   name: 'o', comparison: null, population: null, timepoint: null, measure: 'RR', value: 1, ci_low: 0.9, ci_high: 1.1, ci_level: 0.95, ci_sided: 'two_sided', ci_lower_unbounded: false, ci_upper_unbounded: false,
-  unit: null, absolute_effect: null, adjusted: null, data_status: 'reported', human_verified, locator: null,
+  unit: null, absolute_effect: null, adjusted: null, data_status: 'reported', human_verified,
+  locator: { section: 'Table 2', source_url: 'https://example.org/x', note: '抽出時のAIメモ', scope: 'abstract' },
 });
 const ev = (id: string, retracted = false, source_id = 'DB-PUBMED', notice_open = false) => ({
   evidence_id: id, document_type: 'journal_article', design: { code: 'rct', label_ja: 'ランダム化比較試験', basis: 'PubMed publication type（原文未照合）' }, title_original: `T ${id}`, journal: 'J', journal_abbr: 'J', volume: null, issue: null, pages: null,
@@ -67,6 +68,8 @@ describe('public channel never contains unapproved material', () => {
     expect(Object.keys(e.fields)).toEqual(['population']);
     expect(e.design).toBeNull();
     expect(e.outcomes).toHaveLength(1);
+    // 公開版の原文位置は人が照合した位置と出典 URL だけ（抽出時の AI メモは出さない）
+    expect(e.outcomes[0]!.locator).toEqual({ section: 'Table 2', source_url: 'https://example.org/x' });
     expect(e.title_ja).toBeNull();
   });
   it('only live articles, with evidence links pruned to public evidence', () => {

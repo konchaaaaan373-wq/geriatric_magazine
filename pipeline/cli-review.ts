@@ -18,6 +18,7 @@ export function isUserError(e: unknown): e is Error {
 }
 
 export const VERIFY_USAGE = `照合の確認（読み取り専用。照合・訂正・取り消し・結果の追加は監修作業台 npm run review:serve で行う）
+  verify metrics                        監修作業の実測（所要時間の中央値・残りの照合・見積り）
   verify progress                                   研究ごとの照合の進み具合
   verify list <evidence_id>                         照合用の一覧（項目・結果・現在の値・根拠位置・状態）`;
 
@@ -57,6 +58,10 @@ export async function runVerifyCommand(db: Db, sub: string | undefined, args: st
     case 'list': {
       const { positionals } = parse(args, {});
       return formatSheet(await verificationSheet(db, need(positionals[0], 'evidence_id', U)));
+    }
+    case 'metrics': {
+      const { reviewMetrics, formatMetrics } = await import('./review/metrics.ts');
+      return formatMetrics(await reviewMetrics(db));
     }
     default:
       throw new UsageError(U);

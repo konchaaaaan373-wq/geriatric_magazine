@@ -4,7 +4,8 @@
  *   npm run review:serve -- --reviewer <reviewer_id> [--port 4330]
  *
  * - 127.0.0.1 にだけ待ち受ける。Host ヘッダが 127.0.0.1 / localhost 以外の要求は拒否する（DNS リバインディング対策）。
- * - 監修者は起動時に指定する。reviewers に登録済みで有効な人だけ（AI は DB で登録できない）。
+ * - 監修者は起動時に指定し、パスフレーズで本人確認する（ADR-0014）。reviewers に登録済みで有効な人だけ（AI は DB で登録できない）。
+ *   操作に必要な役割（照合・医学監修・利用条件・公開・裁定）は DB のトリガが強制し、画面は役割のない操作を出さない。
  * - 変更の操作は POST だけ。起動ごとの CSRF トークンと Origin を確かめる。
  * - 正本DB（DATABASE_URL）に直接書く。承認・公開の最終的な強制は DB トリガが行う。
  */
@@ -12,12 +13,14 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { parseArgs } from 'node:util';
 import { createPool, type Db } from '../pipeline/db.ts';
+import { authenticate, isRole, readPassphrase } from '../pipeline/auth.ts';
 import {
   addOutcome, approveAsset, correctOutcome, markOutcomeNotReported, raiseIssue, requestChanges, resolveIssue, reviseParagraph, submitAsset,
   syncAutoIssues, unverifyOutcome, verifyField, verifyOutcome, ReviewConflict, CHECKLIST, type OutcomePatch,
 } from '../pipeline/review/actions.ts';
-import { assetDetail, evidenceDetail, reviewQueue } from '../pipeline/review/model.ts';
-import { renderAsset, renderError, renderEvidence, renderQueue, type PageContext } from '../pipeline/review/render.ts';
+import { assetDetail, evidenceDetail, reviewQueue, versionDiff } from '../pipeline/review/model.ts';
+import { renderAsset, renderDiff, renderError, renderEvidence, renderIntegrity, renderQueue, type PageContext } from '../pipeline/review/render.ts';
+import { confirmIntegrity, dismissIntegrity, IntegrityError, listIntegrity, reopenIntegrity, resolveIntegrity } from '../pipeline/integrity.ts';
 import type { ReferenceCriterion } from '../pipeline/reference/types.ts';
 import { renderConcept } from '../pipeline/review/render-concept.ts';
 import {
@@ -27,7 +30,7 @@ import {
 
 const MAX_BODY = 64 * 1024;
 
-export interface ReviewServerOptions { db: Db; reviewerId: string; port?: number; host?: string }
+export interface ReviewServerOptions { db: Db; reviewerId: string; passphrase: string; port?: number; host?: string }
 
 function send(res: ServerResponse, status: number, html: string) {
   res.writeHead(status, {
@@ -57,7 +60,7 @@ function readBody(req: IncomingMessage): Promise<URLSearchParams> {
   });
 }
 
-const safeBack = (b: string | null) => (b && /^\/(?:evidence|asset|concept)\/[A-Za-z0-9_.-]+$/.test(b) ? b : '/');
+const safeBack = (b: string | null) => (b && (/^\/(?:evidence|asset|concept)\/[A-Za-z0-9_.-]+$/.test(b) || b === '/integrity') ? b : '/');
 const numOrNull = (v: string | null) => (v == null || v.trim() === '' ? null : Number(v));
 const textOrNull = (v: string | null) => (v == null || v.trim() === '' ? null : v.trim());
 
@@ -65,16 +68,21 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
   const { db, reviewerId } = opts;
   const host = opts.host ?? '127.0.0.1';
   if (!['127.0.0.1', '::1', 'localhost'].includes(host)) throw new Error('the review server only listens on loopback');
-  const rev = (await db.query<{ display_name: string; active: boolean }>(`SELECT display_name, active FROM reviewers WHERE reviewer_id=$1`, [reviewerId])).rows[0];
-  if (!rev) throw new Error(`reviewer "${reviewerId}" is not registered (npm run review -- add-reviewer)`);
-  if (!rev.active) throw new Error(`reviewer "${reviewerId}" is not active`);
+  // 本人確認（パスフレーズ）。失敗はロックと監査記録の対象（pipeline/auth.ts）
+  const who = await authenticate(db, reviewerId, opts.passphrase, 'workbench');
+  const rev = { display_name: who.displayName, roles: who.roles };
   const csrf = randomBytes(24).toString('base64url');
   let allowedHosts: Set<string> = new Set();
 
   const server = createServer(async (req, res) => {
-    const ctx: PageContext = { reviewerId, reviewerName: rev.display_name, csrf, flash: null };
+    const ctx: PageContext = { reviewerId, reviewerName: rev.display_name, roles: rev.roles, csrf, flash: null };
     try {
       if (!allowedHosts.has(req.headers.host ?? '')) return send(res, 421, renderError(ctx, 421, 'この作業台は 127.0.0.1 / localhost からだけ使えます。'));
+      // 役割は要求ごとに読み直す（起動後に取り消された役割の操作を出さない。最終的な強制は DB）
+      const cur = (await db.query<{ display_name: string; roles: string[]; active: boolean }>(`SELECT display_name, roles, active FROM reviewers WHERE reviewer_id=$1`, [reviewerId])).rows[0];
+      if (!cur?.active) return send(res, 403, renderError({ ...ctx, roles: [] }, 403, 'このレビュアーは無効になりました。作業台を終了してください。'));
+      ctx.reviewerName = cur.display_name;
+      ctx.roles = cur.roles.filter(isRole);
       const url = new URL(req.url ?? '/', `http://${req.headers.host}`);
       const msg = url.searchParams.get('ok');
       const err = url.searchParams.get('err');
@@ -82,6 +90,10 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
 
       if (req.method === 'GET') {
         if (url.pathname === '/') return send(res, 200, renderQueue(ctx, { ...(await reviewQueue(db)), concepts: await conceptQueue(db) }));
+        if (url.pathname === '/integrity') {
+          const all = url.searchParams.get('all') === '1';
+          return send(res, 200, renderIntegrity(ctx, await listIntegrity(db, { all }), all));
+        }
         let m = url.pathname.match(/^\/evidence\/(GME-\d{6})$/);
         if (m) {
           const d = await evidenceDetail(db, m[1]!);
@@ -91,6 +103,12 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
         if (m) {
           const d = await conceptDetail(db, m[1]!);
           return d ? send(res, 200, renderConcept(ctx, d)) : send(res, 404, renderError(ctx, 404, '基本概念が見つかりません。'));
+        }
+        m = url.pathname.match(/^\/asset\/([A-Za-z0-9_.-]+)\/diff$/);
+        if (m) {
+          const n = (k: string) => { const v = Number(url.searchParams.get(k)); return Number.isInteger(v) && v > 0 ? v : undefined; };
+          const d = await versionDiff(db, m[1]!, n('from'), n('to'));
+          return d ? send(res, 200, renderDiff(ctx, d)) : send(res, 404, renderError(ctx, 404, '記事が見つかりません。'));
         }
         m = url.pathname.match(/^\/asset\/([A-Za-z0-9_.-]+)$/);
         if (m) {
@@ -108,7 +126,18 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
         const expected = Buffer.from(csrf);
         if (token.length !== expected.length || !timingSafeEqual(token, expected)) return send(res, 403, renderError(ctx, 403, 'フォームの有効期限が切れています。ページを開き直してください。'));
         const back = safeBack(f.get('back'));
-        const go = (q: 'ok' | 'err', text: string) => { res.writeHead(303, { location: `${back}?${q}=${encodeURIComponent(text)}`, 'cache-control': 'no-store' }); res.end(); };
+        // 照合の所要時間（画面を描いてから記録まで）を、この要求で作られた照合記録に付ける（O02）
+        const lastBefore = Number((await db.query(`SELECT COALESCE(max(verification_id),0) AS n FROM verification_events`)).rows[0].n);
+        const opened = Number(f.get('opened'));
+        const elapsed = Number.isFinite(opened) && opened > 0 ? Date.now() - opened : null;
+        const recordElapsed = async () => {
+          if (elapsed == null || elapsed < 0 || elapsed > 6 * 3600 * 1000) return;
+          await db.query(`UPDATE verification_events SET elapsed_ms=$1 WHERE verification_id > $2 AND reviewer_id=$3 AND elapsed_ms IS NULL`, [elapsed, lastBefore, reviewerId]);
+        };
+        const go = async (q: 'ok' | 'err', text: string) => {
+          if (q === 'ok') await recordElapsed().catch(() => undefined);
+          res.writeHead(303, { location: `${back}?${q}=${encodeURIComponent(text)}`, 'cache-control': 'no-store' }); res.end();
+        };
         try {
           const op = f.get('op');
           const outcomeId = Number(f.get('outcome_id'));
@@ -156,6 +185,20 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
               await verifyField(db, { reviewerId, evidenceId: f.get('evidence_id') ?? '', fieldKey: f.get('field_key') ?? '', expectedHash, value, sourceUrl: textOrNull(f.get('source_url')), locator: textOrNull(f.get('locator')) });
               return go('ok', op === 'verify_field' ? '項目を照合済みにしました。' : '項目を修正して照合済みにしました。');
             }
+            case 'integrity_confirm': {
+              const impacted = await confirmIntegrity(db, Number(f.get('integrity_id')), reviewerId);
+              return go('ok', `通知を確認しました。影響する資産（保留のまま）：${impacted.join('、') || 'なし'}`);
+            }
+            case 'integrity_dismiss':
+              await dismissIntegrity(db, Number(f.get('integrity_id')), reviewerId, f.get('reason') ?? '');
+              return go('ok', '却下として記録しました。影響する資産は自動では再公開されません。');
+            case 'integrity_resolve': {
+              const r = await resolveIntegrity(db, Number(f.get('integrity_id')), reviewerId, f.get('reason') ?? '', { keepVerifications: f.get('keep') === '1' });
+              return go('ok', `解決として記録しました（残した照合 ${r.keptVerifications} 件）。影響する資産は提出・承認・公開し直してください。`);
+            }
+            case 'integrity_reopen':
+              await reopenIntegrity(db, Number(f.get('integrity_id')), reviewerId, f.get('reason') ?? '');
+              return go('ok', '候補に戻しました。影響する資産は再び保留になります。');
             case 'raise_issue':
               await raiseIssue(db, {
                 reviewerId, evidenceId: textOrNull(f.get('evidence_id')), assetId: textOrNull(f.get('asset_id')),
@@ -231,7 +274,7 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
               return go('err', '不明な操作です。');
           }
         } catch (e) {
-          const text = e instanceof ReviewConflict || e instanceof ConceptConflict ? e.message : (e as Error).message.replace(/^error:\s*/i, '');
+          const text = e instanceof ReviewConflict || e instanceof ConceptConflict || e instanceof IntegrityError ? e.message : (e as Error).message.replace(/^error:\s*/i, '');
           return go('err', text);
         }
       }
@@ -262,7 +305,8 @@ if (isMain) {
     process.exit(2);
   }
   const db = createPool(url);
-  const { url: at } = await startReviewServer({ db, reviewerId: values.reviewer, port: Number(values.port) });
+  const passphrase = await readPassphrase(`${values.reviewer} のパスフレーズ: `);
+  const { url: at } = await startReviewServer({ db, reviewerId: values.reviewer, passphrase, port: Number(values.port) });
   console.log(`監修作業台：${at}（Ctrl+C で終了。手元専用、公開しない）`);
   const stop = async () => { await db.end(); process.exit(0); };
   process.on('SIGINT', stop);

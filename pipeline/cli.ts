@@ -1,19 +1,24 @@
 /**
  * 運用コマンド。
- *   migrate | seed | snapshot <public|preview> | daily | backup <file> | restore <file>
+ *   migrate | seed | snapshot <public|preview> | daily [--dry-run] | backup <file> | restore <file>
  *   import-work [dir]                     … work-clinical/1 の臨床データ下書き、記事下書き、自己検証の指摘を取り込む（未照合・AI下書き）
  *   validate-work [dir]                   … 取り込まずに検証だけ行う
  *   import-reference <file>               … 基本概念の受け渡し（work-reference/1、非公開ファイル）を AI の版として取り込む（ADR-0012）
  *   import-perspective <file>             … 論説の下書き（perspective-draft/1、非公開ファイル）を編集部署名の AI の版として取り込む（ADR-0013）
  *   review sign-perspective <asset_id> <reviewer_id> <署名の文言>  … 実在の執筆者本人が現行版に署名する（ADR-0013）
- *   review add-reviewer <id> <表示名>      … 実在の人だけを登録する
+ *   review add-reviewer <id> <表示名> [役割,…] … 実在の人だけを登録する（役割は ADR-0014。既定は役割なし）
+ *   review grant|revoke <id> <役割> […]       … 役割を付ける・外す（verifier medical_reviewer rights_reviewer publisher adjudicator）
+ *   review set-passphrase <id>                … 本人確認のパスフレーズを設定する（入力は表示しない。GM_REVIEWER_PASSPHRASE でも可）
+ *   review list-reviewers
  *   review submit <asset_id>
- *   review approve|request-changes <asset_id> <reviewer_id> [メモ]
+ *   review approve|request-changes <asset_id> <reviewer_id> [メモ]   … 本人確認のうえ記録する（以下同じ）
  *   review publish <asset_id> <reviewer_id>
  *   review emergency-unpublish <asset_id> <reviewer_id> <理由>
- *   verify progress|list …   … 照合の進み具合と一覧（読み取り専用。照合は作業台で）
+ *   verify progress|list|metrics …   … 照合の進み具合・一覧・所要時間の実測（読み取り専用。照合は作業台で）
  *   integrity list|show|record|confirm|dismiss|resolve|reopen …  … 訂正・撤回通知の裁定（使い方：npm run integrity）
  */
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { config } from './config.ts';
 import { createPool } from './db.ts';
 import { migrate } from './migrate.ts';
@@ -27,9 +32,17 @@ import { importReferenceFile } from './import/reference.ts';
 import { importPerspectiveFile, signPerspective } from './import/perspective.ts';
 import { importWorkClinical, loadWorkImport, validateWorkImport } from './import/work-clinical.ts';
 import { isUserError, runIntegrityCommand, runVerifyCommand } from './cli-review.ts';
+import { addReviewer, AuthError, authenticate, grantRoles, readPassphrase, revokeRoles, setPassphrase } from './auth.ts';
 
 const [cmd, sub, ...rest] = process.argv.slice(2);
 const db = createPool(config.databaseUrl);
+
+/** レビュアーとして記録する操作の前に本人確認をする（DB の役割の強制とは別に、誰が操作したかを確かめる） */
+async function signIn(reviewerId: string | undefined): Promise<string> {
+  if (!reviewerId) throw new AuthError('レビュアーIDを指定してください。');
+  await authenticate(db, reviewerId, await readPassphrase(`${reviewerId} のパスフレーズ: `), 'cli');
+  return reviewerId;
+}
 
 try {
   switch (cmd) {
@@ -46,8 +59,9 @@ try {
       break;
     }
     case 'daily': {
-      const r = await runDaily(db);
+      const r = await runDaily(db, new Date(), { dryRun: sub === '--dry-run' || rest.includes('--dry-run') });
       console.log(JSON.stringify(r, null, 1));
+      if (r.failed) process.exitCode = 1; // 取得の失敗・公開ゲートの不合格は終了コードで示す
       if (process.env['GITHUB_OUTPUT']) {
         const { appendFile } = await import('node:fs/promises');
         await appendFile(process.env['GITHUB_OUTPUT'], `deploy_needed=${r.deploy_needed}\n`);
@@ -78,10 +92,14 @@ try {
       if (errors.length) process.exitCode = 1;
       break;
     }
-    case 'backup':
-      console.log(await backup(config.databaseUrl, sub ?? `backups/gm-${Date.now()}.dump`));
+    case 'backup': {
+      // 既定の置き場 backups/ は Git 管理外（.gitignore・verify-repo-boundary）
+      const file = sub ?? `backups/gm-${new Date().toISOString().replace(/[:.]/g, '-')}.dump`;
+      mkdirSync(dirname(file), { recursive: true });
+      console.log(await backup(config.databaseUrl, file));
       console.log(JSON.stringify(await tableCounts(config.databaseUrl)));
       break;
+    }
     case 'restore':
       if (!sub) throw new Error('restore <file>');
       await restore(config.databaseUrl, sub);
@@ -90,16 +108,29 @@ try {
     case 'review': {
       const [a, b, c] = rest;
       if (sub === 'add-reviewer') {
-        if (!a || !b) throw new Error('review add-reviewer <id> <表示名>');
-        await db.query(`INSERT INTO reviewers (reviewer_id, display_name) VALUES ($1,$2)`, [a, b]);
+        if (!a || !b) throw new Error('review add-reviewer <id> <表示名> [役割,…]');
+        console.log('roles:', await addReviewer(db, a, b, (c ?? '').split(',').map((x) => x.trim()).filter(Boolean)));
+      } else if (sub === 'grant' || sub === 'revoke') {
+        if (!a || rest.length < 2) throw new Error(`review ${sub} <id> <役割> […]`);
+        console.log('roles:', await (sub === 'grant' ? grantRoles : revokeRoles)(db, a, rest.slice(1)));
+      } else if (sub === 'set-passphrase') {
+        if (!a) throw new Error('review set-passphrase <id>');
+        const p1 = await readPassphrase('新しいパスフレーズ（12文字以上）: ');
+        const p2 = process.env['GM_REVIEWER_PASSPHRASE'] ? p1 : await readPassphrase('もう一度: ');
+        if (p1 !== p2) throw new AuthError('2回の入力が一致しません。');
+        await setPassphrase(db, a, p1);
+      } else if (sub === 'list-reviewers') {
+        const r = await db.query(`SELECT u.reviewer_id, u.display_name, u.roles, u.active, (c.reviewer_id IS NOT NULL) AS has_passphrase
+                                    FROM reviewers u LEFT JOIN reviewer_credentials c ON c.reviewer_id=u.reviewer_id ORDER BY u.reviewer_id`);
+        console.table(r.rows);
       } else if (sub === 'submit') await submitForReview(db, a!, 'cli');
-      else if (sub === 'approve') await recordReview(db, { assetId: a!, reviewerId: b!, action: 'approve', note: c, checklist: { source_checked: true } });
-      else if (sub === 'request-changes') await recordReview(db, { assetId: a!, reviewerId: b!, action: 'request_changes', note: c });
-      else if (sub === 'publish') await publish(db, a!, b!);
-      else if (sub === 'emergency-unpublish') await emergencyUnpublish(db, a!, b!, c ?? 'emergency');
+      else if (sub === 'approve') await recordReview(db, { assetId: a!, reviewerId: await signIn(b), action: 'approve', note: c, checklist: { source_checked: true } });
+      else if (sub === 'request-changes') await recordReview(db, { assetId: a!, reviewerId: await signIn(b), action: 'request_changes', note: c });
+      else if (sub === 'publish') await publish(db, a!, await signIn(b));
+      else if (sub === 'emergency-unpublish') await emergencyUnpublish(db, a!, await signIn(b), c ?? 'emergency');
       else if (sub === 'sign-perspective') {
         if (!a || !b || !c) throw new Error('review sign-perspective <asset_id> <reviewer_id> <署名の文言（例：本人が執筆し、この版を自分の意見として公開することに同意する）>');
-        await signPerspective(db, a, b, c);
+        await signPerspective(db, a, await signIn(b), c); // 執筆者本人の本人確認（ADR-0014）
       } else throw new Error(`unknown review subcommand ${sub}`);
       console.log('ok');
       break;
@@ -108,6 +139,8 @@ try {
       console.log(await runVerifyCommand(db, sub, rest));
       break;
     case 'integrity':
+      // 確認・裁定は本人確認のうえ（reviewer_id は2番目の引数）
+      if (sub && ['confirm', 'dismiss', 'resolve', 'reopen'].includes(sub)) await signIn(rest.filter((x) => !x.startsWith('--'))[1]);
       console.log(await runIntegrityCommand(db, sub, rest));
       break;
     default:
@@ -116,7 +149,7 @@ try {
   }
 } catch (e) {
   // 使い方・規則の違反は理由だけを示す。それ以外（DBの制約違反など）はそのまま投げる
-  if (!isUserError(e)) throw e;
+  if (!isUserError(e) && !(e instanceof AuthError)) throw e;
   console.error(e.message);
   process.exitCode = 1;
 } finally {

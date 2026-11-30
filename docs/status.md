@@ -17,6 +17,7 @@
 | 通知の裁定・照合の確認の CLI（`pipeline/integrity.ts` `pipeline/verify.ts` `pipeline/cli-review.ts`、移行 `20261130000100`） | Claude | 試作完了（ADR-0011） | 照合の記録は作業台に一本化。`npm run verify` は読み取り専用 |
 | 収集コネクタ（`pipeline/collect/`） | Work（修正PR）＋Claude（統合） | 統合済み（ADR-0009） | 外部取得は無効のまま |
 | 監修作業台（`pipeline/review/` `scripts/review-server.ts`） | Claude | 試作完了（ADR-0010） | 手元専用。`docs/review-workbench.md` |
+| 監修者の役割と本人確認・作業台の通知裁定と版の差分・照合の実測・日次の dry run・復元の検証・境界検査・日本語の同義語検索・品質の指標（`pipeline/auth.ts` `pipeline/review/{diff,metrics}.ts` `pipeline/daily.ts` `pipeline/backup.ts` `scripts/{backup-drill,backup-scale,verify-repo-boundary}.ts` `src/lib/search-vocab.ts`、移行 `20261201000100` `20261201000200` `20261201000300`、ADR-0014） | Claude（session youthful-mccarthy、ブランチ `claude/youthful-mccarthy-0pqhtt`） | 試作完了（PR #9 の上に移植。バックログ I07・I08・O02・O03・O05・S07・U03・E07、PR #7 の残り）。自己レビューの指摘11件を修正済み（同時試行でのロック回避・ID の有無の漏えい・裁定のやり直しの役割・作業台の役割の読み直し・略語の誤一致・動いている正本での復元訓練・基本概念の差分 ほか） | 三本柱・トップ/ナビ・図表・構造化データ・canonical・サイトマップは別セッション（`claude/focused-brown-wi9ufg`）の担当で触らない |
 | 研究の原文照合・構造化（`study_fields` `outcomes`） | 未定（人） | 実研究20件の AI 下書きを取込済み（PR #2 の再照合を反映）・人の照合は未着手。作業台で照合できる | 監修者・照合担当の決定待ち |
 | 一般向け記事・テーマ解説の執筆と監修 | 未定（人＋Work 下書き可） | AI下書き3本＋Work の記事下書き6本（取込済み・未承認） | `docs/data-spec.md` §6 の形式で受け渡し |
 | 情報源の利用条件の確認 | 未定 | PubMed 書誌のみ確認済み | 台帳 `data/seed/sources.json` |
@@ -30,13 +31,15 @@
 | 試作版の配信とアクセス制限 | 2026-11-29 本人の方針で、当面は GitHub・Netlify とも Public、配信するのは公開版（承認済みのみ・noindex）だけ。未監修を含む試作版は配信しない（保護を確認したサイトでのみ、`GM_PREVIEW_ACCESS_PROTECTED=true` が必要） | ADR-0006 |
 | 本番DB | Supabase 等の契約・作成 | ADR-0002 |
 | 外部取得の自動化 | PubMed E-utilities の定期取得（連絡先 email の設定を含む）。EFetch の応答には抄録が含まれるため、保存しなくても**抄録の取得許可**（`source_permissions` DB-PUBMED/abstract）の記録が必要。未記録のあいだ定期取得は送信前に止まる | ADR-0007, ADR-0009 |
-| 定期実行 | `daily.yml` の schedule 有効化 | ADR-0007 |
+| 定期実行 | `daily.yml` の schedule 有効化。公開用スナップショットのコミット・デプロイの権限（contents: write）。dry run（`npx tsx pipeline/cli.ts daily --dry-run`）は承認なしで使える | ADR-0007 |
 | AI API | 提供者・予算上限・AI処理を許す情報源 | ADR-0005 |
 | 運営者・監修体制・訂正窓口 | サイト上は「未定」と表示中 | `/about/#operator` |
+| 監修者の役割の割当と職務の分離 | 誰に照合・医学監修・利用条件・公開・裁定の役割を付けるか。自分の修正を自分で承認してよいか | ADR-0014 |
+| 統合時の役割の対象（論説） | 三本柱のブランチ（`claude/focused-brown-wi9ufg`）の論説の署名（`perspective_signoffs`）と承認・公開（`perspective_blockers`）にも役割を要求するか。要求するなら執筆者の役割（例：author）を ADR-0014 の役割に足す。両ブランチを統合した後の移行で行う（片方のブランチだけでは表がない） | ADR-0013（三本柱）・ADR-0014 |
 
 ## 未実装
 
-- 承認者の認証（作業台・CLI とも、起動時にレビュアーIDを指定するだけ。本番前に本人確認の仕組みが必要）
+- 本番の認証基盤（多要素・端末の制限）。試作としてパスフレーズの本人確認と役割の DB 強制を追加済み（ADR-0014）。職務の分離（自分の修正を自分で承認しない）は本人の判断待ち
 - 作業台での記事全体の書き直し・段落の追加削除（現在は段落単位の修正だけ）、記事の版の差分表示（基本概念は差分表示あり）
 - 作業台での基本概念の項目の追加・削除・並べ替え、節見出しの編集（現在は既存項目の修正だけ。追加は受け渡しファイルの再取込で）
 - 基本概念の公開操作の画面（現在は `npm run review -- publish`。DB が照合・利用判断・承認を再確認する）

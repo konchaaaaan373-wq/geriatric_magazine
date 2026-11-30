@@ -112,6 +112,7 @@ candidate → draft → in_review → approved → published
 - 通知の裁定（`integrity_events`）：`dismissed`（この研究に当たらない）と `resolved`（内容を確認し反映した）には、
   人のレビュアー・日時・理由（`adjudicated_by` / `adjudicated_at` / `adjudication_note`）が必要。通知の対象・種類は変更できない。
   裁定しても自動では再公開しない（保留より後の人の再承認が必要）。撤回は解決後も公開版に入らない。
+  裁定のやり直し（候補に戻す）は、戻した人と日時（`reopened_by` / `reopened_at`）を残し、その人に「訂正・撤回の裁定」の役割を求める（ADR-0014）。
 
 ### 6.3 記事の下書き（今後）
 `data/work-import/articles/` の Markdown 6本は未取込。段落ごとの主張と根拠の割付を人が確認してから、
@@ -205,7 +206,11 @@ npm run import:reference -- <非公開ファイル>        # 基本概念（work
 npm run reference:split -- <入力> <割付> <出力>     # 1概念のページを目録（クラスタ）のページへ分ける。すべて非公開ファイル（ADR-0013）
 npm run import:perspective -- <非公開ファイル>      # 論説の下書き（perspective-draft/1）を編集部署名の AI の版として取込（ADR-0013）
 npm run review -- sign-perspective <asset_id> <reviewer_id> <文言>   # 実在の執筆者本人が現行版に署名（公開表示の同意が前提）
-npm run review -- add-reviewer <id> <表示名>        # 人のみ。AIは登録できない
+npm run review -- add-reviewer <id> <表示名> [役割,…]  # 人のみ。AIは登録できない。役割は verifier / medical_reviewer / rights_reviewer / publisher / adjudicator（ADR-0014）
+npm run review -- grant|revoke <id> <役割> […]
+npm run review -- set-passphrase <id>               # 本人確認のパスフレーズ。承認・公開・裁定の CLI と作業台の起動で求める
+npm run verify -- metrics                           # 監修作業の実測（照合1件の所要時間・残りの量・見積り）
+npx tsx pipeline/cli.ts daily --dry-run             # 日次処理の dry run（取得・書き出しなしで、公開用スナップショットとの差分だけを見る）
 npm run review -- submit <asset_id>
 npm run review -- approve <asset_id> <reviewer_id> [メモ]
 npm run review -- request-changes <asset_id> <reviewer_id> [メモ]
