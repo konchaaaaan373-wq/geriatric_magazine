@@ -260,6 +260,7 @@ export async function loadModel(db: Db): Promise<FullModel> {
     integrity_events: integ.rows.map((i) => ({ integrity_id: Number(i.integrity_id), evidence_id: i.evidence_id, kind: i.kind, status: i.status, detected_via: i.detected_via, detected_at: iso(i.detected_at)! })),
     identity_conflicts: Number((await db.query(`SELECT count(*) AS n FROM identity_conflicts WHERE status='open'`)).rows[0].n),
     ai_runs: (await db.query(`SELECT ai_run_id, provider, purpose, status, note FROM ai_runs ORDER BY ai_run_id`)).rows.map((r) => ({ ...r, ai_run_id: Number(r.ai_run_id) })),
+    quality: await loadQuality(db),
   };
   const perms = await db.query<{ source_id: string; publish: string }>(`SELECT source_id, publish FROM source_permissions WHERE data_kind = 'metadata'`);
   const metadataPublishable = Object.fromEntries(perms.rows.map((p) => [p.source_id, p.publish === 'allowed' || p.publish === 'conditional']));
@@ -288,4 +289,32 @@ export async function writeSnapshot(db: Db, channel: Channel, dir = SNAPSHOT_DIR
   await writeFile(path, JSON.stringify(snap, null, 1));
   await db.query(`INSERT INTO snapshots (channel, content_hash, item_counts, changed) VALUES ($1,$2,$3,$4)`, [channel, snap.meta.content_hash, snap.meta.counts, changed]);
   return { changed, snapshot: snap, path };
+}
+
+/** 品質の指標（O05、試作版の内部画面だけ）。照合・承認・原典の利用判断・監修体制の数 */
+async function loadQuality(db: Db): Promise<NonNullable<InternalView['quality']>> {
+  const q = (await db.query(`
+    SELECT
+      (SELECT count(*) FROM review_issues WHERE status='open' AND severity='blocking')::int AS blocking_open,
+      (SELECT count(*) FROM review_issues WHERE status='open' AND severity='advisory')::int AS advisory_open,
+      (SELECT count(*) FROM review_issues WHERE status<>'open')::int AS closed,
+      (SELECT count(*) FROM reference_sources WHERE rights_decision<>'pending')::int AS rights_decided,
+      (SELECT count(*) FROM reference_sources WHERE rights_decision='pending')::int AS rights_pending,
+      (SELECT count(*) FROM editorial_assets a JOIN asset_versions v ON v.version_id=a.current_version_id, concept_items(v.body) c
+        WHERE a.asset_kind='concept' AND a.editorial_status NOT IN ('archived','excluded'))::int AS items_total,
+      (SELECT count(*) FROM editorial_assets a, concept_blockers(a.asset_id, a.current_version_id) b
+        WHERE a.asset_kind='concept' AND a.editorial_status NOT IN ('archived','excluded') AND b.kind='item_unverified')::int AS items_unverified,
+      (SELECT count(*) FROM reviewers WHERE active)::int AS reviewers_active,
+      (SELECT count(*) FROM reviewer_credentials c JOIN reviewers u USING (reviewer_id) WHERE u.active)::int AS with_passphrase,
+      (SELECT count(*) FROM verification_events)::int + (SELECT count(*) FROM concept_item_checks)::int AS verifications,
+      (SELECT count(*) FROM review_events WHERE action='approve')::int AS approvals,
+      (SELECT max(finished_at) FROM ingestion_runs WHERE status='succeeded') AS last_ingestion`)).rows[0];
+  const roles = (await db.query<{ role: string; n: number }>(`SELECT r AS role, count(*)::int AS n FROM reviewers, unnest(roles) r WHERE active GROUP BY r ORDER BY r`)).rows;
+  return {
+    issues: { blocking_open: q.blocking_open, advisory_open: q.advisory_open, closed: q.closed },
+    rights: { decided: q.rights_decided, pending: q.rights_pending },
+    concept_items: { total: q.items_total, unverified: q.items_unverified },
+    reviewers: { active: q.reviewers_active, with_passphrase: q.with_passphrase, by_role: Object.fromEntries(roles.map((r) => [r.role, r.n])) },
+    verifications: q.verifications, approvals: q.approvals, last_ingestion: iso(q.last_ingestion),
+  };
 }

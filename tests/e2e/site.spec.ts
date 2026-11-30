@@ -8,7 +8,7 @@ const CONCEPT_PAGES = (SNAP.concepts ?? []).map((c) => `/concepts/${c.slug}/`);
 const TOTAL = SNAP.evidence.length;
 const CGA = SNAP.evidence.filter((e) => e.topics.includes('cga')).length;
 
-const PAGES = ['/', '/evidence/', '/evidence/GME-000001/', '/topics/', '/topics/polypharmacy/', '/learn/', '/learn/too-many-medicines/', '/about/', '/methods/', '/internal/', '/internal/sources/', '/internal/design/', '/concepts/', ...CONCEPT_PAGES];
+const PAGES = ['/', '/evidence/', '/evidence/GME-000001/', '/topics/', '/topics/polypharmacy/', '/learn/', '/learn/too-many-medicines/', '/about/', '/methods/', '/internal/', '/internal/quality/', '/internal/sources/', '/internal/design/', '/concepts/', ...CONCEPT_PAGES];
 const WIDTHS = [320, 375, 390, 768, 1280, 1440];
 
 test.describe('layout: no horizontal scrolling', () => {
