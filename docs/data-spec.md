@@ -172,7 +172,9 @@ npm run import:work                                 # 実研究20件の下書き
 npm run import:reference -- <work-reference.json>   # 基本概念・版別基準の下書きを取込（未照合・AI下書き。ADR-0012）
 npm run reference:build -- <in.json> <empty-dir>    # 受渡しの私的な閲覧資料だけを作る（DB には書かない。Work PR #8）
 npm run build:specimen                              # 模式データで基本概念の縦断（取込→照合→承認→公開→訂正で保留→再承認）を組み込みDBで再現
-npm run review -- add-reviewer <id> <表示名>        # 人のみ。AIは登録できない
+npm run review -- add-reviewer <id> <表示名> [役割,…]  # 人のみ。AIは登録できない。役割は verifier / medical_reviewer / rights_reviewer / publisher / adjudicator（ADR-0013）
+npm run review -- grant|revoke <id> <役割> […]
+npm run review -- set-passphrase <id>               # 本人確認のパスフレーズ。承認・公開・裁定の CLI と作業台の起動で求める
 npm run review -- submit <asset_id>
 npm run review -- approve <asset_id> <reviewer_id> [メモ]
 npm run review -- request-changes <asset_id> <reviewer_id> [メモ]

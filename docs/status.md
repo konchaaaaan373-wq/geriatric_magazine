@@ -13,6 +13,7 @@
 | 通知の裁定・照合の確認の CLI（`pipeline/integrity.ts` `pipeline/verify.ts` `pipeline/cli-review.ts`、移行 `20261130000100`） | Claude | 試作完了（ADR-0011） | 照合の記録は作業台に一本化。`npm run verify` は読み取り専用 |
 | 収集コネクタ（`pipeline/collect/`） | Work（修正PR）＋Claude（統合） | 統合済み（ADR-0009） | 外部取得は無効のまま |
 | 監修作業台（`pipeline/review/` `scripts/review-server.ts`） | Claude | 試作完了（ADR-0010） | 手元専用。`docs/review-workbench.md` |
+| 監修者の役割と本人確認（`pipeline/auth.ts` `db/migrations/20261130000300_*`） | Claude | 試作完了（ADR-0013、バックログ I08） | 役割の割当・監修体制は本人の判断 |
 | 基本概念の共通DB・取込・作業台・公開ページ（`db/migrations/20261130000200_*` `pipeline/reference/import.ts` `pipeline/review/concepts.ts` `src/pages/concepts/` `scripts/build-specimen.ts`） | Claude | 試作完了（ADR-0012、バックログ I04/I05、I06 は模式データで再現） | 実際の概念の内容は Work の非公開受渡しを手元DBに取り込んで監修する。承認は本人のみ |
 | 研究の原文照合・構造化（`study_fields` `outcomes`） | 未定（人） | 実研究20件の AI 下書きを取込済み（PR #2 の再照合を反映）・人の照合は未着手。作業台で照合できる | 監修者・照合担当の決定待ち |
 | 一般向け記事・テーマ解説の執筆と監修 | 未定（人＋Work 下書き可） | AI下書き3本＋Work の記事下書き6本（取込済み・未承認） | `docs/data-spec.md` §6 の形式で受け渡し |
@@ -28,10 +29,11 @@
 | 定期実行 | `daily.yml` の schedule 有効化 | ADR-0007 |
 | AI API | 提供者・予算上限・AI処理を許す情報源 | ADR-0005 |
 | 運営者・監修体制・訂正窓口 | サイト上は「未定」と表示中 | `/about/#operator` |
+| 監修者の役割の割当と職務の分離 | 誰に照合・医学監修・利用条件・公開・裁定の役割を付けるか。自分の修正を自分で承認してよいか | ADR-0013 |
 
 ## 未実装
 
-- 承認者の認証（作業台・CLI とも、起動時にレビュアーIDを指定するだけ。本番前に本人確認の仕組みが必要）
+- 本番の認証基盤（多要素・端末の制限）。試作としてパスフレーズの本人確認と役割の DB 強制を追加済み（ADR-0013）。職務の分離（自分の修正を自分で承認しない）は本人の判断待ち
 - 作業台での記事全体の書き直し・段落の追加削除（現在は段落単位の修正だけ）、版の差分表示
 - Work の記事下書き6本（`data/work-import/articles/`）の取込口。段落ごとの主張と根拠の割付を人が確認してから（data-spec §6.3）
 - 訂正・撤回の通知を人が裁定する画面（CLI は `npm run integrity`。OPERAM・SENATOR の通知は未裁定のまま）

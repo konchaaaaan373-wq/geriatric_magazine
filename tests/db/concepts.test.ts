@@ -16,7 +16,8 @@ import { verifyPublicSnapshot } from '../../pipeline/published-snapshot.ts';
 import { recordIntegrityCandidate, dismissIntegrity } from '../../pipeline/integrity.ts';
 import { startReviewServer } from '../../scripts/review-server.ts';
 import { referenceSpecimen } from '../fixtures/reference-specimen.ts';
-import { addHumanReviewer, freshDb } from './helpers.ts';
+import { addHumanReviewer, freshDb, TEST_PASSPHRASE } from './helpers.ts';
+import { setPassphrase } from '../../pipeline/auth.ts';
 
 let db: Db;
 let rev: string;
@@ -212,7 +213,8 @@ describe('review workbench pages', () => {
   let server: Server;
   let base: string;
   beforeAll(async () => {
-    const s = await startReviewServer({ db, reviewerId: rev, port: 0 });
+    await setPassphrase(db, rev, TEST_PASSPHRASE);
+    const s = await startReviewServer({ db, reviewerId: rev, passphrase: TEST_PASSPHRASE, port: 0 });
     server = s.server;
     base = s.url;
   });

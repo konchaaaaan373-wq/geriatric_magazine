@@ -82,7 +82,8 @@ try {
   previewFile = write('preview', selectForChannel(await loadModel(db), 'preview'));
 
   // 使い捨ての模式レビュアー（この組み込みDBの中だけ）
-  await db.query(`INSERT INTO reviewers (reviewer_id, display_name) VALUES ($1, '検証用の模式レビュアー（実在しない）')`, [REVIEWER]);
+  await db.query(`INSERT INTO reviewers (reviewer_id, display_name, roles) VALUES ($1, '検証用の模式レビュアー（実在しない）', $2)`,
+    [REVIEWER, ['verifier', 'medical_reviewer', 'rights_reviewer', 'publisher', 'adjudicator']]);
   const crits = await criteriaOf(db, 'specimen-page');
   for (const c of crits) {
     if (c.comparator == null || c.value == null || c.unit == null) {

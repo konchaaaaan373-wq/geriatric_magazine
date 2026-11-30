@@ -19,7 +19,12 @@ export async function freshDb(opts: { seed?: boolean } = {}): Promise<Db> {
   return db;
 }
 
-export async function addHumanReviewer(db: Db, id = 'rev-test') {
-  await db.query(`INSERT INTO reviewers (reviewer_id, display_name) VALUES ($1, 'テスト用レビュアー') ON CONFLICT DO NOTHING`, [id]);
+/** 試験用のパスフレーズ（試験DBの中だけ） */
+export const TEST_PASSPHRASE = 'test-passphrase-only-for-tests';
+export const ALL_ROLES = ['verifier', 'medical_reviewer', 'rights_reviewer', 'publisher', 'adjudicator'];
+
+/** 試験用の人のレビュアー。既定は全役割（役割ごとの制限は reviewer-auth.test.ts で個別に試す） */
+export async function addHumanReviewer(db: Db, id = 'rev-test', roles: string[] = ALL_ROLES) {
+  await db.query(`INSERT INTO reviewers (reviewer_id, display_name, roles) VALUES ($1, 'テスト用レビュアー', $2) ON CONFLICT DO NOTHING`, [id, roles]);
   return id;
 }
