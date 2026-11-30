@@ -22,7 +22,7 @@ Work の `Reference_Bundle_20261130.json`（フレイル・サルコペニアの
 - 基準ページ・比較ページの冒頭は、書誌情報（基準名・発行主体・年）だけの定型文を新たに作った（項目照合の対象）。
 - 比較表で版をまたいで並べるための `align_key` を規則で提案した（握力、身長補正のASM〔DXA/BIA〕、BMI補正のASM〔DXA/BIA〕、通常歩行速度、5回椅子立ち上がり、SPPB、下腿周囲長、SARC-F、SARC-CalF）。**AI の提案**であり、監修者の項目照合で確かめる。
 - `criteria_coverage` はどのページにも付けていない（＝partial）。比較表は「追加・削除」を表示しない。
-- 置き場所は非公開 Drive の `Reference_Concepts_20261130` を想定（この PR には含めない）。
+- 置き場所：非公開 Drive の `Reference_Concepts_20261130` に `Reference_Cluster_Bundle_20261130.json`（17ページ）と割付 `Reference_Cluster_SplitPlan_20261130.json` を保存した（2026-11-30、フォルダは非共有を確認）。リポジトリには含めない。取込は `npm run import:reference -- <手元に置いた非公開ファイル>`。
 
 ## Work にお願いしたいこと（重複しない分担）
 
