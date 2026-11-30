@@ -21,7 +21,7 @@
 | 一般向け記事・テーマ解説の執筆と監修 | 未定（人＋Work 下書き可） | AI下書き3本＋Work の記事下書き6本（取込済み・未承認） | `docs/data-spec.md` §6 の形式で受け渡し |
 | 情報源の利用条件の確認 | 未定 | PubMed 書誌のみ確認済み | 台帳 `data/seed/sources.json` |
 | 実画面品質改善（EmptyState、トップ/一覧/テーマ/読みもの、出典リンク、共通heading/ナビCSS、隔離した模式画面・対応テスト） | Work | 統合済み（PR #6 を選択的に取込） | 監修資料CLI（`review:pack`）は作業台と重複するため取り込まない。記事の版番号の整合（manifest v2）と権利URLの https 化は取込 |
-| 公開画面の課題台帳（`docs/work/public-site-issues-20261130.md`） | Work（記録）／Claude（サイト統合） | 課題記録済み（2026-11-30）。PR #9（統合）・PR #11（三本柱）を main に統合済み。UI-01・UI-02・UI-04 はコードで対応、公開版での再測定は未実施 | UI-01〜06。実画面の観察とPR内の実装を区別し、既存機能・医学データを重複導入しない |
+| 公開画面の課題台帳（`docs/work/public-site-issues-20261130.md`） | Work（記録）／Claude（サイト統合） | 課題記録済み（2026-11-30）。PR #9（統合）・PR #11（三本柱）を main に統合済み。UI-01・UI-02・UI-04 はコードで対応。手元の公開ビルド（Netlify と同じ入力）で再測定：幅390でヘッダー145px（記録時178px）・ナビ2段で孤立なし・「基本概念・診断基準」の見出しは上端から456px（記録時のテーマ入口は約1,103px）、幅320も145px。配信中のサイトはこの開発環境から接続できず未測定 | UI-01〜06。実画面の観察とPR内の実装を区別し、既存機能・医学データを重複導入しない |
 
 ## 本人の承認待ち
 
@@ -45,7 +45,6 @@
 - 作業台での論説の照合・署名・承認の画面（現在は CLI `npm run review -- sign-perspective` と `approve`）。論説の文ごとの原典照合
 - 統合の順序と調整（2026-11-30、session youthful-mccarthy の branch `claude/youthful-mccarthy-0pqhtt` との分担）：あちらは PR #9 の上に I07・S07・I08（役割の DB 強制と本人確認、ADR-0014、移行 20261201000100〜）・O02・O03・U03・E07・O05。試しのマージでは衝突3件（data-spec・cli.ts・site.spec.ts、双方の追記のみ）。後から統合する側で、`tests/db/perspective.test.ts` の SQL で作るレビュアーに役割を付け、`review sign-perspective` を本人確認（signIn）経由にする
 - 基準ページの `criteria_coverage: 'complete'` の確認（監修者）。未確認のあいだ、比較表は「追加・削除」を出さない
-- スマートフォンでの基準表のカード表示（現在はキーボード操作できる横スクロール）
 - 図（SVG）の再利用条件の方針と、構造化データの license
 - Work の記事下書き6本（`data/work-import/articles/`）の取込口。段落ごとの主張と根拠の割付を人が確認してから（data-spec §6.3）
 - 訂正・撤回の通知を人が裁定する画面（CLI は `npm run integrity`。OPERAM・SENATOR の通知は未裁定のまま）
