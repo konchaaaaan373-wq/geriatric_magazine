@@ -129,6 +129,21 @@ test('search: typing before the index loads keeps the list, then applies the que
   await expect(page).toHaveURL(/\?q=/);
 });
 
+test('search: clearing the conditions before the index loads is not undone by the URL (UI-03)', async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/evidence/index.json', async (route) => { await held; await route.continue(); });
+  await page.goto(`/evidence/?q=${encodeURIComponent('多剤併用 有病率')}`);
+  const rows = page.locator('#ev-list > li');
+  const initial = await rows.count();
+  await page.click('#f-reset');
+  release();
+  await expect(page.locator('#result-count')).toContainText(`${initial}件が該当`);
+  await expect(rows).toHaveCount(initial);
+  await expect(page.locator('#f-q')).toHaveValue('');
+  await expect(page).not.toHaveURL(/[?&]q=/);
+});
+
 test('search: conditions with only one possible value are not offered (UI-03)', async ({ page }) => {
   await page.goto('/evidence/');
   await page.locator('#advanced-filters summary').click();

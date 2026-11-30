@@ -221,7 +221,8 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
     clearTimeout(t);
     t = window.setTimeout(() => { page = 0; render(true); }, 200);
   });
-  form.addEventListener('reset', () => setTimeout(() => { page = 0; render(true); }, 0));
+  // 解除も利用者の操作：読込前に解除したら、読込後に URL の条件を戻さない（URL からも消す）
+  form.addEventListener('reset', () => { touched = true; setTimeout(() => { page = 0; render(true); }, 0); });
   document.getElementById('empty-reset')!.addEventListener('click', () => { form.reset(); });
   document.getElementById('prev')!.addEventListener('click', () => { page--; render(false); list.scrollIntoView(); });
   document.getElementById('next')!.addEventListener('click', () => { page++; render(false); list.scrollIntoView(); });
