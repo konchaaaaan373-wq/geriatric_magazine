@@ -189,4 +189,21 @@ describe('concept reference (ADR-0012)', () => {
       await new Promise<void>((done) => s.server.close(() => done()));
     }
   });
+
+  it('does not carry checks of a reviewer who lost the verifier role; the edit still succeeds (ADR-0014)', async () => {
+    const { revokeRoles, grantRoles } = await import('../../pipeline/auth.ts');
+    const before = (await conceptDetail(db, ASSET))!;
+    const verifiedBefore = before.items.filter((i) => i.verified).map((i) => i.id);
+    expect(verifiedBefore.length).toBeGreaterThan(0);
+    await revokeRoles(db, rev, ['verifier'], 'test');
+    try {
+      // 照合した人が役割を失っていても、別の項目の改稿は失敗しない（引き継ぎの INSERT が役割の強制で止まらない）
+      const v = await reviseConceptText(db, { reviewerId: rev, assetId: ASSET, expectedVersionNo: before.header.version_no, itemId: 'specimen-paragraph', text: '役割の取り消し後の改稿（試験）' });
+      expect(v?.versionNo).toBe(before.header.version_no + 1);
+      const after = (await conceptDetail(db, ASSET))!;
+      expect(after.items.filter((i) => i.verified)).toEqual([]);
+    } finally {
+      await grantRoles(db, rev, ['verifier'], 'test');
+    }
+  });
 });

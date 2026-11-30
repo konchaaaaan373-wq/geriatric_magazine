@@ -7,6 +7,7 @@
 - 医療者向け：研究デザイン・対象・結果と95%信頼区間・限界・高齢者への適用可能性を、原文に沿って示す。
 - 一般向け：研究で分かっていることを、平易な言葉で。
 - 医学的内容は、人が原文と照合して承認した版だけを公開する（DBで強制）。
+- 三本柱：**基本概念・診断基準**（`/reference/`、版別の基準ページと新旧比較）／**最新研究**（`/evidence/`）／**論説**（`/perspectives/`）。ADR-0013。
 
 **現状**：非公開の試作。人の監修者が未定のため、公開版（public）の研究・記事は0件。試作版（preview）は PubMed の書誌21件と、AIによる下書き（未監修）を表示する。
 
@@ -46,6 +47,8 @@ npm run review:serve -- --reviewer <id>                  # 監修作業台（手
 npm run verify:repo                                      # リポジトリ境界の検査（未監修の受渡し・私的な出力・DBダンプ・秘密らしき文字列）
 npm run import:reference -- <非公開ファイル>              # 基本概念（フレイル・サルコペニア等）を取込（ADR-0012、未監修本文はリポジトリに入れない）
 npm run reference:build -- <private-input.json> <empty-private-output-dir> # 基本概念の閲覧・受渡し資料のみ。DB取込/承認/公開はしない
+npm run reference:split -- <入力> <割付> <出力>              # 1概念のページを Reference の目録（クラスタ）のページへ分ける（ADR-0013、すべて非公開ファイル）
+npm run import:perspective -- <非公開ファイル>             # 論説の下書きを編集部署名の AI の版として取込（ADR-0013）
 npm run snapshot:publish                                 # 公開用スナップショットの更新（ADR-0006）
 ```
 

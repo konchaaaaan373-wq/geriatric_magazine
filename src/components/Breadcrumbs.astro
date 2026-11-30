@@ -1,0 +1,20 @@
+---
+/** パンくず（表示）。構造化データ（BreadcrumbList）は breadcrumbJsonLd で Base に渡す（ADR-0013） */
+import type { Crumb } from '../../pipeline/reference/catalog';
+interface Props { items: Crumb[] }
+const { items } = Astro.props;
+---
+<nav class="crumbs" aria-label="パンくずリスト">
+  <ol>
+    {items.map((c, i) => (
+      <li>{i === items.length - 1 ? <span aria-current="page">{c.label}</span> : <a href={c.href}>{c.label}</a>}</li>
+    ))}
+  </ol>
+</nav>
+<style>
+  .crumbs ol { list-style: none; margin: 0; padding: var(--space-3) 0 0; display: flex; flex-wrap: wrap; gap: 0 var(--space-2); font-size: var(--fs-sm); color: var(--ink-2); }
+  .crumbs li { display: inline-flex; align-items: center; }
+  .crumbs li + li::before { content: '›'; margin-right: var(--space-2); color: var(--ink-3); }
+  .crumbs a { display: inline-flex; align-items: center; min-height: 44px; }
+  .crumbs span[aria-current] { min-height: 44px; display: inline-flex; align-items: center; }
+</style>

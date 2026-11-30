@@ -4,6 +4,8 @@
  *   import-work [dir]                     … work-clinical/1 の臨床データ下書き、記事下書き、自己検証の指摘を取り込む（未照合・AI下書き）
  *   validate-work [dir]                   … 取り込まずに検証だけ行う
  *   import-reference <file>               … 基本概念の受け渡し（work-reference/1、非公開ファイル）を AI の版として取り込む（ADR-0012）
+ *   import-perspective <file>             … 論説の下書き（perspective-draft/1、非公開ファイル）を編集部署名の AI の版として取り込む（ADR-0013）
+ *   review sign-perspective <asset_id> <reviewer_id> <署名の文言>  … 実在の執筆者本人が現行版に署名する（ADR-0013）
  *   review add-reviewer <id> <表示名> [役割,…] … 実在の人だけを登録する（役割は ADR-0014。既定は役割なし）
  *   review grant|revoke <id> <役割> […]       … 役割を付ける・外す（verifier medical_reviewer rights_reviewer publisher adjudicator）
  *   review set-passphrase <id>                … 本人確認のパスフレーズを設定する（入力は表示しない。GM_REVIEWER_PASSPHRASE でも可）
@@ -25,6 +27,7 @@ import { backup, restore, tableCounts } from './backup.ts';
 import { emergencyUnpublish, publish, recordReview, submitForReview } from './editorial.ts';
 import { importWorkReview } from './import/work-review.ts';
 import { importReferenceFile } from './import/reference.ts';
+import { importPerspectiveFile, signPerspective } from './import/perspective.ts';
 import { importWorkClinical, loadWorkImport, validateWorkImport } from './import/work-clinical.ts';
 import { isUserError, runIntegrityCommand, runVerifyCommand } from './cli-review.ts';
 import { AuthError, authenticate, grantRoles, readPassphrase, revokeRoles, setPassphrase } from './auth.ts';
@@ -75,6 +78,11 @@ try {
       console.log(JSON.stringify(await importReferenceFile(db, sub, 'cli'), null, 1));
       break;
     }
+    case 'import-perspective': {
+      if (!sub) throw new Error('import-perspective <非公開の perspective.json>');
+      console.log(JSON.stringify(await importPerspectiveFile(db, sub, 'cli'), null, 1));
+      break;
+    }
     case 'validate-work': {
       const f = await loadWorkImport(sub ? (sub.endsWith('/') ? sub : sub + '/') : undefined);
       const errors = validateWorkImport(f);
@@ -115,7 +123,10 @@ try {
       else if (sub === 'request-changes') await recordReview(db, { assetId: a!, reviewerId: await signIn(b), action: 'request_changes', note: c });
       else if (sub === 'publish') await publish(db, a!, await signIn(b));
       else if (sub === 'emergency-unpublish') await emergencyUnpublish(db, a!, await signIn(b), c ?? 'emergency');
-      else throw new Error(`unknown review subcommand ${sub}`);
+      else if (sub === 'sign-perspective') {
+        if (!a || !b || !c) throw new Error('review sign-perspective <asset_id> <reviewer_id> <署名の文言（例：本人が執筆し、この版を自分の意見として公開することに同意する）>');
+        await signPerspective(db, a, await signIn(b), c); // 執筆者本人の本人確認（ADR-0014）
+      } else throw new Error(`unknown review subcommand ${sub}`);
       console.log('ok');
       break;
     }

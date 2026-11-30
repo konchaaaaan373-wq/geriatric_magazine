@@ -1,5 +1,8 @@
 /** 表示試験専用の模式データ。DB・実研究・公開スナップショットには投入しない。 */
 import type { AssetView, EvidenceView, Snapshot, TopicView } from '../pipeline/snapshot-types.ts';
+import type { ConceptContent } from '../pipeline/concept/content.ts';
+import type { ReferenceCriterion } from '../pipeline/reference/types.ts';
+import type { PerspectiveContent } from '../pipeline/perspective/content.ts';
 import { sha256 } from '../pipeline/hash.ts';
 
 export function designSpecimen(): Snapshot {
@@ -46,6 +49,63 @@ export function designSpecimen(): Snapshot {
   for (const t of topics) t.evidence_ids = evidence.filter((e) => e.topics.includes(t.topic_id)).map((e) => e.evidence_id);
   topics[0]!.article_ids = [asset.asset_id];
   topics[0]!.page = { ...asset, asset_id: 'SPECIMEN-TOPIC', asset_kind: 'topic_page', title: '表示確認用のテーマ解説', evidence_ids: ['SPECIMEN-001'] };
-  const body = { evidence, topics, articles: [asset], concepts: [], concept_sources: [], internal: { review_queue: [], ingestion_runs: [], source_state: [], sources: [], integrity_events: [], identity_conflicts: 0, ai_runs: [] } };
-  return { meta: { schema_version: 1, channel: 'preview', generated_at: updated, content_hash: sha256(body), counts: { evidence: evidence.length, topics: topics.length, articles: 1 }, source: 'fixture' }, ...body };
+  // Reference（ADR-0013）の表示見本：模式クラスタ（catalog.ts の SPECIMEN_CLUSTER）だけ。実在の基準名・値を使わない
+  const src = 'specimen-source';
+  const cite = [{ source_id: src, locator: '模式位置' }];
+  const crit = (id: string, edition: string, component: string, value: number, extra: Partial<ReferenceCriterion> = {}): ReferenceCriterion => ({
+    id, edition, role: 'diagnostic_component', component, population: '模式集団（実在しない）', age: '模式年齢帯', sex: 'all', method: '模式測定法', normalization: '補正なし',
+    comparator: '<', value, unit: '模式単位', source_id: src, locator: '模式表1', ai_check: 'primary_checked', note: '表示試験用。診断や判定には使えません。', ...extra,
+  });
+  const concept = (slug: string, title: string, dek: string, c: Partial<ConceptContent>): AssetView => ({
+    asset_id: `concept-${slug}`, asset_kind: 'concept', audience: 'professional', slug, topic_id: null, title, dek, sections: [],
+    extra: { concept: { taxonomy: 'concept', definition: { id: `${slug}-lead`, text: `${notice}このページは、定義から基準表と原典へ移動する表示を確かめるものです。`, citations: cite }, sections: [], timeline: [], criteria: [], review_questions: [], related: [], ...c } satisfies ConceptContent, source_keys: [src] },
+    evidence_ids: [], editorial_status: 'draft', human_approved: false, version_no: 1, created_by_kind: 'ai', updated_at: updated, hold_reason: null,
+  });
+  const concepts: AssetView[] = [
+    concept('specimen', '表示見本：概念のページ', '概念ページの表示見本です。医学的な定義ではありません。', {
+      sections: [{ id: 'specimen-s1', heading: '表示見本：見出しと段落', paragraphs: [{ id: 'specimen-p1', text: '長い日本語の見出し、本文、原典への近道を、狭い画面でも確認します。', citations: cite }] }],
+      timeline: [{ id: 'specimen-t1', year: '模式年', text: 'この年表は表示確認専用です。', citations: cite }],
+    }),
+    concept('specimen-criteria-2', '表示見本：模式基準 第2版', '基準ページの表示見本です。値は医学的な意味を持ちません。', {
+      taxonomy: 'diagnostic_criteria', criteria_coverage: 'complete',
+      criteria: [
+        crit('sp2-a', '模式基準 第2版', '模式の測定項目A', 11, { sex: 'male' }),
+        crit('sp2-b', '模式基準 第2版', '模式の測定項目A', 9, { sex: 'female' }),
+        crit('sp2-c', '模式基準 第2版', '模式の測定項目B（とても長い名前の折り返しを確かめる）', 5, { comparator: '<=', age: '模式年齢帯（拡張）', align_key: 'specimen-b' }),
+        crit('sp2-d', '模式基準 第2版', '模式の測定項目C', 3, { role: 'case_finding', comparator: null, align_key: 'specimen-c' }),
+        crit('sp2-f', '模式基準 第2版', '模式の測定項目E（表記の違いを確かめる）', 4),
+      ],
+    }),
+    concept('specimen-criteria-1', '表示見本：模式基準 第1版', '旧版の基準ページの表示見本です。値は医学的な意味を持ちません。', {
+      taxonomy: 'diagnostic_criteria', criteria_coverage: 'complete',
+      criteria: [
+        crit('sp1-a', '模式基準 第1版', '模式の測定項目A', 10, { sex: 'male' }),
+        crit('sp1-b', '模式基準 第1版', '模式の測定項目A', 9, { sex: 'female' }),
+        crit('sp1-e', '模式基準 第1版', '模式の測定項目D（第2版で削除）', 2, { align_key: 'specimen-d' }),
+        crit('sp1-f', '模式基準 第1版', '模式の測定項目E（表記違い）', 4),
+      ],
+    }),
+    concept('specimen-comparison', '表示見本：第2版と第1版の比較', '比較ページの表示見本です。値は医学的な意味を持ちません。', {}),
+  ];
+  const concept_sources: Snapshot['concept_sources'] = [{ source_key: src, title: '表示試験用の模式出典（実在の文献ではありません）', url: 'https://example.org/reference-specimen', doi: null, pmid: null, kind: 'original', edition: '模式版', scope: 'official_document', rights_decision: 'pending' }];
+  const perspective: PerspectiveContent = {
+    format: 'critical_review', byline: { kind: 'editorial_board', authors: [] },
+    subject: { reference_pages: ['specimen-criteria-2', 'specimen-comparison'], criteria_sets: ['specimen-a-2'], evidence_ids: [] },
+    questions: ['模式の論点：新しい版の変更は妥当か', '模式の論点：どのような検証が必要か'],
+    sections: [
+      { id: 'pv-1', heading: '表示見本：基準の記載と解釈', statements: [
+        { id: 'pv-1a', kind: 'guideline_statement', text: '模式文：基準の記載を要約した文です。', citations: [{ kind: 'reference_source', ref: src, locator: '模式位置' }] },
+        { id: 'pv-1b', kind: 'editorial_interpretation', text: '模式文：編集部の解釈を表す文です。長い文の折り返しとラベルの表示を確かめます。', citations: [] },
+      ] },
+      { id: 'pv-2', heading: '表示見本：異なる立場', statements: [{ id: 'pv-2a', kind: 'hypothesis', text: '模式文：検証が必要な仮説を表す文です。', citations: [] }] },
+    ],
+    counterpoint_sections: ['pv-2'], coi_statement: '表示見本：申告すべき利益相反はありません。',
+  };
+  const perspectives: AssetView[] = [{
+    asset_id: 'perspective-specimen-review', asset_kind: 'perspective', audience: 'professional', slug: 'specimen-review', topic_id: null,
+    title: '表示見本：新しい版をどう読むか', dek: '論説ページの表示見本です。実在の論説・専門家の意見ではありません。', sections: [],
+    extra: { perspective, source_keys: [src] }, evidence_ids: [], editorial_status: 'draft', human_approved: false, version_no: 1, created_by_kind: 'ai', updated_at: updated, hold_reason: null,
+  }];
+  const body = { evidence, topics, articles: [asset], concepts, concept_sources, perspectives, internal: { review_queue: [], ingestion_runs: [], source_state: [], sources: [], integrity_events: [], identity_conflicts: 0, ai_runs: [] } };
+  return { meta: { schema_version: 1, channel: 'preview', generated_at: updated, content_hash: sha256(body), counts: { evidence: evidence.length, topics: topics.length, articles: 1, concepts: concepts.length, perspectives: perspectives.length }, source: 'fixture' }, ...body };
 }

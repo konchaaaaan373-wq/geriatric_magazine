@@ -25,6 +25,8 @@
     "verify": "tsx pipeline/cli.ts verify",
     "integrity": "tsx pipeline/cli.ts integrity",
     "import:reference": "tsx pipeline/cli.ts import-reference",
+    "import:perspective": "tsx pipeline/cli.ts import-perspective",
+    "reference:split": "tsx scripts/split-reference-bundle.ts",
     "reference:build": "tsx scripts/build-reference-review.ts",
     "daily": "tsx pipeline/cli.ts daily",
     "import:work": "tsx pipeline/cli.ts import-work",

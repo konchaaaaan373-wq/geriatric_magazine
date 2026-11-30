@@ -140,13 +140,59 @@ meta: { schema_version, channel, generated_at, content_hash, counts, source? }  
 evidence[]: EvidenceView（書誌・識別子・テーマ・fields・outcomes・assessments・summary・integrity・retracted・notice_open）
 topics[]:   TopicView（page と evidence_ids / article_ids）
 articles[]: AssetView
-concepts[]: AssetView（asset_kind='concept'。本文は extra.concept：definition / sections[].paragraphs / timeline / criteria、ADR-0012）
-concept_sources[]: concepts が引用する原典（source_key・title・url・doi・pmid・kind・edition・scope・rights_decision）
+concepts[]: AssetView（asset_kind='concept'。本文は extra.concept：definition / sections[].paragraphs / timeline / criteria / criteria_coverage?、ADR-0012・0013）
+concept_sources[]: concepts と perspectives が引用する原典（source_key・title・url・doi・pmid・kind・edition・scope・rights_decision）
+perspectives[]: AssetView（asset_kind='perspective'。本文は extra.perspective、ADR-0013）
+AssetView.credits?:   公開中の版だけ。公開表示に同意した人の名前（role：author / co_author / reviewer）
+AssetView.revisions?: 公開中の版だけ。公開の履歴（version_no・published_at）
 internal:   preview のみ（レビュー待ち・取込記録・情報源・AI利用）
 ```
 - `public` には、人の承認を経た版、人が照合した項目・数値・訳題だけが入る。訂正・撤回・懸念表明が未裁定または確定の研究（`notice_open`）は入らない。
 - `content_hash` は `generated_at` を含まない。同じ内容なら同じ値。
 - 基本概念は、すべての項目を人が原典で照合し、引用する原典の利用を人が判断し、承認・公開した版だけが public に入る。`concept_sources` の `rights_decision` は public では常に `approved_for_summary`。
+- 論説は、承認・公開した版だけが public に入る。実在の執筆者（`named_authors`）の論説には、署名し公開表示に同意した執筆者の `credits` が必ずある。
+
+## 7.1 Reference のクラスタと恒久URL（ADR-0013）
+- 恒久URLの正本は `pipeline/reference/catalog.ts`（目次と書誌の情報だけ。医学的内容は置かない）。`/reference/{cluster}/`（概要）と `/reference/{cluster}/{segment}/`。
+- ページID（目録の `pages[].id`）＝ concept 資産の slug ＝受け渡し（work-reference/1）の `pages[].id`。資産ID は `concept-{id}`。
+- 基準ページは基準セット（例 `awgs-2025`）を1つ持つ。受け渡しの `criteria[].edition` は、目録の `edition_labels` に挙げた表記と一致させる（例 `AWGS 2025`、`EWGSOP2 訂正版`）。
+- 基準の値は基準ページにだけ置く。比較ページは基準行を持たない（表は公開中の基準ページから導出）。
+
+### work-reference/1 の任意項目（後方互換の追加）
+| 項目 | 場所 | 意味 |
+|---|---|---|
+| `align_key` | `criteria[]` | 版をまたいで同じ測定項目の行を比較表で横に並べる鍵（英小文字とハイフン。例 `grip-strength`、`asm-height-dxa`）。表記が違う行を人が対応付けるときだけ。基準行の内容なので人の項目照合の対象 |
+| `criteria_coverage` | `pages[]` | `complete`：その版の基準の構成要素をすべて掲載していると監修者が確かめた。`partial`（既定）。比較表は両方の版が complete のときだけ「追加・削除」を出す |
+
+### 1概念のページを目録のページへ分ける
+`npm run reference:split -- <入力.json> <割付.json> <出力.json>`（すべて非公開の場所）。割付の形：
+```json
+{ "clusters": { "<受け渡しのページID>": "<クラスタID>" },
+  "sections": { "<節ID>": "<目録のページID>" },
+  "timeline": { "<ページID>-timeline-<n>": "<目録のページID>" },
+  "align": [ { "key": "grip-strength", "component": ["握力"], "method": ["…"], "normalization": ["…"] } ] }
+```
+段落・年表・基準行は項目IDのまま移す（内容は変えない）。基準行は edition から基準ページへ。基準・比較ページの冒頭は書誌情報（基準名・発行主体・年）だけの定型文を作る。
+
+## 7.2 論説の下書き（perspective-draft/1、ADR-0013）
+```json
+{ "schema_version": "perspective-draft/1", "visibility": "private_review", "not_human_medical_approval": true,
+  "created_by": { "kind": "ai", "provider": "…", "model": "…" },
+  "perspectives": [ { "id": "awgs-2025-critical-review", "title": "…", "dek": "…", "topic_id": null,
+    "content": {
+      "format": "critical_review | editorial | expert_opinion | hot_topic",
+      "byline": { "kind": "editorial_board", "authors": [] },
+      "subject": { "reference_pages": ["sarcopenia-awgs-2025"], "criteria_sets": ["awgs-2025"], "evidence_ids": [] },
+      "questions": ["論点（問いの形）"],
+      "sections": [ { "id": "s1", "heading": "…", "statements": [
+        { "id": "s1-1", "kind": "guideline_statement", "text": "…", "citations": [ { "kind": "reference_source", "ref": "awgs-2025", "locator": "Table 1" } ] },
+        { "id": "s1-2", "kind": "editorial_interpretation", "text": "…", "citations": [] } ] } ],
+      "counterpoint_sections": ["s2"],
+      "coi_statement": "…" } } ] }
+```
+- `kind`：`established_fact`（確立した事実）/ `study_finding`（研究結果）/ `guideline_statement`（基準・指針の記載）は出典必須。`editorial_interpretation` / `hypothesis` は出典任意。`expert_opinion` は実在の執筆者の版だけ。
+- AI の下書きは `editorial_board` だけ。`named_authors` の版は執筆者本人が人の版として作り、`npm run review -- sign-perspective` で署名する。承認・署名・公開の記録を受け渡しに含めない（含めると取込を拒否）。
+- 引用する原典は `reference_sources` に登録済みで、人の利用判断（利用可）が必要。研究は既存の `evidence_id` だけ（なければ取込時に警告し、関連付けない）。
 
 ## 8. 操作（CLI）
 ```
@@ -156,6 +202,9 @@ npm run snapshot -- public|preview
 npm run validate:work                               # work-clinical/1 の検証のみ
 npm run import:work                                 # 実研究20件の下書きを取込（未照合・AI下書き）
 npm run import:reference -- <非公開ファイル>        # 基本概念（work-reference/1）を AI の版として取込。リポジトリ外のファイルのみ（ADR-0012）
+npm run reference:split -- <入力> <割付> <出力>     # 1概念のページを目録（クラスタ）のページへ分ける。すべて非公開ファイル（ADR-0013）
+npm run import:perspective -- <非公開ファイル>      # 論説の下書き（perspective-draft/1）を編集部署名の AI の版として取込（ADR-0013）
+npm run review -- sign-perspective <asset_id> <reviewer_id> <文言>   # 実在の執筆者本人が現行版に署名（公開表示の同意が前提）
 npm run review -- add-reviewer <id> <表示名> [役割,…]  # 人のみ。AIは登録できない。役割は verifier / medical_reviewer / rights_reviewer / publisher / adjudicator（ADR-0014）
 npm run review -- grant|revoke <id> <役割> […]
 npm run review -- set-passphrase <id>               # 本人確認のパスフレーズ。承認・公開・裁定の CLI と作業台の起動で求める

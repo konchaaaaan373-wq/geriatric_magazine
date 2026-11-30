@@ -1,13 +1,16 @@
 # 状態・担当・未実装の一覧（共有ファイル）
 
-最終更新：2026-11-30（Claude、PR #6・#7・#8 を統合し、基本概念を監修作業台と公開サイトに組み込み）。作業を始める人・AIは、まず「担当」に自分の範囲を書いてからコミットしてください。
+最終更新：2026-11-30（Claude、三本柱・版別の基準ページのクラスタ・表と図の生成・論説の署名ゲート、ADR-0013。統合PR #9 の上に積む）。作業を始める人・AIは、まず「担当」に自分の範囲を書いてからコミットしてください。
 
 ## 担当（同時編集を避けるため）
 
 | 範囲 | 担当 | 状態 | 備考 |
 |---|---|---|---|
 | 基本概念リファレンス制作支援（`pipeline/reference/` `scripts/build-reference-review.ts` `tests/unit/reference-*` `tests/e2e/reference.spec.ts` `docs/work/reference-*`、既存CIの模式JPEG保存step） | Work | 統合済み（PR #8 を統合PRに取込） | 医学本文/診断値は非公開受渡し、公開repoは汎用コードと模式fixtureのみ |
-| 基本概念の取込・監修・公開（`db/migrations/20261130000200` `pipeline/concept/` `pipeline/import/reference.ts` `pipeline/review/render-concept.ts` `src/pages/concepts/` `src/lib/concepts.ts`） | Claude | 試作完了（ADR-0012） | 項目ごとの原典照合・原典の利用判断・版と差分・承認を作業台に統合。公開は承認済みのみ |
+| 基本概念の取込・監修・公開（`db/migrations/20261130000200` `pipeline/concept/` `pipeline/import/reference.ts` `pipeline/review/render-concept.ts`） | Claude | 試作完了（ADR-0012） | 項目ごとの原典照合・原典の利用判断・版と差分・承認を作業台に統合。公開は承認済みのみ。公開URLは ADR-0013 で `/reference/` に移行 |
+| 三本柱とReferenceクラスタ（`pipeline/reference/catalog.ts` `figure-table.ts` `svg.ts` `split.ts` `src/pages/reference/` `src/pages/figures/` `src/lib/reference.ts` `src/lib/figures.ts` `src/lib/seo.ts` `src/components/FigureTableView.astro` `Breadcrumbs.astro`、トップ・ナビ） | Claude（session「老年医学マガジン開発戦略」） | 試作完了（ADR-0013） | 目録＝恒久URLの正本（医学的内容なし）。基準の値は基準ページにだけ置き、比較表・SVG図は公開中の基準ページから導出 |
+| Perspective（論説）（移行 `20261130000500` `pipeline/perspective/` `pipeline/import/perspective.ts` `src/pages/perspectives/`） | Claude（同上） | 試作完了（ADR-0013） | 文ごとの主張の種類と出典を必須化。実在の執筆者の論説は人の版・公開表示の同意・版への署名を DB が確認 |
+| フレイル・サルコペニアの各ページの医学本文・基準値（非公開の受け渡し） | Work（制作）＋人（監修） | Work の2ページを17ページに分割した非公開の受け渡しを作成（Claude、項目IDのまま移動・内容は不変）。承認0 | 分割の割付・align_key の提案は AI。監修者の項目照合の対象 |
 | DBスキーマ・移行・パイプライン（`db/` `pipeline/`） | Claude | Phase 2 試作完了 | 変更は ADR と PR で |
 | サイト（`src/`）・デザインシステム | Claude | Phase 2 試作完了 | |
 | テスト・CI（`tests/` `.github/`） | Claude | 試作完了 | |
@@ -39,7 +42,13 @@
 - 作業台での記事全体の書き直し・段落の追加削除（現在は段落単位の修正だけ）、記事の版の差分表示（基本概念は差分表示あり）
 - 作業台での基本概念の項目の追加・削除・並べ替え、節見出しの編集（現在は既存項目の修正だけ。追加は受け渡しファイルの再取込で）
 - 基本概念の公開操作の画面（現在は `npm run review -- publish`。DB が照合・利用判断・承認を再確認する）
-- 基本概念の目次（`src/lib/concepts.ts`）はフレイル・サルコペニアの2件。追加する概念は受け渡しと目次の両方に足す
+- Reference の目録（`pipeline/reference/catalog.ts`）はサルコペニア11ページ・フレイル8ページを制作対象、低栄養・嚥下・口腔機能・CGA・身体機能・認知症・せん妄・薬剤・骨粗鬆症・転倒は目次のみ。追加するページは受け渡しと目録の両方に足す（目録にない概念は試作版の一覧で警告）
+- AWGS 2025 の批判的レビュー（論説）の本文。企画と論点は `pipeline/perspective/plan.ts`。原著本文（購読壁）の確認が前提。下書きは非公開の `perspective-draft/1` で
+- 作業台での論説の照合・署名・承認の画面（現在は CLI `npm run review -- sign-perspective` と `approve`）。論説の文ごとの原典照合
+- 統合の順序と調整（2026-11-30、session youthful-mccarthy の branch `claude/youthful-mccarthy-0pqhtt` との分担）：あちらは PR #9 の上に I07・S07・I08（役割の DB 強制と本人確認、ADR-0014、移行 20261201000100〜）・O02・O03・U03・E07・O05。試しのマージでは衝突3件（data-spec・cli.ts・site.spec.ts、双方の追記のみ）。後から統合する側で、`tests/db/perspective.test.ts` の SQL で作るレビュアーに役割を付け、`review sign-perspective` を本人確認（signIn）経由にする
+- 基準ページの `criteria_coverage: 'complete'` の確認（監修者）。未確認のあいだ、比較表は「追加・削除」を出さない
+- スマートフォンでの基準表のカード表示（現在はキーボード操作できる横スクロール）
+- 図（SVG）の再利用条件の方針と、構造化データの license
 - Work の記事下書き6本（`data/work-import/articles/`）の取込口。段落ごとの主張と根拠の割付を人が確認してから（data-spec §6.3）
 - 訂正・撤回の通知を人が裁定する画面（CLI は `npm run integrity`。OPERAM・SENATOR の通知は未裁定のまま）
 - 作業台で項目を「記載なし・該当なし・原文を確認できない」として照合する操作、項目の照合の取り消し（結果には「報告なし」「取り消し」がある）
@@ -47,7 +56,7 @@
 - 訳題（`record_translations`）の照合の CLI（現在は SQL のみ）
 - Crossref / Europe PMC コネクタの定期処理への組込み（コネクタ自体は統合済み・既定で無効）。Retraction Watch 等の追加経路
 - 全文検索（要約本文）。1万件超での索引分割（ADR-0004）
-- 図表（結果のフォレストプロット等）
+- 研究結果の図（フォレストプロット等）。基準表・比較表の図（SVG）は ADR-0013 で実装
 
 ## 未検証（「合格」と書いていないもの）
 
@@ -55,6 +64,8 @@
 - PubMed への自動接続：この開発環境のネットワークから E-utilities に接続できず（403）、取得は本人の端末の内蔵ブラウザから手動で行った。EFetch コネクタは模擬応答で再試行・件数検証・通知検出を試験したのみ（Work の環境では小規模の実接続を確認済み）
 - 統合PRの GitHub Actions 上での実行結果（ローカルでは単体・実DB・型・公開ビルド・漏えい検査・e2e・画面品質試験が合格。画面品質試験は root 実行のコンテナで Chromium のサンドボックスが起動しないため、手元だけサンドボックスを外して実行した）
 - 基本概念の実データ（非公開の受け渡し）による画面確認は、手元の使い捨てDBと試作版ビルドでのみ実施。承認済みの実データ概念の公開表示は未確認（模式データでは承認→公開→公開ビルド→漏えい検査まで確認）
+- ADR-0013 の構造化データ・canonical：Google 検索セントラルの原文（developers.google.com）にこの開発環境から接続できず、検索結果の要約で仕様を確認した。リッチリザルトテスト・Search Console は未実施（noindex のため公開後に）
+- ADR-0013 の画面：模式クラスタ（試作の表示見本）で幅320〜1440・axe・キーボード・表と図の一致を確認。実データ（非公開の受け渡し）は手元の使い捨てDB・試作版ビルドでのみ確認（e2e 53件合格、画面は公開リポジトリに保存していない）
 - スクリーンリーダー（VoiceOver / NVDA）での読み上げ。axe の自動検査とキーボード操作のみ確認
 - 実機（iPhone / Android）での表示。Chromium の幅指定のみ
 - 日本語フォント：開発環境に明朝・ゴシックの日本語フォントがなく、スクリーンショットは代替フォント

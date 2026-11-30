@@ -13,6 +13,8 @@ export interface ConceptContent {
   sections: { id: string; heading: string; paragraphs: ReferenceParagraph[] }[];
   timeline: ConceptTimelineEntry[];
   criteria: ReferenceCriterion[];
+  /** criteria がその版の構成要素をすべて含むか（ADR-0013。既定 partial） */
+  criteria_coverage?: 'complete' | 'partial';
   review_questions: string[];
   related: { label: string; url: string }[];
 }
@@ -101,6 +103,7 @@ export function contentFromReferencePage(p: ReferencePage): ConceptContent {
     sections: p.sections,
     timeline: p.timeline.map((t, n) => ({ id: `${p.id}-timeline-${n + 1}`, year: t.year, text: t.text, citations: t.citations })),
     criteria: p.criteria,
+    ...(p.criteria_coverage ? { criteria_coverage: p.criteria_coverage } : {}),
     review_questions: p.review_questions,
     related: p.related,
   };
