@@ -225,6 +225,19 @@ describe('review server', () => {
     expect((await http('POST', '/action', { body: { op: 'sync_auto', asset_id: OPT } })).status).toBe(403);
   });
 
+  it('lists notices and adjudicates one from the screen (reason required)', async () => {
+    const page = await http('GET', '/integrity');
+    expect(page.status).toBe(200);
+    expect(page.body).toContain('公開を止める種類');
+    expect(page.body).toMatch(/訂正.*候補（未裁定）/s);
+    const n = (await db.query(`SELECT integrity_id FROM integrity_events WHERE kind='source_version_change' AND status='candidate' ORDER BY integrity_id LIMIT 1`)).rows[0].integrity_id;
+    const noReason = await http('POST', '/action', { body: { csrf, op: 'integrity_dismiss', integrity_id: String(n), reason: '', back: '/integrity' } });
+    expect(decodeURIComponent(noReason.location!)).toMatch(/^\/integrity\?err=.*理由/);
+    const ok = await http('POST', '/action', { body: { csrf, op: 'integrity_dismiss', integrity_id: String(n), reason: '書誌の表記の更新のみで内容に影響しない（試験）', back: '/integrity' } });
+    expect(ok.location).toMatch(/^\/integrity\?ok=/);
+    expect((await db.query(`SELECT status, adjudicated_by FROM integrity_events WHERE integrity_id=$1`, [n])).rows[0]).toEqual({ status: 'dismissed', adjudicated_by: rev });
+  });
+
   it('renders the version diff page', async () => {
     const r = await http('GET', `/asset/${OPT}/diff`);
     expect(r.status).toBe(200);

@@ -134,3 +134,12 @@ describe('version diff (I05)', () => {
     expect(diffSummary(diffUnits(a, a))).toEqual({ changed: 0, added: 0, removed: 0 });
   });
 });
+
+describe('workbench wording', () => {
+  it('shows DB blockers in Japanese without losing the ids', async () => {
+    const { blockerJa } = await import('../../pipeline/review/render.ts');
+    expect(blockerJa('rights not decided by a human: GME-000040')).toBe('利用条件を人が判断していない文献：GME-000040');
+    expect(blockerJa('criteria not human-verified as reported: a, b')).toBe('人の照合（記載あり）が済んでいない基準行：a, b');
+    expect(blockerJa('something else')).toBe('something else');
+  });
+});
