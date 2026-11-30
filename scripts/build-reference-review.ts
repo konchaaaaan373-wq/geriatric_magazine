@@ -15,7 +15,7 @@ const bundle: unknown = JSON.parse(await readFile(input, 'utf8')); assertReferen
 await mkdir(output, { recursive: true, mode: 0o700 });
 const actualOutput = await realpath(output);
 const rel = relative(root, actualOutput).split(sep);
-if (!rel[0]?.startsWith('..') && !['reference-review-output','private-reference'].includes(rel[0] ?? '')) throw new Error('Reference outputs inside this checkout must use private-reference/ or reference-review-output/');
+if (rel[0] !== '..' && !['reference-review-output','private-reference'].includes(rel[0] ?? '')) throw new Error('Reference outputs inside this checkout must use private-reference/ or reference-review-output/');
 if ((await readdir(actualOutput)).length) throw new Error('Output must be empty; preserve earlier review packets');
 let previous: ReferenceCheckpoint | undefined;
 if (process.argv[4]) previous = JSON.parse(await readFile(resolve(process.argv[4]), 'utf8')) as ReferenceCheckpoint;
