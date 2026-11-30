@@ -6,6 +6,7 @@
 
 | 範囲 | 担当 | 状態 | 備考 |
 |---|---|---|---|
+| 基本概念リファレンス制作支援（`pipeline/reference/` `scripts/build-reference-review.ts` `tests/unit/reference-*` `tests/e2e/reference.spec.ts` `docs/work/reference-*`） | Work | 実装済み・CI確認中（2026-11-30） | main b705ea8を起点。医学本文/診断値は非公開受渡し、公開repoは汎用コードと模式fixtureのみ。共通DB/監修機構/サイト構造は変更せず、既存作業台への受渡し案を提出 |
 | DBスキーマ・移行・パイプライン（`db/` `pipeline/`） | Claude | Phase 2 試作完了 | 変更は ADR と PR で |
 | サイト（`src/`）・デザインシステム | Claude | Phase 2 試作完了 | |
 | テスト・CI（`tests/` `.github/`） | Claude | 試作完了 | |

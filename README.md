@@ -43,6 +43,7 @@ DATABASE_URL_TEST=postgres://…/gm_test npm run test:db   # DB結合テスト�
 npm run build:preview && npm run e2e                     # ブラウザテスト（幅320〜1440・キーボード・axe）
 npm run perf -- 1000 10000 50000                         # 模式データでの性能測定
 npm run review:serve -- --reviewer <id>                  # 監修作業台（手元専用、docs/review-workbench.md）
+npm run reference:build -- <private-input.json> <empty-private-output-dir> # 基本概念の閲覧・受渡し資料のみ。DB取込/承認/公開はしない
 npm run snapshot:publish                                 # 公開用スナップショットの更新（ADR-0006）
 ```
 

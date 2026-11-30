@@ -22,6 +22,7 @@
     "snapshot:publish": "tsx scripts/publish-snapshot.ts",
     "review": "tsx pipeline/cli.ts review",
     "review:serve": "tsx scripts/review-server.ts",
+    "reference:build": "tsx scripts/build-reference-review.ts",
     "daily": "tsx pipeline/cli.ts daily",
     "import:work": "tsx pipeline/cli.ts import-work",
     "validate:work": "tsx pipeline/cli.ts validate-work",
