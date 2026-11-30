@@ -10,6 +10,7 @@ import {
   type CatalogPage, type CriteriaSet, type PageRef, type ReferenceCluster,
 } from '../../pipeline/reference/catalog';
 import type { ReferenceCriterion } from '../../pipeline/reference/types';
+import { editionTimeline, type EditionTimeline } from '../../pipeline/reference/timeline';
 import { conceptList, conceptSources, perspectiveList } from './data';
 
 export const conceptOf = (a: AssetView) => a.extra['concept'] as ConceptContent;
@@ -86,3 +87,8 @@ export function perspectiveSubjects(p: AssetView): { label: string; href: string
 }
 
 export const figureUrl = (figureId: string) => `/figures/${figureId}.svg`;
+
+/** 版の年表（目録の書誌情報だけ）。リンクはこのチャネルに基準ページがあるときだけ */
+export function timelineFor(cluster: ReferenceCluster): EditionTimeline | null {
+  return editionTimeline(cluster, (key) => setLink(cluster, criteriaSet(cluster, key) ?? null)?.href ?? null);
+}

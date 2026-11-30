@@ -118,7 +118,8 @@ const FRAILTY: ReferenceCluster = {
   stage: 'active',
   criteria_sets: [
     { key: 'fried-2001', family: 'fried', label: 'Friedの表現型モデル（CHS基準）', year: 2001, issuer: 'Cardiovascular Health Study の研究者', issuer_en: 'Cardiovascular Health Study investigators', region: 'north_america', predecessor: null, edition_labels: ['Fried 2001'] },
-    { key: 'j-chs-2020', family: 'j-chs', label: '改訂日本版CHS基準（J-CHS 2020）', year: 2020, issuer: '国立長寿医療研究センターの研究者', issuer_en: 'National Center for Geriatrics and Gerontology investigators', region: 'japan', predecessor: null, edition_labels: ['J-CHS 2020'], note: '旧版との対応は原典の確認後に追加する' },
+    // 旧版（改訂前の日本版CHS基準）は、原典で版と年を確かめてから基準セットとして足し、predecessor でつなぐ
+    { key: 'j-chs-2020', family: 'j-chs', label: '改訂日本版CHS基準（J-CHS 2020）', year: 2020, issuer: '国立長寿医療研究センターの研究者', issuer_en: 'National Center for Geriatrics and Gerontology investigators', region: 'japan', predecessor: null, edition_labels: ['J-CHS 2020'] },
     { key: 'kihon-checklist', family: 'kihon-checklist', label: '基本チェックリスト', year: 2016, issuer: '厚生労働省（尺度）／妥当性研究の研究者', issuer_en: 'Ministry of Health, Labour and Welfare (instrument)', region: 'japan', predecessor: null, edition_labels: ['基本チェックリスト（Satake 2016）'], note: '年は妥当性研究の刊行年。尺度自体の制定年ではない' },
   ],
   pages: [
