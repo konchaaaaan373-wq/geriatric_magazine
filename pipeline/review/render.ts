@@ -57,8 +57,9 @@ function layout(ctx: PageContext, title: string, body: string): string {
 <span class="who">監修者：${esc(ctx.reviewerName)}（${esc(ctx.reviewerId)}）${ctx.roles ? `・役割：${esc(ctx.roles.map((r) => ROLE_JA[r] ?? r).join('・') || 'なし')}` : ''}</span></header><main>${flash}${body}</main></body></html>`;
 }
 
+// opened：画面を描いた時刻。照合の所要時間の実測に使う（O02）
 const hidden = (ctx: PageContext, fields: Record<string, string | number>) =>
-  `<input type="hidden" name="csrf" value="${esc(ctx.csrf)}">` + Object.entries(fields).map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}">`).join('');
+  `<input type="hidden" name="csrf" value="${esc(ctx.csrf)}"><input type="hidden" name="opened" value="${Date.now()}">` + Object.entries(fields).map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}">`).join('');
 
 function statusBadge(verifiedBy: string | null, dataStatus: string): string {
   if (verifiedBy) return `<span class="badge b-ok">照合済み</span>`;

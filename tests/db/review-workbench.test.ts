@@ -247,8 +247,16 @@ describe('review server', () => {
   it('verifies an outcome through the form', async () => {
     const id = await evidenceByPmid('39094592');
     const o = (await evidenceDetail(db, id))!.outcomes.find((x) => x.value != null && !x.verified_by)!;
-    const r = await http('POST', '/action', { origin: `http://${base.host}`, body: { csrf, op: 'verify_outcome', outcome_id: String(o.outcome_id), expected: o.row_hash, back: `/evidence/${id}` } });
+    const r = await http('POST', '/action', { origin: `http://${base.host}`, body: { csrf, op: 'verify_outcome', outcome_id: String(o.outcome_id), expected: o.row_hash, back: `/evidence/${id}`, opened: String(Date.now() - 42_000) } });
     expect(r.status).toBe(303);
+    // 所要時間の実測（O02）：画面を描いてから記録までの時間が照合記録に付く
+    const t = (await db.query(`SELECT elapsed_ms FROM verification_events WHERE outcome_id=$1 ORDER BY verification_id DESC LIMIT 1`, [o.outcome_id])).rows[0].elapsed_ms;
+    expect(t).toBeGreaterThanOrEqual(42_000);
+    expect(t).toBeLessThan(120_000);
+    const { reviewMetrics } = await import('../../pipeline/review/metrics.ts');
+    const m = await reviewMetrics(db);
+    expect(m.per_reviewer.find((x) => x.reviewer_id === rev)!.timed).toBeGreaterThanOrEqual(1);
+    expect(m.estimate_hours).not.toBeNull();
     expect(r.location).toMatch(new RegExp(`^/evidence/${id}\\?ok=`));
     expect((await db.query(`SELECT verified_by FROM outcomes WHERE outcome_id=$1`, [o.outcome_id])).rows[0].verified_by).toBe(rev);
     const again = await http('POST', '/action', { body: { csrf, op: 'verify_outcome', outcome_id: String(o.outcome_id), expected: o.row_hash, back: `/evidence/${id}` } });

@@ -55,6 +55,7 @@ npm run snapshot:publish                                 # 公開用スナップ
 人が原文と照合した値と、人が裁定した訂正・撤回通知だけが公開の判断に使われます（DBで強制、ADR-0011）。
 ```sh
 npm run verify -- progress                 # 照合の進み具合（照合・訂正は npm run review:serve の作業台で）
+npm run verify -- metrics                  # 監修作業の実測（照合1件の所要時間・残りの量・見積り）
 npm run verify -- list GME-000031          # 原文と見比べる一覧
 npm run integrity -- list                  # 未裁定の通知
 ```

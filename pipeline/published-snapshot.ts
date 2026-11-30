@@ -33,7 +33,10 @@ export function verifyPublicSnapshot(snap: Snapshot): SnapshotProblem[] {
     if (e.retracted) add('snapshot-retracted-evidence', e.evidence_id);
     if (e.notice_open) add('snapshot-open-notice', e.evidence_id);
     for (const [k, f] of Object.entries(e.fields)) if (!f.human_verified) add('snapshot-unverified-field', `${e.evidence_id}.${k}`);
-    for (const o of e.outcomes) if (!o.human_verified) add('snapshot-unverified-outcome', e.evidence_id);
+    for (const o of e.outcomes) {
+      if (!o.human_verified) add('snapshot-unverified-outcome', e.evidence_id);
+      if (o.locator && Object.keys(o.locator).some((k) => k !== 'section' && k !== 'source_url')) add('snapshot-outcome-ai-note', e.evidence_id);
+    }
   }
   for (const a of snap.articles) if (!a.human_approved) add('snapshot-unapproved-article', a.asset_id);
   for (const t of snap.topics) if (t.page && !t.page.human_approved) add('snapshot-unapproved-topic-page', t.topic_id);

@@ -105,7 +105,18 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
         const expected = Buffer.from(csrf);
         if (token.length !== expected.length || !timingSafeEqual(token, expected)) return send(res, 403, renderError(ctx, 403, 'フォームの有効期限が切れています。ページを開き直してください。'));
         const back = safeBack(f.get('back'));
-        const go = (q: 'ok' | 'err', text: string) => { res.writeHead(303, { location: `${back}?${q}=${encodeURIComponent(text)}`, 'cache-control': 'no-store' }); res.end(); };
+        const go = async (q: 'ok' | 'err', text: string) => {
+          if (q === 'ok') await recordElapsed().catch(() => undefined);
+          res.writeHead(303, { location: `${back}?${q}=${encodeURIComponent(text)}`, 'cache-control': 'no-store' }); res.end();
+        };
+        // 照合の所要時間（画面を描いてから記録まで）を、この要求で作られた照合記録に付ける（O02）
+        const lastBefore = Number((await db.query(`SELECT COALESCE(max(verification_id),0) AS n FROM verification_events`)).rows[0].n);
+        const opened = Number(f.get('opened'));
+        const elapsed = Number.isFinite(opened) && opened > 0 ? Date.now() - opened : null;
+        const recordElapsed = async () => {
+          if (elapsed == null || elapsed < 0 || elapsed > 6 * 3600 * 1000) return;
+          await db.query(`UPDATE verification_events SET elapsed_ms=$1 WHERE verification_id > $2 AND reviewer_id=$3 AND elapsed_ms IS NULL`, [elapsed, lastBefore, reviewerId]);
+        };
         try {
           const op = f.get('op');
           const outcomeId = Number(f.get('outcome_id'));
