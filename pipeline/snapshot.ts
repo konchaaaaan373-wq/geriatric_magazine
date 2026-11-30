@@ -11,6 +11,8 @@ import { sha256 } from './hash.ts';
 import { identifierUrl, type IdType } from './ids.ts';
 import type { PartialDate } from './dates.ts';
 import type { EditorialStatus } from './types.ts';
+import type { ConceptContent, ConceptSourceView } from './concept/content.ts';
+import { conceptSourceKeys } from './concept/content.ts';
 import {
   SNAPSHOT_SCHEMA_VERSION,
   type AssetView, type Channel, type EvidenceView, type InternalView, type Snapshot, type TopicView,
@@ -45,6 +47,7 @@ export interface FullModel {
   metadataPublishable: Record<string, boolean>;
   topics: { topic_id: string; name_ja: string; name_en: string | null; sort_order: number }[];
   assets: AssetModel[];
+  referenceSources: ConceptSourceView[];
   internal: InternalView;
 }
 
@@ -90,6 +93,9 @@ export function selectForChannel(model: FullModel, channel: Channel, generatedAt
     if (v && a.asset_kind === 'evidence_summary' && a.primary_evidence_id) summaries.set(a.primary_evidence_id, v);
   }
   const articles = [...views.values()].filter((v) => v.asset_kind === 'article');
+  const concepts = [...views.values()].filter((v) => v.asset_kind === 'concept' && v.extra['concept']).sort((a, b) => a.slug.localeCompare(b.slug));
+  const citedKeys = new Set(concepts.flatMap((c) => conceptSourceKeys(c.extra['concept'] as ConceptContent)));
+  const concept_sources = model.referenceSources.filter((s) => citedKeys.has(s.source_key));
 
   const evidence: EvidenceView[] = [];
   for (const e of model.evidence) {
@@ -128,14 +134,14 @@ export function selectForChannel(model: FullModel, channel: Channel, generatedAt
     .sort((a, b) => a.sort_order - b.sort_order);
 
   evidence.sort((a, b) => (b.pub_date?.iso ?? '').localeCompare(a.pub_date?.iso ?? '') || a.evidence_id.localeCompare(b.evidence_id));
-  const body = { evidence, topics, articles, internal: channel === 'preview' ? model.internal : null };
+  const body = { evidence, topics, articles, concepts, concept_sources, internal: channel === 'preview' ? model.internal : null };
   return {
     meta: {
       schema_version: SNAPSHOT_SCHEMA_VERSION,
       channel,
       generated_at: generatedAt,
       content_hash: sha256(body),
-      counts: { evidence: evidence.length, topics: topics.length, articles: articles.length },
+      counts: { evidence: evidence.length, topics: topics.length, articles: articles.length, concepts: concepts.length },
     },
     ...body,
   };
@@ -247,7 +253,9 @@ export async function loadModel(db: Db): Promise<FullModel> {
   };
   const perms = await db.query<{ source_id: string; publish: string }>(`SELECT source_id, publish FROM source_permissions WHERE data_kind = 'metadata'`);
   const metadataPublishable = Object.fromEntries(perms.rows.map((p) => [p.source_id, p.publish === 'allowed' || p.publish === 'conditional']));
-  return { evidence, translations, metadataPublishable, topics, assets, internal };
+  const referenceSources = (await db.query(
+    `SELECT source_key, title, url, doi, pmid, kind, edition, scope, rights_decision FROM reference_sources ORDER BY source_key`)).rows as ConceptSourceView[];
+  return { evidence, translations, metadataPublishable, topics, assets, referenceSources, internal };
 }
 
 export const SNAPSHOT_DIR = new URL('../data/snapshots/', import.meta.url).pathname;

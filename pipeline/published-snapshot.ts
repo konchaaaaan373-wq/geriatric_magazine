@@ -27,7 +27,7 @@ export function verifyPublicSnapshot(snap: Snapshot): SnapshotProblem[] {
   const add = (rule: string, detail: string) => p.push({ rule, detail });
   if (snap.meta.channel !== 'public') add('channel', `snapshot channel is ${snap.meta.channel}`);
   if (snap.internal !== null) add('internal-in-snapshot', 'public snapshot carries internal view');
-  const body = { evidence: snap.evidence, topics: snap.topics, articles: snap.articles, internal: snap.internal };
+  const body = { evidence: snap.evidence, topics: snap.topics, articles: snap.articles, concepts: snap.concepts, concept_sources: snap.concept_sources, internal: snap.internal };
   if (sha256(body) !== snap.meta.content_hash) add('content-hash', 'content does not match meta.content_hash (edited by hand?)');
   for (const e of snap.evidence) {
     if (!e.summary?.human_approved) add('snapshot-unapproved-evidence', e.evidence_id);
@@ -38,5 +38,11 @@ export function verifyPublicSnapshot(snap: Snapshot): SnapshotProblem[] {
   }
   for (const a of snap.articles) if (!a.human_approved) add('snapshot-unapproved-article', a.asset_id);
   for (const t of snap.topics) if (t.page && !t.page.human_approved) add('snapshot-unapproved-topic-page', t.topic_id);
+  if (!Array.isArray(snap.concepts) || !Array.isArray(snap.concept_sources)) add('snapshot-shape', 'concepts / concept_sources missing (regenerate with npm run snapshot:publish)');
+  for (const c of snap.concepts ?? []) {
+    if (!c.human_approved || c.asset_kind !== 'concept') add('snapshot-unapproved-concept', c.asset_id);
+    if (!c.extra['concept']) add('snapshot-concept-without-content', c.asset_id);
+  }
+  for (const s of snap.concept_sources ?? []) if (s.rights_decision !== 'approved_for_summary') add('snapshot-concept-source-rights', s.source_key);
   return p;
 }

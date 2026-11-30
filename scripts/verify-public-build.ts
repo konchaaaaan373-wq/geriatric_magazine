@@ -35,6 +35,7 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
 
   const approvedEvidence = new Set(snap.evidence.filter((e) => e.summary?.human_approved && !e.retracted).map((e) => e.evidence_id));
   const approvedSlugs = new Set(snap.articles.filter((a) => a.human_approved).map((a) => a.slug));
+  const approvedConcepts = new Set((snap.concepts ?? []).filter((c) => c.human_approved).map((c) => c.slug));
 
   if (existsSync(join(dist, 'internal'))) add('internal/', 'internal-pages', 'internal directory exists in public build');
 
@@ -47,6 +48,9 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     for (const m of text.matchAll(/GME-\d{6}/g)) if (!approvedEvidence.has(m[0])) add(file, 'unapproved-evidence-ref', m[0]);
     const lm = file.match(/^learn\/([^/]+)\/index\.html$/);
     if (lm && !approvedSlugs.has(lm[1]!)) add(file, 'unapproved-article-page', lm[1]!);
+    const cm = file.match(/^concepts\/([^/]+)\/index\.html$/);
+    if (cm && !approvedConcepts.has(cm[1]!)) add(file, 'unapproved-concept-page', cm[1]!);
+    for (const m of text.matchAll(/href="\/concepts\/([^/"#]+)\//g)) if (!approvedConcepts.has(m[1]!)) add(file, 'unapproved-concept-link', m[1]!);
     if (file.endsWith('.html')) {
       const markup = text.replace(/<script\b[\s\S]*?<\/script>/g, '');
       if (/<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>/.test(text)) add(file, 'inline-script', 'inline executable script breaks CSP script-src self');
@@ -77,6 +81,8 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     if (ev && !approvedEvidence.has(ev[1]!)) add('sitemap.xml', 'sitemap-unapproved', path);
     const ar = path.match(/^\/learn\/([^/]+)\/$/);
     if (ar && !approvedSlugs.has(ar[1]!)) add('sitemap.xml', 'sitemap-unapproved', path);
+    const cp = path.match(/^\/concepts\/([^/]+)\/$/);
+    if (cp && !approvedConcepts.has(cp[1]!)) add('sitemap.xml', 'sitemap-unapproved', path);
   }
   return v;
 }

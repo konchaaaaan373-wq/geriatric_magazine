@@ -140,10 +140,13 @@ meta: { schema_version, channel, generated_at, content_hash, counts, source? }  
 evidence[]: EvidenceView（書誌・識別子・テーマ・fields・outcomes・assessments・summary・integrity・retracted・notice_open）
 topics[]:   TopicView（page と evidence_ids / article_ids）
 articles[]: AssetView
+concepts[]: AssetView（asset_kind='concept'。本文は extra.concept：definition / sections[].paragraphs / timeline / criteria、ADR-0012）
+concept_sources[]: concepts が引用する原典（source_key・title・url・doi・pmid・kind・edition・scope・rights_decision）
 internal:   preview のみ（レビュー待ち・取込記録・情報源・AI利用）
 ```
 - `public` には、人の承認を経た版、人が照合した項目・数値・訳題だけが入る。訂正・撤回・懸念表明が未裁定または確定の研究（`notice_open`）は入らない。
 - `content_hash` は `generated_at` を含まない。同じ内容なら同じ値。
+- 基本概念は、すべての項目を人が原典で照合し、引用する原典の利用を人が判断し、承認・公開した版だけが public に入る。`concept_sources` の `rights_decision` は public では常に `approved_for_summary`。
 
 ## 8. 操作（CLI）
 ```
@@ -152,6 +155,7 @@ npm run db:seed
 npm run snapshot -- public|preview
 npm run validate:work                               # work-clinical/1 の検証のみ
 npm run import:work                                 # 実研究20件の下書きを取込（未照合・AI下書き）
+npm run import:reference -- <非公開ファイル>        # 基本概念（work-reference/1）を AI の版として取込。リポジトリ外のファイルのみ（ADR-0012）
 npm run review -- add-reviewer <id> <表示名>        # 人のみ。AIは登録できない
 npm run review -- submit <asset_id>
 npm run review -- approve <asset_id> <reviewer_id> [メモ]

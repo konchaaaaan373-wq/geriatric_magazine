@@ -3,11 +3,12 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 
 // 件数はプレビュー用スナップショットから求める（取込件数が変わってもテストを書き換えない）
-const SNAP = JSON.parse(readFileSync(new URL('../../data/snapshots/preview/snapshot.json', import.meta.url), 'utf8')) as { evidence: { topics: string[] }[] };
+const SNAP = JSON.parse(readFileSync(new URL('../../data/snapshots/preview/snapshot.json', import.meta.url), 'utf8')) as { evidence: { topics: string[] }[]; concepts?: { slug: string; human_approved: boolean }[] };
+const CONCEPT_PAGES = (SNAP.concepts ?? []).map((c) => `/concepts/${c.slug}/`);
 const TOTAL = SNAP.evidence.length;
 const CGA = SNAP.evidence.filter((e) => e.topics.includes('cga')).length;
 
-const PAGES = ['/', '/evidence/', '/evidence/GME-000001/', '/topics/', '/topics/polypharmacy/', '/learn/', '/learn/too-many-medicines/', '/about/', '/methods/', '/internal/', '/internal/sources/', '/internal/design/'];
+const PAGES = ['/', '/evidence/', '/evidence/GME-000001/', '/topics/', '/topics/polypharmacy/', '/learn/', '/learn/too-many-medicines/', '/about/', '/methods/', '/internal/', '/internal/sources/', '/internal/design/', '/concepts/', ...CONCEPT_PAGES];
 const WIDTHS = [320, 375, 390, 768, 1280, 1440];
 
 test.describe('layout: no horizontal scrolling', () => {
@@ -124,4 +125,29 @@ test('a known original-source discrepancy remains visible beside draft results',
       await expect.poll(() => table.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
     }
   }
+});
+
+test('home and navigation lead to the basic concepts', async ({ page }) => {
+  await page.goto('/');
+  const section = page.getByRole('region', { name: '基本概念' });
+  await expect(section.getByRole('link', { name: 'フレイル' })).toBeVisible();
+  await expect(section.getByRole('link', { name: 'サルコペニア' })).toBeVisible();
+  await section.getByRole('link', { name: '基本概念の一覧' }).click();
+  await expect(page).toHaveURL(/\/concepts\/$/);
+  await expect(page.getByRole('heading', { level: 1, name: '基本概念' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: '主要' }).getByRole('link', { name: /基本概念/ })).toHaveAttribute('aria-current', 'page');
+});
+
+test('a draft concept page states it is unreviewed and keeps criteria tables keyboard-scrollable', async ({ page }) => {
+  test.skip(CONCEPT_PAGES.length === 0, 'no concept drafts in this preview snapshot');
+  await page.goto(CONCEPT_PAGES[0]!);
+  const draft = !(SNAP.concepts ?? [])[0]!.human_approved;
+  if (draft) await expect(page.getByRole('note').filter({ hasText: '人の監修を受けていません' })).toBeVisible();
+  const region = page.locator('.table-scroll').first();
+  if (await region.count()) {
+    await region.focus();
+    await expect(region).toBeFocused();
+  }
+  await page.getByRole('navigation', { name: /の内容$/ }).getByRole('link', { name: '原典' }).click();
+  await expect(page).toHaveURL(/#sources$/);
 });

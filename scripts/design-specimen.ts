@@ -46,6 +46,6 @@ export function designSpecimen(): Snapshot {
   for (const t of topics) t.evidence_ids = evidence.filter((e) => e.topics.includes(t.topic_id)).map((e) => e.evidence_id);
   topics[0]!.article_ids = [asset.asset_id];
   topics[0]!.page = { ...asset, asset_id: 'SPECIMEN-TOPIC', asset_kind: 'topic_page', title: '表示確認用のテーマ解説', evidence_ids: ['SPECIMEN-001'] };
-  const body = { evidence, topics, articles: [asset], internal: { review_queue: [], ingestion_runs: [], source_state: [], sources: [], integrity_events: [], identity_conflicts: 0, ai_runs: [] } };
+  const body = { evidence, topics, articles: [asset], concepts: [], concept_sources: [], internal: { review_queue: [], ingestion_runs: [], source_state: [], sources: [], integrity_events: [], identity_conflicts: 0, ai_runs: [] } };
   return { meta: { schema_version: 1, channel: 'preview', generated_at: updated, content_hash: sha256(body), counts: { evidence: evidence.length, topics: topics.length, articles: 1 }, source: 'fixture' }, ...body };
 }

@@ -24,6 +24,7 @@
     "review:serve": "tsx scripts/review-server.ts",
     "verify": "tsx pipeline/cli.ts verify",
     "integrity": "tsx pipeline/cli.ts integrity",
+    "import:reference": "tsx pipeline/cli.ts import-reference",
     "reference:build": "tsx scripts/build-reference-review.ts",
     "daily": "tsx pipeline/cli.ts daily",
     "import:work": "tsx pipeline/cli.ts import-work",

@@ -3,6 +3,7 @@
  *   migrate | seed | snapshot <public|preview> | daily | backup <file> | restore <file>
  *   import-work [dir]                     … work-clinical/1 の臨床データ下書き、記事下書き、自己検証の指摘を取り込む（未照合・AI下書き）
  *   validate-work [dir]                   … 取り込まずに検証だけ行う
+ *   import-reference <file>               … 基本概念の受け渡し（work-reference/1、非公開ファイル）を AI の版として取り込む（ADR-0012）
  *   review add-reviewer <id> <表示名>      … 実在の人だけを登録する
  *   review submit <asset_id>
  *   review approve|request-changes <asset_id> <reviewer_id> [メモ]
@@ -20,6 +21,7 @@ import { runDaily } from './daily.ts';
 import { backup, restore, tableCounts } from './backup.ts';
 import { emergencyUnpublish, publish, recordReview, submitForReview } from './editorial.ts';
 import { importWorkReview } from './import/work-review.ts';
+import { importReferenceFile } from './import/reference.ts';
 import { importWorkClinical, loadWorkImport, validateWorkImport } from './import/work-clinical.ts';
 import { isUserError, runIntegrityCommand, runVerifyCommand } from './cli-review.ts';
 
@@ -54,6 +56,11 @@ try {
       const r = await importWorkClinical(db, dir ? await loadWorkImport(dir) : undefined, 'cli');
       const review = await importWorkReview(db, dir, 'cli');
       console.log(JSON.stringify({ ...r, review }, null, 1));
+      break;
+    }
+    case 'import-reference': {
+      if (!sub) throw new Error('import-reference <非公開の reference.json>');
+      console.log(JSON.stringify(await importReferenceFile(db, sub, 'cli'), null, 1));
       break;
     }
     case 'validate-work': {

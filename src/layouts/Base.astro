@@ -5,13 +5,14 @@ import { isPreview, isDesignSpecimen, allowIndexing, snapshot } from '../lib/dat
 interface Props {
   title: string;
   description?: string;
-  section?: 'home' | 'evidence' | 'topics' | 'learn' | 'about' | 'internal';
+  section?: 'home' | 'evidence' | 'concepts' | 'topics' | 'learn' | 'about' | 'internal';
 }
 const { title, description = '世界の老年医学の最新エビデンスを集め、専門医だけでなく、医療・介護に関わる人と市民に届ける。', section } = Astro.props;
 const meta = snapshot().meta;
 const fullTitle = section === 'home' ? '老年医学マガジン' : `${title}｜老年医学マガジン`;
 const nav = [
   { href: '/evidence/', label: '最新エビデンス', key: 'evidence', hint: '医療者向け' },
+  { href: '/concepts/', label: '基本概念', key: 'concepts', hint: '定義・基準' },
   { href: '/topics/', label: 'テーマ', key: 'topics', hint: '' },
   { href: '/learn/', label: '読みもの', key: 'learn', hint: '一般向け' },
   { href: '/about/', label: '理念と方法', key: 'about', hint: '' },

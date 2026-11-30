@@ -1,0 +1,151 @@
+---
+/**
+ * 基本概念のページ（ADR-0012）。public は人が原典と照合して承認し、原典の利用判断が済んだ版だけ（スナップショットの選別と公開ゲートで保証）。
+ * preview は AI 下書き・未照合を含み、状態を必ず表示する。
+ */
+import Base from '../../layouts/Base.astro';
+import Status from '../../components/Status.astro';
+import { conceptList, conceptSources, isPreview } from '../../lib/data';
+import { CONCEPT_CATALOG } from '../../lib/concepts';
+import { ROLE_LABEL, SEX_LABEL, SOURCE_KIND_LABEL, criterionText, conceptItems, itemSourceKeys, type ConceptContent } from '../../../pipeline/concept/content';
+import type { AssetView } from '../../../pipeline/snapshot-types';
+
+export function getStaticPaths() {
+  return conceptList().map((c) => ({ params: { slug: c.slug }, props: { c } }));
+}
+interface Props { c: AssetView }
+const { c } = Astro.props;
+const concept = c.extra['concept'] as ConceptContent;
+const catalog = CONCEPT_CATALOG.find((x) => x.slug === c.slug);
+const all = new Map(conceptSources().map((s) => [s.source_key, s]));
+// 出典番号は本文で最初に現れた順
+const order: string[] = [];
+for (const i of conceptItems(concept)) for (const k of itemSourceKeys(i.item)) if (!order.includes(k)) order.push(k);
+const sources = order.map((k) => all.get(k)).filter((s): s is NonNullable<typeof s> => !!s);
+const num = new Map(sources.map((s, n) => [s.source_key, n + 1]));
+const cites = (keys: { source_id: string; locator: string }[]) => keys.map((k) => ({ n: num.get(k.source_id), key: k.source_id, locator: k.locator })).filter((x) => x.n);
+const editions = [...new Set(concept.criteria.map((k) => k.edition))];
+const jump = [
+  { id: 'definition', label: '定義' },
+  ...concept.sections.map((s) => ({ id: `s-${s.id}`, label: s.heading })),
+  ...(concept.criteria.length ? [{ id: 'criteria', label: '基準を比較' }] : []),
+  ...(concept.timeline.length ? [{ id: 'history', label: '変遷' }] : []),
+  { id: 'sources', label: '原典' },
+];
+const updated = c.updated_at.slice(0, 10);
+---
+<Base title={c.title} section="concepts" description={c.dek ?? `${catalog?.name ?? c.title}の定義と基準`}>
+  <article class="wrap concept">
+    <header class="page-head concept__head">
+      <p class="kicker kicker--pro">基本概念・医療者向け</p>
+      <h1>{c.title}</h1>
+      {c.dek && <p class="page-head__lead">{c.dek}</p>}
+      <p class="concept__state">
+        {c.human_approved
+          ? <span>監修者が原典と照合して承認した第{c.version_no}版（{updated}）</span>
+          : <><Status status={c.editorial_status} /><span>{c.created_by_kind === 'ai' ? 'AIによる下書き' : '人が編集した版'}・第{c.version_no}版・原典との照合と監修の前</span></>}
+      </p>
+      {isPreview && !c.human_approved && <p class="concept__warn" role="note">この版は人の監修を受けていません。数値・基準は原典で確かめるまで使わないでください。公開版には表示されません。</p>}
+    </header>
+
+    <nav class="concept__jump" aria-label={`${c.title}の内容`}>
+      <ul>{jump.map((j) => <li><a href={`#${j.id}`}>{j.label}</a></li>)}</ul>
+    </nav>
+
+    <section id="definition" class="concept__definition" aria-labelledby="h-definition">
+      <h2 id="h-definition">定義</h2>
+      <p>{concept.definition.text}{cites(concept.definition.citations).map((x) => <a class="cite" href={`#src-${x.key}`} title={x.locator} aria-label={`原典${x.n}（${x.locator}）`}>[{x.n}]</a>)}</p>
+    </section>
+
+    {concept.sections.map((s) => (
+      <section id={`s-${s.id}`} class="concept__section" aria-labelledby={`h-${s.id}`}>
+        <h2 id={`h-${s.id}`}>{s.heading}</h2>
+        {s.paragraphs.map((p) => <p>{p.text}{cites(p.citations).map((x) => <a class="cite" href={`#src-${x.key}`} title={x.locator} aria-label={`原典${x.n}（${x.locator}）`}>[{x.n}]</a>)}</p>)}
+      </section>
+    ))}
+
+    {concept.criteria.length > 0 && (
+      <section id="criteria" class="concept__criteria" aria-labelledby="h-criteria">
+        <h2 id="h-criteria">基準を比較する</h2>
+        <p class="concept__note">基準は版・対象集団・性別・測定法・補正ごとに異なります。値だけを取り出して使わず、原典の該当箇所を確かめてください。個人の診断・治療の判断に使うものではありません。</p>
+        {editions.map((ed, n) => (
+          <div class="criteria-group">
+            <h3 id={`ed-${n}`}>{ed}</h3>
+            <div class="table-scroll" role="region" aria-labelledby={`ed-${n}`} tabindex="0">
+              <table>
+                <thead><tr><th scope="col">構成要素</th><th scope="col">対象</th><th scope="col">境界</th><th scope="col">測定・補正</th><th scope="col">原典</th></tr></thead>
+                <tbody>
+                  {concept.criteria.filter((k) => k.edition === ed).map((k) => (
+                    <tr>
+                      <th scope="row">{k.component}<span class="sub">{ROLE_LABEL[k.role]}</span></th>
+                      <td>{SEX_LABEL[k.sex]}<span class="sub">{k.age}</span><span class="sub">{k.population}</span></td>
+                      <td class="num-cell"><strong>{criterionText(k)}</strong></td>
+                      <td>{k.method}<span class="sub">{k.normalization}</span></td>
+                      <td>{num.get(k.source_id) && <a href={`#src-${k.source_id}`}>[{num.get(k.source_id)}]</a>}<span class="sub">{k.locator}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ))}
+      </section>
+    )}
+
+    {concept.timeline.length > 0 && (
+      <section id="history" class="concept__history" aria-labelledby="h-history">
+        <h2 id="h-history">概念の変遷</h2>
+        <ol>
+          {concept.timeline.map((t) => (
+            <li><span class="year num">{t.year}</span><p>{t.text}{cites(t.citations).map((x) => <a class="cite" href={`#src-${x.key}`} title={x.locator} aria-label={`原典${x.n}（${x.locator}）`}>[{x.n}]</a>)}</p></li>
+          ))}
+        </ol>
+      </section>
+    )}
+
+    <section id="sources" class="concept__sources" aria-labelledby="h-sources">
+      <h2 id="h-sources">原典</h2>
+      <ol>
+        {sources.map((s) => (
+          <li id={`src-${s.source_key}`}>
+            <a href={s.url} rel="noopener noreferrer">{s.title}</a>
+            <span class="sub">{SOURCE_KIND_LABEL[s.kind]}・{s.edition}{s.pmid && <>・<a href={`https://pubmed.ncbi.nlm.nih.gov/${s.pmid}/`} rel="noopener noreferrer">PubMed {s.pmid}</a></>}{s.doi && <>・<a href={`https://doi.org/${s.doi}`} rel="noopener noreferrer">DOI</a></>}</span>
+          </li>
+        ))}
+      </ol>
+      <p class="concept__note">原典の文章・図表は転載せず、編集部の要約と原典へのリンクで示しています。</p>
+    </section>
+
+    <p class="concept__back"><a href="/concepts/">基本概念の一覧へ</a></p>
+  </article>
+</Base>
+<style>
+  .concept { max-width: 60rem; }
+  .concept__state { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; font-size: var(--fs-sm); color: var(--ink-2); margin: var(--space-3) 0 0; }
+  .concept__warn { margin: var(--space-3) 0 0; padding: var(--space-3); background: var(--status-draft-bg); color: var(--status-draft-ink); font-size: var(--fs-sm); }
+  .concept__jump ul { list-style: none; margin: var(--space-4) 0 0; padding: var(--space-3) 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .concept__jump a { display: inline-flex; min-height: 44px; align-items: center; }
+  .concept section { margin-top: var(--space-6); }
+  .concept h2 { font-family: var(--font-serif); font-size: var(--fs-lg); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); margin-bottom: var(--space-3); }
+  .concept h3 { font-size: var(--fs-md); margin: var(--space-5) 0 var(--space-2); }
+  .concept p { max-width: 42rem; line-height: 1.9; }
+  .concept__definition p { font-size: var(--fs-md); }
+  .cite { font-size: 0.8em; margin-left: 0.15em; vertical-align: super; text-decoration: none; }
+  .concept__note { font-size: var(--fs-sm); color: var(--ink-2); }
+  .table-scroll { overflow-x: auto; border: 1px solid var(--rule); }
+  .table-scroll:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .concept table { border-collapse: collapse; width: 100%; min-width: 44rem; font-size: var(--fs-sm); }
+  .concept th, .concept td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--rule); }
+  .concept thead th { background: var(--paper-sunk); font-weight: 700; white-space: nowrap; }
+  .concept .sub { display: block; color: var(--ink-2); font-size: 0.92em; font-weight: 400; }
+  .num-cell strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .concept__history ol { list-style: none; padding: 0; margin: 0; }
+  .concept__history li { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); }
+  @media (min-width: 48rem) { .concept__history li { grid-template-columns: 9rem 1fr; gap: var(--space-4); } }
+  .concept__history p { margin: 0; }
+  .year { font-weight: 700; }
+  .concept__sources ol { padding-left: 1.5em; }
+  .concept__sources li { padding: var(--space-2) 0; }
+  .concept__sources li:target { background: var(--status-draft-bg); }
+  .concept__back { margin-top: var(--space-6); }
+</style>

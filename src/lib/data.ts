@@ -45,3 +45,7 @@ export const articleList = (): AssetView[] => snapshot().articles;
 export const evidenceById = (id: string) => snapshot().evidence.find((e) => e.evidence_id === id);
 export const topicById = (id: string) => snapshot().topics.find((t) => t.topic_id === id);
 export const articleById = (id: string) => snapshot().articles.find((a) => a.asset_id === id);
+/** 基本概念（ADR-0012）。古い公開用スナップショット（concepts なし）も読めるようにする */
+export const conceptList = (): AssetView[] => snapshot().concepts ?? [];
+export const conceptSources = () => snapshot().concept_sources ?? [];
+export const conceptBySlug = (slug: string) => conceptList().find((c) => c.slug === slug);

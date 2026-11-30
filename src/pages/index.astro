@@ -3,7 +3,8 @@ import Base from '../layouts/Base.astro';
 import EvidenceRow from '../components/EvidenceRow.astro';
 import Status from '../components/Status.astro';
 import EmptyState from '../components/EmptyState.astro';
-import { evidenceList, articleList, topicList, isPreview } from '../lib/data';
+import { evidenceList, articleList, topicList, conceptList, isPreview } from '../lib/data';
+import { CONCEPT_CATALOG } from '../lib/concepts';
 
 const evidence = evidenceList().slice(0, 6);
 const articles = articleList();
@@ -12,6 +13,8 @@ const topics = topicList();
 const topicNames = Object.fromEntries(topics.map((t) => [t.topic_id, t.name_ja]));
 const total = evidenceList().length;
 const awaitingPublication = total === 0 && articles.length === 0;
+const concepts = conceptList();
+const conceptEntries = CONCEPT_CATALOG.map((e) => ({ ...e, page: concepts.find((c) => c.slug === e.slug) ?? null }));
 ---
 <Base title="老年医学マガジン" section="home">
   <section class="intro" aria-labelledby="mission">
@@ -80,6 +83,23 @@ const awaitingPublication = total === 0 && articles.length === 0;
     </section>
   </div>}
 
+  <section class="wrap concepts-strip" aria-labelledby="h-concepts">
+    <div class="section-head">
+      <p class="kicker kicker--pro">定義・基準</p>
+      <h2 id="h-concepts">基本概念</h2>
+      <a class="section-head__more" href="/concepts/">基本概念の一覧</a>
+    </div>
+    <p class="concepts-strip__lead">定義と、評価方法・診断基準の版ごとの違いを、原典に戻れる形で確かめる。</p>
+    <ul class="concepts-strip__list">
+      {conceptEntries.map((e) => (
+        <li>
+          <a href={e.page ? `/concepts/${e.slug}/` : '/concepts/'}>{e.name}</a>
+          <span>{e.scope}・{e.page?.human_approved ? '監修済み' : e.page && isPreview ? '下書き（試作版のみ）' : '監修中'}</span>
+        </li>
+      ))}
+    </ul>
+  </section>
+
   <section class="wrap topics-strip" aria-labelledby="h-topics">
     <h2 id="h-topics">{awaitingPublication ? 'これから取り上げるテーマ' : 'テーマから学ぶ'}</h2>
     <ul class="topics-strip__list">
@@ -135,6 +155,13 @@ const awaitingPublication = total === 0 && articles.length === 0;
   .more li { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); justify-items: start; }
   .more a { font-family: var(--font-serif); font-weight: 700; font-size: var(--fs-md); color: var(--ink); text-decoration: none; line-height: 1.5; }
   .more a:hover { text-decoration: underline; }
+  .concepts-strip { margin-top: var(--space-7); }
+  .concepts-strip__lead { margin: var(--space-3) 0 0; color: var(--ink-2); max-width: 46rem; }
+  .concepts-strip__list { list-style: none; padding: 0; margin: var(--space-3) 0 0; display: grid; }
+  @media (min-width: 48rem) { .concepts-strip__list { grid-template-columns: repeat(3, 1fr); column-gap: var(--space-5); } }
+  .concepts-strip__list li { border-bottom: 1px solid var(--rule); padding: var(--space-3) 0; display: grid; }
+  .concepts-strip__list a { font-weight: 700; font-size: var(--fs-md); font-family: var(--font-serif); min-height: 44px; display: inline-flex; align-items: center; }
+  .concepts-strip__list span { font-size: var(--fs-sm); color: var(--ink-2); }
   .topics-strip { margin-top: var(--space-7); }
   .topics-strip h2, .how h2 { font-size: var(--fs-lg); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); }
   .topics-strip__list { list-style: none; padding: 0; margin: var(--space-3) 0 0; display: grid; gap: 0; }

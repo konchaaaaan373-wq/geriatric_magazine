@@ -4,6 +4,7 @@
  */
 import type { PartialDate } from './dates.ts';
 import type { DataStatus, EditorialStatus } from './types.ts';
+import type { ConceptSourceView } from './concept/content.ts';
 
 export const SNAPSHOT_SCHEMA_VERSION = 1;
 
@@ -58,7 +59,7 @@ export interface BodySectionView {
 
 export interface AssetView {
   asset_id: string;
-  asset_kind: 'evidence_summary' | 'topic_page' | 'article';
+  asset_kind: 'evidence_summary' | 'topic_page' | 'article' | 'concept';
   audience: 'professional' | 'public';
   slug: string;
   topic_id: string | null;
@@ -141,12 +142,16 @@ export interface Snapshot {
     channel: Channel;
     generated_at: string;
     content_hash: string;
-    counts: { evidence: number; topics: number; articles: number };
+    counts: { evidence: number; topics: number; articles: number; concepts?: number };
     /** 生成元。公開用スナップショット（data/published）に記録する。content_hash には含めない */
     source?: 'fixture' | 'database';
   };
   evidence: EvidenceView[];
   topics: TopicView[];
   articles: AssetView[];
+  /** 基本概念（定義・診断基準、ADR-0012）。本文は extra.concept。public は人の承認済みで公開中の版だけ */
+  concepts: AssetView[];
+  /** concepts が引用する原典。public は公開中の概念が引用するものだけ（人の利用判断が済んだもの） */
+  concept_sources: ConceptSourceView[];
   internal: InternalView | null;
 }
