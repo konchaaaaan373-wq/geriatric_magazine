@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Body from '../../components/Body.astro';
 import Status from '../../components/Status.astro';
 import { evidenceList, topicList, articleList, isPreview } from '../../lib/data';
-import { DATA_STATUS_LABEL, FIELD_LABEL, LANG_LABEL, TRANSLATION_LABEL, formatEstimate, formatPartialDateJa } from '../../lib/labels';
+import { DATA_STATUS_LABEL, FIELD_LABEL, LANG_LABEL, TRANSLATION_LABEL, formatEstimate, formatPartialDateJa, verifiedLabel } from '../../lib/labels';
 import type { EvidenceView, FieldView } from '../../../pipeline/snapshot-types';
 
 export function getStaticPaths() {
@@ -26,7 +26,7 @@ const show = (f: FieldView | undefined): { text: string | null; status: string }
   if (!f) return { text: null, status: '未抽出' };
   const v = f.value as unknown;
   const text = v == null ? null : typeof v === 'object' && v && 'label_ja' in v ? String((v as { label_ja: string }).label_ja) : typeof v === 'object' && v && 'text' in v ? String((v as { text: string }).text) : Array.isArray(v) ? v.map(String).join('／') : String(v);
-  return { text, status: f.human_verified ? '人が原文と照合済み' : DATA_STATUS_LABEL[f.data_status] };
+  return { text, status: verifiedLabel(f) };
 };
 const authorLine = e.authors.join(', ') + (e.author_count && e.author_count > e.authors.length ? ` ほか（計${e.author_count}名）` : '');
 const reviewed = e.summary?.human_approved === true;
@@ -81,7 +81,7 @@ const reviewed = e.summary?.human_approved === true;
                       <th scope="row">{o.name}{o.population && <span class="sub">{o.population}</span>}</th>
                       <td>{[o.comparison, o.timepoint].filter(Boolean).join('／') || '—'}</td>
                       <td class="num-cell">{formatEstimate(o) ?? DATA_STATUS_LABEL[o.data_status]}{o.absolute_effect && <span class="sub">{o.absolute_effect}</span>}</td>
-                      <td>{o.human_verified ? '照合済み' : DATA_STATUS_LABEL[o.data_status]}</td>
+                      <td>{verifiedLabel(o)}</td>
                     </tr>
                   ))}
                 </tbody>

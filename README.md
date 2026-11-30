@@ -46,6 +46,15 @@ npm run review:serve -- --reviewer <id>                  # 監修作業台（手
 npm run snapshot:publish                                 # 公開用スナップショットの更新（ADR-0006）
 ```
 
+## 照合と裁定（人の作業）
+人が原文と照合した値と、人が裁定した訂正・撤回通知だけが公開の判断に使われます（DBで強制、ADR-0011）。
+```sh
+npm run verify -- progress                 # 照合の進み具合（照合・訂正は npm run review:serve の作業台で）
+npm run verify -- list GME-000031          # 原文と見比べる一覧
+npm run integrity -- list                  # 未裁定の通知
+```
+コマンドの一覧は `docs/data-spec.md` §8。
+
 ## 既定で無効にしているもの（変更には本人の承認が必要）
 外部APIからの自動取得、AI APIの有料呼び出し、定期実行（日次ジョブ）、本番デプロイ、検索エンジンへの公開。詳しくは `docs/status.md`。
 
