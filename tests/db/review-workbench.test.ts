@@ -175,6 +175,16 @@ describe('verification actions', () => {
     await expect(resolveIssue(db, { reviewerId: rev, issueId: Number(auto.issue_id), status: 'resolved', resolution: 'x' })).rejects.toThrow(/自動照合/);
   });
 
+  it('shows the paragraph and character diff between versions (I05)', async () => {
+    const { versionDiff } = await import('../../pipeline/review/model.ts');
+    const d = (await versionDiff(db, OPT))!;
+    expect(d.to).toBeGreaterThan(d.from);
+    const changed = d.ops.filter((o) => o.op === 'change');
+    expect(changed.length).toBeGreaterThan(0);
+    expect(changed.some((o) => o.op === 'change' && o.chars.some((c) => c.op === 'add' && c.text.includes('確認後の改稿')))).toBe(true);
+    expect((await versionDiff(db, OPT, 1, 1))!.ops.every((o) => o.op === 'same')).toBe(true);
+  });
+
   it('lists the queue with counts', async () => {
     const q = await reviewQueue(db);
     expect(q.evidence.length).toBeGreaterThanOrEqual(20);
@@ -213,6 +223,13 @@ describe('review server', () => {
     expect((await http('GET', '/', { host: 'evil.example:80' })).status).toBe(421);
     expect((await http('POST', '/action', { origin: 'https://evil.example', body: { csrf, op: 'sync_auto', asset_id: OPT } })).status).toBe(403);
     expect((await http('POST', '/action', { body: { op: 'sync_auto', asset_id: OPT } })).status).toBe(403);
+  });
+
+  it('renders the version diff page', async () => {
+    const r = await http('GET', `/asset/${OPT}/diff`);
+    expect(r.status).toBe(200);
+    expect(r.body).toContain('版の差分');
+    expect(r.body).toContain('<ins>');
   });
 
   it('renders the queue, a study and an article side by side', async () => {

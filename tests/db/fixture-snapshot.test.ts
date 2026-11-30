@@ -16,7 +16,7 @@ afterAll(async () => { await db.end(); });
 
 describe('fixture snapshot without a database server', () => {
   // 実行時刻（now()）だけは実行ごとに変わるので比較から外す。それ以外は完全一致を求める
-  const TIME_KEYS = new Set(['generated_at', 'content_hash', 'updated_at', 'detected_at', 'started_at', 'finished_at', 'created_at', 'hold_since']);
+  const TIME_KEYS = new Set(['generated_at', 'content_hash', 'updated_at', 'detected_at', 'started_at', 'finished_at', 'created_at', 'hold_since', 'last_ingestion']);
   const normalize = (v: unknown): unknown =>
     Array.isArray(v) ? v.map(normalize)
       : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, TIME_KEYS.has(k) ? 'T' : normalize(x)]))

@@ -122,3 +122,15 @@ describe('structured data (U06)', () => {
     expect(ldJson({ x: '</script><b>' })).not.toContain('</script>');
   });
 });
+
+describe('version diff (I05)', () => {
+  it('finds changed, added and removed paragraphs with character-level changes', async () => {
+    const { charDiff, diffUnits, units, diffSummary } = await import('../../pipeline/review/diff.ts');
+    expect(charDiff('高齢者の転倒', '高齢者の転倒予防')).toEqual([{ op: 'same', text: '高齢者の転倒' }, { op: 'add', text: '予防' }]);
+    const a = units([{ heading: '定義', blocks: [{ type: 'paragraphs', text: ['第一段落。', '第二段落。'] }] }]);
+    const b = units([{ heading: '定義', blocks: [{ type: 'paragraphs', text: ['第一段落を直した。', '第三段落。'] }] }, { heading: '出典', blocks: [{ type: 'list', items: ['A'] }] }]);
+    const ops = diffUnits(a, b);
+    expect(diffSummary(ops)).toEqual({ changed: 2, added: 2, removed: 0 });
+    expect(diffSummary(diffUnits(a, a))).toEqual({ changed: 0, added: 0, removed: 0 });
+  });
+});

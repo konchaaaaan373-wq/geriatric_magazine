@@ -18,9 +18,9 @@ import {
   addOutcome, approveAsset, correctOutcome, markOutcomeNotReported, raiseIssue, requestChanges, resolveIssue, reviseParagraph, submitAsset,
   syncAutoIssues, unverifyOutcome, verifyField, verifyOutcome, ReviewConflict, CHECKLIST, type OutcomePatch,
 } from '../pipeline/review/actions.ts';
-import { assetDetail, evidenceDetail, reviewQueue } from '../pipeline/review/model.ts';
+import { assetDetail, evidenceDetail, reviewQueue, versionDiff } from '../pipeline/review/model.ts';
 import { correctCriterion, CriterionConflict, decideRights, removeCriterion, unverifyCriterion, verifyCriterion, type Comparator, type CriterionPatch, type CriterionRole } from '../pipeline/review/concepts.ts';
-import { renderAsset, renderError, renderEvidence, renderQueue, type PageContext } from '../pipeline/review/render.ts';
+import { renderAsset, renderDiff, renderError, renderEvidence, renderQueue, type PageContext } from '../pipeline/review/render.ts';
 
 const MAX_BODY = 64 * 1024;
 
@@ -82,6 +82,12 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
         if (m) {
           const d = await evidenceDetail(db, m[1]!);
           return d ? send(res, 200, renderEvidence(ctx, d)) : send(res, 404, renderError(ctx, 404, '研究が見つかりません。'));
+        }
+        m = url.pathname.match(/^\/asset\/([A-Za-z0-9_.-]+)\/diff$/);
+        if (m) {
+          const n = (k: string) => { const v = Number(url.searchParams.get(k)); return Number.isInteger(v) && v > 0 ? v : undefined; };
+          const d = await versionDiff(db, m[1]!, n('from'), n('to'));
+          return d ? send(res, 200, renderDiff(ctx, d)) : send(res, 404, renderError(ctx, 404, '記事が見つかりません。'));
         }
         m = url.pathname.match(/^\/asset\/([A-Za-z0-9_.-]+)$/);
         if (m) {

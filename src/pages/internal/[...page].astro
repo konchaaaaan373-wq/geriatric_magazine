@@ -10,7 +10,7 @@ import { formatUpdated } from '../../lib/labels';
 
 export function getStaticPaths() {
   if (!isPreview) return [];
-  return [{ params: { page: undefined } }, { params: { page: 'sources' } }, { params: { page: 'design' } }];
+  return [{ params: { page: undefined } }, { params: { page: 'quality' } }, { params: { page: 'sources' } }, { params: { page: 'design' } }];
 }
 const page = Astro.params.page ?? 'queue';
 const snap = snapshot();
@@ -19,6 +19,7 @@ if (!internal) throw new Error('internal view requires preview snapshot');
 const KIND: Record<string, string> = { article: '一般向け記事', topic_page: 'テーマ解説', evidence_summary: '研究要約' };
 const tabs = [
   { href: '/internal/', key: 'queue', label: 'レビュー待ち・取込' },
+  { href: '/internal/quality/', key: 'quality', label: '品質の指標' },
   { href: '/internal/sources/', key: 'sources', label: '情報源と権利' },
   { href: '/internal/design/', key: 'design', label: 'デザイン見本' },
 ];
@@ -28,6 +29,27 @@ const perm = (s: string | null) => {
   const [acq, store, ai, pub] = (s ?? 'unknown/unknown/unknown/unknown').split('/'); // loadModel の連結順に合わせる
   return { acq, store, pub, ai };
 };
+// 品質の指標（O05）：照合・承認・権利の進み具合。値は試作スナップショットから数える
+const q = internal.quality;
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+const fieldsAll = sum(snap.evidence.map((e) => Object.keys(e.fields).length));
+const fieldsOk = sum(snap.evidence.map((e) => Object.values(e.fields).filter((f) => f.human_verified).length));
+const outAll = sum(snap.evidence.map((e) => e.outcomes.length));
+const outOk = sum(snap.evidence.map((e) => e.outcomes.filter((o) => o.human_verified).length));
+const concepts = snap.concepts ?? [];
+const critAll = sum(concepts.map((c) => c.criteria.length));
+const critOk = sum(concepts.map((c) => c.criteria.filter((k) => k.human_verified && k.data_status === 'reported').length));
+const assets = [...snap.articles, ...snap.evidence.map((e) => e.summary).filter((a) => a !== null), ...snap.topics.map((t) => t.page).filter((a) => a !== null), ...concepts.map((c) => c.page).filter((a) => a !== null)];
+const approved = assets.filter((a) => a.human_approved || a.editorial_status === 'approved' || a.editorial_status === 'published').length;
+const meters = [
+  { label: '研究の構造化項目（人が照合）', ok: fieldsOk, all: fieldsAll },
+  { label: '研究の結果の数値（人が照合）', ok: outOk, all: outAll },
+  { label: '基本概念の基準行（人が照合）', ok: critOk, all: critAll },
+  { label: '引用文献の利用条件（人が判断）', ok: q?.rights.decided ?? 0, all: (q?.rights.decided ?? 0) + (q?.rights.pending ?? 0) },
+  { label: '記事・要約・解説・基準ページ（人が承認）', ok: approved, all: assets.length },
+];
+const pct = (ok: number, all: number) => (all === 0 ? 0 : Math.round((ok / all) * 1000) / 10);
+const ROLE_JA: Record<string, string> = { verifier: '原文照合', medical_reviewer: '医学監修', rights_reviewer: '利用条件', publisher: '公開', adjudicator: '裁定' };
 const PERM_LABEL: Record<string, string> = { allowed: '可', conditional: '条件付', denied: '不可', unknown: '未確認' };
 ---
 <Base title="編集・レビュー（内部）" section="internal" description="内部用">
@@ -40,6 +62,37 @@ const PERM_LABEL: Record<string, string> = { allowed: '可', conditional: '条�
     <nav class="tabs" aria-label="内部画面">
       {tabs.map((t) => <a href={t.href} aria-current={page === t.key ? 'page' : undefined}>{t.label}</a>)}
     </nav>
+
+    {page === 'quality' && (
+      <>
+        <p class="page-head__lead quality-lead">照合・承認・権利の判断の進み具合です。数は試作スナップショット（{formatUpdated(snap.meta.generated_at)}）から数えています。目標値ではなく、監修の待ち行列の大きさを見るためのものです。</p>
+        <dl class="kpis">
+          <div><dt>重大な未確認事項（未解決）</dt><dd class="num">{q?.issues.blocking_open ?? '—'}</dd></div>
+          <div><dt>注意の事項（未解決）</dt><dd class="num">{q?.issues.advisory_open ?? '—'}</dd></div>
+          <div><dt>裁定待ちの訂正・撤回</dt><dd class="num">{internal.integrity_events.filter((i) => ['correction', 'retraction', 'expression_of_concern'].includes(i.kind) && ['candidate', 'confirmed'].includes(i.status)).length}</dd></div>
+          <div><dt>照合の記録（累計）</dt><dd class="num">{q?.verifications ?? '—'}</dd></div>
+          <div><dt>承認（累計）</dt><dd class="num">{q?.approvals ?? '—'}</dd></div>
+        </dl>
+        <section aria-labelledby="h-meters">
+          <h2 id="h-meters" class="h2">人による確認の進み具合</h2>
+          <ul class="meters">
+            {meters.map((m) => (
+              <li>
+                <span class="meters__label">{m.label}</span>
+                <span class="meters__bar" aria-hidden="true"><span style={`width:${pct(m.ok, m.all)}%`}></span></span>
+                <span class="meters__fig num">{m.ok} / {m.all}（{pct(m.ok, m.all)}%）</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section aria-labelledby="h-people">
+          <h2 id="h-people" class="h2">監修体制（ADR-0013）</h2>
+          <p>有効なレビュアー {q?.reviewers.active ?? 0} 人（本人確認のパスフレーズ設定済み {q?.reviewers.with_passphrase ?? 0} 人）。
+            {q && Object.keys(q.reviewers.by_role).length > 0 ? `役割：${Object.entries(q.reviewers.by_role).map(([r, n]) => `${ROLE_JA[r] ?? r} ${n}人`).join('、')}` : '役割を持つ人はまだいません（本人が登録・割当てる）。'}</p>
+          <p>最後の取込：{q?.last_ingestion ? formatUpdated(q.last_ingestion) : '記録なし'}。定期取得は本人の承認まで無効です。</p>
+        </section>
+      </>
+    )}
 
     {page === 'queue' && (
       <>
@@ -160,6 +213,14 @@ const PERM_LABEL: Record<string, string> = { allowed: '可', conditional: '条�
   .tabs { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); border-top: 2px solid var(--rule-strong); border-bottom: 1px solid var(--rule); }
   .tabs a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; font-size: var(--fs-sm); color: var(--ink); text-decoration: none; border-bottom: 2px solid transparent; }
   .tabs a[aria-current='page'] { border-bottom-color: var(--ink); }
+  .quality-lead { margin-top: var(--space-4); }
+  .meters { list-style: none; padding: 0; margin: var(--space-3) 0; }
+  .meters li { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr) 11rem; gap: var(--space-2) var(--space-4); align-items: center; padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); }
+  @media (max-width: 40rem) { .meters li { grid-template-columns: minmax(0, 1fr) auto; } .meters__bar { grid-column: 1 / -1; grid-row: 2; } }
+  .meters__label { font-size: var(--fs-sm); }
+  .meters__bar { display: block; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--pro) 18%, var(--paper)); overflow: hidden; }
+  .meters__bar span { display: block; height: 100%; min-width: 0; border-radius: 4px; background: var(--pro); }
+  .meters__fig { font-size: var(--fs-sm); text-align: right; color: var(--ink); }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-3); margin: var(--space-5) 0; }
   .kpis div { border-top: 1px solid var(--rule-strong); padding-top: var(--space-2); }
   .kpis dt { font-size: var(--fs-sm); color: var(--ink-2); }

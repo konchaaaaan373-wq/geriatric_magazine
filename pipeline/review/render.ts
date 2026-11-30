@@ -5,7 +5,8 @@
 import { DATA_STATUS_LABEL, EDITORIAL_LABEL, FIELD_LABEL, formatEstimate, type IntervalLike } from '../../src/lib/labels.ts';
 import type { DataStatus, EditorialStatus } from '../types.ts';
 import { CHECKLIST } from './actions.ts';
-import type { AssetDetail, EvidenceDetail, FieldRow, IssueRow, OutcomeRow, ParagraphView, QueueAsset, QueueEvidence } from './model.ts';
+import type { AssetDetail, EvidenceDetail, FieldRow, IssueRow, OutcomeRow, ParagraphView, QueueAsset, QueueEvidence, VersionDiff } from './model.ts';
+import { diffSummary, type CharOp } from './diff.ts';
 import type { TokenMatch } from './numbers.ts';
 import { CHECK_SCOPE_LABEL, RIGHTS_LABEL, ROLE_LABEL, SEX_LABEL, thresholdText, type CriterionRow, type RightsRow } from './concepts.ts';
 
@@ -43,6 +44,8 @@ button.sec{background:#fff;color:#2f3b52}button.danger{background:var(--bad);bor
 .grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(9rem,1fr));gap:.4rem}
 mark{padding:0 .1em;border-radius:3px}mark.n-verified{background:var(--okbg);outline:1px solid var(--ok)}mark.n-unverified{background:var(--warnbg);outline:1px solid var(--warn)}mark.n-unmatched{background:var(--badbg);outline:1px solid var(--bad)}
 .para{white-space:pre-wrap}.issue{border-left:4px solid var(--line);padding:.4rem .7rem;margin:.5rem 0;background:var(--card)}.issue.blocking{border-color:var(--bad)}.issue.advisory{border-color:var(--warn)}.issue.closed{background:#f4f4f6}
+del{background:var(--badbg);color:var(--bad);text-decoration:line-through}ins{background:var(--okbg);color:var(--ok);text-decoration:none;border-bottom:2px solid var(--ok)}
+.diff{list-style:none;padding:0}.diff li{padding:.35rem .6rem;border-left:4px solid var(--line);margin:.25rem 0;background:var(--card)}.diff li.add{border-color:var(--ok)}.diff li.del{border-color:var(--bad)}.diff li.change{border-color:var(--warn)}.diff li.gap{color:var(--muted);background:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.legend>span{margin-right:1rem}.counts{font-variant-numeric:tabular-nums}
 `;
 
@@ -258,7 +261,8 @@ ${d.reference ? referenceSections(ctx, d) : ''}
 <h2>本文と根拠の照合</h2>${LEGEND}${d.paragraphs.map((p) => paragraphRow(ctx, d, p)).join('')}
 ${actions}
 <h2>監修の記録</h2>${reviews ? `<table><thead><tr><th scope="col">日時(UTC)</th><th scope="col">版</th><th scope="col">監修者</th><th scope="col">操作</th><th scope="col">メモ</th></tr></thead><tbody>${reviews}</tbody></table>` : '<p class="note">まだ記録はありません。</p>'}
-<h2>版</h2><ul>${d.versions.map((v) => `<li>第${v.version_no}版・${v.created_by_kind === 'ai' ? 'AI' : '人'}・${esc(v.created_at.slice(0, 10))}・<span class="note">${esc(v.content_hash.slice(0, 12))}</span></li>`).join('')}</ul>`);
+<h2>版</h2>${d.versions.length > 1 ? `<p><a href="/asset/${esc(h.asset_id)}/diff">承認済みの版（なければ前の版）との差分を見る</a></p>` : ''}
+<ul>${d.versions.map((v) => `<li>第${v.version_no}版・${v.created_by_kind === 'ai' ? 'AI' : '人'}・${esc(v.created_at.slice(0, 10))}・<span class="note">${esc(v.content_hash.slice(0, 12))}</span></li>`).join('')}</ul>`);
 }
 
 // ------------------------------------------------------------------
@@ -332,6 +336,36 @@ export function referenceSections(ctx: PageContext, d: AssetDetail): string {
 ${rows || '<p>基準行はありません。</p>'}
 <h2>引用文献の利用条件（判断済み ${ref.rights.filter((r) => r.status !== 'pending').length}/${ref.rights.length}）</h2>
 <table><thead><tr><th scope="col">文献</th><th scope="col">判断</th><th scope="col">取込元の見立て</th><th scope="col">操作</th></tr></thead><tbody>${ref.rights.map((r) => rightsRow(ctx, r, back)).join('')}</tbody></table>`;
+}
+
+const chars = (cs: CharOp[]) => cs.map((c) => (c.op === 'same' ? esc(c.text) : c.op === 'add' ? `<ins><span class="sr-only">（追加：</span>${esc(c.text)}<span class="sr-only">）</span></ins>` : `<del><span class="sr-only">（削除：</span>${esc(c.text)}<span class="sr-only">）</span></del>`)).join('');
+
+export function renderDiff(ctx: PageContext, d: VersionDiff): string {
+  const sum = diffSummary(d.ops);
+  const items: string[] = [];
+  let gap = 0;
+  const flush = () => { if (gap) items.push(`<li class="gap">（変更のない段落 ${gap}）</li>`); gap = 0; };
+  d.ops.forEach((o, i) => {
+    if (o.op === 'same') {
+      const near = d.ops[i - 1]?.op !== 'same' || d.ops[i + 1]?.op !== 'same';
+      if (!near) { gap++; return; }
+      flush();
+      items.push(`<li class="same para">${esc(o.unit.text)}</li>`);
+      return;
+    }
+    flush();
+    if (o.op === 'add') items.push(`<li class="add para"><span class="badge b-ok">追加</span> ${esc(o.unit.text)}</li>`);
+    else if (o.op === 'del') items.push(`<li class="del para"><span class="badge b-bad">削除</span> <del>${esc(o.unit.text)}</del></li>`);
+    else items.push(`<li class="change para"><span class="badge b-warn">変更</span> ${chars(o.chars)}</li>`);
+  });
+  flush();
+  const opt = (name: string, sel: number) => `<select name="${name}">${d.versions.map((v) => `<option value="${v.version_no}"${v.version_no === sel ? ' selected' : ''}>第${v.version_no}版（${v.created_by_kind === 'ai' ? 'AI' : '人'}${v.approved ? '・承認あり' : ''}）</option>`).join('')}</select>`;
+  return layout(ctx, `差分：${d.title}`, `<p><a href="/asset/${esc(d.asset_id)}">← 記事へ戻る</a></p>
+<h1>版の差分：${esc(d.title)}</h1>
+<form method="get" action="/asset/${esc(d.asset_id)}/diff"><label>比較元 ${opt('from', d.from)}</label><label>比較先 ${opt('to', d.to)}</label><button class="sec">比べる</button></form>
+<p class="counts">第${d.from}版 → 第${d.to}版：<span class="badge b-warn">変更 ${sum.changed}</span> <span class="badge b-ok">追加 ${sum.added}</span> <span class="badge b-bad">削除 ${sum.removed}</span></p>
+<p class="note">既定の比較元は、比較先より前で最後に承認された版（なければ直前の版）。承認は版の内容に結びつくため、差分のある版は承認し直しが必要です。</p>
+<ol class="diff">${items.join('') || '<li class="gap">差分はありません。</li>'}</ol>`);
 }
 
 export function renderError(ctx: PageContext, status: number, message: string): string {

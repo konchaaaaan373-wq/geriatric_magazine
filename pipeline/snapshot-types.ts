@@ -171,6 +171,15 @@ export interface InternalView {
   integrity_events: { integrity_id: number; evidence_id: string; kind: string; status: string; detected_via: string; detected_at: string }[];
   identity_conflicts: number;
   ai_runs: { ai_run_id: number; provider: string; purpose: string; status: string; note: string | null }[];
+  /** 品質の指標（O05）。古いスナップショットには無い */
+  quality?: {
+    issues: { blocking_open: number; advisory_open: number; closed: number };
+    rights: { decided: number; pending: number };
+    reviewers: { active: number; with_passphrase: number; by_role: Record<string, number> };
+    verifications: number;
+    approvals: number;
+    last_ingestion: string | null;
+  };
 }
 
 export interface Snapshot {
