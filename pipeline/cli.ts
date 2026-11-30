@@ -8,7 +8,7 @@
  *   review approve|request-changes <asset_id> <reviewer_id> [メモ]
  *   review publish <asset_id> <reviewer_id>
  *   review emergency-unpublish <asset_id> <reviewer_id> <理由>
- *   verify progress|list|field|outcome|add-outcome|revoke …   … 人による原文照合（使い方：npm run verify）
+ *   verify progress|list …   … 照合の進み具合と一覧（読み取り専用。照合は作業台で）
  *   integrity list|show|record|confirm|dismiss|resolve|reopen …  … 訂正・撤回通知の裁定（使い方：npm run integrity）
  */
 import { config } from './config.ts';
