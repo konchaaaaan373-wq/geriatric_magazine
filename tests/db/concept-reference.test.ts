@@ -83,6 +83,46 @@ describe('concept reference (ADR-0012)', () => {
     expect(verifyPublicSnapshot(pub)).toEqual([]);
   });
 
+  it('revoking a verification on a published concept holds it and removes it from the public snapshot', async () => {
+    // 公開中の第1版に対して、照合を取り消す → 保留・公開から外れる → 照合し直して再承認・再公開
+    await checkConceptItem(db, { reviewerId: rev, assetId: ASSET, expectedVersionNo: 1, itemId: 'specimen-criterion', action: 'mismatch', note: '模式：表の値と違う' });
+    let a = (await db.query(`SELECT editorial_status, hold_reason FROM editorial_assets WHERE asset_id=$1`, [ASSET])).rows[0];
+    expect(a.editorial_status).toBe('needs_recheck');
+    expect(a.hold_reason).toMatch(/specimen-criterion mismatch/);
+    expect(selectForChannel(await loadModel(db), 'public').concepts).toEqual([]);
+    await expect(publish(db, ASSET, rev)).rejects.toThrow();
+    await db.query(`UPDATE review_issues SET status='resolved', resolved_by=$2, resolved_at=now(), resolution='模式：照合し直した' WHERE asset_id=$1 AND status='open' AND severity='blocking'`, [ASSET, rev]);
+    await checkConceptItem(db, { reviewerId: rev, assetId: ASSET, expectedVersionNo: 1, itemId: 'specimen-criterion', action: 'verify', locator: '模式表' });
+    await submitConcept(db, { actorId: rev, assetId: ASSET });
+    await approveConcept(db, { reviewerId: rev, assetId: ASSET, expectedVersionNo: 1, checklist: ALL });
+    await publish(db, ASSET, rev);
+    a = (await db.query(`SELECT editorial_status, hold_reason FROM editorial_assets WHERE asset_id=$1`, [ASSET])).rows[0];
+    expect(a).toEqual({ editorial_status: 'published', hold_reason: null });
+    expect(selectForChannel(await loadModel(db), 'public').concepts.map((c) => c.asset_id)).toEqual([ASSET]);
+  });
+
+  it('refuses to link a source whose PMID matches a record but whose DOI contradicts it', async () => {
+    await db.query(`INSERT INTO records (evidence_id, document_type, title_original) VALUES ('GME-999901','journal_article','identifier conflict fixture')`);
+    await db.query(`INSERT INTO identifiers (evidence_id, id_type, value_normalized, value_raw) VALUES
+      ('GME-999901','pmid','99999901','99999901'), ('GME-999901','doi','10.9999/fixture.a','10.9999/fixture.a')`);
+    try {
+      const b = referenceFixture();
+      b.sources[0]!.pmid = '99999901';
+      b.sources[0]!.doi = '10.9999/fixture.b';
+      await expect(importReferenceBundle(db, b)).rejects.toThrow(/DOI 10\.9999\/fixture\.b conflicts with GME-999901/);
+      // 逆向き（DOI 一致・PMID 不一致）も拒む
+      b.sources[0]!.pmid = '99999902';
+      b.sources[0]!.doi = '10.9999/fixture.a';
+      await expect(importReferenceBundle(db, b)).rejects.toThrow(/PMID 99999902 conflicts with GME-999901/);
+      // 取込は全体が取り消され、原典は元のまま
+      const src = (await db.query(`SELECT evidence_id FROM reference_sources WHERE source_key=$1`, [b.sources[0]!.id])).rows[0];
+      expect(src?.evidence_id ?? null).toBeNull();
+    } finally {
+      await db.query(`DELETE FROM identifiers WHERE evidence_id='GME-999901'`);
+      await db.query(`DELETE FROM records WHERE evidence_id='GME-999901'`);
+    }
+  });
+
   it('editing a criterion creates a human version, invalidates approval and carries over unchanged checks only', async () => {
     const v = await reviseCriterion(db, { reviewerId: rev, assetId: ASSET, expectedVersionNo: 1, itemId: 'specimen-criterion', patch: { value: 13 } });
     expect(v?.versionNo).toBe(2);
