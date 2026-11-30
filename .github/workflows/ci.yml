@@ -60,3 +60,12 @@ jobs:
       - name: e2e
         if: matrix.node == '24'
         run: npx playwright install --with-deps chromium && npm run e2e
+      # Work reference specimens only; no private medical drafts or browser traces.
+      - name: reference specimen screenshots
+        if: always() && matrix.node == '24'
+        uses: actions/upload-artifact@v4
+        with:
+          name: reference-specimen-screenshots
+          path: test-results/reference-*/**/*.jpg
+          if-no-files-found: error
+          retention-days: 7
