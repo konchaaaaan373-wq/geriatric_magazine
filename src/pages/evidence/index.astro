@@ -4,6 +4,7 @@ import EvidenceRow from '../../components/EvidenceRow.astro';
 import EmptyState from '../../components/EmptyState.astro';
 import { evidenceList, topicList, isPreview, isDesignSpecimen } from '../../lib/data';
 import { LANG_LABEL } from '../../lib/labels';
+import { SYNONYM_GROUPS } from '../../lib/search-vocab';
 
 const PAGE = 50;
 const all = evidenceList();
@@ -31,7 +32,8 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
     <form class="filters" id="filters" role="search" aria-label="研究の絞り込み" hidden={all.length === 0}>
       <div class="filters__q">
         <label for="f-q">キーワード・識別子</label>
-        <input id="f-q" name="q" type="search" placeholder="題名、誌名、PMID、DOI" autocomplete="off" />
+        <input id="f-q" name="q" type="search" placeholder="例：多剤併用、CGA、フレイル 運動、PMID" autocomplete="off" aria-describedby="f-q-hint" />
+        <p class="filters__hint" id="f-q-hint">日本語・英語・略語のどれでも探せます。空白で区切ると、すべての語を含む研究に絞ります。</p>
       </div>
       <div>
         <label for="f-topic">テーマ</label>
@@ -103,13 +105,13 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
       <button class="button button--ghost" type="button" id="next">次の50件</button>
     </nav>
   </div>
-  <script type="application/json" id="ev-config" set:html={JSON.stringify({ topicNames, preview: isPreview, page: PAGE })} />
+  <script type="application/json" id="ev-config" set:html={JSON.stringify({ topicNames, preview: isPreview, page: PAGE, synonyms: SYNONYM_GROUPS })} />
 </Base>
 
 <script>
-  import { filterAndSort, normalizeForSearch, type Filters, type IndexItem } from '../../lib/search';
+  import { filterAndSort, searchKey, type Filters, type IndexItem } from '../../lib/search';
 
-  const cfg = JSON.parse(document.getElementById('ev-config')!.textContent!) as { topicNames: Record<string, string>; preview: boolean; page: number };
+  const cfg = JSON.parse(document.getElementById('ev-config')!.textContent!) as { topicNames: Record<string, string>; preview: boolean; page: number; synonyms: string[][] };
   const form = document.getElementById('filters') as HTMLFormElement;
   const list = document.getElementById('ev-list')!;
   const count = document.getElementById('result-count')!;
@@ -166,7 +168,7 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
 
   function render(pushUrl: boolean) {
     const f = read();
-    const res = filterAndSort(items, f, keys);
+    const res = filterAndSort(items, f, keys, cfg.synonyms, cfg.topicNames);
     const pages = Math.max(1, Math.ceil(res.length / cfg.page));
     page = Math.min(page, pages - 1);
     const slice = res.slice(page * cfg.page, (page + 1) * cfg.page);
@@ -189,7 +191,7 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
     const res = await fetch('/evidence/index.json');
     if (!res.ok) throw new Error('search index unavailable');
     items = (await res.json()) as IndexItem[];
-    keys = new Map(items.map((it) => [it.id, normalizeForSearch([it.t, it.o, it.j, it.d, it.id, ...it.ids].join(' '))]));
+    keys = new Map(items.map((it) => [it.id, searchKey(it, cfg.topicNames)]));
     const params = new URLSearchParams(location.search);
     for (const [k, v] of params) {
       const field = form.elements.namedItem(k) as HTMLInputElement | HTMLSelectElement | null;
@@ -228,6 +230,7 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
   .filters { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); padding: var(--space-4) 0; border-top: 2px solid var(--rule-strong); border-bottom: 1px solid var(--rule); align-items: end; }
   .filters label { display: block; font-size: var(--fs-sm); font-weight: 700; margin-bottom: var(--space-1); }
   .filters input, .filters select { width: 100%; }
+  .filters__hint { margin: var(--space-1) 0 0; font-size: var(--fs-xs); color: var(--ink-2); }
   .filters__q { grid-column: 1 / -1; }
   .filters__advanced { grid-column: 1 / -1; }
   .filters__advanced summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--link); text-decoration: underline; text-underline-offset: 0.2em; }
