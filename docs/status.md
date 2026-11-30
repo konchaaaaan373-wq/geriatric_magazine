@@ -21,6 +21,7 @@
 | 一般向け記事・テーマ解説の執筆と監修 | 未定（人＋Work 下書き可） | AI下書き3本＋Work の記事下書き6本（取込済み・未承認） | `docs/data-spec.md` §6 の形式で受け渡し |
 | 情報源の利用条件の確認 | 未定 | PubMed 書誌のみ確認済み | 台帳 `data/seed/sources.json` |
 | 実画面品質改善（EmptyState、トップ/一覧/テーマ/読みもの、出典リンク、共通heading/ナビCSS、隔離した模式画面・対応テスト） | Work | 統合済み（PR #6 を選択的に取込） | 監修資料CLI（`review:pack`）は作業台と重複するため取り込まない。記事の版番号の整合（manifest v2）と権利URLの https 化は取込 |
+| 公開画面の課題台帳（`docs/work/public-site-issues-20261130.md`） | Work（記録）／Claude（サイト統合） | 課題記録済み（2026-11-30）。PR #9（統合）・PR #11（三本柱）を main に統合済み。UI-01・UI-02・UI-04 はコードで対応、公開版での再測定は未実施 | UI-01〜06。実画面の観察とPR内の実装を区別し、既存機能・医学データを重複導入しない |
 
 ## 本人の承認待ち
 
@@ -92,3 +93,9 @@
 
 
 CI初回 run46242778003：Node22/24の単体・実DB・buildと既存e2eは成功。追加画面試験は、取得したheadless shellにOSのsandboxプロファイルがなく起動に失敗した。sandboxを無効化せず、GitHub runnerに導入済みのChrome channelで再試験する。OS保護・アクセス条件は変更しない。詳細と最新結果は[PR #6](https://github.com/konchaaaaan373-wq/geriatric_magazine/pull/6)および[実画面監査資料](https://drive.google.com/drive/folders/1pX6ezLPVBXee4FAbAiSGStLI6IvKi7QH)を参照。
+
+## 公開画面の改善課題（2026-11-30）
+
+[公開画面の課題台帳](work/public-site-issues-20261130.md)を参照。基本概念の入口、スマートフォンのヘッダー、空表示/検索、編集デザイン、読者向け文体、運営責任/訂正窓口の6項目を記録した。担当・再現条件・修正候補・完了条件・再検証欄は同台帳で管理し、この節には重複転記しない。
+
+課題記録の追加であり、UIの修正完了・医学監修・公開承認を意味しない。PR #9（PR #6 の画面改善と PR #8 の基本概念接続）と PR #11（三本柱・Reference の入口・狭い画面のナビ3列×2段）は main に統合済み。UI-01・UI-02・UI-04 は公開版で再測定して台帳を更新する。共通DB/監修作業台/公開ゲートを維持する。
