@@ -206,4 +206,18 @@ describe('concept reference (ADR-0012)', () => {
       await grantRoles(db, rev, ['verifier'], 'test');
     }
   });
+
+  it('the version diff compares concept items (body.extra.concept), not the empty body sections', async () => {
+    const { versionDiff } = await import('../../pipeline/review/model.ts');
+    const { renderDiff } = await import('../../pipeline/review/render.ts');
+    const cur = (await conceptDetail(db, ASSET))!.header.version_no;
+    const d = (await versionDiff(db, ASSET, cur - 1, cur))!;
+    expect(d.kind).toBe('concept');
+    const changed = d.ops.filter((o) => o.op === 'change');
+    expect(changed).toHaveLength(1);
+    expect(changed[0]!.op === 'change' && changed[0]!.to.text).toContain('specimen-paragraph');
+    expect(changed[0]!.op === 'change' && changed[0]!.to.text).toContain('役割の取り消し後の改稿');
+    const html = renderDiff({ reviewerId: rev, reviewerName: 'x', csrf: 'x' }, d);
+    expect(html).toContain(`href="/concept/${ASSET}"`);
+  });
 });

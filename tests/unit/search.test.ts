@@ -38,3 +38,20 @@ describe('filterAndSort', () => {
     expect(filterAndSort(items, { ...F, sort: 'title' }).map((i) => i.o)).toEqual(['Comprehensive geriatric assessment', 'Deprescribing', 'Exercise in frail']);
   });
 });
+
+describe('abbreviations in the synonym dictionary', () => {
+  const items = [
+    item({ id: 'GME-000010', t: 'Missed deadline for discharge', o: 'Missed deadline for discharge', d: 'コホート研究', dc: 'cohort' }),
+    item({ id: 'GME-000011', t: 'ADL decline after admission', o: 'ADL decline after admission', d: 'コホート研究', dc: 'cohort' }),
+    item({ id: 'GME-000012', t: 'Trajectories of ADLs', o: 'Trajectories of ADLs', d: 'コホート研究', dc: 'cohort' }),
+    item({ id: 'GME-000013', t: '入院後のADL低下', o: 'Functional loss', d: 'コホート研究', dc: 'cohort' }),
+  ];
+  const ids = (q: string) => filterAndSort(items, { ...F, q }).map((i) => i.id).sort();
+  it('match only as whole words (not inside deadline / badly)', () => {
+    expect(ids('日常生活動作')).toEqual(['GME-000011', 'GME-000012', 'GME-000013']);
+    expect(ids('ADL')).toEqual(['GME-000011', 'GME-000012', 'GME-000013']);
+  });
+  it('words outside the dictionary still match as substrings', () => {
+    expect(ids('dline')).toEqual(['GME-000010']);
+  });
+});

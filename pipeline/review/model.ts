@@ -6,6 +6,7 @@ import type { Db } from '../db.ts';
 import { sha256 } from '../hash.ts';
 import { identifierUrl } from '../ids.ts';
 import type { BodySection } from '../editorial.ts';
+import type { ConceptContent } from '../concept/content.ts';
 import { FIELD_LABEL } from '../../src/lib/labels.ts';
 import { matchNumbers, numbersInText, type NumberSource, type TokenMatch } from './numbers.ts';
 
@@ -383,6 +384,8 @@ export async function assetDetail(db: Db, assetId: string): Promise<AssetDetail 
 export interface VersionDiff {
   asset_id: string;
   title: string;
+  /** 基本概念は項目単位で比べ、戻り先を /concept/ にする */
+  kind: 'article' | 'concept';
   versions: { version_no: number; created_by_kind: string; created_at: string; approved: boolean }[];
   from: number;
   to: number;
@@ -402,12 +405,21 @@ export async function versionDiff(db: Db, assetId: string, fromNo?: number, toNo
   const approvedBefore = vs.filter((v) => v.approved && Number(v.version_no) < to).at(-1);
   const from = fromNo && vs.some((v) => Number(v.version_no) === fromNo) ? fromNo : Number(approvedBefore?.version_no ?? Math.max(1, to - 1));
   const pick = (n: number) => vs.find((v) => Number(v.version_no) === n)!;
-  const asUnits = (v: Record<string, unknown>) => [
-    { section: '題', text: `題：${String(v['title'])}` }, { section: '題', text: `リード：${String(v['dek'] ?? '')}` },
-    ...units(v['body'] as { sections: BodySection[] }),
-  ];
+  // 基本概念は本文が body.extra.concept にある（body.sections は空）。照合の単位（項目）ごとに、項目IDを添えて並べる
+  const { conceptItems, itemText } = await import('../concept/content.ts');
+  const conceptOf = (v: Record<string, unknown>) => ((v['body'] as { extra?: { concept?: ConceptContent } } | null)?.extra?.concept ?? null);
+  const isConcept = vs.some((v) => conceptOf(v) != null);
+  const asUnits = (v: Record<string, unknown>) => {
+    const c = conceptOf(v);
+    return [
+      { section: '題', text: `題：${String(v['title'])}` }, { section: '題', text: `リード：${String(v['dek'] ?? '')}` },
+      ...(c
+        ? conceptItems(c).map((i) => ({ section: i.heading, text: `［${i.heading}・${i.id}］${itemText(i)}` }))
+        : units(v['body'] as { sections: BodySection[] })),
+    ];
+  };
   return {
-    asset_id: assetId, title: String(vs.at(-1)!.title),
+    asset_id: assetId, title: String(vs.at(-1)!.title), kind: isConcept ? 'concept' : 'article',
     versions: vs.map((v) => ({ version_no: Number(v.version_no), created_by_kind: v.created_by_kind, created_at: iso(v.created_at)!, approved: v.approved })),
     from, to, ops: diffUnits(asUnits(pick(from)), asUnits(pick(to))),
   };

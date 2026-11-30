@@ -112,6 +112,7 @@ candidate → draft → in_review → approved → published
 - 通知の裁定（`integrity_events`）：`dismissed`（この研究に当たらない）と `resolved`（内容を確認し反映した）には、
   人のレビュアー・日時・理由（`adjudicated_by` / `adjudicated_at` / `adjudication_note`）が必要。通知の対象・種類は変更できない。
   裁定しても自動では再公開しない（保留より後の人の再承認が必要）。撤回は解決後も公開版に入らない。
+  裁定のやり直し（候補に戻す）は、戻した人と日時（`reopened_by` / `reopened_at`）を残し、その人に「訂正・撤回の裁定」の役割を求める（ADR-0014）。
 
 ### 6.3 記事の下書き（今後）
 `data/work-import/articles/` の Markdown 6本は未取込。段落ごとの主張と根拠の割付を人が確認してから、

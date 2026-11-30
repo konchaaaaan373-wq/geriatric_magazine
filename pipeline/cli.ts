@@ -17,6 +17,8 @@
  *   verify progress|list|metrics …   … 照合の進み具合・一覧・所要時間の実測（読み取り専用。照合は作業台で）
  *   integrity list|show|record|confirm|dismiss|resolve|reopen …  … 訂正・撤回通知の裁定（使い方：npm run integrity）
  */
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { config } from './config.ts';
 import { createPool } from './db.ts';
 import { migrate } from './migrate.ts';
@@ -30,7 +32,7 @@ import { importReferenceFile } from './import/reference.ts';
 import { importPerspectiveFile, signPerspective } from './import/perspective.ts';
 import { importWorkClinical, loadWorkImport, validateWorkImport } from './import/work-clinical.ts';
 import { isUserError, runIntegrityCommand, runVerifyCommand } from './cli-review.ts';
-import { AuthError, authenticate, grantRoles, readPassphrase, revokeRoles, setPassphrase } from './auth.ts';
+import { addReviewer, AuthError, authenticate, grantRoles, readPassphrase, revokeRoles, setPassphrase } from './auth.ts';
 
 const [cmd, sub, ...rest] = process.argv.slice(2);
 const db = createPool(config.databaseUrl);
@@ -90,10 +92,14 @@ try {
       if (errors.length) process.exitCode = 1;
       break;
     }
-    case 'backup':
-      console.log(await backup(config.databaseUrl, sub ?? `backups/gm-${Date.now()}.dump`));
+    case 'backup': {
+      // 既定の置き場 backups/ は Git 管理外（.gitignore・verify-repo-boundary）
+      const file = sub ?? `backups/gm-${new Date().toISOString().replace(/[:.]/g, '-')}.dump`;
+      mkdirSync(dirname(file), { recursive: true });
+      console.log(await backup(config.databaseUrl, file));
       console.log(JSON.stringify(await tableCounts(config.databaseUrl)));
       break;
+    }
     case 'restore':
       if (!sub) throw new Error('restore <file>');
       await restore(config.databaseUrl, sub);
@@ -103,8 +109,7 @@ try {
       const [a, b, c] = rest;
       if (sub === 'add-reviewer') {
         if (!a || !b) throw new Error('review add-reviewer <id> <表示名> [役割,…]');
-        await db.query(`INSERT INTO reviewers (reviewer_id, display_name) VALUES ($1,$2)`, [a, b]);
-        if (c) console.log('roles:', await grantRoles(db, a, c.split(',').map((x) => x.trim()).filter(Boolean)));
+        console.log('roles:', await addReviewer(db, a, b, (c ?? '').split(',').map((x) => x.trim()).filter(Boolean)));
       } else if (sub === 'grant' || sub === 'revoke') {
         if (!a || rest.length < 2) throw new Error(`review ${sub} <id> <役割> […]`);
         console.log('roles:', await (sub === 'grant' ? grantRoles : revokeRoles)(db, a, rest.slice(1)));

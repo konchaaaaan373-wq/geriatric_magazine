@@ -81,14 +81,33 @@ test('search: URL parameters apply on load and filters are reflected in the URL'
 
 test('search: Japanese synonyms and abbreviations find English-titled studies; spaces narrow (AND)', async ({ page }) => {
   await page.goto('/evidence/');
+  const count = page.locator('#result-count');
+  // 索引の読み込みと入力の待ち（200ms）の後の描画を待つ：「全体N件中 M件が該当」で 0 < M < N になるまで
+  const narrowed = async () => {
+    const m = (await count.textContent())?.match(/(\d+)件中 (\d+)件が該当/);
+    return m ? Number(m[2]) > 0 && Number(m[2]) < Number(m[1]) : false;
+  };
+  const row = (id: string) => page.locator(`#ev-list a[href="/evidence/${id}/"]`);
+  const hits = async () => Number((await count.textContent())?.match(/中 (\d+)件が該当/)?.[1] ?? NaN);
+
+  // 英語の題だけの研究（不適切処方の削減）が「多剤併用」で出る。辞書がなければ出ない（tests/unit/search-eval.test.ts）
   await page.fill('#f-q', '多剤併用');
-  const poly = await page.locator('#ev-list > li').count();
-  expect(poly).toBeGreaterThan(0);
+  await expect(page).toHaveURL(/\?q=/);
+  await expect.poll(narrowed).toBe(true);
+  await expect(row('GME-000038')).toHaveCount(1);
+  const poly = await hits();
+
+  // 空白で区切ると AND：有病率の研究だけに絞られ、上の研究は外れる
   await page.fill('#f-q', '多剤併用 有病率');
-  await expect.poll(() => page.locator('#ev-list > li').count()).toBeLessThan(poly);
-  expect(await page.locator('#ev-list > li').count()).toBeGreaterThan(0);
+  await expect.poll(hits).toBeLessThan(poly);
+  await expect.poll(hits).toBeGreaterThan(0);
+  await expect(row('GME-000019')).toHaveCount(1);
+  await expect(row('GME-000038')).toHaveCount(0);
+
+  // 略語
   await page.fill('#f-q', 'CGA');
-  await expect.poll(() => page.locator('#ev-list > li').count()).toBeGreaterThan(0);
+  await expect(page).toHaveURL(/\?q=CGA/);
+  await expect.poll(narrowed).toBe(true);
 });
 
 test('search from the home page carries the query', async ({ page }) => {

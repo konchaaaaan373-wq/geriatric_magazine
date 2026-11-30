@@ -4,7 +4,8 @@
  * - 医学的な主張ではなく、検索のための語の対応。公開版で訳題（AI 下書き）を出さない間も、
  *   日本語の語で英語の原題の研究を引けるようにする
  * - 英語は語幹で書いてよい（部分一致で探すため。例：hospitali → hospitalized / hospitalisation）
- * - 部分一致で誤って当たりやすい短い英語（start、fall 単独など）は入れない。略語は他の語の一部になりにくいものだけ
+ * - 部分一致で誤って当たりやすい短い英語（start、fall 単独など）は入れない
+ * - 略語は大文字で書く（ADL・MCI など）。大文字だけの語は前後が英数字でないときだけ当てる（deadline の adl に当てない。src/lib/search.ts）
  */
 export const SYNONYM_GROUPS: readonly (readonly string[])[] = [
   // 老年医学の基本概念・評価

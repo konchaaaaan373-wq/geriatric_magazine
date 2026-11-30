@@ -16,7 +16,14 @@ export interface PageContext { reviewerId: string; reviewerName: string; roles?:
 const ROLE_JA: Record<string, string> = { verifier: '原文照合', medical_reviewer: '医学監修', rights_reviewer: '利用条件', publisher: '公開', adjudicator: '裁定' };
 /** 画面に操作を出すか（最終的な強制は DB。役割の一覧がない文脈では出す） */
 export const can = (ctx: PageContext, role: string) => !ctx.roles || ctx.roles.includes(role);
-export const lacks = (role: string) => `<p class="note">この操作には「${ROLE_JA[role] ?? role}」の役割が必要です。</p>`;
+/** いずれかの役割があれば出す。空の配列は「何かの役割を持っていること」（起票など） */
+export const canAny = (ctx: PageContext, roles: readonly string[]) => !ctx.roles || (roles.length ? roles.some((r) => ctx.roles!.includes(r)) : ctx.roles.length > 0);
+export const lacks = (role: string | readonly string[]) => {
+  const rs = typeof role === 'string' ? [role] : role;
+  return `<p class="note">この操作には${rs.length ? rs.map((r) => `「${ROLE_JA[r] ?? r}」`).join('か') : 'いずれか'}の役割が必要です。</p>`;
+};
+/** 未確認事項の解決は照合か医学監修の役割（DB：review_issues.resolved_by。ADR-0014） */
+const RESOLVE_ROLES = ['verifier', 'medical_reviewer'] as const;
 
 export const esc = (s: unknown): string =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -118,7 +125,7 @@ export function issueBlock(ctx: PageContext, i: IssueRow, back: string): string 
   const closed = i.status !== 'open';
   const origin = i.origin === 'work_quality_review' ? 'Work の自己検証' : i.origin === 'auto_check' ? '自動照合' : `監修者 ${i.raised_by ?? ''}`;
   const links = i.source_urls.map((u) => `<a href="${esc(u)}" rel="noreferrer noopener" target="_blank">${esc(u)}</a>`).join('<br>');
-  const form = closed || i.origin === 'auto_check' ? '' : `<details><summary>解決する</summary><form method="post" action="/action">${hidden(ctx, { op: 'resolve_issue', issue_id: i.issue_id, back })}
+  const form = closed || i.origin === 'auto_check' ? '' : !canAny(ctx, RESOLVE_ROLES) ? lacks(RESOLVE_ROLES) : `<details><summary>解決する</summary><form method="post" action="/action">${hidden(ctx, { op: 'resolve_issue', issue_id: i.issue_id, back })}
     <label>解決の内容（何を確認し、どう直したか）<textarea name="resolution" required></textarea></label>
     <label><input type="radio" name="status" value="resolved" checked> 解決した</label><label><input type="radio" name="status" value="wont_fix"> 対応しない（理由を書く）</label>
     <button>記録する</button></form></details>`;
@@ -129,6 +136,7 @@ export function issueBlock(ctx: PageContext, i: IssueRow, back: string): string 
 }
 
 export function raiseForm(ctx: PageContext, target: { evidence_id?: string; asset_id?: string }, back: string): string {
+  if (!canAny(ctx, [])) return lacks([]); // 起票は役割のある人なら誰でも（DB：review_issues.raised_by）
   return `<details><summary>未確認事項を起票する</summary><form method="post" action="/action">${hidden(ctx, { op: 'raise_issue', back, ...(target.evidence_id ? { evidence_id: target.evidence_id } : {}), ...(target.asset_id ? { asset_id: target.asset_id } : {}) })}
     <label>要旨<input type="text" name="summary" required></label><label>詳細<textarea name="detail"></textarea></label>
     <label>原著の URL<input type="url" name="source_url" placeholder="https://"></label><label>位置（例：Results, Table 2）<input type="text" name="locator"></label>
@@ -279,7 +287,7 @@ export function renderDiff(ctx: PageContext, d: VersionDiff): string {
   const sum = diffSummary(d.ops);
   const items: string[] = [];
   let gap = 0;
-  const flush = () => { if (gap) items.push(`<li class="gap">（変更のない段落 ${gap}）</li>`); gap = 0; };
+  const flush = () => { if (gap) items.push(`<li class="gap">（変更のない${d.kind === 'concept' ? '項目' : '段落'} ${gap}）</li>`); gap = 0; };
   d.ops.forEach((o, i) => {
     if (o.op === 'same') {
       const near = d.ops[i - 1]?.op !== 'same' || d.ops[i + 1]?.op !== 'same';
@@ -295,7 +303,8 @@ export function renderDiff(ctx: PageContext, d: VersionDiff): string {
   });
   flush();
   const opt = (name: string, sel: number) => `<select name="${name}">${d.versions.map((v) => `<option value="${v.version_no}"${v.version_no === sel ? ' selected' : ''}>第${v.version_no}版（${v.created_by_kind === 'ai' ? 'AI' : '人'}${v.approved ? '・承認あり' : ''}）</option>`).join('')}</select>`;
-  return layout(ctx, `差分：${d.title}`, `<p><a href="/asset/${esc(d.asset_id)}">← 記事へ戻る</a></p>
+  const backHref = d.kind === 'concept' ? `/concept/${esc(d.asset_id)}` : `/asset/${esc(d.asset_id)}`;
+  return layout(ctx, `差分：${d.title}`, `<p><a href="${backHref}">← ${d.kind === 'concept' ? '基本概念' : '記事'}へ戻る</a></p>
 <h1>版の差分：${esc(d.title)}</h1>
 <form method="get" action="/asset/${esc(d.asset_id)}/diff"><label>比較元 ${opt('from', d.from)}</label><label>比較先 ${opt('to', d.to)}</label><button class="sec">比べる</button></form>
 <p class="counts">第${d.from}版 → 第${d.to}版：<span class="badge b-warn">変更 ${sum.changed}</span> <span class="badge b-ok">追加 ${sum.added}</span> <span class="badge b-bad">削除 ${sum.removed}</span></p>

@@ -44,20 +44,47 @@ export interface Filters {
   sort: 'new' | 'old' | 'title';
 }
 
+/** 検索の対象文字列。c は区切りを除いた形（部分一致）、w は区切りを残した形（略語を語として当てる） */
+export interface SearchKeys { c: string; w: string }
+
 /** 検索の対象文字列（正規化済み）。テーマ名を含める */
-export function searchKey(it: IndexItem, topicNames: Record<string, string> = {}): string {
-  return normalizeForSearch([it.t, it.o, it.j, it.d, it.id, ...it.ids, ...it.tp.map((t) => topicNames[t] ?? '')].join(' '));
+export function searchKey(it: IndexItem, topicNames: Record<string, string> = {}): SearchKeys {
+  const text = [it.t, it.o, it.j, it.d, it.id, ...it.ids, ...it.tp.map((t) => topicNames[t] ?? '')].join(' ');
+  return { c: normalizeForSearch(text), w: text.normalize('NFKC').toLowerCase() };
+}
+
+/**
+ * 検索語の候補。re があれば区切りを残した形に対して語として当てる。
+ * 辞書に大文字で書いた略語（ADL・MCI・RCT など）は、他の英単語の一部（badly・deadline の adl など）に当てない。
+ */
+export interface Term { s: string; re?: RegExp }
+
+const ABBREVIATION = /^[A-Z][A-Z0-9]{1,5}$/;
+const escapeRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function termOf(raw: string): Term | null {
+  const s = normalizeForSearch(raw);
+  if (!s) return null;
+  // 前後が英数字でないこと。複数形の s は許す（ADLs）
+  return ABBREVIATION.test(raw.trim()) ? { s, re: new RegExp(`(^|[^a-z0-9])${escapeRe(s)}s?([^a-z0-9]|$)`) } : { s };
 }
 
 /** 正規化した語 → 同じ組の語（自分を含む）。辞書は一度だけ作る */
-const expansionCache = new WeakMap<SynonymGroups, Map<string, string[]>>();
-function expansionIndex(groups: SynonymGroups): Map<string, string[]> {
+const expansionCache = new WeakMap<SynonymGroups, Map<string, Term[]>>();
+function expansionIndex(groups: SynonymGroups): Map<string, Term[]> {
   let m = expansionCache.get(groups);
   if (m) return m;
   m = new Map();
   for (const g of groups) {
-    const terms = [...new Set(g.map(normalizeForSearch).filter(Boolean))];
-    for (const t of terms) m.set(t, [...new Set([...(m.get(t) ?? []), ...terms])]);
+    const byS = new Map<string, Term>();
+    for (const raw of g) {
+      const t = termOf(raw);
+      if (t && !byS.has(t.s)) byS.set(t.s, t);
+    }
+    const terms = [...byS.values()];
+    for (const t of terms) {
+      const prev = m.get(t.s) ?? [];
+      m.set(t.s, [...prev, ...terms.filter((x) => !prev.some((p) => p.s === x.s))]);
+    }
   }
   expansionCache.set(groups, m);
   return m;
@@ -67,16 +94,19 @@ function expansionIndex(groups: SynonymGroups): Map<string, string[]> {
  * 検索語を「語ごとの候補」に分ける。語と語は AND、候補どうしは OR。
  * 語が同義語の組のどれかと一致すれば、その組の語すべてを候補にする（「多剤併用」→ polypharmacy など）。
  * 空白を含む同義語（"systematic review" など）に一致する入力は、語に分けずにひとまとまりで扱う。
+ * 辞書にない語は、そのまま部分一致で探す。
  */
-export function expandQuery(q: string, groups: SynonymGroups = SYNONYM_GROUPS): string[][] {
+export function expandQuery(q: string, groups: SynonymGroups = SYNONYM_GROUPS): Term[][] {
   const idx = expansionIndex(groups);
   const whole = normalizeForSearch(q);
   if (!whole) return [];
   if (idx.has(whole)) return [idx.get(whole)!];
-  return q.split(/[\s　]+/).map(normalizeForSearch).filter(Boolean).map((t) => idx.get(t) ?? [t]);
+  return q.split(/[\s　]+/).map(normalizeForSearch).filter(Boolean).map((t) => idx.get(t) ?? [{ s: t }]);
 }
 
-export function filterAndSort(items: IndexItem[], f: Filters, keys?: Map<string, string>, groups: SynonymGroups = SYNONYM_GROUPS, topicNames: Record<string, string> = {}): IndexItem[] {
+const matches = (k: SearchKeys, t: Term) => (t.re ? t.re.test(k.w) : k.c.includes(t.s));
+
+export function filterAndSort(items: IndexItem[], f: Filters, keys?: Map<string, SearchKeys>, groups: SynonymGroups = SYNONYM_GROUPS, topicNames: Record<string, string> = {}): IndexItem[] {
   const terms = expandQuery(f.q, groups);
   const out = items.filter((it) => {
     if (f.topic && !it.tp.includes(f.topic)) return false;
@@ -85,7 +115,7 @@ export function filterAndSort(items: IndexItem[], f: Filters, keys?: Map<string,
     if (f.lang && !it.lg.includes(f.lang)) return false;
     if (terms.length) {
       const key = keys?.get(it.id) ?? searchKey(it, topicNames);
-      if (!terms.every((alts) => alts.some((a) => key.includes(a)))) return false;
+      if (!terms.every((alts) => alts.some((a) => matches(key, a)))) return false;
     }
     return true;
   });

@@ -48,39 +48,72 @@ export async function setPassphrase(db: Db | Tx, reviewerId: string, passphrase:
   await audit(db, actor, 'set_passphrase', reviewerId);
 }
 
-/** 本人確認。成功すれば役割つきのレビュアーを返す。失敗の理由は区別しすぎない（ID の有無を漏らさない） */
+/** ID がない・無効・未設定のときにも同じ計算をして、応答時間から ID の有無を推せないようにする */
+const DUMMY_SALT = randomBytes(16);
+
+/**
+ * 本人確認。成功すれば役割つきのレビュアーを返す。
+ * 失敗の理由（ID なし・無効・未設定・誤り・ロック中）は利用者に区別して見せない（ID の有無を漏らさない）。理由は audit_events に残し、管理者が確かめる。
+ * 失敗の回数は1文の UPDATE で数える（同時の試行でも取りこぼさない）。ロック中に正しいパスフレーズが届いても通さない。
+ */
 export async function authenticate(db: Db | Tx, reviewerId: string, passphrase: string, via = 'cli'): Promise<Reviewer> {
-  const fail = new AuthError('レビュアーIDかパスフレーズが正しくありません。');
-  const r = (await db.query<{ display_name: string; roles: string[]; active: boolean; params: typeof PARAMS | null; salt: string | null; hash: string | null; failed_attempts: number | null; locked: boolean | null }>(
-    `SELECT u.display_name, u.roles, u.active, c.params, c.salt, c.hash, c.failed_attempts, (c.locked_until > now()) AS locked
+  const fail = new AuthError(`本人確認できませんでした（IDかパスフレーズの誤り・未設定、または失敗が${MAX_FAILURES}回続いたための${LOCK_MINUTES}分間のロック）。続くときは管理者に確認してください。`);
+  const r = (await db.query<{ display_name: string; roles: string[]; active: boolean; params: typeof PARAMS | null; salt: string | null; hash: string | null; locked: boolean | null }>(
+    `SELECT u.display_name, u.roles, u.active, c.params, c.salt, c.hash, (c.locked_until > now()) AS locked
        FROM reviewers u LEFT JOIN reviewer_credentials c ON c.reviewer_id = u.reviewer_id WHERE u.reviewer_id=$1`, [reviewerId])).rows[0];
-  if (!r || !r.active || !r.hash || !r.salt || !r.params) {
+  const usable = !!(r && r.active && r.hash && r.salt && r.params);
+  const got = await scrypt(passphrase, usable ? Buffer.from(r!.salt!, 'base64') : DUMMY_SALT, usable ? r!.params! : PARAMS);
+  if (!usable) {
     await audit(db, reviewerId || '(empty)', 'login_failed', null, { via, reason: !r ? 'unknown' : !r.active ? 'inactive' : 'no_credential' });
-    if (r && r.active && !r.hash) throw new AuthError(`${reviewerId} のパスフレーズが未設定です（npm run review -- set-passphrase ${reviewerId}）。`);
     throw fail;
   }
-  if (r.locked) {
+  if (r!.locked) {
     await audit(db, reviewerId, 'login_failed', null, { via, reason: 'locked' });
-    throw new AuthError(`失敗が続いたため、${LOCK_MINUTES}分間ロックしています。`);
-  }
-  const expected = Buffer.from(r.hash, 'base64');
-  const got = await scrypt(passphrase, Buffer.from(r.salt, 'base64'), r.params);
-  if (got.length !== expected.length || !timingSafeEqual(got, expected)) {
-    const n = (r.failed_attempts ?? 0) + 1;
-    await db.query(
-      `UPDATE reviewer_credentials SET failed_attempts=$2::int, locked_until = CASE WHEN $2::int >= $3::int THEN now() + make_interval(mins => $4::int) ELSE locked_until END WHERE reviewer_id=$1`,
-      [reviewerId, n, MAX_FAILURES, LOCK_MINUTES]);
-    await audit(db, reviewerId, n >= MAX_FAILURES ? 'login_locked' : 'login_failed', null, { via, failed_attempts: n });
     throw fail;
   }
-  await db.query(`UPDATE reviewer_credentials SET failed_attempts=0, locked_until=NULL WHERE reviewer_id=$1`, [reviewerId]);
+  const expected = Buffer.from(r!.hash!, 'base64');
+  if (got.length !== expected.length || !timingSafeEqual(got, expected)) {
+    const n = (await db.query<{ failed_attempts: number }>(
+      `UPDATE reviewer_credentials SET failed_attempts = failed_attempts + 1,
+         locked_until = CASE WHEN failed_attempts + 1 >= $2::int THEN now() + make_interval(mins => $3::int) ELSE locked_until END
+       WHERE reviewer_id=$1 RETURNING failed_attempts`,
+      [reviewerId, MAX_FAILURES, LOCK_MINUTES])).rows[0]?.failed_attempts ?? MAX_FAILURES;
+    await audit(db, reviewerId, n >= MAX_FAILURES ? 'login_locked' : 'login_failed', null, { via, reason: 'mismatch', failed_attempts: n });
+    throw fail;
+  }
+  // 照合の間に別の試行でロックされていたら通さない
+  const ok = await db.query(
+    `UPDATE reviewer_credentials SET failed_attempts=0, locked_until=NULL WHERE reviewer_id=$1 AND (locked_until IS NULL OR locked_until <= now()) RETURNING 1`, [reviewerId]);
+  if (!ok.rowCount) {
+    await audit(db, reviewerId, 'login_failed', null, { via, reason: 'locked' });
+    throw fail;
+  }
   await audit(db, reviewerId, 'login', null, { via });
-  return { reviewerId, displayName: r.display_name, roles: r.roles.filter(isRole) };
+  return { reviewerId, displayName: r!.display_name, roles: r!.roles.filter(isRole) };
+}
+
+function assertRoles(roles: string[]): asserts roles is Role[] {
+  const bad = roles.filter((x) => !isRole(x));
+  if (bad.length) throw new AuthError(`不明な役割：${bad.join(', ')}（使える役割：${ROLES.join(', ')}）`);
+}
+
+/**
+ * 実在の人をレビュアーとして登録する。役割の名前を先に確かめ、登録と役割を1つの文で入れる
+ * （役割の綴りを誤ったときに、役割のない行だけが残らないようにする）。AI を登録しない（AGENTS.md）。
+ */
+export async function addReviewer(db: Db, reviewerId: string, displayName: string, roles: string[], actor = 'cli'): Promise<Role[]> {
+  assertRoles(roles);
+  const sorted = [...new Set(roles)].sort();
+  const r = await db.query<{ roles: string[] }>(
+    `INSERT INTO reviewers (reviewer_id, display_name, roles) VALUES ($1,$2,$3::text[]) ON CONFLICT (reviewer_id) DO NOTHING RETURNING roles`,
+    [reviewerId, displayName, sorted]);
+  if (!r.rows[0]) throw new AuthError(`${reviewerId} はすでに登録されています（役割の変更は review grant / revoke）。`);
+  await audit(db, actor, 'add_reviewer', reviewerId, { roles: sorted });
+  return r.rows[0].roles.filter(isRole);
 }
 
 export async function grantRoles(db: Db, reviewerId: string, roles: string[], actor = 'cli'): Promise<Role[]> {
-  const bad = roles.filter((x) => !isRole(x));
-  if (bad.length) throw new AuthError(`不明な役割：${bad.join(', ')}（使える役割：${ROLES.join(', ')}）`);
+  assertRoles(roles);
   const r = await db.query<{ roles: string[] }>(
     `UPDATE reviewers SET roles = (SELECT array_agg(DISTINCT x ORDER BY x) FROM unnest(roles || $2::text[]) x) WHERE reviewer_id=$1 RETURNING roles`, [reviewerId, roles]);
   if (!r.rows[0]) throw new AuthError(`${reviewerId} は登録されていません。`);
@@ -89,6 +122,7 @@ export async function grantRoles(db: Db, reviewerId: string, roles: string[], ac
 }
 
 export async function revokeRoles(db: Db, reviewerId: string, roles: string[], actor = 'cli'): Promise<Role[]> {
+  assertRoles(roles); // 綴りの誤りで何も外れないまま成功したように見せない
   const r = await db.query<{ roles: string[] }>(
     `UPDATE reviewers SET roles = COALESCE((SELECT array_agg(x ORDER BY x) FROM unnest(roles) x WHERE NOT (x = ANY($2::text[]))), '{}') WHERE reviewer_id=$1 RETURNING roles`, [reviewerId, roles]);
   if (!r.rows[0]) throw new AuthError(`${reviewerId} は登録されていません。`);

@@ -1,6 +1,7 @@
 /**
  * バックアップ・復元の訓練（O03）。正本DB（DATABASE_URL）を pg_dump し、使い捨てのDBへ pg_restore して、
  * 件数と中身の指紋（承認・公開・照合・権利・役割・トリガ）が一致するか、公開用スナップショットが同じになるかを確かめ、時間を測る。
+ * 比べる基準はダンプと同じ時点から取る（pg_dump --snapshot）。正本が動いていても使える。
  *
  *   npx tsx scripts/backup-drill.ts --target postgres://…/gm_restore_drill [--out docs/quality/backup-drill.json]
  *
@@ -12,8 +13,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import pg from 'pg';
-import { backup, restore, tableCounts, verifyRestore } from '../pipeline/backup.ts';
-import { createPool } from '../pipeline/db.ts';
+import { backupWithState, compareRestore, restore } from '../pipeline/backup.ts';
+import { createPool, type Db } from '../pipeline/db.ts';
 import { loadModel, selectForChannel } from '../pipeline/snapshot.ts';
 
 const { values } = parseArgs({ options: { target: { type: 'string' }, out: { type: 'string' } } });
@@ -47,21 +48,17 @@ async function recreate(url: string) {
   }
 }
 
-async function publicHash(url: string): Promise<string> {
-  const db = createPool(url);
-  try {
-    return selectForChannel(await loadModel(db), 'public', 'drill').meta.content_hash;
-  } finally {
-    await db.end();
-  }
+async function publicHash(db: Pick<Db, 'query'>): Promise<string> {
+  return selectForChannel(await loadModel(db as Db), 'public', 'drill').meta.content_hash;
 }
 
 const dir = mkdtempSync(join(tmpdir(), 'gm-drill-'));
 const file = join(dir, 'db.dump');
 const ms = (t: number) => Math.round(performance.now() - t);
 try {
+  // ダンプと基準（件数・指紋・公開用スナップショットのハッシュ）を同じ時点から取る。訓練中に正本へ書き込みがあっても誤って不一致にしない
   let t = performance.now();
-  await backup(source, file);
+  const src = await backupWithState(source, file, publicHash);
   const backupMs = ms(t);
   const bytes = statSync(file).size;
   await recreate(target);
@@ -69,14 +66,15 @@ try {
   await restore(target, file);
   const restoreMs = ms(t);
   t = performance.now();
-  const mismatches = await verifyRestore(source, target);
-  const [ha, hb] = await Promise.all([publicHash(source), publicHash(target)]);
-  if (ha !== hb) mismatches.push('public snapshot content_hash differs');
+  const mismatches = await compareRestore(src, target);
+  const restored = createPool(target);
+  const hb = await publicHash(restored).finally(() => restored.end());
+  if (src.extra !== hb) mismatches.push('public snapshot content_hash differs');
   const verifyMs = ms(t);
   const result = {
     measured_at: new Date().toISOString(), node: process.version,
-    backup_ms: backupMs, restore_ms: restoreMs, verify_ms: verifyMs, rto_ms: backupMs + restoreMs + verifyMs, dump_bytes: bytes,
-    counts: await tableCounts(source), public_snapshot_hash: ha, mismatches,
+    backup_ms: backupMs, dump_ms: src.dumpMs, restore_ms: restoreMs, verify_ms: verifyMs, rto_ms: backupMs + restoreMs + verifyMs, dump_bytes: bytes,
+    counts: src.counts, public_snapshot_hash: src.extra, mismatches,
   };
   console.log(JSON.stringify(result, null, 1));
   if (values.out) writeFileSync(values.out, `${JSON.stringify(result, null, 1)}\n`);

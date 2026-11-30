@@ -3,7 +3,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Db } from '../../pipeline/db.ts';
-import { AuthError, authenticate, grantRoles, revokeRoles, setPassphrase } from '../../pipeline/auth.ts';
+import { addReviewer, AuthError, authenticate, grantRoles, revokeRoles, setPassphrase } from '../../pipeline/auth.ts';
 import { createVersion, publish, recordReview, submitForReview, emergencyUnpublish } from '../../pipeline/editorial.ts';
 import { recordIntegrityCandidate, confirmIntegrity } from '../../pipeline/integrity.ts';
 import { withTx } from '../../pipeline/db.ts';
@@ -61,6 +61,16 @@ describe('roles are enforced by the database', () => {
   });
 });
 
+describe('registering reviewers', () => {
+  it('validates roles before inserting, so a typo leaves no role-less reviewer behind', async () => {
+    await expect(addReviewer(db, 'typo-reviewer', '試験', ['verifer'])).rejects.toThrow(/不明な役割：verifer/);
+    expect((await db.query(`SELECT 1 FROM reviewers WHERE reviewer_id='typo-reviewer'`)).rowCount).toBe(0);
+    expect(await addReviewer(db, 'typo-reviewer', '試験', ['verifier', 'medical_reviewer'])).toEqual(['medical_reviewer', 'verifier']);
+    await expect(addReviewer(db, 'typo-reviewer', '試験', [])).rejects.toThrow(/すでに登録/);
+    await expect(revokeRoles(db, 'typo-reviewer', ['verifer'])).rejects.toThrow(/不明な役割/);
+  });
+});
+
 describe('passphrase sign-in', () => {
   it('stores only a scrypt hash and signs in with the right passphrase', async () => {
     await setPassphrase(db, 'verifier-only', TEST_PASSPHRASE);
@@ -75,8 +85,23 @@ describe('passphrase sign-in', () => {
 
   it('rejects short passphrases, unknown reviewers and reviewers without a passphrase', async () => {
     await expect(setPassphrase(db, 'verifier-only', 'short')).rejects.toThrow(/12 文字以上/);
-    await expect(authenticate(db, 'nobody', TEST_PASSPHRASE)).rejects.toThrow(/正しくありません/);
-    await expect(authenticate(db, 'publisher-only', TEST_PASSPHRASE)).rejects.toThrow(/未設定/);
+    // ID がない場合と、登録はあるが未設定の場合で、利用者に見せる文言を変えない（ID の有無を漏らさない）。理由は監査記録に残る
+    const unknown = await authenticate(db, 'nobody', TEST_PASSPHRASE).catch((e: Error) => e.message);
+    const unset = await authenticate(db, 'publisher-only', TEST_PASSPHRASE).catch((e: Error) => e.message);
+    expect(unknown).toMatch(/本人確認できませんでした/);
+    expect(unset).toBe(unknown);
+    const reasons = await db.query(`SELECT actor, detail->>'reason' AS reason FROM audit_events WHERE action='login_failed' AND actor IN ('nobody','publisher-only') ORDER BY audit_id DESC LIMIT 2`);
+    expect(reasons.rows.map((x) => `${x.actor}:${x.reason}`).sort()).toEqual(['nobody:unknown', 'publisher-only:no_credential']);
+  });
+
+  it('counts concurrent failures without losing any, and refuses a correct passphrase while locked', async () => {
+    await setPassphrase(db, 'verifier-only', TEST_PASSPHRASE);
+    await Promise.allSettled(Array.from({ length: 8 }, () => authenticate(db, 'verifier-only', 'wrong-passphrase-xx')));
+    const c = (await db.query(`SELECT failed_attempts, locked_until > now() AS locked FROM reviewer_credentials WHERE reviewer_id='verifier-only'`)).rows[0];
+    expect(c.locked).toBe(true);
+    expect(c.failed_attempts).toBeGreaterThanOrEqual(5);
+    await expect(authenticate(db, 'verifier-only', TEST_PASSPHRASE)).rejects.toThrow(AuthError);
+    await setPassphrase(db, 'verifier-only', TEST_PASSPHRASE); // 管理者が設定し直して解く
   });
 
   it('locks after five failures and records the attempts', async () => {
@@ -85,6 +110,7 @@ describe('passphrase sign-in', () => {
     const before = await count();
     for (let i = 0; i < 5; i++) await expect(authenticate(db, 'publisher-only', 'wrong-passphrase-xx')).rejects.toThrow(AuthError);
     await expect(authenticate(db, 'publisher-only', TEST_PASSPHRASE)).rejects.toThrow(/ロック/);
+    expect((await db.query(`SELECT detail->>'reason' AS r FROM audit_events WHERE actor='publisher-only' ORDER BY audit_id DESC LIMIT 1`)).rows[0].r).toBe('locked');
     expect((await count()) - before).toBe(6); // 5回の失敗（5回目でロック）とロック中の1回
     // 管理者がパスフレーズを設定し直すとロックは解ける
     await setPassphrase(db, 'publisher-only', TEST_PASSPHRASE);
@@ -101,6 +127,29 @@ describe('passphrase sign-in', () => {
       expect(html).toContain('役割：原文照合');
       expect(html).not.toContain('この版を承認する');
     } finally {
+      await new Promise((r) => s.server.close(r));
+    }
+  });
+
+  it('the workbench re-reads roles on every request and stops when the reviewer is deactivated', async () => {
+    await setPassphrase(db, 'verifier-only', TEST_PASSPHRASE);
+    const s = await startReviewServer({ db, reviewerId: 'verifier-only', passphrase: TEST_PASSPHRASE, port: 0 });
+    const page = async () => {
+      const u = new URL(`/asset/${ASSET}`, s.url);
+      const res = await fetch(u, { headers: { host: u.host } });
+      return { status: res.status, html: await res.text() };
+    };
+    try {
+      expect((await page()).html).toContain('未確認事項を起票する');
+      await revokeRoles(db, 'verifier-only', ['verifier']);
+      const after = await page();
+      expect(after.html).toContain('役割：なし');
+      expect(after.html).not.toContain('未確認事項を起票する');
+      await db.query(`UPDATE reviewers SET active=false WHERE reviewer_id='verifier-only'`);
+      expect((await page()).status).toBe(403);
+    } finally {
+      await db.query(`UPDATE reviewers SET active=true WHERE reviewer_id='verifier-only'`);
+      await grantRoles(db, 'verifier-only', ['verifier']);
       await new Promise((r) => s.server.close(r));
     }
   });

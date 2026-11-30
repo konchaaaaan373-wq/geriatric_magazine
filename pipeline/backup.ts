@@ -37,25 +37,84 @@ export const FINGERPRINT_QUERIES: Record<string, string> = {
   triggers: `SELECT c.relname, t.tgname, t.tgenabled FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid WHERE NOT t.tgisinternal ORDER BY 1, 2`,
 };
 
-export async function fingerprints(databaseUrl: string): Promise<Record<string, string>> {
+type Queryable = Pick<pg.Client, 'query'>;
+
+async function withClient<T>(databaseUrl: string, fn: (c: pg.Client) => Promise<T>): Promise<T> {
   const c = new pg.Client({ connectionString: databaseUrl });
   await c.connect();
   try {
-    const out: Record<string, string> = {};
-    for (const [k, q] of Object.entries(FINGERPRINT_QUERIES)) out[k] = sha256((await c.query(q)).rows).slice(0, 16);
-    return out;
+    return await fn(c);
   } finally {
     await c.end();
   }
 }
 
-/** 復元の検証：件数と指紋が一致しない項目を返す（空なら一致） */
-export async function verifyRestore(sourceUrl: string, restoredUrl: string): Promise<string[]> {
-  const [a, b, fa, fb] = await Promise.all([tableCounts(sourceUrl), tableCounts(restoredUrl), fingerprints(sourceUrl), fingerprints(restoredUrl)]);
+async function fingerprintsWith(c: Queryable): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const [k, q] of Object.entries(FINGERPRINT_QUERIES)) out[k] = sha256((await c.query(q)).rows).slice(0, 16);
+  return out;
+}
+
+async function countsWith(c: Queryable): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  for (const t of CHECK_TABLES) out[t] = Number((await c.query(`SELECT count(*) AS n FROM ${t}`)).rows[0].n);
+  return out;
+}
+
+export async function fingerprints(databaseUrl: string): Promise<Record<string, string>> {
+  return withClient(databaseUrl, fingerprintsWith);
+}
+
+/** 件数と指紋。復元先と比べる基準 */
+export interface DbState { counts: Record<string, number>; fingerprints: Record<string, string> }
+
+function compareStates(a: DbState, b: DbState): string[] {
   const diff: string[] = [];
-  for (const k of Object.keys(a)) if (a[k] !== b[k]) diff.push(`count:${k} ${a[k]} != ${b[k]}`);
-  for (const k of Object.keys(fa)) if (fa[k] !== fb[k]) diff.push(`content:${k}`);
+  for (const k of Object.keys(a.counts)) if (a.counts[k] !== b.counts[k]) diff.push(`count:${k} ${a.counts[k]} != ${b.counts[k]}`);
+  for (const k of Object.keys(a.fingerprints)) if (a.fingerprints[k] !== b.fingerprints[k]) diff.push(`content:${k}`);
   return diff;
+}
+
+export async function dbState(databaseUrl: string): Promise<DbState> {
+  return withClient(databaseUrl, async (c) => ({ counts: await countsWith(c), fingerprints: await fingerprintsWith(c) }));
+}
+
+/**
+ * 復元の検証：件数と指紋が一致しない項目を返す（空なら一致）。
+ * 書き込みの止まっている元DBどうしの比較用。動いている正本と比べるときは backupWithState の基準を compareRestore に渡す
+ * （ダンプの後に入ったログイン・監査記録などを、復元の不一致と取り違えないため）。
+ */
+export async function verifyRestore(sourceUrl: string, restoredUrl: string): Promise<string[]> {
+  const [a, b] = await Promise.all([dbState(sourceUrl), dbState(restoredUrl)]);
+  return compareStates(a, b);
+}
+
+export async function compareRestore(expected: DbState, restoredUrl: string): Promise<string[]> {
+  return compareStates(expected, await dbState(restoredUrl));
+}
+
+/**
+ * ダンプと、比べる基準（件数・指紋・任意の追加の確認）を、同じ時点のスナップショットから取る。
+ * 読み取り専用・REPEATABLE READ のトランザクションでスナップショットを書き出し、pg_dump --snapshot で同じ時点をダンプする。
+ * 正本に書き込みが続いていても、基準とダンプの中身はずれない。
+ */
+export async function backupWithState<T = undefined>(
+  databaseUrl: string, file: string, inspect?: (q: Queryable) => Promise<T>,
+): Promise<DbState & { dumpMs: number; extra: T | undefined }> {
+  return withClient(databaseUrl, async (c) => {
+    await c.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+    try {
+      const snap = (await c.query<{ s: string }>('SELECT pg_export_snapshot() AS s')).rows[0]!.s;
+      const t = performance.now();
+      await run('pg_dump', ['--format=custom', '--no-owner', '--no-privileges', `--snapshot=${snap}`, `--file=${file}`, databaseUrl]);
+      const dumpMs = Math.round(performance.now() - t);
+      const state = { counts: await countsWith(c), fingerprints: await fingerprintsWith(c) };
+      const extra = inspect ? await inspect(c) : undefined;
+      return { ...state, dumpMs, extra };
+    } finally {
+      await c.query('COMMIT');
+    }
+  });
 }
 
 export async function backup(databaseUrl: string, file: string) {
@@ -68,13 +127,5 @@ export async function restore(databaseUrl: string, file: string) {
 }
 
 export async function tableCounts(databaseUrl: string): Promise<Record<string, number>> {
-  const c = new pg.Client({ connectionString: databaseUrl });
-  await c.connect();
-  try {
-    const out: Record<string, number> = {};
-    for (const t of CHECK_TABLES) out[t] = Number((await c.query(`SELECT count(*) AS n FROM ${t}`)).rows[0].n);
-    return out;
-  } finally {
-    await c.end();
-  }
+  return withClient(databaseUrl, countsWith);
 }

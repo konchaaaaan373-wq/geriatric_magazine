@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, statSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { EvidenceView, Snapshot } from '../pipeline/snapshot-types.ts';
-import { filterAndSort, normalizeForSearch, type IndexItem } from '../src/lib/search.ts';
+import { filterAndSort, searchKey, type IndexItem } from '../src/lib/search.ts';
 import { toIndexItem } from '../src/lib/evidence-index.ts';
 
 const root = resolve(import.meta.dirname, '..');
@@ -70,7 +70,7 @@ for (const n of sizes.length ? sizes : [1000]) {
   const listBytes = statSync(join(dist, 'evidence/index.html')).size;
   // ブラウザ側と同じ処理（正規化キーの事前計算＋絞り込み）をNodeで計測。端末差があるため目安値。
   const tk = performance.now();
-  const keys = new Map(idx.map((it) => [it.id, normalizeForSearch([it.t, it.o, it.j, it.d, it.id, ...it.ids].join(' '))]));
+  const keys = new Map(idx.map((it) => [it.id, searchKey(it)]));
   const keyMs = performance.now() - tk;
   const q = ['ふれいる', '減処方 ', 'GME-9000', 'zzz-no-hit'];
   const tq = performance.now();

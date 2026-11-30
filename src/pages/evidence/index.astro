@@ -109,7 +109,7 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
 </Base>
 
 <script>
-  import { filterAndSort, searchKey, type Filters, type IndexItem } from '../../lib/search';
+  import { filterAndSort, searchKey, type Filters, type IndexItem, type SearchKeys } from '../../lib/search';
 
   const cfg = JSON.parse(document.getElementById('ev-config')!.textContent!) as { topicNames: Record<string, string>; preview: boolean; page: number; synonyms: string[][] };
   const form = document.getElementById('filters') as HTMLFormElement;
@@ -120,7 +120,7 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
   const pageLabel = document.getElementById('page-label')!;
   const LANG: Record<string, string> = { en: '英語', ja: '日本語', zh: '中国語' };
   let items: IndexItem[] = [];
-  let keys = new Map<string, string>();
+  let keys = new Map<string, SearchKeys>();
   let page = 0;
 
   const read = (): Filters => {

@@ -13,7 +13,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { parseArgs } from 'node:util';
 import { createPool, type Db } from '../pipeline/db.ts';
-import { authenticate, readPassphrase } from '../pipeline/auth.ts';
+import { authenticate, isRole, readPassphrase } from '../pipeline/auth.ts';
 import {
   addOutcome, approveAsset, correctOutcome, markOutcomeNotReported, raiseIssue, requestChanges, resolveIssue, reviseParagraph, submitAsset,
   syncAutoIssues, unverifyOutcome, verifyField, verifyOutcome, ReviewConflict, CHECKLIST, type OutcomePatch,
@@ -78,6 +78,11 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
     const ctx: PageContext = { reviewerId, reviewerName: rev.display_name, roles: rev.roles, csrf, flash: null };
     try {
       if (!allowedHosts.has(req.headers.host ?? '')) return send(res, 421, renderError(ctx, 421, 'この作業台は 127.0.0.1 / localhost からだけ使えます。'));
+      // 役割は要求ごとに読み直す（起動後に取り消された役割の操作を出さない。最終的な強制は DB）
+      const cur = (await db.query<{ display_name: string; roles: string[]; active: boolean }>(`SELECT display_name, roles, active FROM reviewers WHERE reviewer_id=$1`, [reviewerId])).rows[0];
+      if (!cur?.active) return send(res, 403, renderError({ ...ctx, roles: [] }, 403, 'このレビュアーは無効になりました。作業台を終了してください。'));
+      ctx.reviewerName = cur.display_name;
+      ctx.roles = cur.roles.filter(isRole);
       const url = new URL(req.url ?? '/', `http://${req.headers.host}`);
       const msg = url.searchParams.get('ok');
       const err = url.searchParams.get('err');
