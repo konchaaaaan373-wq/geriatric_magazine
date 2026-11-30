@@ -42,6 +42,7 @@
 - Reference の目録（`pipeline/reference/catalog.ts`）はサルコペニア11ページ・フレイル8ページを制作対象、低栄養・嚥下・口腔機能・CGA・身体機能・認知症・せん妄・薬剤・骨粗鬆症・転倒は目次のみ。追加するページは受け渡しと目録の両方に足す（目録にない概念は試作版の一覧で警告）
 - AWGS 2025 の批判的レビュー（論説）の本文。企画と論点は `pipeline/perspective/plan.ts`。原著本文（購読壁）の確認が前提。下書きは非公開の `perspective-draft/1` で
 - 作業台での論説の照合・署名・承認の画面（現在は CLI `npm run review -- sign-perspective` と `approve`）。論説の文ごとの原典照合
+- 統合の順序と調整（2026-11-30、session youthful-mccarthy の branch `claude/youthful-mccarthy-0pqhtt` との分担）：あちらは PR #9 の上に I07・S07・I08（役割の DB 強制と本人確認、ADR-0014、移行 20261201000100〜）・O02・O03・U03・E07・O05。試しのマージでは衝突3件（data-spec・cli.ts・site.spec.ts、双方の追記のみ）。後から統合する側で、`tests/db/perspective.test.ts` の SQL で作るレビュアーに役割を付け、`review sign-perspective` を本人確認（signIn）経由にする
 - 基準ページの `criteria_coverage: 'complete'` の確認（監修者）。未確認のあいだ、比較表は「追加・削除」を出さない
 - スマートフォンでの基準表のカード表示（現在はキーボード操作できる横スクロール）
 - 図（SVG）の再利用条件の方針と、構造化データの license
