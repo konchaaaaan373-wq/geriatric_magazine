@@ -36,17 +36,20 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
           <h2 id={`h-${cluster.id}`}>{pages.some((p) => p.asset) ? <a href={`/reference/${cluster.id}/`}>{cluster.name}</a> : cluster.name}</h2>
           <p lang="en" class="ref-cluster__en">{cluster.name_en}</p>
           <p class="ref-cluster__scope">{cluster.scope}</p>
+          {!pages.some((p) => p.asset) && <p class="ref-cluster__all">すべてのページを監修中</p>}
         </div>
         <ol class="plain-list ref-cluster__pages">
           {pages.map((p) => (
             <li>
               <span class="ref-cluster__type">{PAGE_TYPE_LABEL[p.page.type]}</span>
               {p.asset ? <a href={p.path}>{p.page.title}</a> : <span class="ref-cluster__pending">{p.page.title}</span>}
-              <span class="ref-cluster__meta">
-                {p.asset?.human_approved ? `監修済み・第${p.asset.version_no}版`
-                  : p.asset && isPreview ? <><Status status={p.asset.editorial_status} /> {p.asset.created_by_kind === 'ai' ? 'AIによる下書き' : '人が編集'}</>
-                  : '監修中'}
-              </span>
+              {pages.some((x) => x.asset) && (
+                <span class="ref-cluster__meta">
+                  {p.asset?.human_approved ? `監修済み・第${p.asset.version_no}版`
+                    : p.asset && isPreview ? <><Status status={p.asset.editorial_status} /> {p.asset.created_by_kind === 'ai' ? 'AIによる下書き' : '人が編集'}</>
+                    : '監修中'}
+                </span>
+              )}
             </li>
           ))}
         </ol>
@@ -84,6 +87,7 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
   .ref-cluster__pages li:first-child { border-top: 1px solid var(--rule); }
   @media (min-width: 60rem) { .ref-cluster__pages li:first-child { border-top: 0; } }
   .ref-cluster__type { font-size: var(--fs-xs); color: var(--ink-2); grid-row: span 2; }
+  .ref-cluster__all { margin: var(--space-2) 0 0; font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); }
   .ref-cluster__pages a, .ref-cluster__pending { font-weight: 700; display: inline-flex; min-height: 44px; align-items: center; }
   .ref-cluster__pending { color: var(--ink-2); font-weight: 400; }
   .ref-cluster__meta { font-size: var(--fs-xs); color: var(--ink-2); display: flex; gap: var(--space-2); align-items: center; }

@@ -18,7 +18,7 @@ const hasContent = topics.some((t) => t.page || t.evidence_ids.length || t.artic
           {t.name_en && <p class="topic-item__en" lang="en">{t.name_en}</p>}
           {t.page?.dek && <p class="topic-item__dek">{t.page.dek}</p>}
           <p class="topic-item__meta">
-            {t.evidence_ids.length || t.article_ids.length ? <><span class="num">研究 {t.evidence_ids.length}件</span><span class="num">読みもの {t.article_ids.length}本</span></> : <span>公開準備中</span>}
+            {t.evidence_ids.length || t.article_ids.length ? <><span class="num">研究 {t.evidence_ids.length}件</span><span class="num">読みもの {t.article_ids.length}本</span></> : hasContent && <span>公開準備中</span>}
             {isPreview && t.page && <Status status={t.page.editorial_status} />}
           </p>
         </li>
