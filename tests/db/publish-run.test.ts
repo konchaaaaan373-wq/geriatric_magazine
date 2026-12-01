@@ -65,6 +65,8 @@ describe('/publish in the workbench', () => {
     const after = await http('GET', '/publish');
     expect(after.body).toContain('成功：公開用スナップショットを作り直し');
     expect(after.body).toContain('git add data/published/public/snapshot.json');
+    expect(after.body).toContain('git push -u origin HEAD'); // PR を経る（main へ直接 push しない。AGENTS.md）
+    expect(after.body).not.toMatch(/main に直接/);
   });
 
   it('refuses without the publisher role (roles are re-read on every request)', async () => {

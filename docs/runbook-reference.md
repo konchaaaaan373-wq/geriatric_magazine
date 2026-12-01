@@ -38,7 +38,9 @@ npm run review:serve -- --reviewer <自分のID>     # http://127.0.0.1:4330/（
 ```sh
 npm run snapshot:publish -- --source db             # 公開用スナップショットを正本DBから作り直す（承認済みだけを選び、公開ゲートを検査）
 npm run build                                       # 公開ビルドと漏えい検査（未承認のページ・図・リンクが混ざれば失敗）
-git add data/published/public/snapshot.json && git commit -m "公開：<ページ名>" && git push   # PR を経て main に入ると Netlify が再ビルドする
+git switch -c publish/<日付>                       # main へ直接 push しない（AGENTS.md）。公開用のブランチを作る
+git add data/published/public/snapshot.json && git commit -m "公開：<ページ名>"
+git push -u origin HEAD                            # GitHub で PR を作り、CI（公開ビルドと漏えい検査）の合格後にマージ → Netlify が再ビルドする
 ```
 - `snapshot:publish -- --source db` は、生成元を「正本DB」として記録する。以後、リポジトリ内の入力（fixture）で上書きされない。
 - 公開ページの URL は目録で決まる（例 `/reference/sarcopenia/awgs-2025/`）。基準表の図は `/figures/sarcopenia-awgs-2025-criteria.svg`。
