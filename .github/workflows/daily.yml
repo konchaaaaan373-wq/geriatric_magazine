@@ -1,5 +1,7 @@
 name: daily
 # 定期実行は本人の承認まで無効（ADR-0007）。手動実行のみ。
+# 2026-12-01 の決定（ADR-0015）で正本DBは本人の PC にあるため、このワークフローはホスティングの DB を契約するまで使わない。
+# それまでの日次の点検は本人の PC で npm run daily -- --dry-run（取得なし・書き込みなし）。
 on:
   workflow_dispatch:
   # schedule:

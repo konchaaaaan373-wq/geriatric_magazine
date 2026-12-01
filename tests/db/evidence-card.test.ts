@@ -199,3 +199,22 @@ describe('re-running the seed (db:seed / setup:local) keeps human decisions on s
     expect(await perm('GL-MINDS', 'metadata')).toMatchObject({ acquire: 'denied', approved_by: null });
   });
 });
+
+describe('approve and publish in one step (one reviewer holds both roles)', () => {
+  it('publishes the approved cards right away when asked', async () => {
+    const s = await startReviewServer({ db, reviewerId: rev, passphrase: TEST_PASSPHRASE, port: 0 });
+    const u = new URL(s.url);
+    try {
+      const w = (await cardQueue(db)).find((x) => x.editorial_status === 'in_review')!;
+      expect((await (await fetch(new URL('/cards', s.url), { headers: { host: u.host } })).text())).toContain('name="publish_now"');
+      const body = new URLSearchParams({ csrf: s.csrf, op: 'cards_approve', back: '/cards', card: `${w.asset_id}:${w.version_id}`, publish_now: '1' });
+      for (const [k] of CARD_CHECKLIST) body.append(k, '1');
+      const res = await fetch(new URL('/action', s.url), { method: 'POST', redirect: 'manual', headers: { host: u.host, 'content-type': 'application/x-www-form-urlencoded' }, body: body.toString() });
+      expect(decodeURIComponent(res.headers.get('location') ?? '')).toContain('公開 1 件');
+      // 公開の記録ができた（直前の試験で PubMed の書誌の公開を止めたため、公開版のスナップショットには出ない＝利用条件のゲートどおり）
+      expect((await db.query(`SELECT 1 FROM live_assets WHERE asset_id=$1`, [w.asset_id])).rowCount).toBe(1);
+    } finally {
+      await new Promise((r) => s.server.close(r));
+    }
+  });
+});

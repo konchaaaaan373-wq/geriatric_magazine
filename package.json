@@ -30,6 +30,8 @@
     "reference:build": "tsx scripts/build-reference-review.ts",
     "daily": "tsx pipeline/cli.ts daily",
     "import:work": "tsx pipeline/cli.ts import-work",
+    "add:pmid": "tsx pipeline/cli.ts add-pmid",
+    "drafts:prepare": "tsx pipeline/cli.ts drafts-prepare",
     "validate:work": "tsx pipeline/cli.ts validate-work",
     "perf": "tsx scripts/perf.ts",
     "verify:public": "tsx scripts/verify-public-build.ts dist",

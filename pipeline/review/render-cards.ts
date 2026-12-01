@@ -42,6 +42,7 @@ export function renderCards(ctx: PageContext, items: CardQueueItem[]): string {
   const approveForm = !can(ctx, 'medical_reviewer') ? lacks('medical_reviewer') : waiting.length ? `<form method="post" action="/action">${hidden(ctx, { op: 'cards_approve', back })}
   <fieldset><legend>承認の確認（選んだカードのすべてに当てはまること）</legend>${CARD_CHECKLIST.map(([k, label]) => `<label><input type="checkbox" name="${k}" value="1" required> ${esc(label)}</label>`).join('')}</fieldset>
   <table>${HEAD}<tbody>${waiting.map((i) => row(i, true)).join('')}</tbody></table>
+  ${can(ctx, 'publisher') ? '<label><input type="checkbox" name="publish_now" value="1"> 承認と同時に公開する</label>' : ''}
   <button>選んだカードを承認する</button>
   <p class="note">カードは書誌から機械的に作ったもので、要約・AI の文章は含みません。承認は画面に出した版に結びつき、書誌が後から変わると公開版から外れます（承認し直すまで）。</p></form>` : '<p class="note">確認待ちのカードはありません。</p>';
   const publishForm = !can(ctx, 'publisher') ? lacks('publisher') : approved.length ? `<form method="post" action="/action">${hidden(ctx, { op: 'cards_publish', back })}

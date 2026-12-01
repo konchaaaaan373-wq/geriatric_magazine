@@ -7,6 +7,7 @@ import type { Db } from '../../pipeline/db.ts';
 import { runIngestion } from '../../pipeline/ingest.ts';
 import { importWorkClinical, loadWorkImport, type WorkImportResult } from '../../pipeline/import/work-clinical.ts';
 import { pubmedAbstractAcquisitionPermitted, pubmedFetcher } from '../../pipeline/daily.ts';
+import { addByPmid } from '../../pipeline/collect-add.ts';
 import { publish, recordReview, submitForReview } from '../../pipeline/editorial.ts';
 import { correctOutcome, verifyField } from '../../pipeline/review/actions.ts';
 import { DESIGN_LABELS } from '../../pipeline/design.ts';
@@ -244,5 +245,42 @@ describe('the scheduled PubMed path (EFetch connector, network mocked)', () => {
     expect(r).toMatchObject({ status: 'failed', error: 'truncated' });
     const after = (await db.query(`SELECT last_success_window_end FROM source_state WHERE source_id='DB-PUBMED'`)).rows[0].last_success_window_end;
     expect(after.toISOString()).toBe(before.toISOString());
+  });
+});
+
+describe('adding important studies by PMID (manual, one-shot)', () => {
+  it('needs the abstract permission and known topics, then ingests and queues a bibliographic card', async () => {
+    const { http } = mockHttp('pubmed', () => new Response(xml(['900777']), { status: 200 }));
+    await db.query(`UPDATE source_permissions SET acquire='unknown' WHERE source_id='DB-PUBMED' AND data_kind='abstract'`);
+    await expect(addByPmid(db, ['900777'], { topics: ['frailty'], http })).rejects.toThrow(/抄録の取得許可/);
+    await db.query(`UPDATE source_permissions SET acquire='conditional' WHERE source_id='DB-PUBMED' AND data_kind='abstract'`);
+    await expect(addByPmid(db, ['900777'], { topics: ['nope'], http })).rejects.toThrow(/不明なテーマ/);
+    await expect(addByPmid(db, ['12a'], { topics: ['frailty'], http })).rejects.toThrow(/数字だけ/);
+    const r = await addByPmid(db, ['900777'], { topics: ['frailty'], http });
+    expect(r.ingestion).toMatchObject({ status: 'succeeded', inserted: 1 });
+    const id = r.ingestion.evidenceIds[0]!;
+    expect(r.cards.created).toContain(`card-${id}`);
+    expect(await n(`SELECT count(*)::int n FROM record_topics WHERE evidence_id=$1 AND topic_id='frailty'`, [id])).toBe(1);
+  });
+});
+
+
+describe('preparing inputs for summary drafts (drafts:prepare)', () => {
+  it('writes the abstracts, metadata and drafting input for the requested study into a private folder', async () => {
+    const { prepareDrafts } = await import('../../pipeline/drafts-prepare.ts');
+    const { mkdtempSync, readFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { http } = mockHttp('pubmed', () => new Response(xml(['900777']), { status: 200 }));
+    await expect(prepareDrafts(db, 'data/drafts', { pmids: ['900777'], http })).rejects.toThrow(/リポジトリの外/);
+    await expect(prepareDrafts(db, join(tmpdir(), 'x'), { pmids: ['1'], http })).rejects.toThrow(/正本DBにない PMID/);
+    const dir = mkdtempSync(join(tmpdir(), 'gm-drafts-'));
+    const r = await prepareDrafts(db, dir, { pmids: ['900777'], http });
+    expect(r.studies).toBe(1);
+    const input = JSON.parse(readFileSync(join(dir, 'input.json'), 'utf8'));
+    expect(input[0]).toMatchObject({ pmid: '900777', topics: ['frailty'] });
+    expect(input[0].abstract[0].text).toBe('PROTECTED-TEXT-MUST-NOT-PERSIST'); // 非公開のフォルダにだけ書く（DB には保存しない）
+    expect(JSON.parse(readFileSync(join(dir, 'curated-metadata.json'), 'utf8'))[0].identifiers.pmid).toBe('900777');
+    expect(JSON.parse(readFileSync(join(dir, 'import-manifest.json'), 'utf8')).producer).toBe('claude-code-session');
   });
 });

@@ -17,7 +17,7 @@ import { createPool, type Db } from '../pipeline/db.ts';
 import { authenticate, isRole, readPassphrase } from '../pipeline/auth.ts';
 import {
   addOutcome, approveAsset, correctOutcome, markOutcomeNotReported, raiseIssue, requestChanges, resolveIssue, reviseParagraph, submitAsset,
-  syncAutoIssues, unverifyOutcome, verifyField, verifyOutcome, ReviewConflict, CHECKLIST, type OutcomePatch,
+  syncAutoIssues, unverifyOutcome, verifyField, verifyMany, verifyOutcome, ReviewConflict, type VerifyItem, CHECKLIST, type OutcomePatch,
 } from '../pipeline/review/actions.ts';
 import { assetDetail, evidenceDetail, reviewQueue, versionDiff } from '../pipeline/review/model.ts';
 import { renderAsset, renderDiff, renderError, renderEvidence, renderIntegrity, renderQueue, type PageContext } from '../pipeline/review/render.ts';
@@ -153,6 +153,19 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
           const outcomeId = Number(f.get('outcome_id'));
           const expectedHash = f.get('expected') ?? undefined;
           switch (op) {
+            case 'verify_many': {
+              const evidenceId = f.get('evidence_id') ?? '';
+              const items = f.getAll('item').flatMap((v): VerifyItem[] => {
+                const [kind, key, hash] = v.split(':');
+                if (kind === 'field' && key && hash) return [{ kind: 'field', evidenceId, fieldKey: key, expectedHash: hash }];
+                if (kind === 'outcome' && key && hash) return [{ kind: 'outcome', outcomeId: Number(key), expectedHash: hash }];
+                return [];
+              });
+              if (!items.length) return go('err', '照合する項目・数値を選んでください。');
+              const r = await verifyMany(db, reviewerId, items, { locator: textOrNull(f.get('locator')), sourceUrl: textOrNull(f.get('source_url')) });
+              const failed = r.failed.map((x) => `${x.item}：${x.error}`).join('／');
+              return go(r.failed.length && !r.ok ? 'err' : 'ok', `照合済み ${r.ok} 件${r.failed.length ? `、できなかったもの ${r.failed.length} 件（${failed}）` : ''}。`);
+            }
             case 'verify_outcome':
               await verifyOutcome(db, { reviewerId, outcomeId, expectedHash, sourceUrl: textOrNull(f.get('source_url')), locator: textOrNull(f.get('locator')) });
               return go('ok', '照合済みにしました。');
@@ -232,8 +245,12 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
             }
             case 'approve': {
               const checklist = Object.fromEntries(CHECKLIST.map(([k]) => [k, f.get(k) === '1']));
-              await approveAsset(db, { reviewerId, assetId: f.get('asset_id') ?? '', expectedVersionNo: Number(f.get('version_no')), checklist, note: textOrNull(f.get('note')) });
-              return go('ok', '承認しました。公開は別の操作です。');
+              const assetId = f.get('asset_id') ?? '';
+              await approveAsset(db, { reviewerId, assetId, expectedVersionNo: Number(f.get('version_no')), checklist, note: textOrNull(f.get('note')) });
+              // 本人ひとりが承認と公開を担う運用のため、続けて公開できる（DB が承認・通知・役割を確かめる。失敗しても承認は残る）
+              if (f.get('publish_now') !== '1') return go('ok', '承認しました。公開は別の操作です。');
+              const p = await publishApproved(db, reviewerId, { assetIds: [assetId] });
+              return go(p.ok.length ? 'ok' : 'err', p.ok.length ? '承認し、公開しました。サイトへの反映は公開用スナップショットの作成とコミットの後です。' : `承認しましたが、公開できませんでした（${p.failed[0]?.error ?? '不明'}）。`);
             }
             case 'request_changes':
               await requestChanges(db, { reviewerId, assetId: f.get('asset_id') ?? '', note: f.get('note') ?? '' });
@@ -247,6 +264,12 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
               if (!items.length) return go('err', 'カードを選んでください。');
               const checklist = Object.fromEntries(CARD_CHECKLIST.map(([k]) => [k, f.get(k) === '1']));
               const r = await approveCards(db, reviewerId, items, checklist);
+              if (f.get('publish_now') === '1' && r.ok.length) {
+                const p = await publishApproved(db, reviewerId, { kinds: ['evidence_card'], assetIds: r.ok });
+                r.failed.push(...p.failed);
+                const failedP = r.failed.map((x) => `${x.asset_id}：${x.error}`).join('／');
+                return go(r.failed.length && !p.ok.length ? 'err' : 'ok', `承認 ${r.ok.length} 件・公開 ${p.ok.length} 件${r.failed.length ? `、できなかったもの ${r.failed.length} 件（${failedP}）` : ''}。サイトへの反映は公開用スナップショットの作成とコミットの後です。`);
+              }
               const failed = r.failed.map((x) => `${x.asset_id}：${x.error}`).join('／');
               return go(r.failed.length && !r.ok.length ? 'err' : 'ok', `承認 ${r.ok.length} 件${r.failed.length ? `、できなかったもの ${r.failed.length} 件（${failed}）` : ''}。公開は別の操作です。`);
             }
