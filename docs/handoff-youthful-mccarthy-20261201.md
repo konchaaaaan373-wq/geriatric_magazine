@@ -21,7 +21,7 @@
 - [ ] 抄録の DB 保存：ADR-0015 決定4 の補足どおり、AI 下書きを自動で作る段階（AI API の契約後）で表を作るか決める
 
 ### 公開経路
-- [ ] サイトマップに、承認済みの書誌カードで公開した研究を含める（`src/pages/sitemap.xml.ts` は要約の承認だけを見ている。条件は `scripts/verify-public-build.ts` の approvedEvidence と同じにする）— session「開発戦略」が予定していた項目
+- [x] サイトマップに、承認済みの書誌カードで公開した研究を含める：PR #23 で対応済み（`src/lib/sitemap.ts` の `evidencePublished`＝承認済みの要約か承認済みの書誌カード、撤回は除く。漏えい検査の条件と同じ。`tests/unit/sitemap.test.ts`・`tests/db/publish-path.test.ts` で確認）。2026-12-01、session「老年医学マガジン開発戦略」が追記
 - [ ] macOS（Homebrew）での `setup:local`・作業台・バックアップの実機確認（このセッションは Linux のクラウド環境でのみ確認）
 
 ## 3. 本人の判断待ち（`docs/status.md` の承認待ちの表）
