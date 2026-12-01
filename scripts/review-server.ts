@@ -247,6 +247,12 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
             case 'approve': {
               const checklist = Object.fromEntries(CHECKLIST.map(([k]) => [k, f.get(k) === '1']));
               const assetId = f.get('asset_id') ?? '';
+              // 未提出の版は、提出（自動照合の更新）を行ってから承認する（本人ひとりの運用で操作を1回減らす）
+              const st = (await db.query<{ editorial_status: string }>(`SELECT editorial_status FROM editorial_assets WHERE asset_id=$1`, [assetId])).rows[0]?.editorial_status;
+              if (st && ['draft', 'changes_requested', 'needs_recheck'].includes(st)) {
+                const s = await submitAsset(db, { actorId: reviewerId, assetId });
+                if (s.blocking) return go('err', `提出しました。自動照合で重大な未確認事項が ${s.blocking} 件見つかったため、承認していません。`);
+              }
               await approveAsset(db, { reviewerId, assetId, expectedVersionNo: Number(f.get('version_no')), checklist, note: textOrNull(f.get('note')) });
               // 本人ひとりが承認と公開を担う運用のため、続けて公開できる（DB が承認・通知・役割を確かめる。失敗しても承認は残る）
               if (f.get('publish_now') !== '1') return go('ok', '承認しました。公開は別の操作です。');

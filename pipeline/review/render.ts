@@ -268,8 +268,8 @@ export function renderAsset(ctx: PageContext, d: AssetDetail): string {
   const canSubmit = ['draft', 'changes_requested', 'needs_recheck'].includes(h.editorial_status);
   const actions = `<h2>提出・承認</h2>
   ${canSubmit ? `<form method="post" action="/action">${hidden(ctx, { op: 'submit', asset_id: h.asset_id, back })}<button>監修に提出する</button></form>` : ''}
-  ${h.editorial_status === 'in_review' && !can(ctx, 'medical_reviewer') ? lacks('medical_reviewer') : ''}
-  ${h.editorial_status === 'in_review' && can(ctx, 'medical_reviewer') ? `<form method="post" action="/action">${hidden(ctx, { op: 'approve', asset_id: h.asset_id, version_no: h.version_no, back })}
+  ${(h.editorial_status === 'in_review' || canSubmit) && !can(ctx, 'medical_reviewer') ? lacks('medical_reviewer') : ''}
+  ${(h.editorial_status === 'in_review' || canSubmit) && can(ctx, 'medical_reviewer') ? `<form method="post" action="/action">${hidden(ctx, { op: 'approve', asset_id: h.asset_id, version_no: h.version_no, back })}${canSubmit ? '<p class="note">監修に提出していない版です。承認すると、提出（自動照合の更新）を行ってから承認します。重大な未確認事項が見つかれば承認されません。</p>' : ''}
     <fieldset><legend>承認のチェックリスト（第${h.version_no}版）</legend>${CHECKLIST.map(([k, label]) => `<label><input type="checkbox" name="${k}" value="1"> ${esc(label)}</label>`).join('')}</fieldset>
     <label>メモ<input type="text" name="note"></label>
     ${can(ctx, 'publisher') ? '<label><input type="checkbox" name="publish_now" value="1"> 承認と同時に公開する（サイトへの反映は公開用スナップショットの作成とコミットの後）</label>' : ''}
