@@ -5,6 +5,7 @@
  * 取り込んだ研究と基本概念・非公開の置き場所・公開用スナップショットの生成元を確かめ、次にすることを示す。
  * DB には SELECT だけを送り、何も書き込まない。接続文字列のパスワードは表示しない。
  */
+import { loadOrganization, pendingKeys } from '../src/lib/organization.ts';
 import '../pipeline/load-env.ts';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -148,6 +149,18 @@ export async function dbChecks(client: pg.ClientBase, migrationsDir = MIGRATIONS
   return out;
 }
 
+/** 運営・編集・医学監修・訂正窓口の公開情報のうち、未定の項目（data/site/organization.json） */
+export function organizationCheck(cwd: string): Check {
+  try {
+    const pending = pendingKeys(loadOrganization(cwd));
+    return pending.length
+      ? { key: 'organization', level: 'info', title: `運営者・訂正窓口などの公開情報：未定 ${pending.length} 項目`, detail: pending.join('・'), next: '決まった項目から data/site/organization.json に書き、PR を経て main へ（docs/operations/organization-profile.md）。誤りの受付窓口は最初の公開の前が望ましい' }
+      : { key: 'organization', level: 'ok', title: '運営者・訂正窓口などの公開情報はすべて記入済み', detail: '' };
+  } catch (e) {
+    return { key: 'organization', level: 'warn', title: 'data/site/organization.json を読めない', detail: (e as Error).message, next: 'JSON の形式を確かめる' };
+  }
+}
+
 /** 公開用スナップショットの生成元（正本DBから作ったか） */
 export function snapshotCheck(cwd: string): Check {
   const p = join(cwd, 'data/published/public/snapshot.json');
@@ -157,7 +170,7 @@ export function snapshotCheck(cwd: string): Check {
   return { key: 'snapshot', level: 'info', title: `公開用スナップショット：${fromDb ? '正本DBから生成' : '試作の入力（fixture）から生成'}・${meta.generated_at?.slice(0, 10) ?? '日付不明'}`, detail: meta.counts ? Object.entries(meta.counts).map(([k, v]) => `${k} ${v}`).join('・') : '', ...(fromDb ? {} : { next: '最初に承認・公開した後、npm run snapshot:publish -- --source db で正本DBから作り直す' }) };
 }
 
-const STEP_ORDER = ['repo', 'node', 'env', 'connect', 'migrate', 'seed', 'reviewer', 'roles', 'passphrase', 'abstract', 'content', 'private', 'concepts', 'snapshot', 'pg_dump', 'credit'];
+const STEP_ORDER = ['repo', 'node', 'env', 'connect', 'migrate', 'seed', 'reviewer', 'roles', 'passphrase', 'abstract', 'content', 'private', 'concepts', 'snapshot', 'organization', 'pg_dump', 'credit'];
 
 const MARK: Record<Level, string> = { ok: '✓', warn: '!', fail: '✗', info: '·' };
 
@@ -205,7 +218,7 @@ if (isMain) {
       await client.end().catch(() => undefined);
     }
   }
-  checks.push(snapshotCheck(cwd));
+  checks.push(snapshotCheck(cwd), organizationCheck(cwd));
   console.log(format(checks));
   process.exit(checks.some((c) => c.level === 'fail') ? 1 : 0);
 }

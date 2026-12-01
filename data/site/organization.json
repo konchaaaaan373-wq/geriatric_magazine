@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "_note": "運営・編集・医学監修・訂正窓口の公開情報。本人が決めた項目だけを書く（未決定は null）。実在の氏名・連絡先は本人の決定と同意の後に、PR を経て入れる。docs/operations/organization-profile.md",
+  "operator": { "name": null, "kind": null, "url": null },
+  "editor_in_chief": { "display_name": null, "credentials": null },
+  "medical_review": {
+    "structure": null,
+    "public_reviewers_note": "監修者の氏名は、正本DBで公開表示に同意した人（public_credit_allowed）だけを、各ページの監修欄に出す。"
+  },
+  "conflicts_of_interest": { "policy": null, "funding": null, "advertising": null },
+  "corrections": { "contact": null, "form_url": null, "response_target_days": null },
+  "privacy_policy_url": null,
+  "terms_url": null,
+  "decided_at": null
+}
