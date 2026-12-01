@@ -7,6 +7,7 @@ import { DATA_STATUS_LABEL, FIELD_LABEL, LANG_LABEL, TRANSLATION_LABEL, formatEs
 import type { EvidenceView, FieldView } from '../../../pipeline/snapshot-types';
 import { clusterPages } from '../../lib/reference';
 import { clusterForTopic } from '../../../pipeline/reference/catalog';
+import { breadcrumbJsonLd } from '../../lib/seo';
 const clusterForTopicIds = (ids: string[]) => [...new Set(ids.flatMap((t) => clusterForTopic(t)))];
 
 export function getStaticPaths() {
@@ -41,8 +42,11 @@ const cardOnly = !reviewed && e.card?.human_approved === true;
 const nothingVerified = !isPreview && Object.keys(e.fields).length === 0 && e.outcomes.length === 0;
 const aiScope = e.summary?.extra['verification_scope'];
 const locatorText = (o: EvidenceView['outcomes'][number], key: string) => typeof o.locator?.[key] === 'string' ? String(o.locator[key]) : '';
+const path = `/evidence/${e.evidence_id}/`;
+// 構造化データのパンくず（ADR-0013）。表示の「現在地」は研究IDで短く示し、構造化データは題名で示す
+const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '最新エビデンス', href: '/evidence/' }, { label: e.title_ja?.text ?? e.title_original, href: path }])];
 ---
-<Base title={e.title_ja?.text ?? e.title_original} section="evidence" description={`${e.design?.label_ja ?? '研究'}：${e.title_original}`}>
+<Base title={e.title_ja?.text ?? e.title_original} section="evidence" description={`${e.design?.label_ja ?? '研究'}：${e.title_original}`} canonicalPath={path} jsonLd={jsonLd}>
   <article class="wrap ev">
     <nav class="crumbs" aria-label="現在地"><a href="/evidence/">最新エビデンス</a> <span aria-hidden="true">›</span> <span class="num">{e.evidence_id}</span></nav>
     <header class="ev__head">

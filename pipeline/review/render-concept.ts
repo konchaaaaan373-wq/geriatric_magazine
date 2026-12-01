@@ -44,7 +44,7 @@ function coverageSection(ctx: PageContext, d: ConceptDetail): string {
 }
 
 /** 端末で行う残りの手順（公開版のサイトはスナップショットから作るため、DB の公開だけでは配信に出ない） */
-const SNAPSHOT_STEPS = `<ol class="note"><li>端末で <code>set -a; . ./.env; set +a</code>（新しい端末のとき）</li><li><code>npm run snapshot:publish -- --source db</code>（承認済みだけを選び、公開ゲートを検査して公開用スナップショットを作り直す）</li><li><code>npm run build</code>（公開ビルドと漏えい検査）</li><li><code>data/published/public/snapshot.json</code> をコミットし、PR を経て main へ（Netlify が再ビルド）</li></ol>`;
+const SNAPSHOT_STEPS = `<ol class="note"><li><code>npm run snapshot:publish -- --source db</code>（承認済みだけを選び、公開ゲートを検査して公開用スナップショットを作り直す）</li><li><code>npm run build</code>（公開ビルドと漏えい検査）</li><li><code>data/published/public/snapshot.json</code> をコミットし、PR を経て main へ（Netlify が再ビルド）</li></ol>`;
 
 /** 公開（ADR-0012・0013）。承認済みの現行版だけを公開できる。役割・承認・照合・利用判断は DB が再確認する */
 function publishSection(ctx: PageContext, d: ConceptDetail): string {
