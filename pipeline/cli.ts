@@ -30,6 +30,7 @@ import { seedAll } from './seed.ts';
 import { writeSnapshot } from './snapshot.ts';
 import { runDaily } from './daily.ts';
 import { addByPmid } from './collect-add.ts';
+import { prepareDrafts } from './drafts-prepare.ts';
 import { cardQueue, publishApproved, syncEvidenceCards } from './evidence-card.ts';
 import { parsePermissionArgs, recordSourcePermission } from './permissions.ts';
 import { backup, restore, tableCounts } from './backup.ts';
@@ -87,6 +88,13 @@ try {
       const r = await addByPmid(db, pmids, { topics, live: args.includes('--live'), actor: 'cli' });
       console.log(JSON.stringify({ ingestion: r.ingestion, cards_created: r.cards.created.length }, null, 1));
       if (r.ingestion.status !== 'succeeded') process.exitCode = 1;
+      break;
+    }
+    case 'drafts-prepare': {
+      // npm run drafts:prepare -- <出力フォルダ> [--live] [PMID …]
+      if (!sub) throw new Error('drafts:prepare <出力フォルダ（リポジトリの外か private-reference/）> [--live] [PMID …]');
+      const r = await prepareDrafts(db, sub, { live: rest.includes('--live'), pmids: rest.filter((x) => x !== '--live') });
+      console.log(JSON.stringify(r, null, 1));
       break;
     }
     case 'import-work': {

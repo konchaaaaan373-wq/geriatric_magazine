@@ -92,6 +92,7 @@ npm run backup                                # backups/ に保存（Git 管理�
   ```
 
 ## 8. AI の下書きを受け取る
+新しい研究の下書きを作るときは、`npm run drafts:prepare -- <非公開フォルダ> --live` で抄録と書誌を集め、[drafting-brief.md](drafting-brief.md) の規則で下書きします。
 要約・項目・結果の AI 下書きは、非公開の Google Drive で受け渡します（公開リポジトリに入れない）。リポジトリの外のフォルダに置いて取り込みます。
 
 ```sh

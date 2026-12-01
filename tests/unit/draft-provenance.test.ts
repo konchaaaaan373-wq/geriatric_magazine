@@ -48,3 +48,23 @@ describe('checkProvenance', () => {
     expect(checkProvenance([entry({ identifiers: { pmid: '2' } } as Partial<ClinicalEvidence>)], abstracts)[0]!.rule).toBe('missing-abstract');
   });
 });
+
+describe('drafts:prepare helpers', async () => {
+  const { abstractsFromXml, assertPrivateOutDir } = await import('../../pipeline/drafts-prepare.ts');
+  it('extracts labelled abstract sections, decoding entities and inline tags', () => {
+    const x = '<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID Version="1">123</PMID><Article><ArticleTitle>Effect of <i>exercise</i> &amp; diet</ArticleTitle>'
+      + '<Abstract><AbstractText Label="METHODS">We randomised 1&#160;204 adults.</AbstractText><AbstractText Label="RESULTS">RR 0.86 (95% CI 0.75&#x2013;0.89)</AbstractText></Abstract>'
+      + '<PublicationTypeList><PublicationType UI="D1">Randomized Controlled Trial</PublicationType></PublicationTypeList></Article></MedlineCitation></PubmedArticle></PubmedArticleSet>';
+    expect(abstractsFromXml(x)['123']).toEqual({
+      title: 'Effect of exercise & diet',
+      abstract: [{ label: 'METHODS', text: 'We randomised 1 204 adults.' }, { label: 'RESULTS', text: 'RR 0.86 (95% CI 0.75–0.89)' }],
+      publication_types: ['Randomized Controlled Trial'],
+    });
+  });
+  it('writes only outside the repository or under the git-ignored private-reference/', () => {
+    expect(() => assertPrivateOutDir('data/drafts')).toThrow(/リポジトリの外/);
+    expect(() => assertPrivateOutDir('.')).toThrow(/リポジトリの外/);
+    expect(assertPrivateOutDir('private-reference/drafts')).toMatch(/private-reference\/drafts$/);
+    expect(assertPrivateOutDir('/tmp/x-drafts')).toBe('/tmp/x-drafts');
+  });
+});

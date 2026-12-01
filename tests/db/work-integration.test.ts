@@ -264,3 +264,23 @@ describe('adding important studies by PMID (manual, one-shot)', () => {
   });
 });
 
+
+describe('preparing inputs for summary drafts (drafts:prepare)', () => {
+  it('writes the abstracts, metadata and drafting input for the requested study into a private folder', async () => {
+    const { prepareDrafts } = await import('../../pipeline/drafts-prepare.ts');
+    const { mkdtempSync, readFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { http } = mockHttp('pubmed', () => new Response(xml(['900777']), { status: 200 }));
+    await expect(prepareDrafts(db, 'data/drafts', { pmids: ['900777'], http })).rejects.toThrow(/リポジトリの外/);
+    await expect(prepareDrafts(db, join(tmpdir(), 'x'), { pmids: ['1'], http })).rejects.toThrow(/正本DBにない PMID/);
+    const dir = mkdtempSync(join(tmpdir(), 'gm-drafts-'));
+    const r = await prepareDrafts(db, dir, { pmids: ['900777'], http });
+    expect(r.studies).toBe(1);
+    const input = JSON.parse(readFileSync(join(dir, 'input.json'), 'utf8'));
+    expect(input[0]).toMatchObject({ pmid: '900777', topics: ['frailty'] });
+    expect(input[0].abstract[0].text).toBe('PROTECTED-TEXT-MUST-NOT-PERSIST'); // 非公開のフォルダにだけ書く（DB には保存しない）
+    expect(JSON.parse(readFileSync(join(dir, 'curated-metadata.json'), 'utf8'))[0].identifiers.pmid).toBe('900777');
+    expect(JSON.parse(readFileSync(join(dir, 'import-manifest.json'), 'utf8')).producer).toBe('claude-code-session');
+  });
+});
