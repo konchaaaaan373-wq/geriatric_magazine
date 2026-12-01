@@ -3,9 +3,45 @@
  * 左に原典（版・確認範囲・位置・利用判断）、中央に項目（AI・人の版の内容、前の版との差分）、右に照合の状態と操作を並べる。
  */
 import type { ReferenceCriterion } from '../reference/types.ts';
-import { CONCEPT_CHECKLIST, type ConceptDetail, type ConceptItemView, type ConceptSourceRow } from '../concept/review.ts';
+import { CONCEPT_CHECKLIST, catalogInfo, type ConceptDetail, type ConceptItemView, type ConceptQueueRow, type ConceptSourceRow } from '../concept/review.ts';
 import { RIGHTS_LABEL, ROLE_LABEL, SCOPE_LABEL, SEX_LABEL, SOURCE_KIND_LABEL, criterionText, itemText } from '../concept/content.ts';
-import { can, editorialBadge, esc, hidden, issueBlock, lacks, layout, raiseForm, type PageContext } from './render.ts';
+import { can, canAny, editorialBadge, esc, hidden, issueBlock, lacks, layout, raiseForm, type PageContext } from './render.ts';
+
+const COVERAGE_ROLES = ['verifier', 'medical_reviewer'] as const;
+
+/**
+ * 一覧の「基本概念」の表（ADR-0013）。目録のクラスタごとに、優先度の順に並べる（監修は優先度1から）。
+ * 目録にないページは最後にまとめ、目録への登録漏れに気づけるようにする。
+ */
+export function renderConceptQueueTable(rows: ConceptQueueRow[]): string {
+  if (rows.length === 0) return '<p class="note">取り込まれた基本概念はありません（npm run import:reference -- &lt;非公開ファイル&gt;）。</p>';
+  const groups: { name: string; rows: ConceptQueueRow[] }[] = [];
+  for (const r of rows) {
+    const name = r.catalog?.cluster_name ?? '目録にないページ（catalog.ts に登録する）';
+    const g = groups.at(-1);
+    if (g && g.name === name) g.rows.push(r); else groups.push({ name, rows: [r] });
+  }
+  const row = (c: ConceptQueueRow) => `<tr><td><a href="/concept/${esc(c.asset_id)}">${esc(c.title)}</a><br><span class="note">${c.catalog ? `${esc(c.catalog.page_type)}・優先度${c.catalog.priority}・公開URL ${esc(c.catalog.path)}` : esc(c.asset_id)}</span></td>
+    <td>${editorialBadge(c.editorial_status)}</td><td>第${c.version_no}版（${c.created_by_kind === 'ai' ? 'AI下書き' : '人が編集'}）</td>
+    <td class="counts">${c.verified}/${c.items}</td><td class="counts">${c.rights_pending ? `<span class="badge b-warn">${c.rights_pending}</span>` : '0'}</td>
+    <td>${c.blocking_issues ? `<span class="badge b-bad">重大 ${c.blocking_issues}</span>` : '—'}</td>
+    <td>${c.catalog?.criteria_set ? (c.criteria_coverage === 'complete' ? '<span class="badge b-ok">全構成要素を掲載</span>' : '<span class="badge b-warn">未確認</span>') : '—'}</td></tr>`;
+  return `<table><thead><tr><th scope="col">題名</th><th scope="col">状態</th><th scope="col">版</th><th scope="col">項目 照合/全数</th><th scope="col">利用判断待ちの原典</th><th scope="col">未確認事項</th><th scope="col">基準の網羅</th></tr></thead>
+${groups.map((g) => `<tbody><tr><th scope="rowgroup" colspan="7">${esc(g.name)}（${g.rows.length}）</th></tr>${g.rows.map(row).join('')}</tbody>`).join('')}</table>`;
+}
+
+/** 基準ページの網羅（criteria_coverage）の表示と記録 */
+function coverageSection(ctx: PageContext, d: ConceptDetail): string {
+  if (d.concept.criteria.length === 0) return '';
+  const back = `/concept/${d.header.asset_id}`;
+  const complete = d.concept.criteria_coverage === 'complete';
+  return `<h2 id="coverage">基準の網羅</h2>
+  <p>${complete ? '<span class="badge b-ok">この版の構成要素をすべて掲載している（人が確認）</span>' : '<span class="badge b-warn">すべての構成要素を掲載しているかは未確認</span>'}</p>
+  <p class="note">比較ページでは、両方の版がこの確認を済ませたときだけ「追加」「削除」を表示します。未確認のあいだは「この版のページには未掲載」と表示し、削除とは言いません。</p>
+  ${canAny(ctx, COVERAGE_ROLES) ? `<details><summary>${complete ? '確認を取り消す（未確認に戻す）' : '原典と見比べて、すべて掲載していることを記録する'}</summary><form method="post" action="/action">${hidden(ctx, { op: 'concept_coverage', asset_id: d.header.asset_id, version_no: d.header.version_no, coverage: complete ? 'partial' : 'complete', back })}
+    <label>根拠（原典のどの表・本文と見比べたか。必須）<textarea name="note" required></textarea></label><button>${complete ? '未確認に戻す' : 'すべて掲載していると記録する'}</button>
+    <p class="note">記録すると人の新しい版になり、承認は失効します。内容が変わらない項目の照合は引き継がれます。</p></form></details>` : lacks(COVERAGE_ROLES)}`;
+}
 
 const ACTION_LABEL: Record<string, string> = { verify: '照合済み', mismatch: '原典と不一致', not_accessible: '原典を確認できない', unverify: '照合を取り消し' };
 const KIND_LABEL: Record<string, string> = { definition: '定義', paragraph: '段落', timeline: '年表', criterion: '基準' };
@@ -123,16 +159,19 @@ export function renderConcept(ctx: PageContext, d: ConceptDetail): string {
   const reviews = d.reviews.map((r) => `<tr><td>${esc(r.created_at.slice(0, 16).replace('T', ' '))}</td><td>第${r.version_no}版${r.current ? '' : '（旧版）'}</td><td>${esc(r.reviewer_id)}</td><td>${esc(r.action)}</td><td>${esc(r.note ?? '')}</td></tr>`).join('');
   const versions = d.versions.map((v) => `<tr><td>第${v.version_no}版${v.version_no === h.version_no ? '（現行）' : ''}</td><td>${v.created_by_kind === 'ai' ? 'AI' : '人'}</td><td>${esc(v.created_at.slice(0, 16).replace('T', ' '))}</td>
     <td>${v.diff.added.length || v.diff.changed.length || v.diff.removed.length ? `${v.diff.changed.length ? `変更 ${v.diff.changed.map((x) => `<a href="#item-${esc(x)}">${esc(x)}</a>`).join('、')}` : ''}${v.diff.added.length ? ` 追加 ${v.diff.added.length}` : ''}${v.diff.removed.length ? ` 削除 ${esc(v.diff.removed.join('、'))}` : ''}` : '—'}</td><td class="note">${esc(v.content_hash.slice(0, 12))}${v.version_no > 1 ? ` <a href="/asset/${esc(h.asset_id)}/diff?from=${v.version_no - 1}&amp;to=${v.version_no}">文面の差分</a>` : ''}</td></tr>`).join('');
+  const cat = catalogInfo(h.slug);
   return layout(ctx, h.title, `<p><a href="/">← 一覧</a></p>
 <h1>${esc(h.title)}</h1><p>${editorialBadge(h.editorial_status)} 第${h.version_no}版（${h.created_by_kind === 'ai' ? 'AI下書き' : '人が編集'}）・基本概念（${esc(d.concept.taxonomy)}）・<span class="note">${esc(h.asset_id)}</span></p>
+<p class="note">${cat ? `目録：${esc(cat.cluster_name)}・${esc(cat.page_type)}${cat.criteria_set ? `（${esc(cat.criteria_set)}）` : ''}・優先度${cat.priority}・公開時のURL ${esc(cat.path)}` : '<span class="badge b-warn">目録（pipeline/reference/catalog.ts）にないページ</span> 公開URLを決めるため目録に登録してください。'}</p>
 ${h.dek ? `<p class="note">${esc(h.dek)}</p>` : ''}
 ${h.hold_reason ? `<p class="flash error">保留中：${esc(h.hold_reason)}</p>` : ''}
 <p class="counts">項目の照合：<span class="badge b-ok">照合済み ${verified}</span> <span class="badge b-warn">未照合 ${d.items.length - verified}</span>・原典 ${d.sources.length}（利用判断待ち ${rightsPending}）・未解決の事項 ${open.length}（重大 ${blockingIssues}）</p>
-<nav aria-label="この画面の内容"><p>${groups.map((g, n) => `<a href="#g-${n + 1}">${esc(g)}</a>`).join('・')}・<a href="#sources">原典と利用判断</a>・<a href="#approve">提出・承認</a>・<a href="#versions">版と差分</a></p></nav>
+<nav aria-label="この画面の内容"><p>${groups.map((g, n) => `<a href="#g-${n + 1}">${esc(g)}</a>`).join('・')}${d.concept.criteria.length ? '・<a href="#coverage">基準の網羅</a>' : ''}・<a href="#sources">原典と利用判断</a>・<a href="#approve">提出・承認</a>・<a href="#versions">版と差分</a></p></nav>
 <h2>未確認事項（未解決 ${open.length}）</h2>${open.filter((i) => i.severity === 'blocking').map((i) => issueBlock(ctx, i, back)).join('') || '<p class="note">重大な未確認事項はありません。</p>'}
 ${open.some((i) => i.severity !== 'blocking') ? `<details><summary>注意 ${open.filter((i) => i.severity !== 'blocking').length} 件（受け渡し側の確認状況・監修で確認する問い）</summary>${open.filter((i) => i.severity !== 'blocking').map((i) => issueBlock(ctx, i, back)).join('')}</details>` : ''}${raiseForm(ctx, { asset_id: h.asset_id }, back)}
 <h2>項目と原典の照合</h2><p class="note">各項目を原典の示した位置で確かめ、一致すれば照合済みにします。原典の版・確認範囲が変わると照合は自動で失効します。AI の確認は人の照合ではありません。</p>
 ${groups.map((g, n) => `<h3 id="g-${n + 1}">${esc(g)}</h3>${d.items.filter((i) => (i.kind === 'paragraph' ? i.heading : KIND_LABEL[i.kind]) === g).map((i) => itemRow(ctx, d, i, sources)).join('')}`).join('')}
+${coverageSection(ctx, d)}
 <h2 id="sources">原典と利用判断（${d.sources.length}）</h2>
 <table><thead><tr><th scope="col">原典</th><th scope="col">AI の確認範囲</th><th scope="col">利用条件（受け渡し側の提案）</th><th scope="col">人の判断</th></tr></thead><tbody>${d.sources.map((s) => sourceRow(ctx, d, s)).join('')}</tbody></table>
 ${actions}
