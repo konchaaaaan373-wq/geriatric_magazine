@@ -19,7 +19,9 @@ export interface ProvenanceIssue { evidence_id: string; rule: 'number-not-in-abs
 
 /** 抄録に現れる数（桁区切り・中点の小数・各種マイナス記号を正規化） */
 export function numbersIn(text: string): number[] {
-  const t = text.replace(/[−–—]/g, '-').replace(/(\d)·(\d)/g, '$1.$2').replace(/(\d),(?=\d{3}\b)/g, '$1');
+  const t = text.replace(/[−–—]/g, '-').replace(/(\d)·(\d)/g, '$1.$2')
+    // 桁区切り：カンマと、細い空白・句読点空白・ノーブレークスペース（例：206 693）。普通の空白は区切りとみなさない
+    .replace(/(\d)[,\u00a0\u2008\u2009\u202f](?=\d{3}\b)/g, '$1');
   return [...t.matchAll(/-?\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
 }
 

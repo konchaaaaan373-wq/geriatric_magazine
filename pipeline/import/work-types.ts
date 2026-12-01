@@ -13,6 +13,7 @@ export interface Metric {
     | "rate_ratio"
     | "sHR"
     | "MD"
+    | "SMD"
     | "RD"
     | "proportion"
     | "count"

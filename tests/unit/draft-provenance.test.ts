@@ -23,6 +23,8 @@ const entry = (patch: Partial<ClinicalEvidence> = {}): ClinicalEvidence => ({
 describe('numbersIn', () => {
   it('normalises thousands separators, middle-dot decimals and minus signs', () => {
     expect(numbersIn('1,204 people; 0·85; −2.02')).toEqual([1204, 0.85, -2.02]);
+    expect(numbersIn('206\u2008693 and 12\u00a0345 participants')).toEqual([206693, 12345]);
+    expect(numbersIn('ages 70 100 years')).toEqual([70, 100]); // 普通の空白は桁区切りにしない
   });
 });
 
