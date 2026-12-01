@@ -35,6 +35,10 @@ const show = (f: FieldView | undefined): { text: string | null; status: string }
 };
 const authorLine = e.authors.join(', ') + (e.author_count && e.author_count > e.authors.length ? ` ほか（計${e.author_count}名）` : '');
 const reviewed = e.summary?.human_approved === true;
+// 書誌カード（ADR-0015）：要約は未承認だが、書誌は人が原典と照合して承認した
+const cardOnly = !reviewed && e.card?.human_approved === true;
+// 公開版で、人が照合した項目も結果も1つもない（書誌だけの掲載など）。空の行を並べず、1つの案内にまとめる（UI-05）
+const nothingVerified = !isPreview && Object.keys(e.fields).length === 0 && e.outcomes.length === 0;
 const aiScope = e.summary?.extra['verification_scope'];
 const locatorText = (o: EvidenceView['outcomes'][number], key: string) => typeof o.locator?.[key] === 'string' ? String(o.locator[key]) : '';
 ---
@@ -51,7 +55,7 @@ const locatorText = (o: EvidenceView['outcomes'][number], key: string) => typeof
         <span class="num">{formatPartialDateJa(e.pub_date)}</span>
       </p>
       <div class="ev__status">
-        {reviewed ? <span class="status status--ok">編集要約は人の承認済み</span> : <span class="status status--draft">人による原文照合・監修前</span>}
+        {reviewed ? <span class="status status--ok">編集要約は人の承認済み</span> : cardOnly ? <span class="status status--ok">書誌は人が原典と照合済み・要約は準備中</span> : <span class="status status--draft">人による原文照合・監修前</span>}
         {e.title_ja && <span class="status">{TRANSLATION_LABEL[e.title_ja.status]}</span>}
         {e.retracted && <span class="status status--warn">この論文は撤回されています</span>}
       </div>
@@ -73,10 +77,16 @@ const locatorText = (o: EvidenceView['outcomes'][number], key: string) => typeof
           {e.summary ? (
             <div class="prose"><Status status={e.summary.editorial_status} /><Body sections={e.summary.sections} /></div>
           ) : (
-            <p class="pending">まだ作成していません。要約は、人が原文と照合し、数値と解釈を確認した後に掲載します。</p>
+            <p class="pending">{cardOnly ? '要約は準備中です。いまは書誌（題・雑誌・出版日・著者・識別子）だけを、人が原典と照合して掲載しています。研究の内容は原著で確かめてください。' : 'まだ作成していません。要約は、人が原文と照合し、数値と解釈を確認した後に掲載します。'}</p>
           )}
         </section>
 
+        {nothingVerified ? (
+          <section aria-labelledby="h-content">
+            <h2 id="h-content">研究の骨格と主要な結果</h2>
+            <p class="pending">対象・介入・比較・追跡期間などの研究の骨格と、効果量・信頼区間などの主要な結果は、人が原文と照合した後に掲載します。いまは原著で確かめてください。</p>
+          </section>
+        ) : (<>
         <section aria-labelledby="h-results">
           <h2 id="h-results">主要な結果（効果量と信頼区間）</h2>
           {e.outcomes.length > 0 ? (
@@ -129,6 +139,7 @@ const locatorText = (o: EvidenceView['outcomes'][number], key: string) => typeof
             </dl>
           </section>
         ))}
+        </>)}
 
         <section aria-labelledby="h-assess">
           <h2 id="h-assess">バイアス評価とエビデンスの確実性</h2>

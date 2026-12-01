@@ -7,6 +7,7 @@ interface Props { e: EvidenceView; headingLevel?: 'h2' | 'h3'; topicNames: Recor
 const { e, headingLevel = 'h3', topicNames } = Astro.props;
 const H = headingLevel;
 const reviewed = e.summary?.human_approved === true;
+const cardOnly = !reviewed && e.card?.human_approved === true; // 書誌カード（ADR-0015）
 const source = primarySource(e.identifiers);
 ---
 <li class="ev-row" data-id={e.evidence_id}>
@@ -24,7 +25,9 @@ const source = primarySource(e.identifiers);
   <p class="ev-row__state">
     {reviewed
       ? <span class="status status--ok">編集要約あり・人の承認済み</span>
-      : <span class="status status--draft">人による原文照合・監修前</span>}
+      : cardOnly
+        ? <span class="status status--ok">書誌は照合済み・要約は準備中</span>
+        : <span class="status status--draft">人による原文照合・監修前</span>}
     {e.title_ja && e.title_ja.status === 'ai_draft' && <span class="status">訳題はAI下書き</span>}
     {e.retracted && <span class="status status--warn">撤回</span>}
   </p>

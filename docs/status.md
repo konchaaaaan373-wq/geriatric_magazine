@@ -2,6 +2,11 @@
 
 最終更新：2026-12-01（Claude、作業台からの基本概念の公開・緊急停止、論説の保留と統合済みの項目の整理）。作業を始める人・AIは、まず「担当」に自分の範囲を書いてからコミットしてください。
 
+## 本人の方針（優先順位）
+
+- 2026-12-01：当面は、エビデンス（研究の紹介）と記事を淡々と（無機的に）出し続けることを優先する。インタビューと論説（Perspective）は、軌道に乗って事業化した後に出す。論説の仕組み（ADR-0013）は試作のまま置き、追加の作業は事業化まで行わない。
+- 2026-12-01 の決定（ADR-0015）：①要約を待たずに書誌カード（AI の文章なし）を、人が原典と照合・承認すれば公開版に出す ②当面は本人ひとりが全役割（照合・医学監修・利用条件・公開・裁定。自己承認可）③正本DBは本人の PC の PostgreSQL（`docs/operations/local-canonical-db.md`）④PubMed の抄録を取得して内部DBにだけ置き、AI の下書きに使ってよい（抄録は公開しない。DB への許可の記録は本人の正本DBで行う）
+
 ## 担当（同時編集を避けるため）
 
 | 範囲 | 担当 | 状態 | 備考 |
@@ -18,7 +23,7 @@
 | 収集コネクタ（`pipeline/collect/`） | Work（修正PR）＋Claude（統合） | 統合済み（ADR-0009） | 外部取得は無効のまま |
 | 監修作業台（`pipeline/review/` `scripts/review-server.ts`） | Claude | 試作完了（ADR-0010） | 手元専用。`docs/review-workbench.md` |
 | 監修者の役割と本人確認・作業台の通知裁定と版の差分・照合の実測・日次の dry run・復元の検証・境界検査・日本語の同義語検索・品質の指標（`pipeline/auth.ts` `pipeline/review/{diff,metrics}.ts` `pipeline/daily.ts` `pipeline/backup.ts` `scripts/{backup-drill,backup-scale,verify-repo-boundary}.ts` `src/lib/search-vocab.ts`、移行 `20261201000100` `20261201000200` `20261201000300`、ADR-0014） | Claude（session youthful-mccarthy、ブランチ `claude/youthful-mccarthy-0pqhtt`） | 試作完了（PR #9 の上に移植。バックログ I07・I08・O02・O03・O05・S07・U03・E07、PR #7 の残り）。自己レビューの指摘11件を修正済み（同時試行でのロック回避・ID の有無の漏えい・裁定のやり直しの役割・作業台の役割の読み直し・略語の誤一致・動いている正本での復元訓練・基本概念の差分 ほか） | 三本柱・トップ/ナビ・図表・構造化データ・canonical・サイトマップは別セッション（`claude/focused-brown-wi9ufg`）の担当で触らない |
-| 研究の原文照合・構造化（`study_fields` `outcomes`） | 未定（人） | 実研究20件の AI 下書きを取込済み（PR #2 の再照合を反映）・人の照合は未着手。作業台で照合できる | 監修者・照合担当の決定待ち |
+| 研究の原文照合・構造化（`study_fields` `outcomes`） | 本人（2026-12-01 決定） | 実研究20件の AI 下書きを取込済み（PR #2 の再照合を反映）。残り19件の AI 下書き（PubMed 抄録のみから作成、要約19・項目229・効果量57）を非公開の Drive `Evidence_Drafts_20261201` に置いた（本人の正本DBに `npm run import:work -- <フォルダ>` で取り込む。README に研究ごとの要確認点）。人の照合は未着手 | 抄録の取得・AI 下書きへの利用は本人の許可（ADR-0015）。未監修の下書きは公開リポジトリに入れない |
 | 一般向け記事・テーマ解説の執筆と監修 | 未定（人＋Work 下書き可） | AI下書き3本＋Work の記事下書き6本（取込済み・未承認） | `docs/data-spec.md` §6 の形式で受け渡し |
 | 情報源の利用条件の確認 | 未定 | PubMed 書誌のみ確認済み | 台帳 `data/seed/sources.json` |
 | 実画面品質改善（EmptyState、トップ/一覧/テーマ/読みもの、出典リンク、共通heading/ナビCSS、隔離した模式画面・対応テスト） | Work | 統合済み（PR #6 を選択的に取込） | 監修資料CLI（`review:pack`）は作業台と重複するため取り込まない。記事の版番号の整合（manifest v2）と権利URLの https 化は取込 |
@@ -29,12 +34,12 @@
 | 項目 | 内容 | 根拠 |
 |---|---|---|
 | 試作版の配信とアクセス制限 | 2026-11-29 本人の方針で、当面は GitHub・Netlify とも Public、配信するのは公開版（承認済みのみ・noindex）だけ。未監修を含む試作版は配信しない（保護を確認したサイトでのみ、`GM_PREVIEW_ACCESS_PROTECTED=true` が必要） | ADR-0006 |
-| 本番DB | Supabase 等の契約・作成 | ADR-0002 |
-| 外部取得の自動化 | PubMed E-utilities の定期取得（連絡先 email の設定を含む）。EFetch の応答には抄録が含まれるため、保存しなくても**抄録の取得許可**（`source_permissions` DB-PUBMED/abstract）の記録が必要。未記録のあいだ定期取得は送信前に止まる | ADR-0007, ADR-0009 |
+| 本番DB | 〔2026-12-01 決定：当面は本人の PC の PostgreSQL。ホスティングの DB（Supabase 等）は事業化のときに再検討〕 | ADR-0002・ADR-0015 |
+| 外部取得の自動化 | PubMed E-utilities の定期取得（連絡先 email の設定を含む）。EFetch の応答には抄録が含まれるため、保存しなくても**抄録の取得許可**（`source_permissions` DB-PUBMED/abstract）の記録が必要。未記録のあいだ定期取得は送信前に止まる。〔2026-12-01：抄録の取得・内部保存・AI 下書きへの利用は本人が許可。DB への記録は本人の正本DBで本人が行う（`docs/operations/local-canonical-db.md`）。定期実行の有効化と連絡先 email は引き続き承認待ち〕 | ADR-0007, ADR-0009, ADR-0015 |
 | 定期実行 | `daily.yml` の schedule 有効化。公開用スナップショットのコミット・デプロイの権限（contents: write）。dry run（`npx tsx pipeline/cli.ts daily --dry-run`）は承認なしで使える | ADR-0007 |
 | AI API | 提供者・予算上限・AI処理を許す情報源 | ADR-0005 |
 | 運営者・監修体制・訂正窓口 | サイト上は「未定」と表示中 | `/about/#operator` |
-| 監修者の役割の割当と職務の分離 | 誰に照合・医学監修・利用条件・公開・裁定の役割を付けるか。自分の修正を自分で承認してよいか | ADR-0014 |
+| 監修者の役割の割当と職務の分離 | 〔2026-12-01 決定：当面は本人ひとりが全役割、自己承認可。体制が増えたら分ける〕 | ADR-0014・ADR-0015 |
 | 論説の署名に役割を要求するか（保留） | 論説の署名（`perspective_signoffs`）と承認・公開（`perspective_blockers`）にも役割を要求するか。要求するなら執筆者の役割（例：author）を ADR-0014 の役割に足す。2026-12-01 の本人の方針（論説は事業化まで行わない）により保留。両ブランチは統合済みで、承認・公開は既存の役割（medical_reviewer・publisher）で DB が検査する | ADR-0013（三本柱）・ADR-0014 |
 
 ## 未実装

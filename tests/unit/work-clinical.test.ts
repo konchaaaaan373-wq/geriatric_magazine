@@ -31,6 +31,25 @@ describe('work-clinical/1 data', () => {
   });
 });
 
+describe('drafts whose source does not report a participant count or effect numbers', () => {
+  it('accept null / [] only with a stated reason, and keep the reason instead of inventing a number', () => {
+    const base = structuredClone(data[0]!);
+    const noN = { ...base, population: { ...base.population, sample_size: null } } as ClinicalEvidence;
+    expect(validateEvidence(noN)).toContain('Sample size is null without sample_size_note');
+    const noNWithNote = { ...noN, population: { ...noN.population, sample_size_note: '抄録に参加者数の記載なし（17研究）' } } as ClinicalEvidence;
+    expect(validateEvidence(noNWithNote)).toEqual([]);
+    expect(studyFieldsOf(noNWithNote).find((f) => f.key === 'sample_size')?.value).toBe('抄録に参加者数の記載なし（17研究）');
+    expect(validateEvidence({ ...base, population: { ...base.population, sample_size: 0 } } as ClinicalEvidence)).toContain('Invalid sample size');
+
+    const noMetrics = { ...base, metrics: [] } as ClinicalEvidence;
+    expect(validateEvidence(noMetrics)).toContain('Missing outcome metric');
+    const withNote = { ...noMetrics, metrics_note: '抄録には効果量の数値がない（有意との記載のみ）' } as ClinicalEvidence;
+    expect(validateEvidence(withNote)).toEqual([]);
+    const body = summaryOf(withNote, 'GME-000001').body.find((b) => b.heading === '結果の読み方')!;
+    expect(JSON.stringify(body)).toContain('有意との記載のみ');
+  });
+});
+
 describe('confidence intervals', () => {
   it('OPTiMISE 97.5% one-sided interval stays one-sided with an unbounded upper limit', () => {
     const m = byPmid('32453368').metrics[0]!;

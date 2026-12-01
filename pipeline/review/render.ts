@@ -101,7 +101,7 @@ export function markNumbers(text: string, numbers: TokenMatch[]): string {
 const LEGEND = `<p class="legend note"><span><mark class="n-verified">0.93</mark> 照合済みの値と一致</span><span><mark class="n-unverified">0.76</mark> 一致するが未照合</span><span><mark class="n-unmatched">564</mark> 根拠に見当たらない</span></p>`;
 
 // ------------------------------------------------------------------
-export function renderQueue(ctx: PageContext, q: { evidence: QueueEvidence[]; assets: QueueAsset[]; concepts?: ConceptQueueRow[] }): string {
+export function renderQueue(ctx: PageContext, q: { evidence: QueueEvidence[]; assets: QueueAsset[]; concepts?: ConceptQueueRow[]; cardsWaiting?: number }): string {
   const ev = q.evidence.map((e) => `<tr><td><a href="/evidence/${esc(e.evidence_id)}">${esc(e.evidence_id)}</a><br><span class="note">PMID ${esc(e.pmid ?? '—')}</span></td>
     <td>${esc(e.title)}</td><td class="counts">${e.outcomes_verified}/${e.outcomes}</td><td class="counts">${e.fields_verified}/${e.fields}</td>
     <td>${e.blocking ? `<span class="badge b-bad">重大 ${e.blocking}</span> ` : ''}${e.advisory ? `<span class="badge b-warn">注意 ${e.advisory}</span>` : ''}${!e.blocking && !e.advisory ? '—' : ''}</td>
@@ -111,6 +111,7 @@ export function renderQueue(ctx: PageContext, q: { evidence: QueueEvidence[]; as
     <td>第${a.version_no}版（${a.created_by_kind === 'ai' ? 'AI下書き' : '人が編集'}）</td><td class="counts">${a.evidence}</td>
     <td>${a.blocking ? `<span class="badge b-bad">重大 ${a.blocking}</span> ` : ''}${a.advisory ? `<span class="badge b-warn">注意 ${a.advisory}</span>` : ''}${!a.blocking && !a.advisory ? '—' : ''}</td></tr>`).join('');
   return layout(ctx, '一覧', `<h1>監修の一覧</h1>
+<p><a href="/cards">書誌カードを確認する（確認待ち・未公開 ${q.cardsWaiting ?? 0}）</a>：要約を待たずに、書誌を照合して研究を公開版に出す（ADR-0015）</p>
 <p><a href="/integrity">訂正・撤回・懸念表明の通知を裁定する</a></p>
 <p class="note">手順：①研究ごとに数値と項目を原著で照合・修正する → ②記事を開き、本文の数値が照合済みの値と一致するか確かめて直す → ③未確認事項を解決する → ④チェックリストを確認して承認する。公開は承認の後の別の操作（基本概念は各ページの「公開」、研究紹介・記事は端末の <code>npm run review -- publish</code>）。</p>
 <h2>基本概念（定義・診断基準）（${(q.concepts ?? []).length}）</h2>${renderConceptQueueTable(q.concepts ?? [])}

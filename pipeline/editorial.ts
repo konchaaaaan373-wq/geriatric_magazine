@@ -18,7 +18,8 @@ export interface VersionInput {
   body: BodySection[];
   extra?: Record<string, unknown>; // consult 等の構造化項目
   evidence: { evidenceId: string; role: 'primary' | 'supports' | 'context' }[];
-  createdByKind: 'human' | 'ai';
+  /** system は書誌カード（ADR-0015）だけ。DB のトリガでも強制 */
+  createdByKind: 'human' | 'ai' | 'system';
   aiRunId?: number | null;
 }
 

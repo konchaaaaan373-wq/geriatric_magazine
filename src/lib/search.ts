@@ -31,6 +31,7 @@ export interface IndexItem {
   ids: string[];  // DOI/PMID/PMCID
   source?: { label: string; href: string } | null; // 登録された識別子型から作る。旧索引では省略可
   r: boolean;     // 人の承認済み要約あり
+  c?: boolean;    // 要約は未承認だが、書誌カードは人の承認済み（ADR-0015）。旧索引では省略
   ai: boolean;    // 訳題がAI下書き
   x: boolean;     // 撤回
 }

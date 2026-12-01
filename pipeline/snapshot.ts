@@ -13,6 +13,7 @@ import type { PartialDate } from './dates.ts';
 import type { EditorialStatus } from './types.ts';
 import type { ConceptContent, ConceptSourceView } from './concept/content.ts';
 import { conceptSourceKeys } from './concept/content.ts';
+import { cardMatches } from './evidence-card-content.ts';
 import { perspectiveSourceKeys, type PerspectiveContent } from './perspective/content.ts';
 import {
   SNAPSHOT_SCHEMA_VERSION,
@@ -41,11 +42,11 @@ export interface VersionModel {
   dek: string | null;
   body: { sections: AssetView['sections']; extra: Record<string, unknown> };
   evidence_ids: string[];
-  created_by_kind: 'human' | 'ai';
+  created_by_kind: 'human' | 'ai' | 'system';
   created_at: string;
 }
 export interface FullModel {
-  evidence: Omit<EvidenceView, 'summary' | 'related_articles' | 'title_ja'>[];
+  evidence: Omit<EvidenceView, 'summary' | 'card' | 'related_articles' | 'title_ja'>[];
   translations: Record<string, { text: string; status: 'ai_draft' | 'human_draft' | 'verified' | 'official' }>;
   /** 情報源ごとの書誌の公開（再配布）可否。allowed / conditional のみ true。未登録は false。 */
   metadataPublishable: Record<string, boolean>;
@@ -111,6 +112,12 @@ export function selectForChannel(model: FullModel, channel: Channel, generatedAt
     const v = views.get(a.asset_id);
     if (v && a.asset_kind === 'evidence_summary' && a.primary_evidence_id) summaries.set(a.primary_evidence_id, v);
   }
+  // 書誌カード（ADR-0015）。public では公開中の版、preview では現在の版
+  const cards = new Map<string, AssetView>();
+  for (const a of model.assets) {
+    const v = views.get(a.asset_id);
+    if (v && a.asset_kind === 'evidence_card' && a.primary_evidence_id) cards.set(a.primary_evidence_id, v);
+  }
   const articles = [...views.values()].filter((v) => v.asset_kind === 'article');
   const concepts = [...views.values()].filter((v) => v.asset_kind === 'concept' && v.extra['concept']).sort((a, b) => a.slug.localeCompare(b.slug));
   const perspectives = [...views.values()].filter((v) => v.asset_kind === 'perspective' && v.extra['perspective'])
@@ -124,7 +131,11 @@ export function selectForChannel(model: FullModel, channel: Channel, generatedAt
   const evidence: EvidenceView[] = [];
   for (const e of model.evidence) {
     const summary = summaries.get(e.evidence_id) ?? null;
-    if (channel === 'public' && (!summary || e.retracted || e.notice_open)) continue; // 公開は承認済み要約があり、訂正・撤回の裁定待ちでない研究だけ
+    const cardView = cards.get(e.evidence_id) ?? null;
+    // public のカードは、人が承認・公開した版の中身が、いまの書誌と一致するときだけ数える（承認したものだけを出す）
+    const card = cardView && (channel !== 'public' || cardMatches(cardView.extra['card'], e)) ? cardView : null;
+    // 公開は、承認済み要約か承認済みの書誌カードがあり、訂正・撤回の裁定待ちでない研究だけ
+    if (channel === 'public' && ((!summary && !card) || e.retracted || e.notice_open)) continue;
     if (channel === 'public' && !model.metadataPublishable[e.source_id]) continue; // 情報源が書誌の公開を認めていない
     const designVerified = e.fields['study_design']?.human_verified === true;
     const tr = model.translations[e.evidence_id];
@@ -139,6 +150,7 @@ export function selectForChannel(model: FullModel, channel: Channel, generatedAt
       // public では人の検証済みの値だけを出す。原文位置は人が照合した位置（section）と出典 URL だけにし、抽出時の AI メモ（note）は出さない
       outcomes: channel === 'public' ? e.outcomes.filter((o) => o.human_verified).map((o) => ({ ...o, locator: publicLocator(o.locator) })) : e.outcomes,
       summary,
+      card: card ? { version_no: card.version_no, human_approved: card.human_approved, editorial_status: card.editorial_status } : null,
       related_articles: articles.filter((a) => a.evidence_ids.includes(e.evidence_id)).map((a) => a.asset_id),
     });
   }

@@ -78,11 +78,12 @@ export function validateEvidence(input: unknown): string[] {
   )
     errors.push("No valid PMID/DOI");
   if (e.identifiers?.doi && !doi(e.identifiers.doi)) errors.push("Invalid DOI");
-  if (
-    !e.population ||
-    !Number.isInteger(e.population.sample_size) ||
-    e.population.sample_size < 1
-  )
+  // 参加者数は 1 以上の整数。記載がないときだけ null とし、理由（sample_size_note）を必須にする（研究数などで代用しない）
+  if (!e.population) errors.push("Invalid sample size");
+  else if (e.population.sample_size === null) {
+    if (typeof e.population.sample_size_note !== "string" || !e.population.sample_size_note.trim())
+      errors.push("Sample size is null without sample_size_note");
+  } else if (!Number.isInteger(e.population.sample_size) || e.population.sample_size < 1)
     errors.push("Invalid sample size");
   for (const k of ["age", "frailty", "comorbidities", "setting"] as const)
     if (typeof e.population?.[k] !== "string" || !e.population[k].trim())
@@ -99,9 +100,12 @@ export function validateEvidence(input: unknown): string[] {
     e.publication_year > 2100
   )
     errors.push("Publication year absent/invalid");
-  if (!Array.isArray(e.metrics) || !e.metrics.length)
-    errors.push("Missing outcome metric");
-  else
+  // 効果量は1つ以上。原著に数値がないときだけ [] とし、理由（metrics_note）を必須にする
+  if (!Array.isArray(e.metrics)) errors.push("Missing outcome metric");
+  else if (!e.metrics.length) {
+    if (typeof e.metrics_note !== "string" || !e.metrics_note.trim())
+      errors.push("Missing outcome metric");
+  } else
     for (const m of e.metrics)
       errors.push(...validateMetric(m).map((s) => e.evidence_id + ": " + s));
   if (

@@ -14,6 +14,7 @@
  * 承認済みだけを選び（selectForChannel）、公開ゲートの検査（verifyPublicSnapshot）に通らなければ書かない。
  * 内容（content_hash）が変わらなければファイルに触れない。日次更新で毎日差分が出ないようにするため。
  */
+import '../pipeline/load-env.ts';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';

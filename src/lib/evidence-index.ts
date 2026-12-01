@@ -18,6 +18,7 @@ export function toIndexItem(e: EvidenceView): IndexItem {
     ids: e.identifiers.map((i) => i.value),
     source: primarySource(e.identifiers),
     r: e.summary?.human_approved === true,
+    c: e.summary?.human_approved !== true && e.card?.human_approved === true,
     ai: e.title_ja?.status === 'ai_draft',
     x: e.retracted,
   };

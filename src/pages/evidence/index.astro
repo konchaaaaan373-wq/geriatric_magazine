@@ -158,7 +158,7 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
     for (const t of it.tp) meta.append(el('span', 'ev-row__topic', cfg.topicNames[t] ?? t));
     li.append(meta);
     const st = el('p', 'ev-row__state');
-    st.append(it.r ? el('span', 'status status--ok', '編集要約あり・人の承認済み') : el('span', 'status status--draft', '人による原文照合・監修前'));
+    st.append(it.r ? el('span', 'status status--ok', '編集要約あり・人の承認済み') : it.c ? el('span', 'status status--ok', '書誌は照合済み・要約は準備中') : el('span', 'status status--draft', '人による原文照合・監修前'));
     if (it.ai) st.append(el('span', 'status', '訳題はAI下書き'));
     if (it.x) st.append(el('span', 'status status--warn', '撤回'));
     li.append(st);

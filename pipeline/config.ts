@@ -2,6 +2,8 @@
  * 実行時フラグ。外部接続・AI・定期実行は既定で無効。
  * true にするには環境変数で明示し、かつ本人の承認記録（docs/status.md）が必要。
  */
+import './load-env.ts';
+
 const flag = (name: string): boolean => (process.env[name] ?? 'false').toLowerCase() === 'true';
 
 export const config = {

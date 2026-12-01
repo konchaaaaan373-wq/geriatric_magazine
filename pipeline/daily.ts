@@ -14,6 +14,7 @@ import { topicQueries, type Topic } from './collect/queries.ts';
 import { metadataToRaw } from './collect/to-raw.ts';
 import { PUBMED_SOURCE_ID } from './collect/vocab.ts';
 import type { RawRecord } from './types.ts';
+import { syncEvidenceCards } from './evidence-card.ts';
 import { loadModel, selectForChannel, writeSnapshot } from './snapshot.ts';
 import { PUBLISHED_PUBLIC_SNAPSHOT, verifyPublicSnapshot } from './published-snapshot.ts';
 import type { Snapshot } from './snapshot-types.ts';
@@ -30,6 +31,8 @@ export interface DailyReport {
   gate_problems: string[];
   deploy_needed: boolean;
   failed: boolean;
+  /** 書誌カードの同期（ADR-0015）：新しく作った・書誌が変わって新しい版にしたカード。dry run では作る予定の数 */
+  cards?: { created: number; updated: number };
 }
 
 /** 配信に使う公開用スナップショットの content_hash（ファイルがなければ null） */
@@ -81,6 +84,8 @@ export async function runDaily(db: Db, now = new Date(), opts: { dryRun?: boolea
   };
   if (dryRun) {
     report.sources.push({ source_id: '*', status: 'skipped', detail: 'dry run (no fetch, no writes)' });
+    const c = await syncEvidenceCards(db, 'pipeline', { dryRun: true });
+    report.cards = { created: c.created.length, updated: c.updated.length };
     return finishReport(db, report, opts.publishedFile);
   }
   await recoverStaleRuns(db);
@@ -116,6 +121,9 @@ export async function runDaily(db: Db, now = new Date(), opts: { dryRun?: boolea
       }
     }
   }
+  // 取り込んだ研究の書誌カードを作る・書誌が変わったカードを新しい版にする（確認待ちに置くだけ。承認・公開は人）
+  const c = await syncEvidenceCards(db, 'pipeline');
+  report.cards = { created: c.created.length, updated: c.updated.length };
   report.public_changed = (await writeSnapshot(db, 'public')).changed;
   report.preview_changed = (await writeSnapshot(db, 'preview')).changed;
   return finishReport(db, report, opts.publishedFile);

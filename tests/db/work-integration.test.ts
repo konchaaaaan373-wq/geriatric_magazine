@@ -62,6 +62,19 @@ describe('importing the 20 real study drafts', () => {
   });
 });
 
+describe('provenance of imported drafts', () => {
+  it('records who produced the drafts when the bundle carries an import manifest; defaults to the Work collaborator', async () => {
+    const files = await loadWorkImport();
+    const def = (await db.query(`SELECT provider FROM ai_runs WHERE note LIKE '%Work collaborator%' LIMIT 1`)).rows[0];
+    expect(def?.provider).toBe('work-session');
+    const one = { clinical: files.clinical.slice(0, 1), metadata: files.metadata, manifest: { producer: 'claude-code-session', note: 'AI draft from PubMed abstracts (test)' } };
+    await importWorkClinical(db, one, 'test');
+    const r = (await db.query(`SELECT provider, model, note FROM ai_runs WHERE note LIKE '%PubMed abstracts (test)%'`)).rows[0];
+    expect(r.provider).toBe('claude-code-session'); // モデル名は記録しない（DB が unspecified に揃える）
+    expect(r.note).toContain('AI draft from PubMed abstracts (test)');
+  });
+});
+
 describe('interval and verification constraints', () => {
   const ins = (cols: string) => db.query(`INSERT INTO outcomes (evidence_id, name, value, data_status, ${cols.split('=')[0]}) VALUES ($1,'x',1,'reported',${cols.split('=')[1]})`, [first.evidence[OPTIMISE]]);
   it('rejects an unbounded side that still carries a value, and mismatched sidedness', async () => {
