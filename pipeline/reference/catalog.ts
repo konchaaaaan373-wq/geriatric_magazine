@@ -214,6 +214,35 @@ const ORAL_FUNCTION: ReferenceCluster = {
   ],
 };
 
+// 2026-12-01 に planned から制作対象へ。書誌（題・雑誌・年・筆頭著者）は PubMed の ESummary で確認
+// （CAM 2240918、CAM-ICU 11730446、3D-CAM 25329203、4AT 24590568・31337404）
+const DELIRIUM: ReferenceCluster = {
+  id: 'delirium',
+  name: 'せん妄',
+  name_en: 'Delirium',
+  scope: '定義・症例発見・評価尺度（CAM・CAM-ICU・3D-CAM・4AT）の用途と対象の違い、尺度の版と権利',
+  topic_ids: ['delirium'],
+  stage: 'active',
+  criteria_sets: [
+    { key: 'cam-1990', family: 'cam', label: 'CAM（1990）', year: 1990, issuer: 'CAM の開発研究者（Inouye ら）', issuer_en: 'Inouye SK et al.', region: 'international', predecessor: null, edition_labels: ['CAM 1990', 'CAM'] },
+    { key: 'cam-icu-2001', family: 'cam-icu', label: 'CAM-ICU（2001）', year: 2001, issuer: 'CAM-ICU の開発研究者（Ely ら）', issuer_en: 'Ely EW et al.', region: 'international', predecessor: null, edition_labels: ['CAM-ICU'],
+      note: '人工呼吸中の ICU の患者のために CAM を改変した別の尺度（CAM の版の前後ではない）' },
+    { key: 'cam-3d-2014', family: 'cam-3d', label: '3D-CAM（2014）', year: 2014, issuer: '3D-CAM の開発研究者（Marcantonio ら）', issuer_en: 'Marcantonio ER et al.', region: 'international', predecessor: null, edition_labels: ['3D-CAM'],
+      note: 'CAM の判定の手順に沿った3分の構造化面接（CAM の版の前後ではない）' },
+    { key: 'four-at-2014', family: 'four-at', label: '4AT', year: 2014, issuer: '4AT の開発・検証の研究者', issuer_en: '4AT developers (validation: Bellelli G et al.)', region: 'international', predecessor: null, edition_labels: ['4AT'],
+      note: '最初の検証研究は Age Ageing 2014。多施設の診断精度研究は BMC Med 2019（Shenkin ら）' },
+  ],
+  pages: [
+    { id: 'delirium', type: 'overview', segment: null, title: 'せん妄とは', intent: 'せん妄の定義・症例発見・評価の流れ', priority: 1 },
+    { id: 'delirium-assessment', type: 'assessment', segment: 'assessment', title: 'せん妄の評価尺度', intent: 'CAM・CAM-ICU・3D-CAM・4AT の用途・対象・所要時間の違い', priority: 1 },
+    { id: 'delirium-cam', type: 'criteria', segment: 'cam', title: 'CAM（Confusion Assessment Method）', intent: 'CAM の4つの特徴と判定の手順', criteria_set: 'cam-1990', priority: 1 },
+    { id: 'delirium-4at', type: 'screening', segment: 'four-at', title: '4AT（せん妄のスクリーニング）', intent: '4AT の項目・点数・使う場面', criteria_set: 'four-at-2014', priority: 2 },
+    { id: 'delirium-cam-vs-4at', type: 'comparison', segment: 'cam-vs-4at', title: 'CAM と 4AT の違い', intent: '訓練の要否・所要時間・判定の仕組みの違い', compares: ['cam-1990', 'four-at-2014'], priority: 2 },
+    { id: 'delirium-cam-icu', type: 'assessment', segment: 'cam-icu', title: 'CAM-ICU（集中治療室の患者のせん妄の評価）', intent: 'CAM-ICU の対象と手順', criteria_set: 'cam-icu-2001', priority: 3 },
+    { id: 'delirium-3d-cam', type: 'assessment', segment: 'cam-3d', title: '3D-CAM（3分の構造化面接）', intent: '3D-CAM の項目と CAM との関係', criteria_set: 'cam-3d-2014', priority: 3 },
+  ],
+};
+
 const CGA: ReferenceCluster = {
   id: 'cga',
   name: '高齢者総合機能評価（CGA）',
@@ -275,10 +304,7 @@ export const REFERENCE_CLUSTERS: ReferenceCluster[] = [
   planned('dementia', '認知症・MCI', 'Dementia and MCI', '診断の枠組みと評価尺度の用途差', ['dementia'], [
     ['dementia', 'overview', null, '認知症と軽度認知障害（MCI）の診断の枠組み', '診断基準・分類・評価尺度の用途'],
   ]),
-  planned('delirium', 'せん妄', 'Delirium', '定義・症例発見・評価尺度・鑑別', ['delirium'], [
-    ['delirium', 'overview', null, 'せん妄とは', '定義・症例発見・評価'],
-    ['delirium-assessment', 'assessment', 'assessment', 'せん妄の評価尺度（CAM・4AT など）', '尺度の用途・適用状況・権利'],
-  ]),
+  DELIRIUM,
   planned('medication', '薬剤・ポリファーマシー', 'Medication and polypharmacy', 'PIM の基準（Beers・STOPP/START・国内指針）の版・対象・違い', ['polypharmacy'], [
     ['medication', 'overview', null, '高齢者の薬物療法とポリファーマシー', 'ポリファーマシーの定義と評価の考え方'],
     ['medication-pim-criteria', 'comparison', 'pim-criteria', '高齢者の不適切処方の基準の比較', 'Beers・STOPP/START・国内指針の版と対象'],
