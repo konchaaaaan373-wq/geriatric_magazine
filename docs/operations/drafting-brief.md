@@ -7,8 +7,7 @@
 npm run add:pmid -- --topic frailty --live <PMID …>          # 必要なら研究を追加（書誌カードも確認待ちに）
 npm run drafts:prepare -- ~/private/drafts-YYYYMMDD --live   # 要約の下書きがない研究の抄録と書誌を集める（非公開）
 #   → input.json を読み、下の規則で clinical-evidence.json（配列）を同じフォルダに書く（AI。Claude Code のセッションなど）
-npx tsx scripts/check-draft-provenance.ts ~/private/drafts-YYYYMMDD/clinical-evidence.json ~/private/drafts-YYYYMMDD/abstracts.json
-npm run validate:work -- ~/private/drafts-YYYYMMDD/
+npm run drafts:check -- ~/private/drafts-YYYYMMDD/                # 形式の検査と、数値が抄録に実在するかの自己検査
 npm run import:work -- ~/private/drafts-YYYYMMDD/            # 作業台に「下書き（未監修）」として並ぶ
 ```
 フォルダは公開リポジトリに入れません（リポジトリの外か `private-reference/`）。
