@@ -1,0 +1,55 @@
+# 基本概念・診断基準を公開するまでの手順（本人の PC の正本DBで行う）
+
+2026-12-01 の本人の方針（当面は本人ひとりが照合・監修・公開を担い、正本DBは本人の PC の PostgreSQL）に合わせた、Reference（ADR-0012・0013）の公開手順。各操作の詳しい画面は [review-workbench.md](review-workbench.md)、受け渡しの形式は [data-spec.md](data-spec.md) §7.1。
+
+**公開の範囲**：公開版のサイトは今も noindex（検索エンジンに載せない）。noindex の解除（`ALLOW_INDEXING=true`）は別の承認事項で、この手順には含まない。
+
+## 0. 一度だけの準備
+```sh
+cp .env.example .env            # DATABASE_URL を本人の PC の PostgreSQL に向ける（.env は Git に入れない）
+npm ci
+npm run db:migrate
+npm run db:seed
+npm run review -- add-reviewer <自分のID> <表示名> verifier,medical_reviewer,rights_reviewer,publisher,adjudicator
+npm run review -- set-passphrase <自分のID>      # 12文字以上。承認・公開・作業台の起動で求められる
+```
+- 名前を公開表示してよい場合だけ、後で `public_credit_allowed` を有効にする（既定は無効。無効のあいだ、ページには監修者名を出さない）。専用の CLI はまだないため、正本DBで `UPDATE reviewers SET public_credit_allowed = true WHERE reviewer_id = '<自分のID>';` を実行する。
+
+## 1. 下書きを取り込む（非公開ファイル）
+1. 非公開 Drive の `Reference_Concepts_20261130` から `Reference_Cluster_Bundle_20261130.json` を、リポジトリの `private-reference/`（Git 管理外）に置く。
+2. 取り込む：
+```sh
+npm run import:reference -- private-reference/Reference_Cluster_Bundle_20261130.json
+```
+- サルコペニア11ページのうち9・フレイル8ページが AI の下書き（第1版）として入る。受け渡しの未確認事項（境界の欠けなど）は未確認事項として起票される。
+- 同じファイルを取り込み直しても版は増えない。人が直した版は上書きしない。
+
+## 2. 作業台で照合する
+```sh
+npm run review:serve -- --reviewer <自分のID>     # http://127.0.0.1:4330/（手元専用）
+```
+一覧の「基本概念」は優先度の順に並ぶ。**優先度1から**、1ページずつ次を行う。
+1. 項目（定義・段落・年表・基準）を原典の位置で確かめ、「照合済み」にする。違えば直す（人の新しい版）。確かめられない境界は空欄のまま「原典を確認できない」にする。
+2. 「原典と利用判断」で、引用する原典ごとに利用条件を確かめ、「独自の要約とリンクとして使ってよい」を根拠とともに記録する。
+3. 基準ページは「基準の網羅」で、その版の構成要素をすべて掲載しているかを記録する（比較表の「追加・削除」の前提）。
+4. 重大な未確認事項を解決する。
+5. 「監修に提出する」→ チェックリストを確認して「この版を承認する」。
+
+承認できないとき（未照合・利用判断待ち・重大な未確認事項）は、画面に理由と件数が出る。DB でも拒否される。
+
+**順番の注意**：比較ページ（例：AWGS 2025・2019・2014の比較）の表は、公開中の基準ページの値から作る。比較する版の基準ページを先に承認・公開する。
+
+## 3. 公開する
+```sh
+npm run review -- publish <asset_id> <自分のID>      # 例 concept-sarcopenia-awgs-2025。パスフレーズを求められる
+npm run snapshot:publish -- --source db             # 公開用スナップショットを正本DBから作り直す（承認済みだけを選び、公開ゲートを検査）
+npm run build                                       # 公開ビルドと漏えい検査（未承認のページ・図・リンクが混ざれば失敗）
+git add data/published/public/snapshot.json && git commit -m "公開：<ページ名>" && git push   # PR を経て main に入ると Netlify が再ビルドする
+```
+- `snapshot:publish -- --source db` は、生成元を「正本DB」として記録する。以後、リポジトリ内の入力（fixture）で上書きされない。
+- 公開ページの URL は目録で決まる（例 `/reference/sarcopenia/awgs-2025/`）。基準表の図は `/figures/sarcopenia-awgs-2025-criteria.svg`。
+
+## 4. 公開した後
+- 直すときは作業台で新しい版を作る（公開中の版は、新しい版が承認・公開されるまでそのまま）。
+- 原典の版・確認範囲が変わる、利用判断を取り消す、公開中の項目を「原典と不一致」にする、のいずれでも DB が保留にし、次の `snapshot:publish` で公開から外れる。
+- 緊急に止める：`npm run review -- emergency-unpublish <asset_id> <自分のID> <理由>` → `snapshot:publish -- --source db` → ビルド・push。
