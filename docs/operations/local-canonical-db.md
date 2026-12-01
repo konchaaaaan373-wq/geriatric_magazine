@@ -28,8 +28,10 @@ cp .env.example .env
 `.env` の `DATABASE_URL` を自分の PostgreSQL に合わせます（`.env` は Git に入りません）。DB 名に `test`・`restore`・`drill` を含めないでください（試験と復元訓練が作り直す名前です）。
 
 ```
-DATABASE_URL=postgres://postgres:<パスワード>@127.0.0.1:5432/gm_canonical
+DATABASE_URL=postgres://<macOSのユーザー名>@127.0.0.1:5432/gm_canonical        # Homebrew：パスワードなし、postgres ユーザーはない
+DATABASE_URL=postgres://postgres:<パスワード>@127.0.0.1:5432/gm_canonical        # Windows の公式インストーラ
 ```
+どちらか一方だけを書きます。ポートは多くの場合 5432 です（`.env.example` の 5433 は開発用の例）。macOS のユーザー名は端末で `whoami` と打つと分かります。`npm run doctor` で接続を確かめられます。
 
 `npm run …` のコマンドは `.env` を自動で読みます。
 
@@ -88,8 +90,20 @@ npm run backup                                # backups/ に保存（Git 管理�
 - `backups/` の写しを、PC の外（暗号化した外部ディスクなど）にも置きます。
 - 月に1回、復元できるか確かめます（名前に drill を含む別の DB に復元して中身を比べます。元の DB は変えません）：
   ```sh
-  npm run backup:drill -- --target postgres://postgres:<パスワード>@127.0.0.1:5432/gm_restore_drill
+  npm run backup:drill -- --target postgres://<ユーザー>@127.0.0.1:5432/gm_restore_drill
   ```
+
+### 7.1 本当に復元するとき（PC の故障・DB の破損）
+元の DB を上書きせず、新しい DB に復元してから `.env` を切り替えます。
+1. 新しい PC なら 1.〜2. を済ませる（`npm run setup:local` はまだ実行しない）。
+2. 空の DB を作る：`createdb gm_canonical_restored`（Homebrew。Windows は pgAdmin などで作成）
+3. 復元する（バックアップのファイルを指定）：
+   ```sh
+   DATABASE_URL=postgres://<ユーザー>@127.0.0.1:5432/gm_canonical_restored npx tsx pipeline/cli.ts restore backups/gm-….dump
+   ```
+   表示された件数（研究・記事・承認など）が、バックアップ時の件数と合うかを見る。
+4. `.env` の `DATABASE_URL` を `gm_canonical_restored` に書き換える。
+5. `npm run doctor` で点検し、`npm run snapshot:publish -- --source db` を実行して `changed=false`（公開中の内容と同じ）になることを確かめる。違えば、公開する前に開発の担当に知らせる。
 
 ## 8. AI の下書きを受け取る
 新しい研究の下書きを作るときは、`npm run drafts:prepare -- <非公開フォルダ> --live` で抄録と書誌を集め、[drafting-brief.md](drafting-brief.md) の規則で下書きします。
