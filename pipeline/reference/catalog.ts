@@ -214,6 +214,28 @@ const ORAL_FUNCTION: ReferenceCluster = {
   ],
 };
 
+// 2026-12-01 に planned から制作対象へ。書誌は PubMed の ESummary で確認
+// （SPPB 8126356・10811152、TUG 1991946、歩行速度 21205966、握力の測定 21624928）
+const PHYSICAL_FUNCTION: ReferenceCluster = {
+  id: 'physical-function',
+  name: '身体機能',
+  name_en: 'Physical performance',
+  scope: 'SPPB・TUG・歩行速度・握力の測定条件と、研究ごとに違う区切りの値の読み方（サルコペニア・フレイルの基準との関係）',
+  topic_ids: ['frailty'],
+  stage: 'active',
+  criteria_sets: [
+    { key: 'sppb-1994', family: 'sppb', label: 'SPPB（1994）', year: 1994, issuer: 'SPPB の開発研究者（Guralnik ら）', issuer_en: 'Guralnik JM et al.', region: 'international', predecessor: null, edition_labels: ['SPPB'] },
+    { key: 'tug-1991', family: 'tug', label: 'TUG（1991）', year: 1991, issuer: 'TUG の開発研究者（Podsiadlo ら）', issuer_en: 'Podsiadlo D et al.', region: 'international', predecessor: null, edition_labels: ['TUG', 'Timed Up & Go'] },
+  ],
+  pages: [
+    { id: 'physical-function', type: 'overview', segment: null, title: '高齢者の身体機能の評価とは', intent: 'SPPB・TUG・歩行速度・握力の位置づけと測定条件の違い', priority: 1 },
+    { id: 'physical-function-sppb', type: 'assessment', segment: 'sppb', title: 'SPPB（Short Physical Performance Battery）', intent: 'SPPB の3つの検査と点数', criteria_set: 'sppb-1994', priority: 1 },
+    { id: 'physical-function-gait-speed', type: 'measurement', segment: 'gait-speed', title: '歩行速度の測定', intent: '歩行速度の測定条件（距離・助走・速さの指示）と予後との関係', priority: 1 },
+    { id: 'physical-function-tug', type: 'assessment', segment: 'tug', title: 'TUG（Timed Up & Go）', intent: 'TUG の手順と使う場面', criteria_set: 'tug-1991', priority: 2 },
+    { id: 'physical-function-grip', type: 'measurement', segment: 'grip-strength', title: '握力の測定', intent: '握力計・姿勢・回数など測定の手順の違い', priority: 2 },
+  ],
+};
+
 // 2026-12-01 に planned から制作対象へ。書誌（題・雑誌・年・筆頭著者）は PubMed の ESummary で確認
 // （CAM 2240918、CAM-ICU 11730446、3D-CAM 25329203、4AT 24590568・31337404）
 const DELIRIUM: ReferenceCluster = {
@@ -298,9 +320,7 @@ export const REFERENCE_CLUSTERS: ReferenceCluster[] = [
   DYSPHAGIA,
   ORAL_FUNCTION,
   CGA,
-  planned('physical-function', '身体機能', 'Physical performance', 'SPPB・TUG・歩行速度・握力・椅子立ち上がりの測定条件と用途別の閾値', ['frailty'], [
-    ['physical-function', 'measurement', null, '身体機能の測定方法', 'SPPB・TUG・歩行速度・握力の測定条件'],
-  ]),
+  PHYSICAL_FUNCTION,
   planned('dementia', '認知症・MCI', 'Dementia and MCI', '診断の枠組みと評価尺度の用途差', ['dementia'], [
     ['dementia', 'overview', null, '認知症と軽度認知障害（MCI）の診断の枠組み', '診断基準・分類・評価尺度の用途'],
   ]),

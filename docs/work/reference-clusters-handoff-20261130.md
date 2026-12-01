@@ -105,3 +105,15 @@ Work の負担を減らすため、Claude が PubMed の抄録（一部は PMC �
 - 4AT：Age Ageing 2014;43:496-502（PMID 24590568、最初の検証）、BMC Med 2019;17:138（PMID 31337404、多施設の診断精度研究。筆頭著者は Shenkin）
 - **確かめられなかった点**：NICE のせん妄のガイドライン（CG103）の版と更新日（この環境から nice.org.uk に届かない）、国内の指針（日本総合病院精神医学会など）の版、各尺度の日本語版の原典と利用条件
 - 注意：CAM・CAM-ICU・3D-CAM の様式と訓練用資料は転載しない（利用条件は R04）。4AT は公式サイトの利用条件を確かめる
+- 非公開の下書き：`Reference_Delirium_Bundle_20261201.json`（7ページ・原典5・基準行3、自動の論点は利用条件5）を非公開 Drive の `Reference_Concepts_20261130` に保存し、開発用 DB への取込を確かめた（2026-12-01、Claude。AI の下書きで医学監修ではない）。4AT の項目と点数の区分は PMC の全文（CC BY 3.0 の記載）、ほかは抄録で確かめた。2019年の研究の CAM の感度（40%）と最初の検証（94〜100%）の違いは監修の論点に入れた
+
+## 追記（2026-12-01）：身体機能を制作対象に
+
+目録の `physical-function` を planned から制作対象にした（5ページ：`physical-function`・`physical-function-sppb`・`physical-function-gait-speed`／`physical-function-tug`・`physical-function-grip`）。基準セットは `sppb-1994`（「SPPB」）と `tug-1991`（「TUG」「Timed Up & Go」）。書誌は PubMed の ESummary で確かめた。
+
+- SPPB：J Gerontol 1994;49:M85-94（PMID 8126356）、障害の予測と歩行速度だけとの比較 J Gerontol A 2000;55:M221-31（PMID 10811152）
+- TUG：J Am Geriatr Soc 1991;39:142-8（PMID 1991946）
+- 歩行速度と生存：JAMA 2011;305:50-8（PMID 21205966）
+- 握力の測定法のレビュー：Age Ageing 2011;40:423-9（PMID 21624928）
+- 非公開の下書き：`Reference_PhysicalFunction_Bundle_20261201.json`（5ページ・原典5・基準行3（検査の条件だけ）、自動の論点は利用条件5）を非公開 Drive に保存し、開発用 DB への取込を確かめた（Claude。AI の下書きで医学監修ではない）。SPPB の 2000年の研究の群（10〜12点など）は研究の中の比較の群で、診断の区切りの値として書いていない
+- **確かめられなかった点**：SPPB の各検査の配点（抄録に合計の範囲の明記がない）、歩行速度の測定条件（距離・助走）、TUG の区切りの秒数の出典、日本で多い握力計（スメドレー式）の扱い
