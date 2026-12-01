@@ -22,7 +22,7 @@ export function renderConceptQueueTable(rows: ConceptQueueRow[]): string {
     if (g && g.name === name) g.rows.push(r); else groups.push({ name, rows: [r] });
   }
   const row = (c: ConceptQueueRow) => `<tr><td><a href="/concept/${esc(c.asset_id)}">${esc(c.title)}</a><br><span class="note">${c.catalog ? `${esc(c.catalog.page_type)}・優先度${c.catalog.priority}・公開URL ${esc(c.catalog.path)}` : esc(c.asset_id)}</span></td>
-    <td>${editorialBadge(c.editorial_status)}</td><td>第${c.version_no}版（${c.created_by_kind === 'ai' ? 'AI下書き' : '人が編集'}）</td>
+    <td>${editorialBadge(c.editorial_status)}</td><td>第${c.version_no}版（${c.created_by_kind === 'ai' ? 'AI下書き' : '人が編集'}）${c.live_version_no != null && c.live_version_no !== c.version_no ? `<br><span class="badge b-ok">公開中 第${c.live_version_no}版</span>` : ''}</td>
     <td class="counts">${c.verified}/${c.items}</td><td class="counts">${c.rights_pending ? `<span class="badge b-warn">${c.rights_pending}</span>` : '0'}</td>
     <td>${c.blocking_issues ? `<span class="badge b-bad">重大 ${c.blocking_issues}</span>` : '—'}</td>
     <td>${c.catalog?.criteria_set ? (c.criteria_coverage === 'complete' ? '<span class="badge b-ok">全構成要素を掲載</span>' : '<span class="badge b-warn">未確認</span>') : '—'}</td></tr>`;
@@ -41,6 +41,33 @@ function coverageSection(ctx: PageContext, d: ConceptDetail): string {
   ${canAny(ctx, COVERAGE_ROLES) ? `<details><summary>${complete ? '確認を取り消す（未確認に戻す）' : '原典と見比べて、すべて掲載していることを記録する'}</summary><form method="post" action="/action">${hidden(ctx, { op: 'concept_coverage', asset_id: d.header.asset_id, version_no: d.header.version_no, coverage: complete ? 'partial' : 'complete', back })}
     <label>根拠（原典のどの表・本文と見比べたか。必須）<textarea name="note" required></textarea></label><button>${complete ? '未確認に戻す' : 'すべて掲載していると記録する'}</button>
     <p class="note">記録すると人の新しい版になり、承認は失効します。内容が変わらない項目の照合は引き継がれます。</p></form></details>` : lacks(COVERAGE_ROLES)}`;
+}
+
+/** 端末で行う残りの手順（公開版のサイトはスナップショットから作るため、DB の公開だけでは配信に出ない） */
+const SNAPSHOT_STEPS = `<ol class="note"><li>端末で <code>set -a; . ./.env; set +a</code>（新しい端末のとき）</li><li><code>npm run snapshot:publish -- --source db</code>（承認済みだけを選び、公開ゲートを検査して公開用スナップショットを作り直す）</li><li><code>npm run build</code>（公開ビルドと漏えい検査）</li><li><code>data/published/public/snapshot.json</code> をコミットし、PR を経て main へ（Netlify が再ビルド）</li></ol>`;
+
+/** 公開（ADR-0012・0013）。承認済みの現行版だけを公開できる。役割・承認・照合・利用判断は DB が再確認する */
+function publishSection(ctx: PageContext, d: ConceptDetail): string {
+  const h = d.header;
+  const back = `/concept/${h.asset_id}`;
+  const cat = catalogInfo(h.slug);
+  const live = h.live_version_no;
+  const state = live == null
+    ? '<span class="badge b-warn">公開していません</span>'
+    : live === h.version_no ? `<span class="badge b-ok">公開中 第${live}版（現行の版）</span>`
+      : `<span class="badge b-ok">公開中 第${live}版</span> 現行の第${h.version_no}版は、承認して公開するまで公開版に出ません。`;
+  const publishForm = h.editorial_status !== 'approved' ? ''
+    : !can(ctx, 'publisher') ? lacks('publisher')
+      : !cat ? '<p class="note"><span class="badge b-warn">目録にないページ</span> 公開URLが決まらないため、目録（pipeline/reference/catalog.ts）に登録してから公開してください。</p>'
+        : `<form method="post" action="/action">${hidden(ctx, { op: 'concept_publish', asset_id: h.asset_id, version_no: h.version_no, back })}
+    <label><input type="checkbox" name="confirm" value="1" required> 第${h.version_no}版を公開版（${esc(cat.path)}）に出すことを確認した</label>
+    <button>第${h.version_no}版を公開する</button>
+    <p class="note">公開担当の役割・有効な承認・項目の照合・原典の利用判断は DB が再確認し、満たさなければ拒否します。公開の記録の後、端末で次の手順を行うと公開版のサイトに出ます。</p></form>${SNAPSHOT_STEPS}`;
+  // 止める方向は役割のある人なら誰でも（DB：trg_publication_event_role）
+  const stopForm = live == null ? '' : !canAny(ctx, []) ? lacks([]) : `<details><summary>緊急に公開を止める</summary><form method="post" action="/action">${hidden(ctx, { op: 'concept_unpublish', asset_id: h.asset_id, back })}
+    <label>理由（必須。原典の訂正・撤回、誤りの発見など）<textarea name="reason" required></textarea></label><button class="danger">公開を止める</button>
+    <p class="note">止めた後に公開し直すには、新たに承認が必要です。公開版のサイトから外すには、上と同じく端末でスナップショットを作り直してビルドします。</p></form></details>`;
+  return `<h2 id="publish">公開</h2><p>${state}</p>${h.editorial_status === 'published' && live === h.version_no ? `<p class="note">公開の記録は済んでいます。まだ公開版のサイトに出ていなければ、端末で次の手順を行います。</p>${SNAPSHOT_STEPS}` : ''}${publishForm}${stopForm}`;
 }
 
 const ACTION_LABEL: Record<string, string> = { verify: '照合済み', mismatch: '原典と不一致', not_accessible: '原典を確認できない', unverify: '照合を取り消し' };
@@ -154,7 +181,7 @@ export function renderConcept(ctx: PageContext, d: ConceptDetail): string {
   ${h.editorial_status === 'in_review' && can(ctx, 'medical_reviewer') ? `<form method="post" action="/action">${hidden(ctx, { op: 'concept_approve', asset_id: h.asset_id, version_no: h.version_no, back })}
     <fieldset><legend>承認のチェックリスト（第${h.version_no}版）</legend>${CONCEPT_CHECKLIST.map(([k, label]) => `<label><input type="checkbox" name="${k}" value="1"> ${esc(label)}</label>`).join('')}</fieldset>
     <label>メモ<input type="text" name="note"></label><button>この版を承認する</button>
-    <p class="note">項目の照合・原典の利用判断・重大な未確認事項は DB でも確認し、満たさなければ承認を拒否します。公開はこの画面では行いません。</p></form>
+    <p class="note">項目の照合・原典の利用判断・重大な未確認事項は DB でも確認し、満たさなければ承認を拒否します。公開は承認の後、下の「公開」で別に行います。</p></form>
     <details><summary>差し戻す</summary><form method="post" action="/action">${hidden(ctx, { op: 'concept_request_changes', asset_id: h.asset_id, back })}<label>理由（必須）<textarea name="note" required></textarea></label><button class="danger">差し戻す</button></form></details>` : ''}`;
   const reviews = d.reviews.map((r) => `<tr><td>${esc(r.created_at.slice(0, 16).replace('T', ' '))}</td><td>第${r.version_no}版${r.current ? '' : '（旧版）'}</td><td>${esc(r.reviewer_id)}</td><td>${esc(r.action)}</td><td>${esc(r.note ?? '')}</td></tr>`).join('');
   const versions = d.versions.map((v) => `<tr><td>第${v.version_no}版${v.version_no === h.version_no ? '（現行）' : ''}</td><td>${v.created_by_kind === 'ai' ? 'AI' : '人'}</td><td>${esc(v.created_at.slice(0, 16).replace('T', ' '))}</td>
@@ -166,7 +193,7 @@ export function renderConcept(ctx: PageContext, d: ConceptDetail): string {
 ${h.dek ? `<p class="note">${esc(h.dek)}</p>` : ''}
 ${h.hold_reason ? `<p class="flash error">保留中：${esc(h.hold_reason)}</p>` : ''}
 <p class="counts">項目の照合：<span class="badge b-ok">照合済み ${verified}</span> <span class="badge b-warn">未照合 ${d.items.length - verified}</span>・原典 ${d.sources.length}（利用判断待ち ${rightsPending}）・未解決の事項 ${open.length}（重大 ${blockingIssues}）</p>
-<nav aria-label="この画面の内容"><p>${groups.map((g, n) => `<a href="#g-${n + 1}">${esc(g)}</a>`).join('・')}${d.concept.criteria.length ? '・<a href="#coverage">基準の網羅</a>' : ''}・<a href="#sources">原典と利用判断</a>・<a href="#approve">提出・承認</a>・<a href="#versions">版と差分</a></p></nav>
+<nav aria-label="この画面の内容"><p>${groups.map((g, n) => `<a href="#g-${n + 1}">${esc(g)}</a>`).join('・')}${d.concept.criteria.length ? '・<a href="#coverage">基準の網羅</a>' : ''}・<a href="#sources">原典と利用判断</a>・<a href="#approve">提出・承認</a>・<a href="#publish">公開</a>・<a href="#versions">版と差分</a></p></nav>
 <h2>未確認事項（未解決 ${open.length}）</h2>${open.filter((i) => i.severity === 'blocking').map((i) => issueBlock(ctx, i, back)).join('') || '<p class="note">重大な未確認事項はありません。</p>'}
 ${open.some((i) => i.severity !== 'blocking') ? `<details><summary>注意 ${open.filter((i) => i.severity !== 'blocking').length} 件（受け渡し側の確認状況・監修で確認する問い）</summary>${open.filter((i) => i.severity !== 'blocking').map((i) => issueBlock(ctx, i, back)).join('')}</details>` : ''}${raiseForm(ctx, { asset_id: h.asset_id }, back)}
 <h2>項目と原典の照合</h2><p class="note">各項目を原典の示した位置で確かめ、一致すれば照合済みにします。原典の版・確認範囲が変わると照合は自動で失効します。AI の確認は人の照合ではありません。</p>
@@ -175,6 +202,7 @@ ${coverageSection(ctx, d)}
 <h2 id="sources">原典と利用判断（${d.sources.length}）</h2>
 <table><thead><tr><th scope="col">原典</th><th scope="col">AI の確認範囲</th><th scope="col">利用条件（受け渡し側の提案）</th><th scope="col">人の判断</th></tr></thead><tbody>${d.sources.map((s) => sourceRow(ctx, d, s)).join('')}</tbody></table>
 ${actions}
+${publishSection(ctx, d)}
 <h2 id="versions">版と差分</h2><table><thead><tr><th scope="col">版</th><th scope="col">作成</th><th scope="col">日時(UTC)</th><th scope="col">前の版からの変更</th><th scope="col">ハッシュ</th></tr></thead><tbody>${versions}</tbody></table>
 <h2>監修の記録</h2>${reviews ? `<table><thead><tr><th scope="col">日時(UTC)</th><th scope="col">版</th><th scope="col">監修者</th><th scope="col">操作</th><th scope="col">メモ</th></tr></thead><tbody>${reviews}</tbody></table>` : '<p class="note">まだ記録はありません。</p>'}
 ${closed.length ? `<h2>解決済みの事項（${closed.length}）</h2>${closed.map((i) => issueBlock(ctx, i, back)).join('')}` : ''}`);
