@@ -41,6 +41,16 @@ function specimen(n: number, title: string): RawRecord {
   };
 }
 
+/** 公開ビルド（一時ディレクトリに出力）。失敗したら標準出力ごと投げる */
+function buildPublic(snapshotFile: string, outDir: string) {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('VITEST')));
+  const build = spawnSync('npx', ['astro', 'build'], {
+    cwd: process.cwd(), encoding: 'utf8', timeout: 240_000,
+    env: { ...env, ASTRO_TELEMETRY_DISABLED: '1', SNAPSHOT_CHANNEL: 'public', SNAPSHOT_FILE: snapshotFile, ASTRO_OUT_DIR: outDir, ALLOW_INDEXING: '' },
+  });
+  if (build.status !== 0) throw new Error(`astro build failed:\n${build.stdout}\n${build.stderr}`);
+}
+
 describe('publishing path from a bibliographic card to the public build (regression)', () => {
   let db: Db;
   let rev: string;
@@ -70,12 +80,7 @@ describe('publishing path from a bibliographic card to the public build (regress
     dist = join(work, 'dist');
     const file = join(work, 'snapshot.json');
     writeFileSync(file, JSON.stringify(snap));
-    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('VITEST')));
-    const build = spawnSync('npx', ['astro', 'build'], {
-      cwd: process.cwd(), encoding: 'utf8', timeout: 240_000,
-      env: { ...env, ASTRO_TELEMETRY_DISABLED: '1', SNAPSHOT_CHANNEL: 'public', SNAPSHOT_FILE: file, ASTRO_OUT_DIR: dist, ALLOW_INDEXING: '' },
-    });
-    if (build.status !== 0) throw new Error(`astro build failed:\n${build.stdout}\n${build.stderr}`);
+    buildPublic(file, dist);
   }, 300_000);
   afterAll(async () => {
     await db?.end();
@@ -121,6 +126,21 @@ describe('publishing path from a bibliographic card to the public build (regress
     expect(home).not.toContain('pillar--perspective');
     expect(read('sitemap.xml')).not.toContain('/perspectives/');
   });
+
+  it('still builds from an older snapshot that lacks fields added later (cards, concepts, op-eds, credits)', () => {
+    // 本人が正本DBから作ってコミットした公開用スナップショットは、セッション側で作り直せない（C12）。
+    // 後から足した項目がない古い形式でも、サイトのビルドが通ること
+    const legacy = structuredClone(snap) as unknown as Record<string, unknown> & { evidence: Record<string, unknown>[]; articles: Record<string, unknown>[] };
+    delete legacy['concepts']; delete legacy['concept_sources']; delete legacy['perspectives'];
+    for (const e of legacy.evidence) delete e['card'];
+    for (const a of legacy.articles) { delete a['credits']; delete a['revisions']; }
+    const file = join(work, 'legacy.json');
+    writeFileSync(file, JSON.stringify(legacy));
+    const out = join(work, 'dist-legacy');
+    buildPublic(file, out);
+    expect(existsSync(join(out, 'index.html'))).toBe(true);
+    expect(existsSync(join(out, 'reference', 'index.html'))).toBe(true);
+  }, 300_000);
 
   it('the leak check notices a study whose card is not approved', () => {
     const tampered = structuredClone(snap);

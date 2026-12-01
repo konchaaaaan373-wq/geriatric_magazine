@@ -84,17 +84,17 @@ GERIATRICS-BACKLOG-001 v1.1.0（2026-11-30、全86項目：第3節60項目と第
 
 | # | 課題 | 根拠 | 担当の候補 | 状態 |
 |---|---|---|---|---|
-| C1 | ADR-0015 の決定4（抄録を内部DBに置き AI 下書きに使う）の受け口がない | `pipeline/collect/pubmed.ts`（抄録は保存しない）、抄録の列なし。AI API の利用は承認が要る（ADR-0005） | 研究の取込（session youthful-mccarthy） | 未着手 |
-| C2 | 日次処理の前提（ホスティングの DB）が ADR-0015（正本DBは本人の Mac）と食い違う | `daily.yml` の `secrets.DATABASE_URL`、ADR-0007 | 研究の取込（同上）＋本人の判断 | 未着手 |
-| C3 | 本人の Mac での初回起動のつまずき：Homebrew の PostgreSQL に `postgres` ロールがない、`pg_dump` が PATH にない、`.env.example` のポート 5433 と手順書の 5432 | `local-canonical-db.md` §1〜2、`backup.ts`、`.env.example` | doctor（Claude「開発戦略」）／手順書と `.env.example`（session youthful-mccarthy） | doctor の点検はこの PR で追加。手順書・`.env.example` は依頼済み |
+| C1 | ADR-0015 の決定4（抄録を内部DBに置き AI 下書きに使う）の受け口がない | `pipeline/collect/pubmed.ts`（抄録は保存しない）、抄録の列なし。AI API の利用は承認が要る（ADR-0005） | 研究の取込（session youthful-mccarthy） | 一部（PR #25：`npm run drafts:prepare` で抄録を非公開のフォルダへ。DB への保存の受け口は未着手） |
+| C2 | 日次処理の前提（ホスティングの DB）が ADR-0015（正本DBは本人の Mac）と食い違う | `daily.yml` の `secrets.DATABASE_URL`、ADR-0007 | 研究の取込（同上）＋本人の判断 | 手順・注記で整理（PR #25：ホスティングの DB を契約するまで daily.yml は使わず、本人の PC で dry run） |
+| C3 | 本人の Mac での初回起動のつまずき：Homebrew の PostgreSQL に `postgres` ロールがない、`pg_dump` が PATH にない、`.env.example` のポート 5433 と手順書の 5432 | `local-canonical-db.md` §1〜2、`backup.ts`、`.env.example` | doctor（Claude「開発戦略」）／手順書と `.env.example`（session youthful-mccarthy） | 対応済み（doctor：PR #26、手順書・`.env.example`：PR #25） |
 | C4 | 公開の手順（main に push）と AGENTS.md（main に直接 push しない）の食い違い | AGENTS.md §3、`local-canonical-db.md` §6、`runbook-reference.md` §3 | 本人の判断 | 未決定 |
 | C5 | status.md の古い記載（実装済みの記事の取込口・通知の裁定画面・記事の差分、CI で確認済みの Node 24 など） | `docs/status.md` | Claude「開発戦略」 | この PR で整理 |
 | C6 | 公開版のナビ・トップ・サイトマップに「論説」と準備中の題名が出ている | `Base.astro`、`index.astro`、`sitemap.ts` | Claude「開発戦略」 | この PR で、承認済みの論説がないあいだは公開版の入口から外した（試作版では表示） |
 | C7 | 本文のないページがサイトマップに載る | `sitemap.ts` | Claude「開発戦略」 | この PR で、本文のないテーマを外した。書誌だけの研究ページをインデックス対象にするかは、noindex 解除の時に本人と決める |
 | C8 | 原典リンクが生きているかの検査がない | 該当なし | Claude「開発戦略」 | 未着手 |
 | C9 | 初回運用の経路の試験が薄い（setup-local・load-env、カードだけの研究ページの e2e・axe） | `tests/` | 両方 | 公開経路の回帰試験は PR #24 で追加。残りは未着手 |
-| C10 | 本当の復元の手順が本人向けの手順書にない（中身のある DB には復元できないので、空の DB に復元して .env を切り替える） | `local-canonical-db.md` §7、`backup.ts` | session youthful-mccarthy | 依頼済み |
+| C10 | 本当の復元の手順が本人向けの手順書にない（中身のある DB には復元できないので、空の DB に復元して .env を切り替える） | `local-canonical-db.md` §7、`backup.ts` | session youthful-mccarthy | 対応済み（PR #25、手順書 7.1） |
 | C11 | 目録の抜け（褥瘡など） | `catalog.ts` | Claude「開発戦略」 | この PR で褥瘡の目次を追加。K09〜K11・K15〜K20 は優先③の後 |
-| C12 | 正本DBから作った公開スナップショット（`meta.source=database`）を、セッション側で作り直せない。古い形式を読めることの試験がない | `publish-snapshot.ts`、ADR-0012 | Claude「開発戦略」 | 未着手 |
+| C12 | 正本DBから作った公開スナップショット（`meta.source=database`）を、セッション側で作り直せない。古い形式を読めることの試験がない | `publish-snapshot.ts`、ADR-0012 | Claude「開発戦略」 | 試験を追加（`tests/db/publish-path.test.ts`：後から足した項目のない古い形式でも公開ビルドが通る） |
 
 次の照合：大きな PR がまとまった時、または月に1回（O07）。
