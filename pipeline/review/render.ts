@@ -6,6 +6,8 @@ import { DATA_STATUS_LABEL, EDITORIAL_LABEL, FIELD_LABEL, formatEstimate, type I
 import type { DataStatus, EditorialStatus } from '../types.ts';
 import { CHECKLIST } from './actions.ts';
 import type { ConceptQueueRow } from '../concept/review.ts';
+// 基本概念の表は概念側で描く（render-concept.ts も本ファイルの部品を使う。呼び出し時にだけ参照するので循環は問題にならない）
+import { renderConceptQueueTable } from './render-concept.ts';
 import type { AssetDetail, EvidenceDetail, FieldRow, IssueRow, OutcomeRow, ParagraphView, QueueAsset, QueueEvidence, VersionDiff } from './model.ts';
 import { diffSummary, type CharOp } from './diff.ts';
 import type { IntegrityItem } from '../integrity.ts';
@@ -100,10 +102,6 @@ const LEGEND = `<p class="legend note"><span><mark class="n-verified">0.93</mark
 
 // ------------------------------------------------------------------
 export function renderQueue(ctx: PageContext, q: { evidence: QueueEvidence[]; assets: QueueAsset[]; concepts?: ConceptQueueRow[]; cardsWaiting?: number }): string {
-  const cs = (q.concepts ?? []).map((c) => `<tr><td><a href="/concept/${esc(c.asset_id)}">${esc(c.title)}</a><br><span class="note">${esc(c.asset_id)}</span></td>
-    <td>${editorialBadge(c.editorial_status)}</td><td>第${c.version_no}版（${c.created_by_kind === 'ai' ? 'AI下書き' : '人が編集'}）</td>
-    <td class="counts">${c.verified}/${c.items}</td><td class="counts">${c.rights_pending ? `<span class="badge b-warn">${c.rights_pending}</span>` : '0'}</td>
-    <td>${c.blocking_issues ? `<span class="badge b-bad">重大 ${c.blocking_issues}</span>` : '—'}</td></tr>`).join('');
   const ev = q.evidence.map((e) => `<tr><td><a href="/evidence/${esc(e.evidence_id)}">${esc(e.evidence_id)}</a><br><span class="note">PMID ${esc(e.pmid ?? '—')}</span></td>
     <td>${esc(e.title)}</td><td class="counts">${e.outcomes_verified}/${e.outcomes}</td><td class="counts">${e.fields_verified}/${e.fields}</td>
     <td>${e.blocking ? `<span class="badge b-bad">重大 ${e.blocking}</span> ` : ''}${e.advisory ? `<span class="badge b-warn">注意 ${e.advisory}</span>` : ''}${!e.blocking && !e.advisory ? '—' : ''}</td>
@@ -116,7 +114,7 @@ export function renderQueue(ctx: PageContext, q: { evidence: QueueEvidence[]; as
 <p><a href="/cards">書誌カードを確認する（確認待ち・未公開 ${q.cardsWaiting ?? 0}）</a>：要約を待たずに、書誌を照合して研究を公開版に出す（ADR-0015）</p>
 <p><a href="/integrity">訂正・撤回・懸念表明の通知を裁定する</a></p>
 <p class="note">手順：①研究ごとに数値と項目を原著で照合・修正する → ②記事を開き、本文の数値が照合済みの値と一致するか確かめて直す → ③未確認事項を解決する → ④チェックリストを確認して承認する。公開は別の操作で、ここでは行わない。</p>
-<h2>基本概念（定義・診断基準）（${(q.concepts ?? []).length}）</h2>${cs ? `<table><thead><tr><th scope="col">題名</th><th scope="col">状態</th><th scope="col">版</th><th scope="col">項目 照合/全数</th><th scope="col">利用判断待ちの原典</th><th scope="col">未確認事項</th></tr></thead><tbody>${cs}</tbody></table>` : '<p class="note">取り込まれた基本概念はありません（npm run import:reference -- &lt;非公開ファイル&gt;）。</p>'}
+<h2>基本概念（定義・診断基準）（${(q.concepts ?? []).length}）</h2>${renderConceptQueueTable(q.concepts ?? [])}
 <h2>記事・要約（${q.assets.length}）</h2><table><thead><tr><th scope="col">題名</th><th scope="col">種類</th><th scope="col">状態</th><th scope="col">版</th><th scope="col">根拠</th><th scope="col">未確認事項</th></tr></thead><tbody>${as}</tbody></table>
 <h2>研究（${q.evidence.length}）</h2><table><thead><tr><th scope="col">ID</th><th scope="col">題名</th><th scope="col">結果 照合/全数</th><th scope="col">項目 照合/全数</th><th scope="col">未確認事項</th><th scope="col">要約</th></tr></thead><tbody>${ev}</tbody></table>`);
 }

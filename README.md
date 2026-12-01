@@ -73,6 +73,7 @@ npm run integrity -- list                  # 未裁定の通知
 ## 文書
 - [AGENTS.md](AGENTS.md)：開発に参加する人とAIエージェント向けの規則（CLAUDE.md も同じ内容を参照）
 - [docs/status.md](docs/status.md)：進捗、担当、未実装・未検証の一覧
+- [docs/runbook-reference.md](docs/runbook-reference.md)：基本概念・診断基準を本人の PC の正本DBで照合・承認・公開するまでの手順
 - [docs/architecture.md](docs/architecture.md)、[docs/data-spec.md](docs/data-spec.md)（外部作業者向け接続仕様）
 - [docs/adr/](docs/adr/)：技術選定の記録
 - [docs/design-system.md](docs/design-system.md)、[docs/editorial-guide.md](docs/editorial-guide.md)
