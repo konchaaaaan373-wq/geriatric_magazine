@@ -61,7 +61,7 @@ export function layout(ctx: PageContext, title: string, body: string): string {
   const flash = ctx.flash ? `<p class="flash ${ctx.flash.kind}" role="${ctx.flash.kind === 'error' ? 'alert' : 'status'}">${esc(ctx.flash.text)}</p>` : '';
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>${esc(title)}｜監修作業台</title><style>${STYLE}</style></head>
-<body><header class="top"><strong><a href="/">監修作業台</a></strong><span>老年医学マガジン（手元専用・公開しない）</span><a href="/publish">公開版のデータを更新</a><a href="/metrics">監修の所要時間</a>
+<body><header class="top"><strong><a href="/" accesskey="h">監修作業台</a></strong><span>老年医学マガジン（手元専用・公開しない）</span><a href="/publish">公開版のデータを更新</a><a href="/metrics">監修の所要時間</a>
 <span class="who">監修者：${esc(ctx.reviewerName)}（${esc(ctx.reviewerId)}）${ctx.roles ? `・役割：${esc(ctx.roles.map((x) => ROLE_JA[x] ?? x).join('・') || 'なし')}` : ''}</span></header><main>${flash}${body}</main></body></html>`;
 }
 
@@ -120,6 +120,7 @@ export function renderQueue(ctx: PageContext, q: { evidence: QueueEvidence[]; as
   return layout(ctx, '一覧', `<h1>監修の一覧</h1>
 <p><a href="/cards">書誌カードを確認する（確認待ち・未公開 ${q.cardsWaiting ?? 0}）</a>：要約を待たずに、書誌を照合して研究を公開版に出す（ADR-0015）</p>
 <p><a href="/integrity">訂正・撤回・懸念表明の通知を裁定する</a></p>
+<p class="note">キーボード：h 一覧へ・n 次の研究へ・v チェックしたものをまとめて照合・s 監修に提出（Mac は Control+Option+キー、Windows・Linux の Chrome は Alt+キー）。承認と公開にはキーを割り当てていません。</p>
 <p class="note">手順：①研究ごとに数値と項目を原著で照合・修正する → ②記事を開き、本文の数値が照合済みの値と一致するか確かめて直す → ③未確認事項を解決する → ④チェックリストを確認して承認する。公開は承認の後の別の操作（基本概念は各ページの「公開」、研究紹介・記事は端末の <code>npm run review -- publish</code>）。</p>
 <h2>基本概念（定義・診断基準）（${(q.concepts ?? []).length}）</h2>${renderConceptQueueTable(q.concepts ?? [])}
 <h2>記事・要約（${q.assets.length}）</h2><table><thead><tr><th scope="col">題名</th><th scope="col">種類</th><th scope="col">状態</th><th scope="col">版</th><th scope="col">根拠</th><th scope="col">未確認事項</th></tr></thead><tbody>${as}</tbody></table>
@@ -227,7 +228,7 @@ export function renderEvidence(ctx: PageContext, d: EvidenceDetail, nav: { next?
   const open = d.issues.filter((i) => i.status === 'open');
   const closed = d.issues.filter((i) => i.status !== 'open');
   const hist = d.history.map((h) => `<tr><td>${esc(h.created_at.slice(0, 16).replace('T', ' '))}</td><td>${esc(h.reviewer_id)}</td><td>${esc(h.action)}</td><td>${esc(h.outcome_id ?? h.field_key)}</td><td>${esc(h.locator ?? '')}</td><td>${esc(h.note ?? '')}</td></tr>`).join('');
-  return layout(ctx, d.header.evidence_id, `<p><a href="/">← 一覧</a>${nav.next ? `　<a href="/evidence/${esc(nav.next)}">次の研究へ（${esc(nav.next)}）→</a>` : ''}</p>
+  return layout(ctx, d.header.evidence_id, `<p><a href="/">← 一覧</a>${nav.next ? `　<a accesskey="n" href="/evidence/${esc(nav.next)}">次の研究へ（${esc(nav.next)}）→</a>` : ''}</p>
 <h1>${esc(d.header.title_ja ?? d.header.title_original)}</h1><p class="note">${esc(d.header.title_original)}<br>${esc(d.header.journal ?? '')} ${esc(d.header.pub_year ?? '')}・${esc(d.header.evidence_id)}・${ids}</p>
 <h2>未確認事項（未解決 ${open.length}）</h2>${open.map((i) => issueBlock(ctx, i, back)).join('') || '<p class="note">未解決の事項はありません。</p>'}${raiseForm(ctx, { evidence_id: d.header.evidence_id }, back)}
 <h2>結果の数値（照合済み ${d.outcomes.filter((o) => o.verified_by).length}/${d.outcomes.length}）</h2>${LEGEND}${rows || '<p>結果の記録はありません。</p>'}
@@ -237,7 +238,7 @@ ${addOutcomeForm(ctx, d.header.evidence_id, back)}
 ${can(ctx, 'verifier') && (d.fields.some((f) => !f.verified_by && f.value != null) || d.outcomes.some((o) => !o.verified_by && o.value != null)) ? `<form id="bulk-verify" method="post" action="/action">${hidden(ctx, { op: 'verify_many', evidence_id: d.header.evidence_id, back })}
   <h3>まとめて照合する</h3><p class="note">原著で一致を確かめた項目・数値に「まとめて照合に含める」を付けてから押します。画面を開いた後に変わったものは記録しません。位置の記録がない事実・数値には、下の位置を使います。</p>
   <label>照合した位置（任意。例：Abstract / Results）<input type="text" name="locator"></label><label>原著の URL（任意）<input type="url" name="source_url"></label>
-  <button>選んだ項目・数値を照合済みにする</button></form>` : ''}
+  <button accesskey="v">選んだ項目・数値を照合済みにする</button></form>` : ''}
 ${closed.length ? `<h2>解決済みの事項（${closed.length}）</h2>${closed.map((i) => issueBlock(ctx, i, back)).join('')}` : ''}
 <h2>照合・修正の記録</h2>${hist ? `<table><thead><tr><th scope="col">日時(UTC)</th><th scope="col">監修者</th><th scope="col">操作</th><th scope="col">対象</th><th scope="col">位置</th><th scope="col">メモ</th></tr></thead><tbody>${hist}</tbody></table>` : '<p class="note">まだ記録はありません。</p>'}`);
 }
@@ -294,7 +295,7 @@ export function renderAsset(ctx: PageContext, d: AssetDetail): string {
   for (const p of d.paragraphs) for (const n of p.numbers) counts[n.status]++;
   const canSubmit = ['draft', 'changes_requested', 'needs_recheck'].includes(h.editorial_status);
   const actions = `<h2>提出・承認</h2>
-  ${canSubmit ? `<form method="post" action="/action">${hidden(ctx, { op: 'submit', asset_id: h.asset_id, back })}<button>監修に提出する</button></form>` : ''}
+  ${canSubmit ? `<form method="post" action="/action">${hidden(ctx, { op: 'submit', asset_id: h.asset_id, back })}<button accesskey="s">監修に提出する</button></form>` : ''}
   ${(h.editorial_status === 'in_review' || canSubmit) && !can(ctx, 'medical_reviewer') ? lacks('medical_reviewer') : ''}
   ${(h.editorial_status === 'in_review' || canSubmit) && can(ctx, 'medical_reviewer') ? `<form method="post" action="/action">${hidden(ctx, { op: 'approve', asset_id: h.asset_id, version_no: h.version_no, back })}${canSubmit ? '<p class="note">監修に提出していない版です。承認すると、提出（自動照合の更新）を行ってから承認します。重大な未確認事項が見つかれば承認されません。</p>' : ''}
     <fieldset><legend>承認のチェックリスト（第${h.version_no}版）</legend>${CHECKLIST.map(([k, label]) => `<label><input type="checkbox" name="${k}" value="1"> ${esc(label)}</label>`).join('')}</fieldset>

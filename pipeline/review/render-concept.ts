@@ -76,7 +76,7 @@ function batchForm(ctx: PageContext, d: ConceptDetail): string {
   if (!left || !can(ctx, 'verifier')) return '';
   return `<form id="batch-verify" method="post" action="/action">${hidden(ctx, { op: 'concept_check_batch', asset_id: d.header.asset_id, version_no: d.header.version_no, back: `/concept/${d.header.asset_id}` })}
     <p class="note">未照合 ${left} 件。項目ごとに原典で確かめ、一致したものにチェックを入れて、まとめて記録できます（全選択はありません）。1件ずつなら各項目の「この項目だけ照合済みにする」。記録の後は次の未照合の項目へ移ります。</p>
-    <button>チェックした項目を照合済みにする</button></form>`;
+    <button accesskey="v">チェックした項目を照合済みにする</button></form>`;
 }
 
 const ACTION_LABEL: Record<string, string> = { verify: '照合済み', mismatch: '原典と不一致', not_accessible: '原典を確認できない', unverify: '照合を取り消し' };
@@ -188,7 +188,7 @@ export function renderConcept(ctx: PageContext, d: ConceptDetail): string {
   const groups = [...new Set(d.items.map((i) => `${i.kind === 'paragraph' ? i.heading : KIND_LABEL[i.kind]}`))];
   const actions = `<h2 id="approve">提出・承認</h2>
   <p>${ready ? '<span class="badge b-ok">承認の前提を満たしています</span>' : `<span class="badge b-bad">承認の前提が未達</span> 未照合の項目 ${d.items.length - verified}・利用判断のない原典 ${rightsPending}・重大な未確認事項 ${blockingIssues}`}</p>
-  ${canSubmit ? `<form method="post" action="/action">${hidden(ctx, { op: 'concept_submit', asset_id: h.asset_id, back })}<button>監修に提出する</button></form>` : ''}
+  ${canSubmit ? `<form method="post" action="/action">${hidden(ctx, { op: 'concept_submit', asset_id: h.asset_id, back })}<button accesskey="s">監修に提出する</button></form>` : ''}
   ${h.editorial_status === 'in_review' && !can(ctx, 'medical_reviewer') ? lacks('medical_reviewer') : ''}
   ${h.editorial_status === 'in_review' && can(ctx, 'medical_reviewer') ? `<form method="post" action="/action">${hidden(ctx, { op: 'concept_approve', asset_id: h.asset_id, version_no: h.version_no, back })}
     <fieldset><legend>承認のチェックリスト（第${h.version_no}版）</legend>${CONCEPT_CHECKLIST.map(([k, label]) => `<label><input type="checkbox" name="${k}" value="1"> ${esc(label)}</label>`).join('')}</fieldset>

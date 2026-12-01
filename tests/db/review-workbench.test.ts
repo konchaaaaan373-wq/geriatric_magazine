@@ -284,6 +284,10 @@ describe('verifying several fields and numbers at once (fewer operations for one
     const d = (await evidenceDetail(db, id))!;
     const html = renderEvidence({ reviewerId: rev, reviewerName: 'x', csrf: 'x' }, d);
     expect(html).toContain('id="bulk-verify"');
+    // キーボード操作（スクリプトなしの accesskey）：まとめて照合は v。承認にはキーを割り当てない
+    expect(html).toContain('<button accesskey="v">選んだ項目・数値を照合済みにする</button>');
+    expect(html).not.toMatch(/accesskey="[^"]*"[^>]*>この版を承認する/);
+    expect(html).not.toMatch(/<script/i);
     expect(html).toContain('form="bulk-verify"');
     const fields = d.fields.filter((f) => !f.verified_by && f.value != null).slice(0, 3);
     const outcome = d.outcomes.find((o) => !o.verified_by && o.value != null)!;
