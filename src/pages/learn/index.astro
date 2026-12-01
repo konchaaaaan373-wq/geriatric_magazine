@@ -2,12 +2,16 @@
 import Base from '../../layouts/Base.astro';
 import Status from '../../components/Status.astro';
 import EmptyState from '../../components/EmptyState.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { breadcrumbJsonLd } from '../../lib/seo';
 import { articleList, topicList, isPreview } from '../../lib/data';
 const articles = articleList();
 const topicNames = Object.fromEntries(topicList().map((t) => [t.topic_id, t.name_ja]));
+const crumbs = [{ label: 'ホーム', href: '/' }, { label: '読みもの', href: '/learn/' }];
 ---
-<Base title="読みもの" section="learn" description="高齢期の健康と医療について、一般の方向けに研究にもとづいて解説します。">
+<Base title="読みもの" section="learn" description="高齢期の健康と医療について、一般の方向けに研究にもとづいて解説します。" jsonLd={[breadcrumbJsonLd(crumbs)]}>
   <div class="wrap">
+    <Breadcrumbs items={crumbs} />
     <header class="page-head">
       <p class="kicker kicker--public">一般向け</p>
       <h1>読みもの</h1>

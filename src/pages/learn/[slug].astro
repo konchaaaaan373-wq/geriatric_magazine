@@ -6,6 +6,8 @@ import { articleList, evidenceById, topicById, isPreview, isDesignSpecimen } fro
 import { primarySource } from '../../lib/source-link';
 import DesignSpecimenFigure from '../../components/DesignSpecimenFigure.astro';
 import { formatUpdated } from '../../lib/labels';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { articleJsonLd, breadcrumbJsonLd } from '../../lib/seo';
 import type { AssetView } from '../../../pipeline/snapshot-types';
 
 export function getStaticPaths() {
@@ -16,9 +18,14 @@ const { a } = Astro.props;
 const topic = a.topic_id ? topicById(a.topic_id) : undefined;
 const evidence = a.evidence_ids.map(evidenceById).filter((e) => e !== undefined);
 const consult = Array.isArray(a.extra['consult']) ? (a.extra['consult'] as unknown[]).filter((x): x is string => typeof x === 'string') : [];
+const path = `/learn/${a.slug}/`;
+const crumbs = [{ label: 'ホーム', href: '/' }, { label: '読みもの', href: '/learn/' }, { label: a.title, href: path }];
+// Article は人の承認済みの版だけ（articleJsonLd が確かめる）。監修者名は公開表示に同意した人だけ
+const jsonLd = [breadcrumbJsonLd(crumbs), articleJsonLd({ asset: a, path, description: a.dek ?? a.title })];
 ---
-<Base title={a.title} section="learn" description={a.dek ?? a.title}>
+<Base title={a.title} section="learn" description={a.dek ?? a.title} canonicalPath={path} jsonLd={jsonLd} ogType={a.human_approved ? 'article' : 'website'}>
   <article class="wrap article">
+    <Breadcrumbs items={crumbs} />
     <header class="article__head">
       <p class="kicker kicker--public">一般向け{topic && <> ・<a href={`/topics/${topic.topic_id}/`}>{topic.name_ja}</a></>}</p>
       <h1>{a.title}</h1>

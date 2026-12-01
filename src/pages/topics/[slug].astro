@@ -4,6 +4,8 @@ import Body from '../../components/Body.astro';
 import Status from '../../components/Status.astro';
 import EvidenceRow from '../../components/EvidenceRow.astro';
 import EmptyState from '../../components/EmptyState.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { articleJsonLd, breadcrumbJsonLd } from '../../lib/seo';
 import { topicList, evidenceById, articleById, isPreview } from '../../lib/data';
 import type { TopicView } from '../../../pipeline/snapshot-types';
 import { clusterPages } from '../../lib/reference';
@@ -21,9 +23,15 @@ const page = t.page;
 const hasContent = page || evidence.length || articles.length;
 // テーマから Reference へ（このチャネルに版があるページだけ。ADR-0013）
 const referenceLinks = clusterForTopic(t.topic_id).flatMap((c) => clusterPages(c).filter((p) => p.asset).map((p) => ({ path: p.path, title: p.page.title })));
+const path = `/topics/${t.topic_id}/`;
+const description = page?.dek ?? `${t.name_ja}に関する老年医学の研究と読みもの`;
+const crumbs = [{ label: 'ホーム', href: '/' }, { label: 'テーマ', href: '/topics/' }, { label: t.name_ja, href: path }];
+// 解説ページの Article は人の承認済みの版だけ（articleJsonLd が確かめる）
+const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, path, description }) : null];
 ---
-<Base title={t.name_ja} section="topics" description={page?.dek ?? `${t.name_ja}に関する老年医学の研究と読みもの`}>
+<Base title={t.name_ja} section="topics" description={description} canonicalPath={path} jsonLd={jsonLd} ogType={page?.human_approved ? 'article' : 'website'}>
   <div class="wrap">
+    <Breadcrumbs items={crumbs} />
     <header class="page-head">
       <p class="kicker"><a href="/topics/">テーマ</a></p>
       <h1>{t.name_ja}</h1>

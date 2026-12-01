@@ -4,7 +4,10 @@ import { readFileSync } from 'node:fs';
 import { pathForSlug } from '../../pipeline/reference/catalog.ts';
 
 // 件数はプレビュー用スナップショットから求める（取込件数が変わってもテストを書き換えない）
-const SNAP = JSON.parse(readFileSync(new URL('../../data/snapshots/preview/snapshot.json', import.meta.url), 'utf8')) as { evidence: { topics: string[] }[]; concepts?: { slug: string; human_approved: boolean }[]; perspectives?: { slug: string }[] };
+const SNAP = JSON.parse(readFileSync(new URL('../../data/snapshots/preview/snapshot.json', import.meta.url), 'utf8')) as {
+  evidence: { topics: string[] }[]; concepts?: { slug: string; human_approved: boolean }[]; perspectives?: { slug: string }[];
+  articles: { slug: string; human_approved: boolean }[]; topics: { topic_id: string }[];
+};
 // Reference のページは目録の恒久URL（ADR-0013）。論説も同じスナップショットから
 const CONCEPT_PAGES = (SNAP.concepts ?? []).map((c) => pathForSlug(c.slug));
 const PERSPECTIVE_PAGES = (SNAP.perspectives ?? []).map((p) => `/perspectives/${p.slug}/`);
@@ -222,11 +225,27 @@ test('home and navigation lead to the three pillars (Reference / Evidence / Pers
 });
 
 test('every page has a canonical URL and structured data that parses', async ({ page }) => {
-  for (const p of ['/', '/reference/', '/perspectives/', ...CONCEPT_PAGES.slice(0, 3)]) {
+  for (const p of ['/', '/reference/', '/perspectives/', '/topics/', '/learn/', ...CONCEPT_PAGES.slice(0, 3)]) {
     await page.goto(p);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`${p.replace(/\//g, '\\/')}$`));
     for (const json of await page.locator('script[type="application/ld+json"]').allTextContents()) expect(() => JSON.parse(json)).not.toThrow();
   }
+});
+
+test('topic and article pages carry breadcrumbs; Article data only for approved versions', async ({ page }) => {
+  const lds = async () => (await page.locator('script[type="application/ld+json"]').allTextContents()).map((j) => JSON.parse(j) as { '@type': string; itemListElement?: { name: string }[] });
+  const topic = SNAP.topics[0]!;
+  await page.goto(`/topics/${topic.topic_id}/`);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`/topics/${topic.topic_id}/$`));
+  await expect(page.getByRole('navigation', { name: 'パンくずリスト' }).getByRole('link', { name: 'テーマ' })).toBeVisible();
+  expect((await lds()).find((x) => x['@type'] === 'BreadcrumbList')!.itemListElement!.map((x) => x.name).slice(0, 2)).toEqual(['ホーム', 'テーマ']);
+  const article = SNAP.articles[0];
+  test.skip(!article, 'no articles in this preview snapshot');
+  await page.goto(`/learn/${article!.slug}/`);
+  await expect(page.getByRole('navigation', { name: 'パンくずリスト' }).getByRole('link', { name: '読みもの' })).toBeVisible();
+  const ld = await lds();
+  expect(ld.find((x) => x['@type'] === 'BreadcrumbList')!.itemListElement).toHaveLength(3);
+  expect(ld.some((x) => x['@type'] === 'Article')).toBe(article!.human_approved);
 });
 
 test('a draft concept page states it is unreviewed and keeps criteria tables keyboard-scrollable', async ({ page }) => {
