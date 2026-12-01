@@ -17,7 +17,7 @@ import { createPool, type Db } from '../pipeline/db.ts';
 import { authenticate, isRole, readPassphrase } from '../pipeline/auth.ts';
 import {
   addOutcome, approveAsset, correctOutcome, markOutcomeNotReported, raiseIssue, requestChanges, resolveIssue, reviseParagraph, submitAsset,
-  syncAutoIssues, unverifyOutcome, verifyField, verifyOutcome, ReviewConflict, CHECKLIST, type OutcomePatch,
+  syncAutoIssues, unverifyOutcome, verifyField, verifyMany, verifyOutcome, ReviewConflict, type VerifyItem, CHECKLIST, type OutcomePatch,
 } from '../pipeline/review/actions.ts';
 import { assetDetail, evidenceDetail, reviewQueue, versionDiff } from '../pipeline/review/model.ts';
 import { renderAsset, renderDiff, renderError, renderEvidence, renderIntegrity, renderQueue, type PageContext } from '../pipeline/review/render.ts';
@@ -151,6 +151,19 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
           const outcomeId = Number(f.get('outcome_id'));
           const expectedHash = f.get('expected') ?? undefined;
           switch (op) {
+            case 'verify_many': {
+              const evidenceId = f.get('evidence_id') ?? '';
+              const items = f.getAll('item').flatMap((v): VerifyItem[] => {
+                const [kind, key, hash] = v.split(':');
+                if (kind === 'field' && key && hash) return [{ kind: 'field', evidenceId, fieldKey: key, expectedHash: hash }];
+                if (kind === 'outcome' && key && hash) return [{ kind: 'outcome', outcomeId: Number(key), expectedHash: hash }];
+                return [];
+              });
+              if (!items.length) return go('err', '照合する項目・数値を選んでください。');
+              const r = await verifyMany(db, reviewerId, items, { locator: textOrNull(f.get('locator')), sourceUrl: textOrNull(f.get('source_url')) });
+              const failed = r.failed.map((x) => `${x.item}：${x.error}`).join('／');
+              return go(r.failed.length && !r.ok ? 'err' : 'ok', `照合済み ${r.ok} 件${r.failed.length ? `、できなかったもの ${r.failed.length} 件（${failed}）` : ''}。`);
+            }
             case 'verify_outcome':
               await verifyOutcome(db, { reviewerId, outcomeId, expectedHash, sourceUrl: textOrNull(f.get('source_url')), locator: textOrNull(f.get('locator')) });
               return go('ok', '照合済みにしました。');

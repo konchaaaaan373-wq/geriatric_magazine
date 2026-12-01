@@ -8,6 +8,8 @@ import {
   addOutcome, approveAsset, correctOutcome, raiseIssue, resolveIssue, reviseParagraph, submitAsset, syncAutoIssues, verifyField, verifyOutcome, ReviewConflict,
 } from '../../pipeline/review/actions.ts';
 import { assetDetail, evidenceDetail, reviewQueue } from '../../pipeline/review/model.ts';
+import { verifyMany } from '../../pipeline/review/actions.ts';
+import { renderEvidence } from '../../pipeline/review/render.ts';
 import { recordReview, VersionConflict } from '../../pipeline/editorial.ts';
 import { startReviewServer } from '../../scripts/review-server.ts';
 import { addHumanReviewer, freshDb, TEST_PASSPHRASE } from './helpers.ts';
@@ -275,3 +277,26 @@ describe('review server', () => {
     expect(decodeURIComponent(again.location!)).toMatch(/err=.*変更されています/);
   });
 });
+
+describe('verifying several fields and numbers at once (fewer operations for one reviewer)', () => {
+  it('records the selected items seen on the screen, uses the common locator, and reports the rest', async () => {
+    const id = await evidenceByPmid('34257088');
+    const d = (await evidenceDetail(db, id))!;
+    const html = renderEvidence({ reviewerId: rev, reviewerName: 'x', csrf: 'x' }, d);
+    expect(html).toContain('id="bulk-verify"');
+    expect(html).toContain('form="bulk-verify"');
+    const fields = d.fields.filter((f) => !f.verified_by && f.value != null).slice(0, 3);
+    const outcome = d.outcomes.find((o) => !o.verified_by && o.value != null)!;
+    const r = await verifyMany(db, rev, [
+      ...fields.map((f) => ({ kind: 'field' as const, evidenceId: id, fieldKey: f.field_key, expectedHash: f.row_hash })),
+      { kind: 'outcome', outcomeId: outcome.outcome_id, expectedHash: outcome.row_hash },
+      { kind: 'outcome', outcomeId: outcome.outcome_id, expectedHash: 'stale' }, // 画面を開いた後に変わったもの
+    ], { locator: 'Abstract / Results' });
+    expect(r.ok).toBe(fields.length + 1);
+    expect(r.failed).toHaveLength(1);
+    const after = (await evidenceDetail(db, id))!;
+    for (const f of fields) expect(after.fields.find((x) => x.field_key === f.field_key)!.verified_by).toBe(rev);
+    expect(after.outcomes.find((o) => o.outcome_id === outcome.outcome_id)!.verified_by).toBe(rev);
+  });
+});
+

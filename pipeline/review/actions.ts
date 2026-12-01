@@ -343,3 +343,27 @@ export async function requestChanges(db: Db, i: { reviewerId: string; assetId: s
   await syncAutoIssues(db, i.assetId);
   await recordReview(db, { assetId: i.assetId, reviewerId: i.reviewerId, action: 'request_changes', note: i.note });
 }
+
+export type VerifyItem =
+  | { kind: 'field'; evidenceId: string; fieldKey: string; expectedHash: string }
+  | { kind: 'outcome'; outcomeId: number; expectedHash: string };
+
+/**
+ * 選んだ項目・数値をまとめて照合済みにする（監修の操作数を減らす）。1件ずつ別のトランザクションで、
+ * 画面で見た内容（expectedHash）と同じものだけを記録する。位置の記録がない事実・数値には、共通の位置（locator）を使う。
+ * 失敗した分（変更された・値がない・位置がない など）は理由とともに返し、残りは記録する。
+ */
+export async function verifyMany(db: Db, reviewerId: string, items: VerifyItem[], opts: { locator?: string | null; sourceUrl?: string | null } = {}) {
+  const out: { ok: number; failed: { item: string; error: string }[] } = { ok: 0, failed: [] };
+  for (const it of items) {
+    try {
+      if (it.kind === 'field') await verifyField(db, { reviewerId, evidenceId: it.evidenceId, fieldKey: it.fieldKey, expectedHash: it.expectedHash, locator: opts.locator ?? null, sourceUrl: opts.sourceUrl ?? null });
+      else await verifyOutcome(db, { reviewerId, outcomeId: it.outcomeId, expectedHash: it.expectedHash, locator: opts.locator ?? null, sourceUrl: opts.sourceUrl ?? null });
+      out.ok++;
+    } catch (e) {
+      out.failed.push({ item: it.kind === 'field' ? it.fieldKey : `結果 ${it.outcomeId}`, error: (e as Error).message });
+    }
+  }
+  return out;
+}
+

@@ -146,10 +146,11 @@ export function raiseForm(ctx: PageContext, target: { evidence_id?: string; asse
 function outcomeForms(ctx: PageContext, o: OutcomeRow, back: string): string {
   if (!can(ctx, 'verifier')) return lacks('verifier');
   const h = { outcome_id: o.outcome_id, expected: o.row_hash, back };
+  const pick = !o.verified_by && o.value != null ? pickBox(`outcome:${o.outcome_id}:${o.row_hash}`) : '';
   const src = o.locator?.source_url ?? '';
   const sec = o.locator?.section ?? '';
   const num = (name: string, v: number | null, label: string, step = 'any') => `<label>${label}<input type="number" step="${step}" name="${name}" value="${v ?? ''}"></label>`;
-  const verify = o.verified_by ? '' : o.value != null ? `<form method="post" action="/action">${hidden(ctx, { op: 'verify_outcome', ...h })}
+  const verify = o.verified_by ? '' : o.value != null ? `${pick}<form method="post" action="/action">${hidden(ctx, { op: 'verify_outcome', ...h })}
       ${o.locator && Object.keys(o.locator).length > 0
         ? `<input type="hidden" name="source_url" value="${esc(src)}"><input type="hidden" name="locator" value="${esc(sec)}">`
         : `<label>照合した原著の URL<input type="url" name="source_url" value="${esc(src)}"></label><label>照合した位置（必須。例：Results, Table 3）<input type="text" name="locator" required></label>`}
@@ -185,11 +186,14 @@ function fieldValueText(v: unknown): string {
   return typeof v === 'string' ? v : v == null ? '' : JSON.stringify(v, null, 1);
 }
 
+/** まとめて照合するフォーム（id="bulk-verify"）に、行の外から加わるチェックボックス（HTML の form 属性） */
+const pickBox = (value: string) => `<label class="note"><input type="checkbox" form="bulk-verify" name="item" value="${esc(value)}"> まとめて照合に含める</label>`;
+
 function fieldRow(ctx: PageContext, f: FieldRow, back: string): string {
   const h = { evidence_id: f.evidence_id, field_key: f.field_key, expected: f.row_hash, back };
   return `<tr><th scope="row">${esc(FIELD_LABEL[f.field_key] ?? f.field_key)}<br><span class="note">${f.statement_kind === 'interpretation' ? '解釈' : '事実'}</span></th>
     <td class="para">${esc(fieldValueText(f.value))}</td><td>${statusBadge(f.verified_by, f.data_status)}${f.verified_by ? `<br><span class="note">${esc(f.verified_by)}</span>` : ''}</td>
-    <td>${!can(ctx, 'verifier') ? lacks('verifier') : `${f.verified_by ? '' : `<form method="post" action="/action">${hidden(ctx, { op: 'verify_field', ...h })}${f.statement_kind === 'fact' && !(f.locator && Object.keys(f.locator).length > 0) ? `<label>照合した位置（必須。例：Methods）<input type="text" name="locator" required></label><label>原著の URL<input type="url" name="source_url"></label>` : ''}<button class="sec">一致：照合済み</button></form>`}
+    <td>${!can(ctx, 'verifier') ? lacks('verifier') : `${f.verified_by || f.value == null ? '' : pickBox(`field:${f.field_key}:${f.row_hash}`)}${f.verified_by ? '' : `<form method="post" action="/action">${hidden(ctx, { op: 'verify_field', ...h })}${f.statement_kind === 'fact' && !(f.locator && Object.keys(f.locator).length > 0) ? `<label>照合した位置（必須。例：Methods）<input type="text" name="locator" required></label><label>原著の URL<input type="url" name="source_url"></label>` : ''}<button class="sec">一致：照合済み</button></form>`}
     <details><summary>修正する</summary><form method="post" action="/action">${hidden(ctx, { op: 'correct_field', ...h, json: typeof f.value === 'string' ? 0 : 1 })}
       <label>値${typeof f.value === 'string' ? '' : '（JSON）'}<textarea name="value" required>${esc(fieldValueText(f.value))}</textarea></label>
       <label>原著の URL（必須）<input type="url" name="source_url" required value="${esc(f.locator?.source_url ?? '')}"></label>
@@ -223,6 +227,10 @@ export function renderEvidence(ctx: PageContext, d: EvidenceDetail): string {
 ${addOutcomeForm(ctx, d.header.evidence_id, back)}
 <h2>構造化項目（照合済み ${d.fields.filter((f) => f.verified_by).length}/${d.fields.length}）</h2>
 <table><thead><tr><th scope="col">項目</th><th scope="col">値</th><th scope="col">状態</th><th scope="col">操作</th></tr></thead><tbody>${d.fields.map((f) => fieldRow(ctx, f, back)).join('')}</tbody></table>
+${can(ctx, 'verifier') && (d.fields.some((f) => !f.verified_by && f.value != null) || d.outcomes.some((o) => !o.verified_by && o.value != null)) ? `<form id="bulk-verify" method="post" action="/action">${hidden(ctx, { op: 'verify_many', evidence_id: d.header.evidence_id, back })}
+  <h3>まとめて照合する</h3><p class="note">原著で一致を確かめた項目・数値に「まとめて照合に含める」を付けてから押します。画面を開いた後に変わったものは記録しません。位置の記録がない事実・数値には、下の位置を使います。</p>
+  <label>照合した位置（任意。例：Abstract / Results）<input type="text" name="locator"></label><label>原著の URL（任意）<input type="url" name="source_url"></label>
+  <button>選んだ項目・数値を照合済みにする</button></form>` : ''}
 ${closed.length ? `<h2>解決済みの事項（${closed.length}）</h2>${closed.map((i) => issueBlock(ctx, i, back)).join('')}` : ''}
 <h2>照合・修正の記録</h2>${hist ? `<table><thead><tr><th scope="col">日時(UTC)</th><th scope="col">監修者</th><th scope="col">操作</th><th scope="col">対象</th><th scope="col">位置</th><th scope="col">メモ</th></tr></thead><tbody>${hist}</tbody></table>` : '<p class="note">まだ記録はありません。</p>'}`);
 }
