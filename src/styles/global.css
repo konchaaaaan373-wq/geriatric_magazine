@@ -212,6 +212,7 @@ h1, h2, h3, h4 { line-height: 1.45; margin: 0; font-weight: 700; text-wrap: bala
 .kicker--public { color: var(--public); }
 .kicker--evidence { color: var(--indigo); }
 .kicker--plain::before { content: none; }
+.kicker--inline { display: inline-flex; margin: 0 0.6em 0 0; vertical-align: middle; }
 
 .rule-top { border-top: 1px solid var(--rule-strong); }
 
