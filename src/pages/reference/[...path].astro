@@ -274,7 +274,8 @@ const jsonLd = [
   .ref__jump ul { list-style: none; margin: var(--space-4) 0 0; padding: var(--space-2) 0; display: flex; flex-wrap: wrap; gap: 0 var(--space-4); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
   .ref__jump a { display: inline-flex; min-height: 44px; align-items: center; }
   .ref section, .ref__cluster { margin-top: var(--space-6); }
-  .ref h2 { font-family: var(--font-serif); font-size: var(--fs-lg); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); margin-bottom: var(--space-3); }
+  .ref h2 { font-family: var(--font-serif); font-size: var(--fs-lg); border-top: 1px solid var(--rule); padding-top: var(--space-4); margin-bottom: var(--space-3); position: relative; }
+  .ref h2::before { content: ''; position: absolute; top: -2px; left: 0; width: 2.5rem; height: 3px; background: var(--section-line); }
   .ref h3 { font-size: var(--fs-md); margin: var(--space-5) 0 var(--space-2); }
   .ref p { max-width: 42rem; line-height: 1.9; }
   .ref__lead p { font-size: var(--fs-md); }

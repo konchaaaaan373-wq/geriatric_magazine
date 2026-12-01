@@ -1,11 +1,15 @@
 ---
 /**
- * トップ（ADR-0013）。三本柱（Reference：基本概念・診断基準／Evidence：最新研究／Perspective：論説）を最初の画面に置き、
- * 調べものの入口を理念の説明より先に見せる。リンクは、このチャネルに版があるページだけ（public は人の承認済みだけ）。
+ * トップ（ADR-0013、docs/design/direction.md）。一覧ではなく「入口」として設計する。
+ * ①理念（ひらかれた老年医学）と図像 ②目的からの近道 ③中核6テーマ（Reference）④研究ページの骨格（Evidence）
+ * ⑤一般向けの読みもの・テーマ ⑥つくり方の三原則。
+ * リンクは、このチャネルに版があるページだけ（public は人の承認済みだけ）。未公開のテーマは一覧の該当箇所（/reference/#id）へ案内する。
  */
 import Base from '../layouts/Base.astro';
 import EvidenceRow from '../components/EvidenceRow.astro';
 import Status from '../components/Status.astro';
+import HeroScene from '../components/HeroScene.astro';
+import ThemeGlyph from '../components/ThemeGlyph.astro';
 import { evidenceList, articleList, topicList, perspectiveList, isPreview, perspectivesVisible } from '../lib/data';
 import { activeClusters, clusterPages, plannedClusters } from '../lib/reference';
 import { websiteJsonLd } from '../lib/seo';
@@ -18,89 +22,145 @@ const [feature, ...more] = articles;
 const topics = topicList();
 const topicNames = Object.fromEntries(topics.map((t) => [t.topic_id, t.name_ja]));
 const total = evidenceList().length;
+// 中核テーマの並び（読者がよく引く順。目録の順とは独立した表示上の順序）
+const ORDER = ['frailty', 'sarcopenia', 'malnutrition', 'dysphagia', 'oral-function', 'cga'];
+const rank = (id: string) => (ORDER.indexOf(id) + 1 || ORDER.length + 1);
 // 各クラスタの主要ページ（優先度1）を入口に出す
-const reference = activeClusters().map((c) => ({ cluster: c, pages: clusterPages(c).filter((p) => p.page.priority === 1) }));
+const reference = activeClusters()
+  .map((c) => ({ cluster: c, pages: clusterPages(c).filter((p) => p.page.priority === 1), published: clusterPages(c).some((p) => p.asset) }))
+  .sort((a, b) => rank(a.cluster.id) - rank(b.cluster.id));
 // 1ページも表示できないあいだは、ページごとに「監修中」を繰り返さず、柱の冒頭で1回だけ示す（課題台帳 UI-03）
-const anyReference = reference.some((r) => r.pages.some((p) => p.asset));
+const anyReference = reference.some((r) => r.published);
 // 論説は事業化まで入口に出さない（2026-12-01 の本人の方針。公開版では承認済みの論説があるときだけ）
 const showPerspectives = perspectivesVisible();
 const perspectives = perspectiveList().slice(0, 3);
 const plannedPerspectives = PERSPECTIVE_PLANS.filter((x) => !perspectives.some((p) => p.slug === x.id)).slice(0, 2);
+// 研究ページの骨格（/evidence/[id] の節の順と同じ）。公開0件のあいだも「何が読めるか」を示す
+const anatomy = [
+  { label: '研究の骨格', body: '問い・研究デザイン・対象集団・比較対照・追跡期間' },
+  { label: '主要な結果', body: '効果量と信頼区間を、原典の表・本文の位置とともに' },
+  { label: '高齢者への適用可能性', body: '年齢分布・フレイル・ADL・認知機能・併存疾患の扱い' },
+  { label: '限界と確実性', body: 'バイアスの評価、エビデンスの確実性、利益相反' },
+  { label: '原典', body: 'DOI・PMID・誌名。いつでも原著に戻れる' },
+];
 ---
 <Base title="老年医学マガジン" section="home" jsonLd={[websiteJsonLd()]}>
-  <section class="intro" aria-labelledby="mission">
-    <div class="wrap">
-      <p class="kicker">老年医学を、すべての人へ。</p>
-      <h1 id="mission" class="intro__title"><span>老年医学は、</span><span>専門医だけでは</span><span>完結しない。</span></h1>
-      <p class="intro__lead">{showPerspectives ? '基本概念と診断基準、世界の最新研究、専門的な論説を、原典に戻れる形で。' : '基本概念と診断基準、世界の最新研究を、原典に戻れる形で。'}<a href="/about/">私たちの理念</a></p>
+  <section class="hero" aria-labelledby="mission">
+    <div class="wrap hero__inner">
+      <div class="hero__text">
+        <p class="kicker kicker--public">ひらかれた老年医学</p>
+        <h1 id="mission" class="hero__title"><span>老年医学は、</span><span>専門医だけでは</span><span>完結しない。</span></h1>
+        <p class="hero__lead">
+          年を重ねても、その人らしく、自分で選びながら暮らす。老年医学は、それを支えるための知識です。
+          {showPerspectives ? '基本概念と診断基準、世界の最新研究、専門的な論説を、原典に戻れる形で。' : '基本概念と診断基準、世界の最新研究を、原典に戻れる形で。'}
+        </p>
+        <ul class="plain-list hero__paths" aria-label="目的から探す">
+          <li class="hero__path hero__path--reference"><a href="/reference/"><span class="hero__path-label">基準と評価法を確かめる</span><span class="hero__path-hint">基本概念・診断基準へ</span></a></li>
+          <li class="hero__path hero__path--evidence"><a href="/evidence/"><span class="hero__path-label">世界の研究を追う</span><span class="hero__path-hint">最新研究へ</span></a></li>
+          <li class="hero__path hero__path--public"><a href="/learn/"><span class="hero__path-label">暮らしの中で知る</span><span class="hero__path-hint">一般向けの読みものへ</span></a></li>
+        </ul>
+        <p class="hero__about"><a href="/about/">私たちの理念</a></p>
+      </div>
+      <div class="hero__art"><HeroScene /></div>
     </div>
   </section>
 
-  <div class:list={['wrap', 'pillars', { 'pillars--two': !showPerspectives }]}>
-    <section class="pillar pillar--reference" aria-labelledby="h-reference">
-      <p class="pillar__en" lang="en">Reference</p>
-      <h2 id="h-reference"><a href="/reference/">基本概念・診断基準</a></h2>
-      <p class="pillar__lead">定義・診断基準・評価方法を、版ごとのページで。新旧の比較と原典への近道。</p>
-      {!anyReference && <p class="pillar__empty">次のページを、監修者が原典と照合したものから公開します。</p>}
-      {reference.map(({ cluster, pages }) => (
-        <div class="pillar__cluster">
-          <h3>{pages.some((p) => p.asset) ? <a href={`/reference/${cluster.id}/`}>{cluster.name}</a> : cluster.name}</h3>
-          <ul class="plain-list">
-            {pages.map((p) => (
-              <li>
-                {p.asset ? <a href={p.path}>{p.page.title}</a> : <span class="pillar__pending">{p.page.title}</span>}
-                {anyReference && <span class="pillar__state">{p.asset?.human_approved ? '監修済み' : p.asset && isPreview ? <Status status={p.asset.editorial_status} /> : '監修中'}</span>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-      <p class="pillar__more">続いて {plannedClusters().slice(0, 5).map((c) => c.name).join('・')} などへ展開します。<a href="/reference/">一覧</a></p>
-    </section>
+  <section class="home-ref" aria-labelledby="h-reference">
+    <div class="wrap">
+      <header class="home-head">
+        <p class="kicker kicker--pro">よく参照される6つのテーマ<span class="kicker__en" lang="en">Reference</span></p>
+        <h2 id="h-reference"><a href="/reference/">基本概念・診断基準</a></h2>
+        <p class="home-head__lead">定義・診断基準・評価方法を、版ごとのページで。新旧の比較と原典への近道。</p>
+        {!anyReference && <p class="home-head__state">次のページを、監修者が原典と照合したものから公開します。</p>}
+      </header>
+      <ul class:list={['plain-list', 'themes', { 'themes--pending': !anyReference }]}>
+        {reference.map(({ cluster, pages, published }) => (
+          <li class="theme">
+            <ThemeGlyph name={cluster.id} class="theme__glyph" />
+            <div class="theme__body">
+              <h3 class="theme__name"><a href={published ? `/reference/${cluster.id}/` : `/reference/#${cluster.id}`}>{cluster.name}</a></h3>
+              <p class="theme__scope">{cluster.scope}</p>
+              <ul class="plain-list theme__pages">
+                {pages.map((p) => (
+                  <li>
+                    {p.asset ? <a href={p.path}>{p.page.title}</a> : <span class="theme__pending">{p.page.title}</span>}
+                    {anyReference && <span class="theme__state">{p.asset?.human_approved ? '監修済み' : p.asset && isPreview ? <Status status={p.asset.editorial_status} /> : '監修中'}</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p class="home-ref__more">続いて {plannedClusters().slice(0, 5).map((c) => c.name).join('・')} などへ展開します。<a href="/reference/">すべての領域を見る</a></p>
+    </div>
+  </section>
 
-    <section class="pillar pillar--evidence" aria-labelledby="h-evidence">
-      <p class="pillar__en" lang="en">Evidence</p>
-      <h2 id="h-evidence"><a href="/evidence/">最新研究</a></h2>
-      <p class="pillar__lead">世界の主要誌・学会・ガイドラインから、研究デザイン・対象・効果量・限界・臨床的意義まで構造化して。</p>
-      {total > 0 ? (
-        <>
-          <form class="pillar__search" action="/evidence/" method="get" role="search">
+  <section class="home-ev" aria-labelledby="h-evidence">
+    <div class="wrap home-ev__inner">
+      <header class="home-head home-ev__head">
+        <p class="kicker kicker--evidence">世界の主要誌・学会・ガイドラインから<span class="kicker__en" lang="en">Evidence</span></p>
+        <h2 id="h-evidence"><a href="/evidence/">最新研究</a></h2>
+        <p class="home-head__lead">研究デザイン・対象・効果量・限界・臨床的意義まで、同じ骨格で構造化して紹介します。高齢者に当てはめられるかを、毎回確かめます。</p>
+        {total > 0 ? (
+          <form class="home-ev__search" action="/evidence/" method="get" role="search">
             <label for="home-q">研究を探す</label>
-            <div class="pillar__search-row">
+            <div class="home-ev__search-row">
               <input id="home-q" name="q" type="search" placeholder="例：フレイル、減処方、CGA、PMID" autocomplete="off" />
               <button class="button" type="submit">検索</button>
             </div>
-            <p class="pillar__count">{isPreview ? `試作データ ${total}件（人の監修前）` : `公開中の研究 ${total}件`}</p>
+            <p class="home-ev__count">{isPreview ? `試作データ ${total}件（人の監修前）` : `公開中の研究 ${total}件`}</p>
           </form>
+        ) : (
+          <p class="home-head__state">原著との照合と監修を終えた研究から掲載します。<a href="/methods/">研究の選び方・確認方法</a></p>
+        )}
+      </header>
+      {total > 0 ? (
+        <div class="home-ev__list">
+          <h3 class="home-ev__sub">新しく加わった研究</h3>
           <ol class="plain-list">{evidence.map((e) => <EvidenceRow e={e} topicNames={topicNames} />)}</ol>
-        </>
+        </div>
       ) : (
-        <p class="pillar__empty">原著との照合と監修を終えた研究から掲載します。<a href="/methods/">研究の選び方・確認方法</a></p>
+        <div class="home-ev__anatomy">
+          <h3 class="home-ev__sub">研究ページで読めること</h3>
+          <ol class="plain-list anatomy">
+            {anatomy.map((a, i) => (
+              <li class:list={['anatomy__item', { 'anatomy__item--key': i === 2 }]}>
+                <span class="anatomy__no num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                <span class="anatomy__label">{a.label}</span>
+                <span class="anatomy__body">{a.body}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
       )}
-    </section>
+    </div>
+  </section>
 
-    {showPerspectives && <section class="pillar pillar--perspective" aria-labelledby="h-perspective">
-      <p class="pillar__en" lang="en">Perspective</p>
+  {showPerspectives && <section class="wrap home-persp" aria-labelledby="h-perspective">
+    <div class="section-head">
+      <p class="kicker" lang="en">Perspective</p>
       <h2 id="h-perspective"><a href="/perspectives/">論説</a></h2>
-      <p class="pillar__lead">新しい基準・指針の改訂・議論のある研究を、根拠に戻って吟味する。異なる立場や反論も。</p>
-      <ul class="plain-list">
-        {perspectives.map((p) => (
-          <li><span class="pillar__format">{FORMAT_LABEL[(p.extra['perspective'] as PerspectiveContent).format]}</span><a href={`/perspectives/${p.slug}/`}>{p.title}</a></li>
-        ))}
-        {plannedPerspectives.map((x) => (
-          <li><span class="pillar__format">{FORMAT_LABEL[x.format]}・準備中</span><span class="pillar__pending">{x.title}</span></li>
-        ))}
-      </ul>
-    </section>}
-  </div>
+    </div>
+    <p class="home-head__lead">新しい基準・指針の改訂・議論のある研究を、根拠に戻って吟味する。異なる立場や反論も。</p>
+    <ul class="plain-list home-persp__list">
+      {perspectives.map((p) => (
+        <li><span class="home-persp__format">{FORMAT_LABEL[(p.extra['perspective'] as PerspectiveContent).format]}</span><a href={`/perspectives/${p.slug}/`}>{p.title}</a></li>
+      ))}
+      {plannedPerspectives.map((x) => (
+        <li><span class="home-persp__format">{FORMAT_LABEL[x.format]}・準備中</span><span class="theme__pending">{x.title}</span></li>
+      ))}
+    </ul>
+  </section>}
 
   <div class="wrap home-sub">
     <section class="home-learn" aria-labelledby="h-learn">
-      <div class="section-head">
-        <p class="kicker kicker--public">一般向け</p>
+      <p class="kicker kicker--public">ご本人・ご家族・介護に関わる方へ<span class="kicker__en">一般向け</span></p>
+      <div class="home-learn__head">
         <h2 id="h-learn">読みもの</h2>
-        <a class="section-head__more" href="/learn/">記事一覧</a>
+        <a class="home-learn__more" href="/learn/">記事一覧</a>
       </div>
+      <p class="home-learn__lead">暮らしの言葉で、根拠のある話を。診察室の外で役立つことを中心に。</p>
       {feature ? (
         <>
           <article class="feature">
@@ -110,11 +170,11 @@ const plannedPerspectives = PERSPECTIVE_PLANS.filter((x) => !perspectives.some((
           </article>
           {more.length > 0 && (
             <ul class="plain-list more">
-              {more.map((a) => <li><a href={`/learn/${a.slug}/`}>{a.title}</a><Status status={a.editorial_status} /></li>)}
+              {more.slice(0, 4).map((a) => <li><a href={`/learn/${a.slug}/`}>{a.title}</a><Status status={a.editorial_status} /></li>)}
             </ul>
           )}
         </>
-      ) : <p class="home-sub__empty">一般の方・ご家族・介護に関わる方に向けた読みものを、監修を終えたものから掲載します。</p>}
+      ) : <p class="home-learn__empty">一般の方・ご家族・介護に関わる方に向けた読みものを、監修を終えたものから掲載します。</p>}
     </section>
 
     <section class="topics-strip" aria-labelledby="h-topics">
@@ -122,9 +182,11 @@ const plannedPerspectives = PERSPECTIVE_PLANS.filter((x) => !perspectives.some((
         <h2 id="h-topics">テーマから探す</h2>
         <a class="section-head__more" href="/topics/">テーマ一覧</a>
       </div>
+      <p class="topics-strip__lead">研究・読みもの・基準のページを、テーマごとに束ねています。</p>
       <ul class="topics-strip__list">
         {topics.map((t) => (
           <li>
+            <ThemeGlyph name={t.topic_id} class="topics-strip__glyph" />
             <a href={`/topics/${t.topic_id}/`}>{t.name_ja}</a>
             {(t.evidence_ids.length > 0 || t.article_ids.length > 0) && <span>研究 {t.evidence_ids.length}件・記事 {t.article_ids.length}本</span>}
           </li>
@@ -134,61 +196,132 @@ const plannedPerspectives = PERSPECTIVE_PLANS.filter((x) => !perspectives.some((
   </div>
 
   <section class="wrap how" aria-labelledby="h-how">
-    <h2 id="h-how">このサイトのつくり方</h2>
-    <p>
-      医学的な内容は、監修者が原典と照合して承認したものだけを公開します。基準の値・研究の数値は原典の位置とともに示し、図はページの表と同じデータから作ります。
-      AIは収集・整理・下書きを補助しますが、監修者や執筆者の代わりにはしません。<a href="/methods/">方法論を読む</a>
-    </p>
+    <div class="section-head">
+      <h2 id="h-how">このサイトのつくり方</h2>
+      <a class="section-head__more" href="/methods/">方法論を読む</a>
+    </div>
+    <ol class="plain-list how__list">
+      <li><span class="how__no num" aria-hidden="true">01</span><h3>原典に戻れる</h3><p>基準の値・研究の数値は、原典の該当箇所とともに示します。図はページの表と同じデータから作ります。</p></li>
+      <li><span class="how__no num" aria-hidden="true">02</span><h3>人が確かめてから公開する</h3><p>医学的な内容は、監修者が原典と照合して承認したものだけを公開します。</p></li>
+      <li><span class="how__no num" aria-hidden="true">03</span><h3>AIは補助に徹する</h3><p>AIは収集・整理・下書きを補助しますが、監修者や執筆者の代わりにはしません。</p></li>
+    </ol>
   </section>
 </Base>
 
 <style>
-  .intro { border-bottom: 1px solid var(--rule); padding: var(--space-5) 0 var(--space-4); }
-  .intro__title { font-family: var(--font-serif); font-size: var(--fs-2xl); line-height: 1.35; letter-spacing: 0.02em; margin-bottom: var(--space-3); }
-  .intro__title span { display: inline-block; white-space: nowrap; }
-  .intro__lead { margin: 0; max-width: 46rem; }
-  .intro__lead a { margin-left: 0.5em; white-space: nowrap; }
-  @media (max-width: 47.99rem) { .intro { padding-top: var(--space-4); } }
-  .pillars { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-top: var(--space-5); }
-  @media (min-width: 60rem) { .pillars { grid-template-columns: 1.35fr 1fr 1fr; gap: var(--space-6); } .pillars--two { grid-template-columns: 1.35fr 1fr; } }
-  .pillar { border-top: 3px solid var(--rule-strong); padding-top: var(--space-3); }
-  .pillar--reference { border-top-color: var(--pro); }
-  .pillar__en { margin: 0; font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pro); }
-  .pillar h2 { font-family: var(--font-serif); font-size: var(--fs-xl); line-height: 1.3; margin: var(--space-1) 0 var(--space-2); }
-  .pillar h2 a { color: var(--ink); text-decoration: none; }
-  .pillar h2 a:hover { text-decoration: underline; }
-  .pillar__lead { margin: 0 0 var(--space-3); color: var(--ink-2); font-size: var(--fs-sm); }
-  .pillar__cluster h3 { font-size: var(--fs-md); margin: var(--space-3) 0 var(--space-1); }
-  .pillar li { border-bottom: 1px solid var(--rule); padding: var(--space-1) 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-3); }
-  .pillar li a, .pillar__pending { display: inline-flex; min-height: 44px; align-items: center; }
-  .pillar__pending { color: var(--ink-2); }
-  .pillar__state { font-size: var(--fs-xs); color: var(--ink-2); }
-  .pillar__format { display: block; width: 100%; font-size: var(--fs-xs); color: var(--pro); font-weight: 700; padding-top: var(--space-2); }
-  .pillar__more, .pillar__empty { font-size: var(--fs-sm); color: var(--ink-2); margin: var(--space-3) 0 0; }
-  .pillar__search label { display: block; font-weight: 700; margin-bottom: var(--space-2); font-size: var(--fs-sm); }
-  .pillar__search-row { display: flex; gap: var(--space-2); }
-  .pillar__search-row input { flex: 1; min-width: 0; }
-  .pillar__count { margin: var(--space-2) 0 var(--space-2); font-size: var(--fs-sm); color: var(--ink-2); }
-  .home-sub { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); margin-top: var(--space-7); }
-  @media (min-width: 60rem) { .home-sub { grid-template-columns: 1.4fr 1fr; gap: var(--space-7); } }
-  .home-sub__empty { color: var(--ink-2); font-size: var(--fs-sm); margin: var(--space-3) 0 0; }
-  .section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); }
-  .section-head .kicker { width: 100%; margin: 0; }
-  .section-head h2 { font-size: var(--fs-lg); }
-  .section-head__more { margin-left: auto; font-size: var(--fs-sm); }
-  .plain-list { list-style: none; margin: 0; padding: 0; }
-  .feature { padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); }
-  .feature__title { font-family: var(--font-serif); font-size: var(--fs-xl); line-height: 1.45; margin-bottom: var(--space-3); }
+  /* ① 理念と図像 */
+  .hero { padding: var(--space-6) 0 var(--space-7); border-bottom: 1px solid var(--rule); }
+  .hero__inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: center; }
+  @media (min-width: 60rem) { .hero__inner { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--space-8); } }
+  .hero__title { font-family: var(--font-serif); font-size: var(--fs-hero); line-height: 1.4; letter-spacing: 0.06em; margin-bottom: var(--space-4); }
+  .hero__title span { display: inline-block; white-space: nowrap; }
+  .hero__lead { margin: 0 0 var(--space-5); max-width: 34rem; font-size: var(--fs-md); line-height: 1.95; color: var(--ink-2); }
+  .hero__paths { display: grid; gap: var(--space-2); max-width: 34rem; }
+  .hero__path a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--space-3); min-height: 56px; padding: var(--space-2) var(--space-4); text-decoration: none; color: var(--ink); background: var(--paper-raised); border: 1px solid var(--rule); border-left: 4px solid var(--c); border-radius: var(--radius); }
+  .hero__path-label, .hero__path-hint { grid-column: 1; }
+  .hero__path a::after { content: '→'; grid-column: 2; grid-row: 1 / span 2; color: var(--c); font-weight: 700; font-size: var(--fs-md); }
+  .hero__path a:hover { border-color: var(--c); }
+  .hero__path a:hover .hero__path-label { text-decoration: underline; }
+  .hero__path--reference { --c: var(--sage); }
+  .hero__path--evidence { --c: var(--indigo); }
+  .hero__path--public { --c: var(--terracotta); }
+  .hero__path-label { font-weight: 700; font-size: var(--fs-md); line-height: 1.5; }
+  .hero__path-hint { font-size: var(--fs-xs); color: var(--ink-2); line-height: 1.5; }
+  .hero__about { margin: var(--space-4) 0 0; font-size: var(--fs-sm); }
+  .hero__art { max-width: 30rem; justify-self: center; width: 100%; }
+  @media (max-width: 59.99rem) { .hero__art { max-width: 22rem; order: -1; } .hero { padding-top: var(--space-4); } }
+  /* 狭い画面：図像を題の横に小さく置き、最初の画面に題・説明・3つの近道が収まるようにする */
+  @media (max-width: 47.99rem) {
+    .hero { padding-bottom: var(--space-6); }
+    .hero__inner { grid-template-columns: minmax(0, 1fr) min(30vw, 8.5rem); gap: 0 var(--space-3); align-items: end; }
+    .hero__text { display: contents; }
+    .hero__text > * { grid-column: 1 / -1; }
+    .hero__title { grid-column: 1; grid-row: 2; font-size: clamp(1.5rem, 7.2vw, 2.25rem); margin-bottom: 0; }
+    .hero__art { grid-column: 2; grid-row: 2; max-width: none; order: 0; }
+    .hero__lead { margin-top: var(--space-4); font-size: var(--fs-base); }
+    .home-ref, .home-ev { padding-top: var(--space-7); }
+  }
+
+  /* 柱の見出し（共通） */
+  .home-head h2 { font-family: var(--font-serif); font-size: var(--fs-xl); line-height: 1.35; margin: var(--space-1) 0 var(--space-2); }
+  .home-head h2 a { color: var(--ink); text-decoration: none; }
+  .home-head h2 a:hover { text-decoration: underline; }
+  .home-head__lead { margin: 0; color: var(--ink-2); max-width: 40rem; }
+  .home-head__state { margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+
+  /* ③ 中核テーマ（Reference） */
+  .home-ref { padding: var(--space-8) 0 var(--space-7); }
+  .themes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--space-6); margin-top: var(--space-6); }
+  @media (min-width: 40rem) { .themes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 64rem) { .themes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .theme { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); padding: var(--space-5) 0 var(--space-4); border-top: 1px solid var(--rule); }
+  /* 公開前（リンクのない予定ページだけ）のあいだ、狭い画面ではページ名の一覧を省き、6テーマの入口を短くする */
+  @media (max-width: 39.99rem) { .themes--pending .theme__pages { display: none; } }
+  .theme__glyph { width: 2.5rem; height: 2.5rem; color: var(--sage); margin-top: 0.15rem; }
+  .theme__name { font-family: var(--font-serif); font-size: var(--fs-lg); line-height: 1.4; }
+  .theme__name a { color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
+  .theme__name a:hover { text-decoration: underline; }
+  .theme__scope { margin: 0 0 var(--space-2); font-size: var(--fs-xs); color: var(--ink-2); line-height: 1.7; }
+  .theme__pages li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-2); border-top: 1px dotted var(--rule); font-size: var(--fs-sm); }
+  .theme__pages li a, .theme__pending { display: inline-flex; min-height: 40px; align-items: center; }
+  .theme__pending { color: var(--ink-2); }
+  .theme__state { font-size: var(--fs-xs); color: var(--ink-2); }
+  .home-ref__more { font-size: var(--fs-sm); color: var(--ink-2); margin: var(--space-4) 0 0; border-top: 1px solid var(--rule); padding-top: var(--space-4); }
+  .home-ref__more a { margin-left: 0.5em; }
+
+  /* ④ 最新研究 */
+  .home-ev { background: var(--tint-indigo); padding: var(--space-8) 0; }
+  .home-ev__inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+  @media (min-width: 60rem) { .home-ev__inner { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: var(--space-8); } }
+  .home-ev__head { align-self: start; }
+  .home-ev__search { margin-top: var(--space-5); }
+  .home-ev__search label { display: block; font-weight: 700; margin-bottom: var(--space-2); font-size: var(--fs-sm); }
+  .home-ev__search-row { display: flex; gap: var(--space-2); }
+  .home-ev__search-row input { flex: 1; min-width: 0; }
+  .home-ev__count { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  .home-ev__sub { font-size: var(--fs-sm); letter-spacing: 0.08em; color: var(--ink-2); padding-bottom: var(--space-2); border-bottom: 1px solid var(--rule-strong); }
+  .anatomy__item { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); }
+  .anatomy__no { grid-row: span 2; font-family: var(--font-serif); font-size: var(--fs-lg); color: var(--indigo); line-height: 1.3; }
+  .anatomy__label { font-weight: 700; }
+  .anatomy__body { font-size: var(--fs-sm); color: var(--ink-2); }
+  .anatomy__item--key .anatomy__label::after { content: 'このサイトの重点'; margin-left: var(--space-2); font-size: var(--fs-xs); font-weight: 700; color: var(--terracotta); border: 1px solid currentColor; border-radius: 999px; padding: 0 0.6em; white-space: nowrap; }
+
+  /* 論説（試作版のみ） */
+  .home-persp { margin-top: var(--space-7); }
+  .home-persp__list li { border-bottom: 1px solid var(--rule); padding: var(--space-2) 0; display: grid; }
+  .home-persp__format { font-size: var(--fs-xs); color: var(--ink-2); font-weight: 700; }
+
+  /* ⑤ 読みもの・テーマ */
+  .home-sub { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-7); margin-top: var(--space-8); }
+  @media (min-width: 60rem) { .home-sub { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--space-8); } }
+  .home-learn { background: var(--tint-terracotta); padding: var(--space-6) var(--space-5); border-radius: var(--radius); }
+  @media (min-width: 48rem) { .home-learn { padding: var(--space-6) var(--space-6); } }
+  .home-learn__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); }
+  .home-learn__head h2 { font-family: var(--font-serif); font-size: var(--fs-xl); }
+  .home-learn__more { margin-left: auto; font-size: var(--fs-sm); display: inline-flex; align-items: center; min-height: 44px; }
+  .home-learn__lead { margin: var(--space-1) 0 0; color: var(--ink-2); }
+  .home-learn__empty { color: var(--ink-2); font-size: var(--fs-sm); margin: var(--space-4) 0 0; padding-top: var(--space-4); border-top: 1px solid var(--rule); }
+  .feature { padding: var(--space-4) 0; border-top: 1px solid var(--rule); margin-top: var(--space-4); }
+  .feature__title { font-family: var(--font-serif); font-size: var(--fs-xl); line-height: 1.5; margin-bottom: var(--space-3); }
   .feature__title a { color: var(--ink); text-decoration: none; }
   .feature__title a:hover { text-decoration: underline; }
   .feature__dek { margin: 0 0 var(--space-3); color: var(--ink-2); }
-  .more li { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); justify-items: start; }
-  .more a { font-family: var(--font-serif); font-weight: 700; font-size: var(--fs-md); color: var(--ink); text-decoration: none; line-height: 1.5; }
-  .topics-strip__list { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: grid; gap: 0; }
-  .topics-strip__list li { border-bottom: 1px solid var(--rule); padding: var(--space-2) 0; display: grid; }
+  .more li { padding: var(--space-3) 0; border-top: 1px solid var(--rule); display: grid; gap: var(--space-1); justify-items: start; }
+  .more a { font-family: var(--font-serif); font-weight: 700; font-size: var(--fs-md); color: var(--ink); text-decoration: none; line-height: 1.55; }
+  .more a:hover { text-decoration: underline; }
+  .topics-strip__lead { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  .topics-strip__list { list-style: none; padding: 0; margin: var(--space-3) 0 0; display: grid; gap: 0; }
+  .topics-strip__list li { border-bottom: 1px solid var(--rule); padding: var(--space-2) 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-3); align-items: center; }
+  .topics-strip__glyph { width: 1.75rem; height: 1.75rem; color: var(--ink-2); grid-row: span 2; }
   .topics-strip__list a { font-weight: 700; display: inline-flex; min-height: 44px; align-items: center; }
-  .topics-strip__list span { font-size: var(--fs-sm); color: var(--ink-2); }
-  .how { margin-top: var(--space-7); }
-  .how h2 { font-size: var(--fs-lg); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); }
-  .how p { max-width: 46rem; }
+  .topics-strip__list span { font-size: var(--fs-sm); color: var(--ink-2); grid-column: 2; }
+
+  /* ⑥ つくり方の三原則 */
+  .how { margin-top: var(--space-8); }
+  .how__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); margin-top: var(--space-5); }
+  @media (min-width: 48rem) { .how__list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); } }
+  .how__list li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-3); align-items: baseline; }
+  .how__no { grid-row: span 2; font-family: var(--font-serif); font-size: var(--fs-lg); color: var(--terracotta); line-height: 1.3; }
+  .how__list h3 { font-size: var(--fs-md); }
+  .how__list p { margin: var(--space-1) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
 </style>

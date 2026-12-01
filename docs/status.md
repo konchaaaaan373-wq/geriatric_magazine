@@ -35,6 +35,7 @@
 | 低栄養・嚥下・口腔機能・CGA の Reference（優先③） | 目録：Claude（同上）／非公開の下書き：Work（依頼済み）／医学本文の照合：本人 | 目録に4クラスタ・28ページを登録（2026-12-01、書誌は PubMed・学会の公表ページで確認）。下書きは未着手 | 書誌の事実（基準名・発行主体・年）を原典で確かめてから目録に入れる。医学本文・基準値は非公開の受け渡しだけ |
 | 研究の収集・構造化・記事候補の生成（優先④） | Claude（session youthful-mccarthy） | 提案中（2026-12-01） | 収集・取込・自己検査の既存の担当範囲の延長 |
 | バックログの照合（優先⑥：`docs/backlog-reconciliation-20261201.md`） | Claude（session「老年医学マガジン開発戦略」） | 着手（2026-12-01） | GERIATRICS-BACKLOG-001 と main の照合。新しい課題は担当の候補を付けて記録 |
+| UI・デザイン・世界観の再構築（`src/styles/global.css` `src/layouts/Base.astro` `src/pages/index.astro` `src/components/{Mark,HeroScene,ThemeGlyph}.astro` `public/favicon.svg` `docs/design/`、各ページの見出し・色） | Claude（session hopeful-curie、ブランチ `claude/hopeful-curie-1aw142`） | 実装（2026-12-01） | 方針 `docs/design/direction.md`、監査と before/after `docs/design/review-20261201.md`。医学的内容・承認・公開方針（noindex）は変更なし。狭い画面のトップは、題・説明・目的別の近道3つが最初の画面に収まる（Reference の節の見出しは近道の下へ移動）。Mac・iPhone の実機は未確認 |
 | 公開画面の課題台帳（`docs/work/public-site-issues-20261130.md`） | Work（記録）／Claude（サイト統合） | 課題記録済み（2026-11-30）。PR #9（統合）・PR #11（三本柱）を main に統合済み。UI-01・UI-02・UI-04 はコードで対応。手元の公開ビルド（Netlify と同じ入力）で再測定：幅390でヘッダー145px（記録時178px）・ナビ2段で孤立なし・「基本概念・診断基準」の見出しは上端から456px（記録時のテーマ入口は約1,103px）、幅320も145px。配信中のサイトはこの開発環境から接続できず未測定。UI-03 のトップ・テーマ一覧・基本概念の一覧は、1ページも公開されていないあいだ状態表示を1回にまとめた（トップ・テーマ一覧で「監修中」「公開準備中」の繰り返し 7回・3回→0回） | UI-01〜06。実画面の観察とPR内の実装を区別し、既存機能・医学データを重複導入しない |
 
 ## 本人の承認待ち
