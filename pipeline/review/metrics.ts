@@ -49,14 +49,19 @@ export function submissionItems(op: string, form: URLSearchParams): number | nul
   return Math.min(Math.max(n, 1), 1000);
 }
 
-/** 作業台の送信の所要時間を1行記録する（画面を描いた時刻 opened から）。記録できないときは何もしない */
-export async function recordTiming(db: Db, i: { reviewerId: string; op: string; form: URLSearchParams; now?: number }): Promise<boolean> {
+/**
+ * 作業台の送信の所要時間を1行記録する（画面を描いた時刻 opened から）。記録できないときは何もしない。
+ * done：まとめた操作で実際に済んだ項目の数（一部が失敗したとき、選んだ数ではなく済んだ数で割る）。0 なら記録しない
+ */
+export async function recordTiming(db: Db, i: { reviewerId: string; op: string; form: URLSearchParams; done?: number | undefined; now?: number }): Promise<boolean> {
   const opened = Number(i.form.get('opened'));
   if (!Number.isFinite(opened) || opened <= 0) return false;
   const elapsed = (i.now ?? Date.now()) - opened;
   if (elapsed < 0 || elapsed > 6 * 3600 * 1000) return false;
-  const items = submissionItems(i.op, i.form);
-  if (items == null) return false;
+  const submitted = submissionItems(i.op, i.form);
+  if (submitted == null) return false;
+  const items = i.done === undefined ? submitted : Math.min(Math.trunc(i.done), 1000);
+  if (!(items >= 1)) return false;
   const assetId = i.form.get('asset_id');
   await db.query(`INSERT INTO review_timings (reviewer_id, op, asset_id, items, elapsed_ms) VALUES ($1,$2,$3,$4,$5)`,
     [i.reviewerId, i.op, assetId && assetId.trim() ? assetId.trim() : null, items, Math.round(elapsed)]);

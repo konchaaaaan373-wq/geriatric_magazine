@@ -100,4 +100,14 @@ describe('editArticle in the canonical DB and the workbench', () => {
     expect(page).toContain('監修の所要時間');
     expect(page).toContain('記事：構成の編集');
   });
+
+  it('divides batch timings by the items actually completed, not by the items selected', async () => {
+    const { recordTiming } = await import('../../pipeline/review/metrics.ts');
+    const form = new URLSearchParams([['opened', String(Date.now() - 10_000)], ['card', 'A:1'], ['card', 'B:2'], ['card', 'C:3']]);
+    expect(await recordTiming(db, { reviewerId: rev, op: 'cards_approve', form, done: 1 })).toBe(true);
+    expect(await recordTiming(db, { reviewerId: rev, op: 'cards_approve', form, done: 0 })).toBe(false);
+    expect(await recordTiming(db, { reviewerId: rev, op: 'cards_approve', form })).toBe(true);
+    const rows = (await db.query(`SELECT items FROM review_timings WHERE op='cards_approve' ORDER BY timing_id`)).rows.map((r) => r.items);
+    expect(rows).toEqual([1, 3]);
+  });
 });
