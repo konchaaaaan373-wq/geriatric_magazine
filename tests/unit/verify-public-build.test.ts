@@ -70,6 +70,18 @@ describe('verifyPublicBuild', () => {
   it('requires robots to disallow before launch approval', () => {
     expect(rules(dist({ 'robots.txt': 'User-agent: *\nAllow: /\n' }))).toContain('robots-open');
   });
+  it('accepts a study published with an approved bibliographic card only, and rejects a card flag without approval (ADR-0015)', () => {
+    const ev = (card: boolean) => ({ evidence_id: 'GME-000007', fields: {}, outcomes: [], summary: null, retracted: false, notice_open: false,
+      card: card ? { version_no: 1, human_approved: true, editorial_status: 'published' } : null }) as unknown as Snapshot['evidence'][number];
+    const withEvidence = (e: Snapshot['evidence'][number]) => {
+      const body = { evidence: [e], topics: [], articles: [], concepts: [], concept_sources: [], perspectives: [], internal: null };
+      return { ...snap, ...body, meta: { ...snap.meta, content_hash: sha256(body) } } as Snapshot;
+    };
+    const files = { 'index.html': page('<a href="/evidence/GME-000007/">x</a>'), 'evidence/GME-000007/index.html': page('<span class="status status--ok">書誌は人が原典と照合済み・要約は準備中</span>'), 'evidence/index.json': JSON.stringify([{ id: 'GME-000007', r: false, c: true }]) };
+    expect(verifyPublicBuild(dist(files), withEvidence(ev(true)), false)).toEqual([]);
+    const bad = verifyPublicBuild(dist(files), withEvidence(ev(false)), false).map((v) => v.rule);
+    for (const k of ['snapshot-unapproved-evidence', 'search-index-unapproved', 'search-index-unreviewed-flag']) expect(bad).toContain(k);
+  });
   it('rejects a preview snapshot', () => {
     expect(verifyPublicBuild(dist({}), { ...snap, meta: { ...snap.meta, channel: 'preview' } }, false).map((v) => v.rule)).toContain('channel');
   });

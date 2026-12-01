@@ -54,7 +54,9 @@
 - 絶対効果は原文に記載があるときだけ。換算した場合は `interpretation` として明記する。
 
 ## 5. 編集資産と状態
-`asset_kind`：`evidence_summary`（研究要約）/ `topic_page`（テーマ解説）/ `article`（一般向け記事）
+`asset_kind`：`evidence_summary`（研究要約）/ `topic_page`（テーマ解説）/ `article`（一般向け記事）/ `concept`（基本概念）/ `perspective`（論説）/ `evidence_card`（書誌カード、ADR-0015）
+
+書誌カード：1研究に1枚、書誌から機械的に作る版（`created_by_kind = 'system'`、本文の節なし、`extra.card` に原題・文書の種類・雑誌・巻号・頁・著者・出版日・言語・出版種別・識別子・テーマ）。作るとそのまま `in_review` に置く。承認・公開は人（ADR-0014 の役割）。
 
 状態遷移：
 ```
@@ -138,7 +140,7 @@ candidate → draft → in_review → approved → published
 公開用は `data/published/public/snapshot.json`（Git管理、`npm run snapshot:publish` で更新）、試作用は `data/snapshots/preview/snapshot.json`（Git管理外）。主な形：
 ```
 meta: { schema_version, channel, generated_at, content_hash, counts, source? }   source は公開用だけ（fixture | database）
-evidence[]: EvidenceView（書誌・識別子・テーマ・fields・outcomes・assessments・summary・integrity・retracted・notice_open）
+evidence[]: EvidenceView（書誌・識別子・テーマ・fields・outcomes・assessments・summary・card?・integrity・retracted・notice_open）
 topics[]:   TopicView（page と evidence_ids / article_ids）
 articles[]: AssetView
 concepts[]: AssetView（asset_kind='concept'。本文は extra.concept：definition / sections[].paragraphs / timeline / criteria / criteria_coverage?、ADR-0012・0013）
@@ -149,6 +151,7 @@ AssetView.revisions?: 公開中の版だけ。公開の履歴（version_no・pub
 internal:   preview のみ（レビュー待ち・取込記録・情報源・AI利用）
 ```
 - `public` には、人の承認を経た版、人が照合した項目・数値・訳題だけが入る。訂正・撤回・懸念表明が未裁定または確定の研究（`notice_open`）は入らない。
+- 研究は、承認済みの要約があるか、承認・公開した書誌カードの中身がいまの書誌と一致するとき（`card.human_approved`）だけ public に入る（ADR-0015）。書誌が変わると承認し直すまで外れる。
 - `content_hash` は `generated_at` を含まない。同じ内容なら同じ値。
 - 基本概念は、すべての項目を人が原典で照合し、引用する原典の利用を人が判断し、承認・公開した版だけが public に入る。`concept_sources` の `rights_decision` は public では常に `approved_for_summary`。
 - 論説は、承認・公開した版だけが public に入る。実在の執筆者（`named_authors`）の論説には、署名し公開表示に同意した執筆者の `credits` が必ずある。

@@ -30,7 +30,9 @@ export function verifyPublicSnapshot(snap: Snapshot): SnapshotProblem[] {
   const body = { evidence: snap.evidence, topics: snap.topics, articles: snap.articles, concepts: snap.concepts, concept_sources: snap.concept_sources, perspectives: snap.perspectives, internal: snap.internal };
   if (sha256(body) !== snap.meta.content_hash) add('content-hash', 'content does not match meta.content_hash (edited by hand?)');
   for (const e of snap.evidence) {
-    if (!e.summary?.human_approved) add('snapshot-unapproved-evidence', e.evidence_id);
+    // 承認済みの要約か、承認済みの書誌カード（ADR-0015）のどちらかが必要
+    if (!e.summary?.human_approved && !e.card?.human_approved) add('snapshot-unapproved-evidence', e.evidence_id);
+    if (e.summary && !e.summary.human_approved) add('snapshot-unapproved-summary', e.evidence_id);
     if (e.retracted) add('snapshot-retracted-evidence', e.evidence_id);
     if (e.notice_open) add('snapshot-open-notice', e.evidence_id);
     for (const [k, f] of Object.entries(e.fields)) if (!f.human_verified) add('snapshot-unverified-field', `${e.evidence_id}.${k}`);

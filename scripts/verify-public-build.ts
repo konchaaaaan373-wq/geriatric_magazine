@@ -34,7 +34,7 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
   const add = (file: string, rule: string, detail: string) => v.push({ file, rule, detail });
   for (const p of verifyPublicSnapshot(snap)) add('-', p.rule, p.detail);
 
-  const approvedEvidence = new Set(snap.evidence.filter((e) => e.summary?.human_approved && !e.retracted).map((e) => e.evidence_id));
+  const approvedEvidence = new Set(snap.evidence.filter((e) => (e.summary?.human_approved || e.card?.human_approved) && !e.retracted).map((e) => e.evidence_id));
   const approvedSlugs = new Set(snap.articles.filter((a) => a.human_approved).map((a) => a.slug));
   const approvedConcepts = new Set((snap.concepts ?? []).filter((c) => c.human_approved).map((c) => c.slug));
   const approvedPerspectives = new Set((snap.perspectives ?? []).filter((x) => x.human_approved).map((x) => x.slug));
@@ -83,10 +83,12 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
 
   const idxPath = join(dist, 'evidence', 'index.json');
   if (existsSync(idxPath)) {
-    const idx = JSON.parse(readFileSync(idxPath, 'utf8')) as { id: string; r: boolean }[];
+    const idx = JSON.parse(readFileSync(idxPath, 'utf8')) as { id: string; r: boolean; c?: boolean }[];
+    const cardApproved = new Set(snap.evidence.filter((e) => e.card?.human_approved).map((e) => e.evidence_id));
     for (const it of idx) {
       if (!approvedEvidence.has(it.id)) add('evidence/index.json', 'search-index-unapproved', it.id);
-      if (!it.r) add('evidence/index.json', 'search-index-unreviewed-flag', it.id);
+      // 承認済み要約（r）か、承認済みの書誌カード（c、ADR-0015）のどちらかの印が必要
+      if (!it.r && !(it.c && cardApproved.has(it.id))) add('evidence/index.json', 'search-index-unreviewed-flag', it.id);
     }
   }
   const robots = existsSync(join(dist, 'robots.txt')) ? readFileSync(join(dist, 'robots.txt'), 'utf8') : '';

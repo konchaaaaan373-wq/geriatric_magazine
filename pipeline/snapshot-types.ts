@@ -59,7 +59,7 @@ export interface BodySectionView {
 
 export interface AssetView {
   asset_id: string;
-  asset_kind: 'evidence_summary' | 'topic_page' | 'article' | 'concept' | 'perspective';
+  asset_kind: 'evidence_summary' | 'topic_page' | 'article' | 'concept' | 'perspective' | 'evidence_card';
   audience: 'professional' | 'public';
   slug: string;
   topic_id: string | null;
@@ -72,7 +72,7 @@ export interface AssetView {
   /** 人の承認を受け、現在公開中の版か */
   human_approved: boolean;
   version_no: number;
-  created_by_kind: 'human' | 'ai';
+  created_by_kind: 'human' | 'ai' | 'system';
   updated_at: string;
   hold_reason: string | null;
   /**
@@ -116,6 +116,11 @@ export interface EvidenceView {
   outcomes: OutcomeView[];
   assessments: AssessmentView[];
   summary: AssetView | null;
+  /**
+   * 書誌カード（ADR-0015）。public では、人が承認・公開し、いまの書誌と中身が一致するカードがあるときだけ付く。
+   * 旧いスナップショットにはない（undefined）。
+   */
+  card?: { version_no: number; human_approved: boolean; editorial_status: EditorialStatus } | null;
   related_articles: string[];
   integrity: { kind: string; status: string; detail: string | null; detected_at: string }[];
   retracted: boolean;

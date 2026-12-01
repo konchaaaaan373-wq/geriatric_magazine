@@ -13,6 +13,10 @@
  *   review submit <asset_id>
  *   review approve|request-changes <asset_id> <reviewer_id> [メモ]   … 本人確認のうえ記録する（以下同じ）
  *   review publish <asset_id> <reviewer_id>
+ *   review permit-source <source_id> <data_kind> <reviewer_id> <理由> acquire=… store=… ai_process=… publish=…  … 情報源の利用条件を記録する（本人確認・利用条件の役割）
+ *   review cards-sync [--dry-run]              … 書誌から書誌カードを作る・書誌が変わったカードを新しい版にする（ADR-0015。承認は作業台の /cards）
+ *   review cards-list                          … 確認待ち・承認済み未公開のカード
+ *   review publish-approved <reviewer_id> [asset_kind]  … 承認済みで未公開の資産をまとめて公開する（本人確認のうえ。DB が承認と通知を確かめる）
  *   review emergency-unpublish <asset_id> <reviewer_id> <理由>
  *   verify progress|list|metrics …   … 照合の進み具合・一覧・所要時間の実測（読み取り専用。照合は作業台で）
  *   integrity list|show|record|confirm|dismiss|resolve|reopen …  … 訂正・撤回通知の裁定（使い方：npm run integrity）
@@ -25,6 +29,8 @@ import { migrate } from './migrate.ts';
 import { seedAll } from './seed.ts';
 import { writeSnapshot } from './snapshot.ts';
 import { runDaily } from './daily.ts';
+import { cardQueue, publishApproved, syncEvidenceCards } from './evidence-card.ts';
+import { parsePermissionArgs, recordSourcePermission } from './permissions.ts';
 import { backup, restore, tableCounts } from './backup.ts';
 import { emergencyUnpublish, publish, recordReview, submitForReview } from './editorial.ts';
 import { importWorkReview } from './import/work-review.ts';
@@ -127,6 +133,23 @@ try {
       else if (sub === 'approve') await recordReview(db, { assetId: a!, reviewerId: await signIn(b), action: 'approve', note: c, checklist: { source_checked: true } });
       else if (sub === 'request-changes') await recordReview(db, { assetId: a!, reviewerId: await signIn(b), action: 'request_changes', note: c });
       else if (sub === 'publish') await publish(db, a!, await signIn(b));
+      else if (sub === 'permit-source') {
+        // review permit-source <source_id> <data_kind> <reviewer_id> <理由> key=value …
+        const [src, kind, who, note, ...kv] = rest;
+        if (!src || !kind || !who || !note) throw new Error('review permit-source <source_id> <data_kind> <reviewer_id> <理由> acquire=… store=… ai_process=… publish=… [evidence_url=https://…]');
+        const { values, evidenceUrl } = parsePermissionArgs(kv);
+        console.log(JSON.stringify(await recordSourcePermission(db, { sourceId: src, dataKind: kind, reviewerId: await signIn(who), values, evidenceUrl, note }), null, 1));
+      } else if (sub === 'cards-sync') {
+        const r = await syncEvidenceCards(db, 'cli', { dryRun: rest.includes('--dry-run') });
+        console.log(JSON.stringify({ created: r.created.length, updated: r.updated.length, unchanged: r.unchanged, skipped: r.skipped }, null, 1));
+      } else if (sub === 'cards-list') {
+        console.table((await cardQueue(db)).map((x) => ({ asset_id: x.asset_id, status: x.editorial_status, version: x.version_no, title: x.card.title_original.slice(0, 60), changed: x.live_differs })));
+      } else if (sub === 'publish-approved') {
+        if (!a) throw new Error('review publish-approved <reviewer_id> [asset_kind]');
+        const r = await publishApproved(db, await signIn(a), b ? { kinds: [b] } : {});
+        console.log(JSON.stringify(r, null, 1));
+        if (r.failed.length) process.exitCode = 1;
+      }
       else if (sub === 'emergency-unpublish') await emergencyUnpublish(db, a!, await signIn(b), c ?? 'emergency');
       else if (sub === 'sign-perspective') {
         if (!a || !b || !c) throw new Error('review sign-perspective <asset_id> <reviewer_id> <署名の文言（例：本人が執筆し、この版を自分の意見として公開することに同意する）>');

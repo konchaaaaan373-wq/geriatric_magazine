@@ -9,6 +9,7 @@
  * - 変更の操作は POST だけ。起動ごとの CSRF トークンと Origin を確かめる。
  * - 正本DB（DATABASE_URL）に直接書く。承認・公開の最終的な強制は DB トリガが行う。
  */
+import '../pipeline/load-env.ts';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { parseArgs } from 'node:util';
@@ -23,6 +24,9 @@ import { renderAsset, renderDiff, renderError, renderEvidence, renderIntegrity, 
 import { confirmIntegrity, dismissIntegrity, IntegrityError, listIntegrity, reopenIntegrity, resolveIntegrity } from '../pipeline/integrity.ts';
 import type { ReferenceCriterion } from '../pipeline/reference/types.ts';
 import { renderConcept } from '../pipeline/review/render-concept.ts';
+import { renderCards } from '../pipeline/review/render-cards.ts';
+import { approveCards, cardQueue, publishApproved, syncEvidenceCards } from '../pipeline/evidence-card.ts';
+import { CARD_CHECKLIST } from '../pipeline/evidence-card-content.ts';
 import {
   approveConcept, checkConceptItem, conceptDetail, conceptQueue, decideSourceRights, requestConceptChanges, reviseConceptText, reviseCriterion, submitConcept,
   ConceptConflict, CONCEPT_CHECKLIST, type CriterionPatch,
@@ -60,7 +64,7 @@ function readBody(req: IncomingMessage): Promise<URLSearchParams> {
   });
 }
 
-const safeBack = (b: string | null) => (b && (/^\/(?:evidence|asset|concept)\/[A-Za-z0-9_.-]+$/.test(b) || b === '/integrity') ? b : '/');
+const safeBack = (b: string | null) => (b && (/^\/(?:evidence|asset|concept)\/[A-Za-z0-9_.-]+$/.test(b) || b === '/integrity' || b === '/cards') ? b : '/');
 const numOrNull = (v: string | null) => (v == null || v.trim() === '' ? null : Number(v));
 const textOrNull = (v: string | null) => (v == null || v.trim() === '' ? null : v.trim());
 
@@ -89,7 +93,11 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
       ctx.flash = err ? { kind: 'error', text: err } : msg ? { kind: 'ok', text: msg } : null;
 
       if (req.method === 'GET') {
-        if (url.pathname === '/') return send(res, 200, renderQueue(ctx, { ...(await reviewQueue(db)), concepts: await conceptQueue(db) }));
+        if (url.pathname === '/') {
+          const cardsWaiting = Number((await db.query(`SELECT count(*) AS n FROM editorial_assets WHERE asset_kind='evidence_card' AND editorial_status IN ('in_review','needs_recheck','approved')`)).rows[0].n);
+          return send(res, 200, renderQueue(ctx, { ...(await reviewQueue(db)), concepts: await conceptQueue(db), cardsWaiting }));
+        }
+        if (url.pathname === '/cards') return send(res, 200, renderCards(ctx, await cardQueue(db)));
         if (url.pathname === '/integrity') {
           const all = url.searchParams.get('all') === '1';
           return send(res, 200, renderIntegrity(ctx, await listIntegrity(db, { all }), all));
@@ -228,6 +236,25 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
             case 'request_changes':
               await requestChanges(db, { reviewerId, assetId: f.get('asset_id') ?? '', note: f.get('note') ?? '' });
               return go('ok', '差し戻しました。');
+            case 'cards_sync': {
+              const r = await syncEvidenceCards(db, reviewerId);
+              return go('ok', `カードを作り直しました（新規 ${r.created.length}・更新 ${r.updated.length}・変更なし ${r.unchanged}・対象外 ${r.skipped.length}）。`);
+            }
+            case 'cards_approve': {
+              const items = f.getAll('card').map((v) => { const [assetId, expectedVersionId] = v.split(':'); return { assetId: assetId ?? '', expectedVersionId: expectedVersionId ?? '' }; });
+              if (!items.length) return go('err', 'カードを選んでください。');
+              const checklist = Object.fromEntries(CARD_CHECKLIST.map(([k]) => [k, f.get(k) === '1']));
+              const r = await approveCards(db, reviewerId, items, checklist);
+              const failed = r.failed.map((x) => `${x.asset_id}：${x.error}`).join('／');
+              return go(r.failed.length && !r.ok.length ? 'err' : 'ok', `承認 ${r.ok.length} 件${r.failed.length ? `、できなかったもの ${r.failed.length} 件（${failed}）` : ''}。公開は別の操作です。`);
+            }
+            case 'cards_publish': {
+              const assetIds = f.getAll('card').map((v) => v.split(':')[0] ?? '');
+              if (!assetIds.length) return go('err', 'カードを選んでください。');
+              const r = await publishApproved(db, reviewerId, { kinds: ['evidence_card'], assetIds });
+              const failed = r.failed.map((x) => `${x.asset_id}：${x.error}`).join('／');
+              return go(r.failed.length && !r.ok.length ? 'err' : 'ok', `公開 ${r.ok.length} 件${r.failed.length ? `、できなかったもの ${r.failed.length} 件（${failed}）` : ''}。サイトへの反映は公開用スナップショットの作成とコミットの後です。`);
+            }
             case 'sync_auto': {
               const r = await syncAutoIssues(db, f.get('asset_id') ?? '');
               return go('ok', `自動照合を更新しました（未解決 ${r.open} 件、重大 ${r.blocking} 件）。`);

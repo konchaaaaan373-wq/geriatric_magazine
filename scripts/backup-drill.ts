@@ -8,6 +8,7 @@
  * 復元先は名前に restore / drill / test を含むDBだけ（誤って正本を消さないため）。復元先のDBは作り直す。
  * 移行の巻き戻しは「移行前のバックアップから復元する」で行う（移行ファイルは前進のみ。AGENTS.md）。この訓練がその手順の確認を兼ねる。
  */
+import '../pipeline/load-env.ts';
 import { mkdtempSync, statSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
