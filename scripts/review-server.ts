@@ -9,6 +9,8 @@
  * - 変更の操作は POST だけ。起動ごとの CSRF トークンと Origin を確かめる。
  * - 正本DB（DATABASE_URL）に直接書く。承認・公開の最終的な強制は DB トリガが行う。
  */
+import { gitSnapshotChanged, runPublishSteps, spawnRunner, type PublishRun, type Runner } from '../pipeline/review/publish-run.ts';
+import { renderPublish } from '../pipeline/review/render-publish.ts';
 import { isMainModule } from '../pipeline/is-main.ts';
 import '../pipeline/load-env.ts';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
@@ -35,7 +37,11 @@ import {
 
 const MAX_BODY = 64 * 1024;
 
-export interface ReviewServerOptions { db: Db; reviewerId: string; passphrase: string; port?: number; host?: string }
+export interface ReviewServerOptions {
+  db: Db; reviewerId: string; passphrase: string; port?: number; host?: string;
+  /** 「公開版のデータを更新」で使うコマンドの実行（試験では差し替える） */
+  publishRunner?: Runner;
+}
 
 function send(res: ServerResponse, status: number, html: string) {
   res.writeHead(status, {
@@ -65,13 +71,15 @@ function readBody(req: IncomingMessage): Promise<URLSearchParams> {
   });
 }
 
-const safeBack = (b: string | null) => (b && (/^\/(?:evidence|asset|concept)\/[A-Za-z0-9_.-]+$/.test(b) || b === '/integrity' || b === '/cards') ? b : '/');
+const safeBack = (b: string | null) => (b && (/^\/(?:evidence|asset|concept)\/[A-Za-z0-9_.-]+$/.test(b) || b === '/integrity' || b === '/cards' || b === '/publish') ? b : '/');
 const numOrNull = (v: string | null) => (v == null || v.trim() === '' ? null : Number(v));
 const textOrNull = (v: string | null) => (v == null || v.trim() === '' ? null : v.trim());
 
 export async function startReviewServer(opts: ReviewServerOptions): Promise<{ server: Server; url: string; csrf: string }> {
   const { db, reviewerId } = opts;
   const host = opts.host ?? '127.0.0.1';
+  let lastPublishRun: PublishRun | null = null;
+  let publishRunning = false;
   if (!['127.0.0.1', '::1', 'localhost'].includes(host)) throw new Error('the review server only listens on loopback');
   // 本人確認（パスフレーズ）。失敗はロックと監査記録の対象（pipeline/auth.ts）
   const who = await authenticate(db, reviewerId, opts.passphrase, 'workbench');
@@ -94,6 +102,11 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
       ctx.flash = err ? { kind: 'error', text: err } : msg ? { kind: 'ok', text: msg } : null;
 
       if (req.method === 'GET') {
+        if (url.pathname === '/publish') {
+          const live = (await db.query<{ asset_kind: string; n: string }>(`SELECT a.asset_kind, count(*) AS n FROM live_assets l JOIN editorial_assets a USING (asset_id) GROUP BY a.asset_kind ORDER BY a.asset_kind`)).rows.map((r) => ({ asset_kind: r.asset_kind, n: Number(r.n) }));
+          const waiting = Number((await db.query(`SELECT count(*) AS n FROM editorial_assets WHERE editorial_status='approved'`)).rows[0].n);
+          return send(res, 200, renderPublish(ctx, { live, waiting, last: lastPublishRun, running: publishRunning }));
+        }
         if (url.pathname === '/') {
           const cardsWaiting = Number((await db.query(`SELECT count(*) AS n FROM editorial_assets WHERE asset_kind='evidence_card' AND editorial_status IN ('in_review','needs_recheck','approved')`)).rows[0].n);
           return send(res, 200, renderQueue(ctx, { ...(await reviewQueue(db)), concepts: await conceptQueue(db), cardsWaiting }));
@@ -344,6 +357,18 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
             case 'concept_unpublish':
               await emergencyUnpublishConcept(db, { reviewerId, assetId: f.get('asset_id') ?? '', reason: f.get('reason') ?? '' });
               return go('ok', '公開を止めました。公開版のサイトから外すには、端末で npm run snapshot:publish -- --source db → npm run build を行い、スナップショットをコミットしてください。');
+            case 'publish_snapshot': {
+              // 公開担当だけ。DB の役割は要求ごとに読み直している（ctx.roles）
+              if (!ctx.roles?.includes('publisher')) throw new Error('公開担当の役割が必要です。');
+              if (publishRunning) throw new Error('実行中です。終わるまでお待ちください。');
+              publishRunning = true;
+              try {
+                lastPublishRun = await runPublishSteps(opts.publishRunner ?? spawnRunner(process.cwd()), opts.publishRunner ? undefined : gitSnapshotChanged(process.cwd()));
+              } finally {
+                publishRunning = false;
+              }
+              return go(lastPublishRun.ok ? 'ok' : 'err', lastPublishRun.ok ? '公開用スナップショットを作り直し、公開ビルドと漏えい検査に合格しました。' : '途中で失敗しました。出力を確かめてください。');
+            }
             case 'concept_request_changes':
               await requestConceptChanges(db, { reviewerId, assetId: f.get('asset_id') ?? '', note: f.get('note') ?? '' });
               return go('ok', '差し戻しました。');

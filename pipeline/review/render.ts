@@ -61,7 +61,7 @@ export function layout(ctx: PageContext, title: string, body: string): string {
   const flash = ctx.flash ? `<p class="flash ${ctx.flash.kind}" role="${ctx.flash.kind === 'error' ? 'alert' : 'status'}">${esc(ctx.flash.text)}</p>` : '';
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>${esc(title)}｜監修作業台</title><style>${STYLE}</style></head>
-<body><header class="top"><strong><a href="/">監修作業台</a></strong><span>老年医学マガジン（手元専用・公開しない）</span>
+<body><header class="top"><strong><a href="/">監修作業台</a></strong><span>老年医学マガジン（手元専用・公開しない）</span><a href="/publish">公開版のデータを更新</a>
 <span class="who">監修者：${esc(ctx.reviewerName)}（${esc(ctx.reviewerId)}）${ctx.roles ? `・役割：${esc(ctx.roles.map((x) => ROLE_JA[x] ?? x).join('・') || 'なし')}` : ''}</span></header><main>${flash}${body}</main></body></html>`;
 }
 
