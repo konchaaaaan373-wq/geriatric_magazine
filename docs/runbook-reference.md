@@ -5,15 +5,7 @@
 **公開の範囲**：公開版のサイトは今も noindex（検索エンジンに載せない）。noindex の解除（`ALLOW_INDEXING=true`）は別の承認事項で、この手順には含まない。
 
 ## 0. 一度だけの準備
-```sh
-cp .env.example .env            # DATABASE_URL を本人の PC の PostgreSQL に向ける（.env は Git に入れない）
-set -a; . ./.env; set +a        # .env は自動では読まれない。端末を開くたびに実行する（以下のすべての手順で必要）
-npm ci
-npm run db:migrate
-npm run db:seed
-npm run review -- add-reviewer <自分のID> <表示名> verifier,medical_reviewer,rights_reviewer,publisher,adjudicator
-npm run review -- set-passphrase <自分のID>      # 12文字以上。承認・公開・作業台の起動で求められる
-```
+正本DBの用意と自分の登録は、研究・記事と共通の手順 [operations/local-canonical-db.md](operations/local-canonical-db.md) の §1〜4 で行う（`npm ci` → `cp .env.example .env` → `npm run setup:local` → `review -- add-reviewer`（全役割）→ `review -- set-passphrase`）。`npm run …` のコマンドは `.env` を自動で読む（すでに設定されている環境変数が優先）。
 - 名前を公開表示してよい場合だけ、後で `public_credit_allowed` を有効にする（既定は無効。無効のあいだ、ページには監修者名を出さない）。専用の CLI はまだないため、正本DBで `UPDATE reviewers SET public_credit_allowed = true WHERE reviewer_id = '<自分のID>';` を実行する。
 
 ## 1. 下書きを取り込む（非公開ファイル）
@@ -27,7 +19,6 @@ npm run import:reference -- private-reference/Reference_Cluster_Bundle_20261130.
 
 ## 2. 作業台で照合する
 ```sh
-set -a; . ./.env; set +a                          # 新しい端末では先に読み込む
 npm run review:serve -- --reviewer <自分のID>     # http://127.0.0.1:4330/（手元専用）
 ```
 一覧の「基本概念」は優先度の順に並ぶ。**優先度1から**、1ページずつ次を行う。
@@ -44,7 +35,6 @@ npm run review:serve -- --reviewer <自分のID>     # http://127.0.0.1:4330/（
 ## 3. 公開する
 承認した版を作業台で開き、「公開」の「第N版を公開する」を押す（公開先の URL を確かめてチェックを入れる）。端末で行うなら `npm run review -- publish <asset_id> <自分のID>`（例 concept-sarcopenia-awgs-2025。パスフレーズを求められる）。どちらも公開の記録だけで、公開版のサイトにはまだ出ない。続けて端末で：
 ```sh
-set -a; . ./.env; set +a                            # 新しい端末では先に読み込む（snapshot:publish も DATABASE_URL を使う）
 npm run snapshot:publish -- --source db             # 公開用スナップショットを正本DBから作り直す（承認済みだけを選び、公開ゲートを検査）
 npm run build                                       # 公開ビルドと漏えい検査（未承認のページ・図・リンクが混ざれば失敗）
 git add data/published/public/snapshot.json && git commit -m "公開：<ページ名>" && git push   # PR を経て main に入ると Netlify が再ビルドする
