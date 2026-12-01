@@ -284,3 +284,16 @@ describe('preparing inputs for summary drafts (drafts:prepare)', () => {
     expect(JSON.parse(readFileSync(join(dir, 'import-manifest.json'), 'utf8')).producer).toBe('claude-code-session');
   });
 });
+
+describe('article candidates (npm run candidates)', () => {
+  it('lists, per topic, studies that no article uses yet', async () => {
+    const { articleCandidates, formatCandidates } = await import('../../pipeline/article-candidates.ts');
+    const rows = await articleCandidates(db, 50);
+    expect(rows.length).toBeGreaterThan(0);
+    const cited = new Set((await db.query(`SELECT DISTINCT e.evidence_id FROM asset_version_evidence e JOIN asset_versions v ON v.version_id=e.version_id
+      JOIN editorial_assets a ON a.asset_id=v.asset_id WHERE a.asset_kind='article'`)).rows.map((r) => r.evidence_id));
+    expect(cited.size).toBeGreaterThan(0);
+    for (const r of rows) expect(cited.has(r.evidence_id)).toBe(false);
+    expect(formatCandidates(rows)).toMatch(/^■ /);
+  });
+});
