@@ -297,6 +297,10 @@ describe('verifying several fields and numbers at once (fewer operations for one
     const after = (await evidenceDetail(db, id))!;
     for (const f of fields) expect(after.fields.find((x) => x.field_key === f.field_key)!.verified_by).toBe(rev);
     expect(after.outcomes.find((o) => o.outcome_id === outcome.outcome_id)!.verified_by).toBe(rev);
+    // 記録済みの原文位置は、共通の位置で上書きしない（Codex 指摘）
+    expect(after.outcomes.find((o) => o.outcome_id === outcome.outcome_id)!.locator?.section).toBe(outcome.locator?.section);
+    expect(outcome.locator?.section).toBeTruthy();
+    for (const f of fields.filter((x) => x.locator?.section)) expect(after.fields.find((x) => x.field_key === f.field_key)!.locator?.section).toBe(f.locator?.section);
   });
 });
 

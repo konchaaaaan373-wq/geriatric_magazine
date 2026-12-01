@@ -75,9 +75,11 @@ const EDITABLE_OUTCOME = ['name', 'comparison', 'population', 'timepoint', 'meas
 export type OutcomePatch = Partial<Pick<OutcomeRow, (typeof EDITABLE_OUTCOME)[number]>>;
 
 /** 結果の数値を、表示どおり原著と一致したとして照合済みにする */
-export async function verifyOutcome(db: Db, i: { reviewerId: string; outcomeId: number; expectedHash?: string | undefined; sourceUrl?: string | null; locator?: string | null; note?: string | null }) {
+export async function verifyOutcome(db: Db, i: { reviewerId: string; outcomeId: number; expectedHash?: string | undefined; sourceUrl?: string | null; locator?: string | null; note?: string | null; locatorOnlyIfMissing?: boolean }) {
   return withTx(db, async (tx) => {
     const r = await lockOutcome(tx, i.outcomeId);
+    // まとめて照合の共通の位置は、位置の記録がない数値にだけ使う（記録済みの位置を上書きしない）
+    if (i.locatorOnlyIfMissing && hasLocator(r['locator'])) i = { ...i, locator: null, sourceUrl: null };
     const before = outcomeView(r);
     checkHash(outcomeHash(before), i.expectedHash, `結果 ${i.outcomeId}`);
     if (before.value == null) throw new Error('値のない結果は照合済みにできません。「報告なし」か修正を使ってください。');
@@ -189,7 +191,7 @@ async function lockField(tx: Tx, evidenceId: string, fieldKey: string) {
 }
 
 /** 構造化項目（対象・設計・限界など）を照合済みにする。値を直す場合は value を渡す（出典と位置が必須） */
-export async function verifyField(db: Db, i: { reviewerId: string; evidenceId: string; fieldKey: string; expectedHash?: string | undefined; value?: unknown; sourceUrl?: string | null; locator?: string | null; note?: string | null }) {
+export async function verifyField(db: Db, i: { reviewerId: string; evidenceId: string; fieldKey: string; expectedHash?: string | undefined; value?: unknown; sourceUrl?: string | null; locator?: string | null; note?: string | null; locatorOnlyIfMissing?: boolean }) {
   const correcting = i.value !== undefined;
   if (correcting && (!i.sourceUrl || !/^https:\/\//.test(i.sourceUrl) || !i.locator?.trim())) throw new Error('項目の修正には、照合した原著の URL と位置が必要です。');
   return withTx(db, async (tx) => {
@@ -198,6 +200,7 @@ export async function verifyField(db: Db, i: { reviewerId: string; evidenceId: s
     const value = correcting ? i.value : before.value;
     if (value == null) throw new Error('値のない項目は照合済みにできません。');
     const stored = (await tx.query(`SELECT locator FROM study_fields WHERE evidence_id=$1 AND field_key=$2`, [i.evidenceId, i.fieldKey])).rows[0]?.locator;
+    if (i.locatorOnlyIfMissing && hasLocator(stored)) i = { ...i, locator: null, sourceUrl: null }; // 記録済みの位置を上書きしない
     if (before.statement_kind === 'fact' && !hasLocator(stored) && !i.locator?.trim()) {
       throw new Error('原著に記載がある事実を照合済みにするには、原著の該当箇所（例：Methods）が必要です。');
     }
@@ -357,8 +360,8 @@ export async function verifyMany(db: Db, reviewerId: string, items: VerifyItem[]
   const out: { ok: number; failed: { item: string; error: string }[] } = { ok: 0, failed: [] };
   for (const it of items) {
     try {
-      if (it.kind === 'field') await verifyField(db, { reviewerId, evidenceId: it.evidenceId, fieldKey: it.fieldKey, expectedHash: it.expectedHash, locator: opts.locator ?? null, sourceUrl: opts.sourceUrl ?? null });
-      else await verifyOutcome(db, { reviewerId, outcomeId: it.outcomeId, expectedHash: it.expectedHash, locator: opts.locator ?? null, sourceUrl: opts.sourceUrl ?? null });
+      if (it.kind === 'field') await verifyField(db, { reviewerId, evidenceId: it.evidenceId, fieldKey: it.fieldKey, expectedHash: it.expectedHash, locator: opts.locator ?? null, sourceUrl: opts.sourceUrl ?? null, locatorOnlyIfMissing: true });
+      else await verifyOutcome(db, { reviewerId, outcomeId: it.outcomeId, expectedHash: it.expectedHash, locator: opts.locator ?? null, sourceUrl: opts.sourceUrl ?? null, locatorOnlyIfMissing: true });
       out.ok++;
     } catch (e) {
       out.failed.push({ item: it.kind === 'field' ? it.fieldKey : `結果 ${it.outcomeId}`, error: (e as Error).message });
