@@ -53,13 +53,17 @@ export interface ClinicalEvidence {
     outcomes: string[];
   };
   population: {
-    sample_size: number;
+    /** 参加者数。抄録・原著に記載がないときは null にし、sample_size_note に理由を書く（研究数などで代用しない） */
+    sample_size: number | null;
+    sample_size_note?: string;
     age: string;
     frailty: string;
     comorbidities: string;
     setting: string;
   };
+  /** 効果量。原著に数値がないとき（「有意」との記述だけ、範囲だけ等）は [] にし、metrics_note に理由を書く */
   metrics: Metric[];
+  metrics_note?: string;
   interpretation: string;
   bias_and_limitations: string[];
   applicability_to_older_adults: string;
@@ -68,7 +72,7 @@ export interface ClinicalEvidence {
   related_guideline_ids?: string[];
   integrity_check?: {
     status:
-      "no_notice_found_in_checked_metadata" | "notice_requires_human_review";
+      "no_notice_found_in_checked_metadata" | "notice_requires_human_review" | "not_checked";
     checked_at: string;
     checked_sources: string[];
     notice_urls: string[];

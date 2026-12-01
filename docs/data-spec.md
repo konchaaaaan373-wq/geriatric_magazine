@@ -109,6 +109,11 @@ candidate → draft → in_review → approved → published
 | `study_country` | 空なら入れない（出版社・所属から補完しない） |
 | `related_evidence_ids` | 取り込まない（編集上の関連。試験の同一性 `record_relations` とは別） |
 
+- 参加者数が原著（抄録）に書かれていないときだけ `population.sample_size` を `null` にし、`population.sample_size_note` に理由を書く（例：「抄録に参加者数の記載なし（17研究）」）。研究数などで代用しない。取込では理由の文を `sample_size` の値として残す。
+- 効果量の数値が原著にないとき（ガイドライン・合意声明、「有意」との記述だけ等）だけ `metrics` を `[]` にし、`metrics_note` に理由を書く。理由は要約の「結果の読み方」に入る。
+- 受け渡しのフォルダに `import-manifest.json`（`{ "producer": "…", "note": "…", "input_source_kinds": ["metadata","abstract"] }`）があれば、下書きの作り手を AI 実行の記録（`ai_runs`）に残す。ない場合は Work の協力者の下書きとして記録する。モデル名は記録しない。
+- 下書きの数値が抄録に実在するかは `npx tsx scripts/check-draft-provenance.ts <clinical-evidence.json> <abstracts.json>` で自己検査できる（合格は内容の正しさを意味しない。照合は人）。抄録の作業ファイルは非公開に置く。
+- `integrity_check.status` は `no_notice_found_in_checked_metadata` / `notice_requires_human_review` / `not_checked`（通知を確かめていない）。
 - 再取込は冪等。人が照合した値（`verified_by` あり）と人が作った版は上書きしない。
 - 訂正・撤回の候補がある研究の要約・記事は作成順にかかわらず保留され、通知を人が裁定するまで公開できない（DB が拒否）。
 - 通知の裁定（`integrity_events`）：`dismissed`（この研究に当たらない）と `resolved`（内容を確認し反映した）には、

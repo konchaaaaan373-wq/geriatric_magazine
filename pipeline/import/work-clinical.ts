@@ -80,7 +80,8 @@ export function studyFieldsOf(e: ClinicalEvidence): { key: string; value: unknow
     { key: 'intervention', value: e.pico.intervention, kind: 'fact' },
     { key: 'comparison', value: e.pico.comparator, kind: 'fact' },
     { key: 'setting', value: e.population.setting, kind: 'fact' },
-    { key: 'sample_size', value: e.population.sample_size, kind: 'fact' },
+    // 参加者数の記載がないときは、その旨（例：抄録に参加者数の記載なし、17研究）を値として残す
+    { key: 'sample_size', value: e.population.sample_size ?? e.population.sample_size_note ?? null, kind: 'fact' },
     { key: 'age_distribution', value: e.population.age, kind: 'fact' },
     { key: 'frailty', value: e.population.frailty, kind: 'fact' },
     { key: 'comorbidity', value: e.population.comorbidities, kind: 'fact' },
@@ -97,7 +98,7 @@ export function studyFieldsOf(e: ClinicalEvidence): { key: string; value: unknow
 export function summaryOf(e: ClinicalEvidence, evidenceId: string): Omit<VersionInput, 'aiRunId'> {
   const body: BodySection[] = [
     { heading: '研究の問い', blocks: [{ type: 'paragraphs', text: [e.research_question, e.scientific_importance] }] },
-    { heading: '結果の読み方', blocks: [{ type: 'paragraphs', text: [e.interpretation] }] },
+    { heading: '結果の読み方', blocks: [{ type: 'paragraphs', text: [e.interpretation, ...(e.metrics.length === 0 && e.metrics_note ? [e.metrics_note] : [])] }] },
     { heading: '限界', blocks: [{ type: 'list', items: e.bias_and_limitations }] },
     { heading: '高齢者への適用', blocks: [{ type: 'paragraphs', text: [e.applicability_to_older_adults] }] },
     { heading: '実践との境界', blocks: [{ type: 'paragraphs', text: [e.practice_boundary] }] },
@@ -116,12 +117,22 @@ export function summaryOf(e: ClinicalEvidence, evidenceId: string): Omit<Version
 export interface WorkImportFiles {
   clinical: ClinicalEvidence[];
   metadata: MetadataRecord[];
+  /**
+   * 誰がどう作った下書きか（任意の import-manifest.json）。AI 実行の記録（ai_runs）に残す。
+   * ない場合は従来どおり Work の協力者の下書きとして記録する。モデル名は記録しない（not_recorded）。
+   */
+  manifest?: ImportManifest;
 }
+export interface ImportManifest { producer: string; note: string; input_source_kinds?: string[] }
 
 export async function loadWorkImport(dir = WORK_IMPORT_DIR): Promise<WorkImportFiles> {
   const clinical = JSON.parse(await readFile(dir + 'clinical-evidence.json', 'utf8')) as ClinicalEvidence[];
   const metadata = JSON.parse(await readFile(dir + 'curated-metadata.json', 'utf8')) as MetadataRecord[];
-  return { clinical, metadata };
+  const manifest = await readFile(dir + 'import-manifest.json', 'utf8').then((t) => JSON.parse(t) as ImportManifest, () => undefined);
+  if (manifest && (typeof manifest.producer !== 'string' || !manifest.producer.trim() || typeof manifest.note !== 'string' || !manifest.note.trim())) {
+    throw new Error('import-manifest.json needs non-empty producer and note');
+  }
+  return { clinical, metadata, ...(manifest ? { manifest } : {}) };
 }
 
 /** 取込前の検証。1件でも不正なら何も書かない。 */
@@ -231,14 +242,17 @@ export async function importWorkClinical(db: Db, files?: WorkImportFiles, actor 
 }
 
 async function ensureAiRun(tx: Tx, f: WorkImportFiles): Promise<number> {
-  const note = `${IMPORT_TAG} import (AI-assisted abstract check by the Work collaborator; model id not recorded)`;
+  const note = f.manifest
+    ? `${IMPORT_TAG} import (${f.manifest.note}; model id not recorded)`
+    : `${IMPORT_TAG} import (AI-assisted abstract check by the Work collaborator; model id not recorded)`;
+  const provider = f.manifest?.producer ?? 'work-session';
   const hash = sha256(f.clinical);
   const found = await tx.query<{ ai_run_id: string }>(`SELECT ai_run_id FROM ai_runs WHERE input_hash=$1 AND note=$2`, [hash, note]);
   if (found.rows[0]) return Number(found.rows[0].ai_run_id);
   const r = await tx.query<{ ai_run_id: string }>(
     `INSERT INTO ai_runs (provider, model, purpose, input_hash, input_source_kinds, status, note)
-     VALUES ('work-session','not_recorded','structure_extract',$1,$2,'manual_session',$3) RETURNING ai_run_id`,
-    [hash, ['metadata', 'abstract'], note],
+     VALUES ($4,'not_recorded','structure_extract',$1,$2,'manual_session',$3) RETURNING ai_run_id`,
+    [hash, f.manifest?.input_source_kinds ?? ['metadata', 'abstract'], note, provider],
   );
   return Number(r.rows[0]!.ai_run_id);
 }

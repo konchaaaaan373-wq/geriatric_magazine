@@ -21,7 +21,7 @@
  *   verify progress|list|metrics …   … 照合の進み具合・一覧・所要時間の実測（読み取り専用。照合は作業台で）
  *   integrity list|show|record|confirm|dismiss|resolve|reopen …  … 訂正・撤回通知の裁定（使い方：npm run integrity）
  */
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { config } from './config.ts';
 import { createPool } from './db.ts';
@@ -77,7 +77,8 @@ try {
     case 'import-work': {
       const dir = sub ? (sub.endsWith('/') ? sub : sub + '/') : undefined;
       const r = await importWorkClinical(db, dir ? await loadWorkImport(dir) : undefined, 'cli');
-      const review = await importWorkReview(db, dir, 'cli');
+      // 下書きだけの受け渡し（記事の受け渡し article-manifest.json がないフォルダ）では、記事・自己検証の取込を飛ばす
+      const review = !dir || existsSync(dir + 'article-manifest.json') ? await importWorkReview(db, dir, 'cli') : 'skipped (no article-manifest.json in the folder)';
       console.log(JSON.stringify({ ...r, review }, null, 1));
       break;
     }
