@@ -214,6 +214,28 @@ const ORAL_FUNCTION: ReferenceCluster = {
   ],
 };
 
+// 2026-12-01 に planned から制作対象へ。書誌は PubMed の ESummary で確認（世界転倒ガイドライン 36178003、AGS/BGS 21226685）
+const FALLS: ReferenceCluster = {
+  id: 'falls',
+  name: '転倒',
+  name_en: 'Falls',
+  scope: '転倒リスクの層別化（症例発見・歩行の評価）、多因子のリスク評価、ガイドラインの版と対象の場の違い',
+  topic_ids: ['falls'],
+  stage: 'active',
+  criteria_sets: [
+    { key: 'wfg-2022', family: 'world-falls', label: '世界転倒ガイドライン（2022）', year: 2022, issuer: '高齢者の転倒の世界ガイドライン作業部会', issuer_en: 'Task Force on Global Guidelines for Falls in Older Adults', region: 'international', predecessor: null, edition_labels: ['World Falls Guidelines 2022', 'WFG 2022'],
+      note: 'Age Ageing 2022;51(9):afac205。AGS/BGS の指針の改訂ではなく、新しい国際的な取り組み' },
+    { key: 'ags-bgs-2010', family: 'ags-bgs-falls', label: 'AGS/BGS 転倒予防の診療ガイドライン（2010）', year: 2010, issuer: '米国老年医学会・英国老年医学会', issuer_en: 'American Geriatrics Society / British Geriatrics Society', region: 'international', predecessor: null, edition_labels: ['AGS/BGS 2010'],
+      note: '要約は J Am Geriatr Soc 2011。2001年版からの改訂（2001年版はこの目録に入れていない）' },
+  ],
+  pages: [
+    { id: 'falls', type: 'overview', segment: null, title: '高齢者の転倒リスク評価', intent: '転倒の症例発見・リスクの層別化・多因子の評価の流れ', priority: 1 },
+    { id: 'falls-risk-stratification', type: 'criteria', segment: 'risk-stratification', title: '転倒リスクの層別化（世界転倒ガイドライン2022）', intent: '低・中・高リスクの分け方と、歩行速度・TUG の区切り', criteria_set: 'wfg-2022', priority: 1 },
+    { id: 'falls-guidelines-comparison', type: 'comparison', segment: 'guidelines-comparison', title: '転倒予防のガイドラインの比較', intent: '世界転倒ガイドライン2022 と AGS/BGS 2010 の違い', compares: ['wfg-2022', 'ags-bgs-2010'], priority: 2 },
+    { id: 'falls-ags-bgs-2010', type: 'criteria', segment: 'ags-bgs-2010', title: 'AGS/BGS 転倒予防の診療ガイドライン（2010）', intent: 'AGS/BGS 2010 の構成（旧ガイドライン）', criteria_set: 'ags-bgs-2010', priority: 3 },
+  ],
+};
+
 // 2026-12-01 に planned から制作対象へ。書誌は PubMed の ESummary で確認
 // （Beers 2012 22376048・2015 26446832・2019 30693946・2023 37139824、STOPP/START v1 18218287・v2 25324330・v3 37256475）
 // 国内の指針（高齢者の安全な薬物療法ガイドライン）は版と書誌を確かめてから加える
@@ -364,9 +386,7 @@ export const REFERENCE_CLUSTERS: ReferenceCluster[] = [
   planned('osteoporosis', '骨粗鬆症', 'Osteoporosis', '診断・骨折リスク評価・治療適応の区別', ['osteoporosis'], [
     ['osteoporosis', 'criteria', null, '骨粗鬆症の診断基準', '原発性骨粗鬆症の診断基準と骨折リスク評価'],
   ]),
-  planned('falls', '転倒', 'Falls', '転倒リスク評価・予防・ガイドライン', ['falls'], [
-    ['falls', 'overview', null, '高齢者の転倒リスク評価', 'リスク評価の方法と予防のガイドライン'],
-  ]),
+  FALLS,
   // バックログ R18（2026-12-01 の照合で目録の抜けとして見つかった）
   planned('pressure-injury', '褥瘡', 'Pressure injury', '定義・発生リスクの評価・重症度の分類の区別', ['pressure-injury'], [
     ['pressure-injury', 'overview', null, '褥瘡とは', '褥瘡の定義・発生要因・評価の流れ'],
