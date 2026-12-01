@@ -12,6 +12,7 @@ import { CARD_CHECKLIST, cardAssetId } from '../../pipeline/evidence-card-conten
 import { recordIntegrityCandidate } from '../../pipeline/integrity.ts';
 import { parsePermissionArgs, recordSourcePermission } from '../../pipeline/permissions.ts';
 import { pubmedAbstractAcquisitionPermitted } from '../../pipeline/daily.ts';
+import { seedAll } from '../../pipeline/seed.ts';
 import { loadModel, selectForChannel } from '../../pipeline/snapshot.ts';
 import { verifyPublicSnapshot } from '../../pipeline/published-snapshot.ts';
 import { setPassphrase } from '../../pipeline/auth.ts';
@@ -180,5 +181,21 @@ describe('recording a source permission (abstract use decided by the owner, 2026
     expect(await pubmedAbstractAcquisitionPermitted(db)).toBe(true);
     const a = (await db.query(`SELECT detail FROM audit_events WHERE action='record_source_permission' ORDER BY audit_id DESC LIMIT 1`)).rows[0].detail;
     expect(a.note).toMatch(/公開しない/);
+  });
+});
+
+describe('re-running the seed (db:seed / setup:local) keeps human decisions on source permissions', () => {
+  it('does not reset a recorded decision to the seed defaults', async () => {
+    const perm = async (src: string, kind: string) => (await db.query(`SELECT acquire, store, publish, approved_by FROM source_permissions WHERE source_id=$1 AND data_kind=$2`, [src, kind])).rows[0];
+    // 人が PubMed の書誌の公開を止め、J-STAGE を許可したとする
+    await recordSourcePermission(db, { sourceId: 'DB-PUBMED', dataKind: 'metadata', reviewerId: rev, values: { publish: 'denied' }, note: '試験：公開を止める' });
+    await recordSourcePermission(db, { sourceId: 'GL-NICE', dataKind: 'metadata', reviewerId: rev, values: { acquire: 'allowed', store: 'allowed' }, note: '試験：取得を許可' });
+    await seedAll(db, { log: () => {} });
+    await seedAll(db, { log: () => {} });
+    expect(await perm('DB-PUBMED', 'metadata')).toMatchObject({ publish: 'denied', approved_by: rev });
+    expect(await perm('GL-NICE', 'metadata')).toMatchObject({ acquire: 'allowed', store: 'allowed', approved_by: rev });
+    expect(await perm('DB-PUBMED', 'abstract')).toMatchObject({ acquire: 'conditional', approved_by: rev }); // 先の試験で記録した判断
+    // 判断のない行には初期値が入る
+    expect(await perm('GL-MINDS', 'metadata')).toMatchObject({ acquire: 'denied', approved_by: null });
   });
 });

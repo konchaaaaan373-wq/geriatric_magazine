@@ -38,12 +38,14 @@ export async function seedAll(db: Db, opts: { log?: (s: string) => void } = {}) 
       );
       await tx.query(`INSERT INTO source_permissions (source_id, data_kind) VALUES ($1,'metadata') ON CONFLICT DO NOTHING`, [s.source_id]);
     }
+    // 以下の初期値は、人が判断を記録した行（approved_by あり。npm run review -- permit-source）を上書きしない。
+    // 種データの投入（db:seed・setup:local）は何度でも走るため、無条件に書くと人の判断が初期値に戻ってしまう。
     // DB-PUBMED の書誌：Phase 1 で「metadata_candidate_only」（識別子・書誌は出典付き保存候補）と整理済み。
     // 条件付き（conditional）であり、人の承認（approved_by）は未記録。抄録・AI処理は unknown のまま。
     await tx.query(
       `UPDATE source_permissions SET acquire='conditional', store='conditional', publish='conditional',
          evidence_url='https://www.ncbi.nlm.nih.gov/home/about/policies/'
-       WHERE source_id='DB-PUBMED' AND data_kind='metadata'`,
+       WHERE source_id='DB-PUBMED' AND data_kind='metadata' AND approved_by IS NULL`,
     );
     await tx.query(
       `INSERT INTO source_permissions (source_id, data_kind, acquire, store, ai_process, publish, evidence_url)
@@ -53,10 +55,10 @@ export async function seedAll(db: Db, opts: { log?: (s: string) => void } = {}) 
     // J-STAGE API 由来は 24 時間を超えて保存しない
     await tx.query(
       `UPDATE source_permissions SET store='conditional', max_retention=interval '23 hours', evidence_url='https://www.jstage.jst.go.jp/static/pages/WebAPI/-char/ja'
-       WHERE source_id='DB-JSTAGE' AND data_kind='metadata'`,
+       WHERE source_id='DB-JSTAGE' AND data_kind='metadata' AND approved_by IS NULL`,
     );
     for (const id of ['GL-MINDS', 'GL-NICE']) {
-      await tx.query(`UPDATE source_permissions SET acquire='denied', store='denied', ai_process='denied', publish='denied' WHERE source_id=$1`, [id]);
+      await tx.query(`UPDATE source_permissions SET acquire='denied', store='denied', ai_process='denied', publish='denied' WHERE source_id=$1 AND approved_by IS NULL`, [id]);
     }
     for (const t of ed.topics) {
       await tx.query(`INSERT INTO topics (topic_id, name_ja, name_en, sort_order) VALUES ($1,$2,$3,$4) ON CONFLICT (topic_id) DO NOTHING`, [
