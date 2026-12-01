@@ -90,3 +90,18 @@ Work の負担を減らすため、Claude が PubMed の抄録（一部は PMC �
 - 様式（MNA-SF・EAT-10・OF-5 の質問文・MMSE・MoCA）は転載していない。OF-5 の原典（Geriatr Gerontol Int 2024）は PMC の記載で CC BY 4.0 だが、利用の判断は人が行う
 - 取込：`npm run import:reference -- <手元に置いた非公開ファイル>`。開発用の DB で4本とも取り込めること、作業台の目録の順に並ぶことを確かめた
 - Work に頼みたいこと：上の「表を作れていないもの」の原典の確認（日本語の原典を含む）。下書きの文の書き直しは不要
+
+## 追記（2026-12-01）：せん妄を制作対象に
+
+目録の `delirium` を planned から制作対象にした（7ページ）。書誌は PubMed の ESummary で確かめた。
+
+| ページ | 基準セット・版の名称 |
+| --- | --- |
+| `delirium`・`delirium-assessment`・`delirium-cam`／`delirium-4at`・`delirium-cam-vs-4at`／`delirium-cam-icu`・`delirium-3d-cam` | `cam-1990`：「CAM 1990」「CAM」、`cam-icu-2001`：「CAM-ICU」、`cam-3d-2014`：「3D-CAM」、`four-at-2014`：「4AT」 |
+
+- CAM：Ann Intern Med 1990;113:941-8（PMID 2240918）
+- CAM-ICU：JAMA 2001;286:2703-10（PMID 11730446）。CAM を人工呼吸中の ICU の患者向けに改変した別の尺度
+- 3D-CAM：Ann Intern Med 2014;161:554-61（PMID 25329203）。CAM の判定の手順に沿った構造化面接
+- 4AT：Age Ageing 2014;43:496-502（PMID 24590568、最初の検証）、BMC Med 2019;17:138（PMID 31337404、多施設の診断精度研究。筆頭著者は Shenkin）
+- **確かめられなかった点**：NICE のせん妄のガイドライン（CG103）の版と更新日（この環境から nice.org.uk に届かない）、国内の指針（日本総合病院精神医学会など）の版、各尺度の日本語版の原典と利用条件
+- 注意：CAM・CAM-ICU・3D-CAM の様式と訓練用資料は転載しない（利用条件は R04）。4AT は公式サイトの利用条件を確かめる
