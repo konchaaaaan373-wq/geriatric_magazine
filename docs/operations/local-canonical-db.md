@@ -62,6 +62,14 @@ npm run review:serve -- --reviewer owner      # パスフレーズを入力し�
 
 作業台はこの PC の中だけで動き、インターネットには出ません。
 
+## 5.1 重要な研究を追加する
+読みたい・載せたい研究の PMID がわかっていれば、その場で追加できます（定期実行ではありません）。抄録の取得許可（4.）の記録が必要です。
+
+```sh
+npm run add:pmid -- --topic frailty --live 35521829 39964054   # テーマは cga / frailty / polypharmacy など（複数可）
+```
+書誌を取り込み、書誌カードを確認待ちに置きます（抄録は保存しません）。要約の下書きは別に作ります（8.）。
+
 ## 6. サイトに出す
 ```sh
 npm run snapshot:publish -- --source db       # 承認済みだけの公開用スナップショットを作り、検査する。中身が同じなら changed=false

@@ -29,6 +29,7 @@ import { migrate } from './migrate.ts';
 import { seedAll } from './seed.ts';
 import { writeSnapshot } from './snapshot.ts';
 import { runDaily } from './daily.ts';
+import { addByPmid } from './collect-add.ts';
 import { cardQueue, publishApproved, syncEvidenceCards } from './evidence-card.ts';
 import { parsePermissionArgs, recordSourcePermission } from './permissions.ts';
 import { backup, restore, tableCounts } from './backup.ts';
@@ -72,6 +73,20 @@ try {
         const { appendFile } = await import('node:fs/promises');
         await appendFile(process.env['GITHUB_OUTPUT'], `deploy_needed=${r.deploy_needed}\n`);
       }
+      break;
+    }
+    case 'add-pmid': {
+      // npm run add:pmid -- --topic frailty [--topic cga] --live <PMID …>
+      const args = [sub, ...rest].filter((x): x is string => !!x);
+      const topics: string[] = [];
+      const pmids: string[] = [];
+      for (let i = 0; i < args.length; i++) {
+        if (args[i] === '--topic') topics.push(args[++i] ?? '');
+        else if (args[i] !== '--live') pmids.push(args[i]!);
+      }
+      const r = await addByPmid(db, pmids, { topics, live: args.includes('--live'), actor: 'cli' });
+      console.log(JSON.stringify({ ingestion: r.ingestion, cards_created: r.cards.created.length }, null, 1));
+      if (r.ingestion.status !== 'succeeded') process.exitCode = 1;
       break;
     }
     case 'import-work': {

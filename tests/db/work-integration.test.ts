@@ -7,6 +7,7 @@ import type { Db } from '../../pipeline/db.ts';
 import { runIngestion } from '../../pipeline/ingest.ts';
 import { importWorkClinical, loadWorkImport, type WorkImportResult } from '../../pipeline/import/work-clinical.ts';
 import { pubmedAbstractAcquisitionPermitted, pubmedFetcher } from '../../pipeline/daily.ts';
+import { addByPmid } from '../../pipeline/collect-add.ts';
 import { publish, recordReview, submitForReview } from '../../pipeline/editorial.ts';
 import { correctOutcome, verifyField } from '../../pipeline/review/actions.ts';
 import { DESIGN_LABELS } from '../../pipeline/design.ts';
@@ -246,3 +247,20 @@ describe('the scheduled PubMed path (EFetch connector, network mocked)', () => {
     expect(after.toISOString()).toBe(before.toISOString());
   });
 });
+
+describe('adding important studies by PMID (manual, one-shot)', () => {
+  it('needs the abstract permission and known topics, then ingests and queues a bibliographic card', async () => {
+    const { http } = mockHttp('pubmed', () => new Response(xml(['900777']), { status: 200 }));
+    await db.query(`UPDATE source_permissions SET acquire='unknown' WHERE source_id='DB-PUBMED' AND data_kind='abstract'`);
+    await expect(addByPmid(db, ['900777'], { topics: ['frailty'], http })).rejects.toThrow(/抄録の取得許可/);
+    await db.query(`UPDATE source_permissions SET acquire='conditional' WHERE source_id='DB-PUBMED' AND data_kind='abstract'`);
+    await expect(addByPmid(db, ['900777'], { topics: ['nope'], http })).rejects.toThrow(/不明なテーマ/);
+    await expect(addByPmid(db, ['12a'], { topics: ['frailty'], http })).rejects.toThrow(/数字だけ/);
+    const r = await addByPmid(db, ['900777'], { topics: ['frailty'], http });
+    expect(r.ingestion).toMatchObject({ status: 'succeeded', inserted: 1 });
+    const id = r.ingestion.evidenceIds[0]!;
+    expect(r.cards.created).toContain(`card-${id}`);
+    expect(await n(`SELECT count(*)::int n FROM record_topics WHERE evidence_id=$1 AND topic_id='frailty'`, [id])).toBe(1);
+  });
+});
+
