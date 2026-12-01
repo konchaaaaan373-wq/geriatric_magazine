@@ -23,7 +23,7 @@ import {
   syncAutoIssues, unverifyOutcome, verifyField, verifyMany, verifyOutcome, ReviewConflict, type VerifyItem, CHECKLIST, type OutcomePatch,
 } from '../pipeline/review/actions.ts';
 import { assetDetail, evidenceDetail, reviewQueue, versionDiff } from '../pipeline/review/model.ts';
-import { renderAsset, renderDiff, renderError, renderEvidence, renderIntegrity, renderQueue, type PageContext } from '../pipeline/review/render.ts';
+import { queueOrder, renderAsset, renderDiff, renderError, renderEvidence, renderIntegrity, renderQueue, type PageContext } from '../pipeline/review/render.ts';
 import { confirmIntegrity, dismissIntegrity, IntegrityError, listIntegrity, reopenIntegrity, resolveIntegrity } from '../pipeline/integrity.ts';
 import type { ReferenceCriterion } from '../pipeline/reference/types.ts';
 import { renderConcept } from '../pipeline/review/render-concept.ts';
@@ -119,7 +119,11 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
         let m = url.pathname.match(/^\/evidence\/(GME-\d{6})$/);
         if (m) {
           const d = await evidenceDetail(db, m[1]!);
-          return d ? send(res, 200, renderEvidence(ctx, d)) : send(res, 404, renderError(ctx, 404, '研究が見つかりません。'));
+          if (!d) return send(res, 404, renderError(ctx, 404, '研究が見つかりません。'));
+          // 一覧と同じ順番で、次の研究へ（ひとりで続けて処理するため）
+          const order = queueOrder((await reviewQueue(db)).evidence).map((e) => e.evidence_id);
+          const i = order.indexOf(m[1]!);
+          return send(res, 200, renderEvidence(ctx, d, { next: i >= 0 ? order[i + 1] ?? null : order[0] ?? null }));
         }
         m = url.pathname.match(/^\/concept\/([A-Za-z0-9_.-]+)$/);
         if (m) {
@@ -260,6 +264,12 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
             case 'approve': {
               const checklist = Object.fromEntries(CHECKLIST.map(([k]) => [k, f.get(k) === '1']));
               const assetId = f.get('asset_id') ?? '';
+              // 未提出の版は、提出（自動照合の更新）を行ってから承認する（本人ひとりの運用で操作を1回減らす）
+              const st = (await db.query<{ editorial_status: string }>(`SELECT editorial_status FROM editorial_assets WHERE asset_id=$1`, [assetId])).rows[0]?.editorial_status;
+              if (st && ['draft', 'changes_requested', 'needs_recheck'].includes(st)) {
+                const s = await submitAsset(db, { actorId: reviewerId, assetId });
+                if (s.blocking) return go('err', `提出しました。自動照合で重大な未確認事項が ${s.blocking} 件見つかったため、承認していません。`);
+              }
               await approveAsset(db, { reviewerId, assetId, expectedVersionNo: Number(f.get('version_no')), checklist, note: textOrNull(f.get('note')) });
               // 本人ひとりが承認と公開を担う運用のため、続けて公開できる（DB が承認・通知・役割を確かめる。失敗しても承認は残る）
               if (f.get('publish_now') !== '1') return go('ok', '承認しました。公開は別の操作です。');

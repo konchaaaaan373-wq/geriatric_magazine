@@ -326,3 +326,42 @@ describe('the queue puts studies that are ready to approve first', () => {
   });
 });
 
+
+describe('submit and approve in one step (one reviewer)', () => {
+  it('approves a draft version from the screen after submitting it (auto checks run first)', async () => {
+    const { CHECKLIST } = await import('../../pipeline/review/actions.ts');
+    const { createVersion } = await import('../../pipeline/editorial.ts');
+    const { withTx } = await import('../../pipeline/db.ts');
+    await db.query(`INSERT INTO editorial_assets (asset_id, asset_kind, audience, slug) VALUES ('one-step-article','article','public','one-step-article')`);
+    await withTx(db, (tx) => createVersion(tx, { assetId: 'one-step-article', title: '試験の記事', body: [{ heading: '', blocks: [{ type: 'paragraphs', text: ['数値を含まない試験の本文'] }] }], evidence: [], createdByKind: 'human' }));
+    const s = await startReviewServer({ db, reviewerId: rev, passphrase: TEST_PASSPHRASE, port: 0 });
+    const u = new URL(s.url);
+    try {
+      const page = await (await fetch(new URL('/asset/one-step-article', s.url), { headers: { host: u.host } })).text();
+      expect(page).toContain('この版を承認する');
+      const body = new URLSearchParams({ csrf: s.csrf, op: 'approve', asset_id: 'one-step-article', version_no: '1', back: '/asset/one-step-article' });
+      for (const [k] of CHECKLIST) body.append(k, '1');
+      const res = await fetch(new URL('/action', s.url), { method: 'POST', redirect: 'manual', headers: { host: u.host, 'content-type': 'application/x-www-form-urlencoded' }, body: body.toString() });
+      expect(decodeURIComponent(res.headers.get('location') ?? '')).toContain('承認しました');
+      expect((await db.query(`SELECT editorial_status FROM editorial_assets WHERE asset_id='one-step-article'`)).rows[0].editorial_status).toBe('approved');
+    } finally {
+      await new Promise((r) => s.server.close(r));
+    }
+  });
+});
+
+describe('moving to the next study', () => {
+  it('the study page links to the next study in queue order', async () => {
+    const q = (await reviewQueue(db)).evidence;
+    const { queueOrder } = await import('../../pipeline/review/render.ts');
+    const order = queueOrder(q).map((e) => e.evidence_id);
+    const s = await startReviewServer({ db, reviewerId: rev, passphrase: TEST_PASSPHRASE, port: 0 });
+    const u = new URL(s.url);
+    try {
+      const html = await (await fetch(new URL(`/evidence/${order[0]}`, s.url), { headers: { host: u.host } })).text();
+      expect(html).toContain(`href="/evidence/${order[1]}">次の研究へ`);
+    } finally {
+      await new Promise((r) => s.server.close(r));
+    }
+  });
+});

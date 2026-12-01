@@ -22,6 +22,7 @@
  *   integrity list|show|record|confirm|dismiss|resolve|reopen …  … 訂正・撤回通知の裁定（使い方：npm run integrity）
  */
 import { existsSync, mkdirSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { config } from './config.ts';
 import { createPool } from './db.ts';
@@ -94,6 +95,21 @@ try {
     case 'candidates': {
       const i = [sub, ...rest].indexOf('--limit');
       console.log(formatCandidates(await articleCandidates(db, i >= 0 ? Number([sub, ...rest][i + 1]) || 10 : 10)));
+      break;
+    }
+    case 'drafts-check': {
+      // npm run drafts:check -- <フォルダ>：取込の形式の検査と、数値が抄録に実在するかの自己検査をまとめて行う（取り込む前に）
+      if (!sub) throw new Error('drafts:check <下書きのフォルダ（clinical-evidence.json・curated-metadata.json・abstracts.json）>');
+      const dir = sub.endsWith('/') ? sub : `${sub}/`;
+      const files = await loadWorkImport(dir);
+      const formErrors = validateWorkImport(files);
+      const { checkProvenance } = await import('../scripts/check-draft-provenance.ts');
+      const abstracts = JSON.parse(await readFile(`${dir}abstracts.json`, 'utf8'));
+      const issues = checkProvenance(files.clinical, abstracts);
+      for (const e of formErrors) console.log(`[form] ${e}`);
+      for (const i of issues) console.log(`[${i.rule}] ${i.evidence_id}: ${i.detail}`);
+      console.log(`${files.clinical.length} 件の下書き・効果量 ${files.clinical.reduce((n, e) => n + e.metrics.length, 0)} 件：形式の問題 ${formErrors.length} 件、数値の出どころの指摘 ${issues.length} 件`);
+      if (formErrors.length || issues.length) process.exitCode = 1;
       break;
     }
     case 'drafts-prepare': {
