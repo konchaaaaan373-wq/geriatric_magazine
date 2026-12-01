@@ -101,12 +101,15 @@ export function markNumbers(text: string, numbers: TokenMatch[]): string {
 const LEGEND = `<p class="legend note"><span><mark class="n-verified">0.93</mark> 照合済みの値と一致</span><span><mark class="n-unverified">0.76</mark> 一致するが未照合</span><span><mark class="n-unmatched">564</mark> 根拠に見当たらない</span></p>`;
 
 // ------------------------------------------------------------------
+/** すべて照合済みで重大な未確認事項（研究・要約）がなく、要約が未承認の研究は「承認できる」 */
+export const readyToApprove = (e: QueueEvidence) => e.outcomes_verified === e.outcomes && e.fields_verified === e.fields && e.fields > 0 && !e.blocking && !e.summary_blocking
+  && !!e.summary_status && ['draft', 'in_review', 'changes_requested', 'needs_recheck'].includes(e.summary_status);
+/** 一覧の順番：承認できる研究を先頭に（研究の画面の「次の研究へ」も同じ順番） */
+export const queueOrder = (xs: QueueEvidence[]) => [...xs].sort((a, b) => Number(readyToApprove(b)) - Number(readyToApprove(a)));
+
 export function renderQueue(ctx: PageContext, q: { evidence: QueueEvidence[]; assets: QueueAsset[]; concepts?: ConceptQueueRow[]; cardsWaiting?: number }): string {
-  // すべて照合済みで重大な未確認事項がなく、要約が未承認の研究は「承認できる」。先頭に並べ、次に手を付けるものを探す手間を減らす
-  const ready = (e: QueueEvidence) => e.outcomes_verified === e.outcomes && e.fields_verified === e.fields && e.fields > 0 && !e.blocking && !e.summary_blocking
-    && !!e.summary_status && ['draft', 'in_review', 'changes_requested', 'needs_recheck'].includes(e.summary_status);
-  const evidence = [...q.evidence].sort((a, b) => Number(ready(b)) - Number(ready(a)));
-  const ev = evidence.map((e) => `<tr><td><a href="/evidence/${esc(e.evidence_id)}">${esc(e.evidence_id)}</a>${ready(e) ? ' <span class="badge b-ok">承認できる</span>' : ''}<br><span class="note">PMID ${esc(e.pmid ?? '—')}</span></td>
+  const evidence = queueOrder(q.evidence);
+  const ev = evidence.map((e) => `<tr><td><a href="/evidence/${esc(e.evidence_id)}">${esc(e.evidence_id)}</a>${readyToApprove(e) ? ' <span class="badge b-ok">承認できる</span>' : ''}<br><span class="note">PMID ${esc(e.pmid ?? '—')}</span></td>
     <td>${esc(e.title)}</td><td class="counts">${e.outcomes_verified}/${e.outcomes}</td><td class="counts">${e.fields_verified}/${e.fields}</td>
     <td>${e.blocking ? `<span class="badge b-bad">重大 ${e.blocking}</span> ` : ''}${e.advisory ? `<span class="badge b-warn">注意 ${e.advisory}</span>` : ''}${!e.blocking && !e.advisory ? '—' : ''}</td>
     <td>${e.summary_status ? editorialBadge(e.summary_status) : '—'}</td></tr>`).join('');
@@ -204,7 +207,7 @@ function fieldRow(ctx: PageContext, f: FieldRow, back: string): string {
       <label>位置（必須）<input type="text" name="locator" required></label><button>修正して照合済みにする</button></form></details>`}</td></tr>`;
 }
 
-export function renderEvidence(ctx: PageContext, d: EvidenceDetail): string {
+export function renderEvidence(ctx: PageContext, d: EvidenceDetail, nav: { next?: string | null } = {}): string {
   const back = `/evidence/${d.header.evidence_id}`;
   const ids = d.header.identifiers.map((i) => (i.url ? `<a href="${esc(i.url)}" rel="noreferrer noopener" target="_blank">${esc(i.type.toUpperCase())} ${esc(i.value)}</a>` : `${esc(i.type)} ${esc(i.value)}`)).join('・');
   const mentions = (o: OutcomeRow) => d.citing.flatMap((c) => c.paragraphs.filter((p) => p.numbers.some((n) => n.matches.some((m) => m.outcomeId === o.outcome_id))).map((p) => ({ c, p })));
@@ -224,7 +227,7 @@ export function renderEvidence(ctx: PageContext, d: EvidenceDetail): string {
   const open = d.issues.filter((i) => i.status === 'open');
   const closed = d.issues.filter((i) => i.status !== 'open');
   const hist = d.history.map((h) => `<tr><td>${esc(h.created_at.slice(0, 16).replace('T', ' '))}</td><td>${esc(h.reviewer_id)}</td><td>${esc(h.action)}</td><td>${esc(h.outcome_id ?? h.field_key)}</td><td>${esc(h.locator ?? '')}</td><td>${esc(h.note ?? '')}</td></tr>`).join('');
-  return layout(ctx, d.header.evidence_id, `<p><a href="/">← 一覧</a></p>
+  return layout(ctx, d.header.evidence_id, `<p><a href="/">← 一覧</a>${nav.next ? `　<a href="/evidence/${esc(nav.next)}">次の研究へ（${esc(nav.next)}）→</a>` : ''}</p>
 <h1>${esc(d.header.title_ja ?? d.header.title_original)}</h1><p class="note">${esc(d.header.title_original)}<br>${esc(d.header.journal ?? '')} ${esc(d.header.pub_year ?? '')}・${esc(d.header.evidence_id)}・${ids}</p>
 <h2>未確認事項（未解決 ${open.length}）</h2>${open.map((i) => issueBlock(ctx, i, back)).join('') || '<p class="note">未解決の事項はありません。</p>'}${raiseForm(ctx, { evidence_id: d.header.evidence_id }, back)}
 <h2>結果の数値（照合済み ${d.outcomes.filter((o) => o.verified_by).length}/${d.outcomes.length}）</h2>${LEGEND}${rows || '<p>結果の記録はありません。</p>'}

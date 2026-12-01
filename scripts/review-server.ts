@@ -21,7 +21,7 @@ import {
   syncAutoIssues, unverifyOutcome, verifyField, verifyMany, verifyOutcome, ReviewConflict, type VerifyItem, CHECKLIST, type OutcomePatch,
 } from '../pipeline/review/actions.ts';
 import { assetDetail, evidenceDetail, reviewQueue, versionDiff } from '../pipeline/review/model.ts';
-import { renderAsset, renderDiff, renderError, renderEvidence, renderIntegrity, renderQueue, type PageContext } from '../pipeline/review/render.ts';
+import { queueOrder, renderAsset, renderDiff, renderError, renderEvidence, renderIntegrity, renderQueue, type PageContext } from '../pipeline/review/render.ts';
 import { confirmIntegrity, dismissIntegrity, IntegrityError, listIntegrity, reopenIntegrity, resolveIntegrity } from '../pipeline/integrity.ts';
 import type { ReferenceCriterion } from '../pipeline/reference/types.ts';
 import { renderConcept } from '../pipeline/review/render-concept.ts';
@@ -106,7 +106,11 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
         let m = url.pathname.match(/^\/evidence\/(GME-\d{6})$/);
         if (m) {
           const d = await evidenceDetail(db, m[1]!);
-          return d ? send(res, 200, renderEvidence(ctx, d)) : send(res, 404, renderError(ctx, 404, '研究が見つかりません。'));
+          if (!d) return send(res, 404, renderError(ctx, 404, '研究が見つかりません。'));
+          // 一覧と同じ順番で、次の研究へ（ひとりで続けて処理するため）
+          const order = queueOrder((await reviewQueue(db)).evidence).map((e) => e.evidence_id);
+          const i = order.indexOf(m[1]!);
+          return send(res, 200, renderEvidence(ctx, d, { next: i >= 0 ? order[i + 1] ?? null : order[0] ?? null }));
         }
         m = url.pathname.match(/^\/concept\/([A-Za-z0-9_.-]+)$/);
         if (m) {

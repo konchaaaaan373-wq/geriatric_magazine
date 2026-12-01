@@ -349,3 +349,19 @@ describe('submit and approve in one step (one reviewer)', () => {
     }
   });
 });
+
+describe('moving to the next study', () => {
+  it('the study page links to the next study in queue order', async () => {
+    const q = (await reviewQueue(db)).evidence;
+    const { queueOrder } = await import('../../pipeline/review/render.ts');
+    const order = queueOrder(q).map((e) => e.evidence_id);
+    const s = await startReviewServer({ db, reviewerId: rev, passphrase: TEST_PASSPHRASE, port: 0 });
+    const u = new URL(s.url);
+    try {
+      const html = await (await fetch(new URL(`/evidence/${order[0]}`, s.url), { headers: { host: u.host } })).text();
+      expect(html).toContain(`href="/evidence/${order[1]}">次の研究へ`);
+    } finally {
+      await new Promise((r) => s.server.close(r));
+    }
+  });
+});
