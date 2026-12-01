@@ -46,3 +46,28 @@ Work の `Reference_Bundle_20261130.json`（フレイル・サルコペニアの
 - 本人の方針：当面はエビデンス（研究紹介）と記事を淡々と出し、インタビュー・論説は事業化の後。論説（Perspective）の仕組みは試作のまま置き、追加の作業はしない。上の4は保留。
 - 作業台の基本概念の一覧を目録の優先度の順にし、基準ページの「網羅」（`criteria_coverage`）を監修者が記録できるようにした（`docs/review-workbench.md`）。
 
+
+## 追記（2026-12-01）：低栄養・嚥下・口腔機能・CGA の目録（本人の優先③）
+目録（`pipeline/reference/catalog.ts`）に4クラスタのページと基準セットを入れた（`stage: 'active'`、医学的内容なし）。Work に、次の形式で非公開の受け渡し（`work-reference/1`）の制作をお願いしたい。ページ ID と基準の `edition` の表記は目録に合わせる。
+
+| クラスタ | ページ（優先度1から） | 基準セットと `edition` の表記 |
+|---|---|---|
+| 低栄養 `malnutrition` | `malnutrition`（概念）・`malnutrition-glim`・`malnutrition-screening`／`malnutrition-criteria-comparison`・`malnutrition-mna-sf`／`malnutrition-espen-2015`・`malnutrition-mna-sf-2001`・`malnutrition-glim-history` | `glim-2019`：「GLIM 2019」「GLIM基準」、`espen-2015`：「ESPEN 2015」、`mna-sf-2009`：「MNA-SF 2009」、`mna-sf-2001`：「MNA-SF 2001」 |
+| 嚥下障害 `dysphagia` | `dysphagia`・`dysphagia-screening`・`dysphagia-diet-2021`／`dysphagia-diet-classification`・`dysphagia-severity`・`dysphagia-instrumental`／`dysphagia-iddsi`・`dysphagia-diet-2013` | `jsdr-diet-2021`：「学会分類2021」、`jsdr-diet-2013`：「学会分類2013」、`iddsi`：「IDDSI」 |
+| 口腔機能 `oral-function` | `oral-function`・`oral-hypofunction`・`oral-frailty`／`oral-frailty-vs-hypofunction`／`oral-ohat` | `oral-hypofunction-2016`：「日本老年歯科医学会 2016」、`oral-frailty-2024`：「OF-5」「3学会合同ステートメント 2024」 |
+| CGA `cga` | `cga`・`cga-cga7`・`cga-adl-iadl`・`cga-cognition`／`cga-guideline-2024`・`cga-mood-motivation`／`cga-caregiver-burden` | なし（尺度のページ） |
+
+**書誌の確認（Claude、2026-12-01）**：PubMed の書誌（E-utilities）と学会の公表ページで確かめた主な原典。値・定義は確かめていない（Work と監修者の照合の対象）。
+- GLIM：Clin Nutr 2019;38(1):1-9（PMID 30181091）、JPEN 2019;43(1):32-40（PMID 30175461）。指針：筋肉量 2022（PMID 35450768・35437785）、炎症 2024（PMID 38238189・38221842）、5年の更新 2025（PMID 40222089・40223699）
+- ESPEN 2015：Clin Nutr 2015;34(3):335-40（PMID 25799486）
+- MNA-SF：2001（PMID 11382797）、2009年改訂（PMID 19812868）
+- 学会分類2021：日摂食嚥下リハ会誌 2021;25(2):135-149、英語版 PMID 37859852。学会分類2013：同誌 2013;17(3):255-267
+- IDDSI：Dysphagia 2017;32(2):293-314（PMID 27913916）。文書の版は iddsi.org の公表による
+- EAT-10：PMID 19140539、FOIS：PMID 16084801、RSST：リハビリテーション医学 2000;37(6)
+- 口腔機能低下症：老年歯科医学 2016;31(2):81-99、Gerodontology 2018（PMID 29882364）
+- オーラルフレイル 3学会合同ステートメント（2024年4月1日）、英語版 Geriatr Gerontol Int 2024（PMID 39375858）。OFI-8：PMID 33529863
+- CGA：Rubenstein 1984（PMID 6390207）、Cochrane 2017（PMID 28898390）。『高齢者総合機能評価（CGA）に基づく診療・ケアガイドライン2024』（日本老年医学会ほか）。旧ガイドライン 2003
+- Barthel（PMID 14258950）、Katz（PMID 14044222）、Lawton（PMID 5349366）、MMSE（PMID 1202204）、MoCA（PMID 15817019）、MoCA-J（PMID 20141536）、DASC-21（PMID 27018290）、J-ZBI_8（PMID 14579721）
+- **確かめられなかった点**：MWST・フードテスト・DSS の初出（1999年度の厚生科学研究の報告書。年・題の表記に揺れ）、JSPEN の GLIM の正式な支持声明と公式和訳、口腔機能低下症の診断基準の学会による改訂（2024年に改訂があったかは未確認）、オーラルフレイルという語の初出
+
+**注意**：MNA-SF・EAT-10・OHAT・各種の ADL／認知尺度は、様式の転載をしない（独自の要約と原典へのリンク）。利用条件は原典ごとに「原典と利用判断」で記録する（バックログ R04）。日本老年医学会誌に CGA の尺度の著作権の解説がある（日老医誌 58(1)）。
