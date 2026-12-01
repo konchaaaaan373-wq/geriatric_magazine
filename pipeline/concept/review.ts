@@ -187,6 +187,28 @@ export async function checkConceptItem(db: Db, i: {
   });
 }
 
+/**
+ * 複数の項目を一度に「照合済み」にする（優先②：操作数の削減）。項目ごとに原典の位置が必要で、
+ * 人が項目ごとにチェックしたものだけを送る（全選択は作業台に置かない）。すべて同じ版に対して1つのトランザクションで記録し、
+ * 1件でも記録できなければ（版が変わった・項目がない等）何も記録しない。
+ */
+export async function verifyConceptItems(db: Db, i: { reviewerId: string; assetId: string; expectedVersionNo: number; items: { itemId: string; locator: string }[] }) {
+  if (i.items.length === 0) throw new Error('照合済みにする項目にチェックを入れてください。');
+  const missing = i.items.filter((x) => !x.locator?.trim()).map((x) => x.itemId);
+  if (missing.length) throw new Error(`照合には、原典の該当箇所が必要です（${missing.join('、')}）。`);
+  if (new Set(i.items.map((x) => x.itemId)).size !== i.items.length) throw new Error('同じ項目が重複しています。');
+  return withTx(db, async (tx) => {
+    const cur = await lockCurrent(tx, i.assetId, i.expectedVersionNo);
+    for (const x of i.items) {
+      await tx.query(
+        `INSERT INTO concept_item_checks (asset_id, version_id, item_id, item_hash, action, reviewer_id, locator) VALUES ($1,$2,$3,'','verify',$4,$5)`,
+        [i.assetId, cur.versionId, x.itemId, i.reviewerId, x.locator.trim()]);
+    }
+    await audit(tx, i.reviewerId, 'concept_item_verify_batch', i.assetId, { item_ids: i.items.map((x) => x.itemId), version_no: cur.versionNo });
+    return { verified: i.items.length };
+  });
+}
+
 export type CriterionPatch = Partial<Pick<ReferenceCriterion, 'edition' | 'role' | 'component' | 'population' | 'age' | 'sex' | 'method' | 'normalization' | 'comparator' | 'value' | 'unit' | 'locator' | 'note'>>;
 
 /** 人の新しい版を作り、内容が変わらない項目について同じ人の照合を引き継ぐ */

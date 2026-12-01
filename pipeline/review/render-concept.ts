@@ -70,6 +70,15 @@ function publishSection(ctx: PageContext, d: ConceptDetail): string {
   return `<h2 id="publish">公開</h2><p>${state}</p>${h.editorial_status === 'published' && live === h.version_no ? `<p class="note">公開の記録は済んでいます。まだ公開版のサイトに出ていなければ、端末で次の手順を行います。</p>${SNAPSHOT_STEPS}` : ''}${publishForm}${stopForm}`;
 }
 
+/** ページ全体の照合フォーム。項目ごとのチェックと位置は form 属性でこのフォームに属する（入れ子のフォームを作らない） */
+function batchForm(ctx: PageContext, d: ConceptDetail): string {
+  const left = d.items.filter((i) => !i.verified).length;
+  if (!left || !can(ctx, 'verifier')) return '';
+  return `<form id="batch-verify" method="post" action="/action">${hidden(ctx, { op: 'concept_check_batch', asset_id: d.header.asset_id, version_no: d.header.version_no, back: `/concept/${d.header.asset_id}` })}
+    <p class="note">未照合 ${left} 件。項目ごとに原典で確かめ、一致したものにチェックを入れて、まとめて記録できます（全選択はありません）。1件ずつなら各項目の「この項目だけ照合済みにする」。記録の後は次の未照合の項目へ移ります。</p>
+    <button>チェックした項目を照合済みにする</button></form>`;
+}
+
 const ACTION_LABEL: Record<string, string> = { verify: '照合済み', mismatch: '原典と不一致', not_accessible: '原典を確認できない', unverify: '照合を取り消し' };
 const KIND_LABEL: Record<string, string> = { definition: '定義', paragraph: '段落', timeline: '年表', criterion: '基準' };
 
@@ -126,8 +135,11 @@ function itemRow(ctx: PageContext, d: ConceptDetail, i: ConceptItemView, sources
     })()
     : `<p class="para">${esc(itemText(i))}</p>`;
   const changed = d.header.version_no > 1 && d.versions[0]?.diff.added.includes(i.id) ? '<span class="badge b-warn">この版で追加</span>' : prev ? '<span class="badge b-warn">この版で変更</span>' : '';
-  const verifyForm = `<form method="post" action="/action">${hidden(ctx, { op: 'concept_check', action: 'verify', ...h })}
-      <label>照合した原典の位置（必須）<input type="text" name="locator" required value="${esc([...new Set(locs.map((l) => l.locator))].join(' / '))}"></label><button>原典と一致：照合済みにする</button></form>`;
+  // 照合はページ全体の1つのフォーム（#batch-verify）に属する。チェックした項目をまとめて送るか、この項目だけを送る（優先②）
+  const verifyForm = `<div class="verify-one">
+      <label><input type="checkbox" name="item" value="${esc(i.id)}" form="batch-verify"> 原典の位置で確かめ、一致した</label>
+      <label>照合した原典の位置（必須）<input type="text" name="loc:${esc(i.id)}" form="batch-verify" value="${esc([...new Set(locs.map((l) => l.locator))].join(' / '))}"></label>
+      <button class="sec" form="batch-verify" name="only" value="${esc(i.id)}">この項目だけ照合済みにする</button></div>`;
   const otherForms = `<details><summary>原典と一致しない・確認できない</summary><form method="post" action="/action">${hidden(ctx, { op: 'concept_check', ...h })}
       <label><input type="radio" name="action" value="mismatch" checked> 原典と一致しない（重大な未確認事項を起票）</label>
       <label><input type="radio" name="action" value="not_accessible"> 原典を確認できない（重大な未確認事項を起票）</label>
@@ -197,7 +209,9 @@ ${h.hold_reason ? `<p class="flash error">保留中：${esc(h.hold_reason)}</p>`
 <h2>未確認事項（未解決 ${open.length}）</h2>${open.filter((i) => i.severity === 'blocking').map((i) => issueBlock(ctx, i, back)).join('') || '<p class="note">重大な未確認事項はありません。</p>'}
 ${open.some((i) => i.severity !== 'blocking') ? `<details><summary>注意 ${open.filter((i) => i.severity !== 'blocking').length} 件（受け渡し側の確認状況・監修で確認する問い）</summary>${open.filter((i) => i.severity !== 'blocking').map((i) => issueBlock(ctx, i, back)).join('')}</details>` : ''}${raiseForm(ctx, { asset_id: h.asset_id }, back)}
 <h2>項目と原典の照合</h2><p class="note">各項目を原典の示した位置で確かめ、一致すれば照合済みにします。原典の版・確認範囲が変わると照合は自動で失効します。AI の確認は人の照合ではありません。</p>
+${batchForm(ctx, d)}
 ${groups.map((g, n) => `<h3 id="g-${n + 1}">${esc(g)}</h3>${d.items.filter((i) => (i.kind === 'paragraph' ? i.heading : KIND_LABEL[i.kind]) === g).map((i) => itemRow(ctx, d, i, sources)).join('')}`).join('')}
+${d.items.some((i) => !i.verified) && can(ctx, 'verifier') ? `<p><button form="batch-verify">チェックした項目を照合済みにする</button></p>` : ''}
 ${coverageSection(ctx, d)}
 <h2 id="sources">原典と利用判断（${d.sources.length}）</h2>
 <table><thead><tr><th scope="col">原典</th><th scope="col">AI の確認範囲</th><th scope="col">利用条件（受け渡し側の提案）</th><th scope="col">人の判断</th></tr></thead><tbody>${d.sources.map((s) => sourceRow(ctx, d, s)).join('')}</tbody></table>

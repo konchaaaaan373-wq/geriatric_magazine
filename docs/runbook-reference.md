@@ -6,6 +6,7 @@
 
 ## 0. 一度だけの準備
 正本DBの用意と自分の登録は、研究・記事と共通の手順 [operations/local-canonical-db.md](operations/local-canonical-db.md) の §1〜4 で行う（`npm ci` → `cp .env.example .env` → `npm run setup:local` → `review -- add-reviewer`（全役割）→ `review -- set-passphrase`）。`npm run …` のコマンドは `.env` を自動で読む（すでに設定されている環境変数が優先）。
+- 準備ができたかは `npm run doctor` で確かめる（読み取り専用。Node・.env・PostgreSQL への接続・移行・監修者の登録と役割・パスフレーズ・抄録の利用許可・取り込んだ研究と基本概念を点検し、足りないものを準備の順に示す）。困ったときもまずこれを実行する。
 - 名前を公開表示してよい場合だけ、後で `public_credit_allowed` を有効にする（既定は無効。無効のあいだ、ページには監修者名を出さない）。専用の CLI はまだないため、正本DBで `UPDATE reviewers SET public_credit_allowed = true WHERE reviewer_id = '<自分のID>';` を実行する。
 
 ## 1. 下書きを取り込む（非公開ファイル）

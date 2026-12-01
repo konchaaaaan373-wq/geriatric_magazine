@@ -28,7 +28,7 @@ import { renderCards } from '../pipeline/review/render-cards.ts';
 import { approveCards, cardQueue, publishApproved, syncEvidenceCards } from '../pipeline/evidence-card.ts';
 import { CARD_CHECKLIST } from '../pipeline/evidence-card-content.ts';
 import {
-  approveConcept, checkConceptItem, conceptDetail, conceptQueue, decideSourceRights, emergencyUnpublishConcept, publishConcept, requestConceptChanges, reviseConceptText, reviseCriterion, setCriteriaCoverage, submitConcept,
+  approveConcept, checkConceptItem, conceptDetail, conceptQueue, decideSourceRights, emergencyUnpublishConcept, publishConcept, requestConceptChanges, verifyConceptItems, reviseConceptText, reviseCriterion, setCriteriaCoverage, submitConcept,
   ConceptConflict, CONCEPT_CHECKLIST, type CriterionPatch,
 } from '../pipeline/concept/review.ts';
 
@@ -142,9 +142,11 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
           if (elapsed == null || elapsed < 0 || elapsed > 6 * 3600 * 1000) return;
           await db.query(`UPDATE verification_events SET elapsed_ms=$1 WHERE verification_id > $2 AND reviewer_id=$3 AND elapsed_ms IS NULL`, [elapsed, lastBefore, reviewerId]);
         };
-        const go = async (q: 'ok' | 'err', text: string) => {
+        // anchor：記録の後に開く位置（例：次の未照合の項目）。ID に使える文字だけを通す
+        const go = async (q: 'ok' | 'err', text: string, anchor?: string) => {
           if (q === 'ok') await recordElapsed().catch(() => undefined);
-          res.writeHead(303, { location: `${back}?${q}=${encodeURIComponent(text)}`, 'cache-control': 'no-store' }); res.end();
+          const hash = anchor && /^[A-Za-z0-9_.:-]{1,120}$/.test(anchor) ? `#${anchor}` : '';
+          res.writeHead(303, { location: `${back}?${q}=${encodeURIComponent(text)}${hash}`, 'cache-control': 'no-store' }); res.end();
         };
         try {
           const op = f.get('op');
@@ -264,6 +266,16 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
               if (action !== 'verify' && action !== 'mismatch' && action !== 'not_accessible' && action !== 'unverify') throw new Error('照合の種類が不明です。');
               await checkConceptItem(db, { reviewerId, assetId: f.get('asset_id') ?? '', expectedVersionNo: Number(f.get('version_no')), itemId: f.get('item_id') ?? '', action, locator: textOrNull(f.get('locator')), note: textOrNull(f.get('note')) });
               return go('ok', action === 'verify' ? '照合済みにしました。' : action === 'unverify' ? '照合を取り消しました。' : '記録し、重大な未確認事項を起票しました。');
+            }
+            case 'concept_check_batch': {
+              const assetId = f.get('asset_id') ?? '';
+              const only = f.get('only');
+              const ids = only ? [only] : f.getAll('item');
+              const r = await verifyConceptItems(db, { reviewerId, assetId, expectedVersionNo: Number(f.get('version_no')), items: ids.map((id) => ({ itemId: id, locator: f.get(`loc:${id}`) ?? '' })) });
+              // 次の未照合の項目へ。なければ提出・承認へ
+              const after = await conceptDetail(db, assetId);
+              const next = after?.items.find((i) => !i.verified);
+              return go('ok', `${r.verified} 件を照合済みにしました。${next ? `未照合はあと ${after!.items.filter((i) => !i.verified).length} 件です。` : 'すべての項目を照合しました。'}`, next ? `item-${next.id}` : 'approve');
             }
             case 'concept_revise_text': {
               const v = await reviseConceptText(db, { reviewerId, assetId: f.get('asset_id') ?? '', expectedVersionNo: Number(f.get('version_no')), itemId: f.get('item_id') ?? '', text: f.get('text') ?? '', locator: textOrNull(f.get('locator')), note: textOrNull(f.get('note')) });

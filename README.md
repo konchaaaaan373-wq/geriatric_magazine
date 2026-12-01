@@ -36,7 +36,7 @@ npm run dev                   # http://localhost:4321（preview チャネル）
 
 ## 公開までの流れ（ADR-0015）
 正本DBは本人の PC の PostgreSQL に置き、監修作業台で照合・承認し、承認済みだけの公開用スナップショットをコミットして配信します。
-最初の準備は `npm run setup:local`。手順は [docs/operations/local-canonical-db.md](docs/operations/local-canonical-db.md)。
+最初の準備は `npm run setup:local`。手順は [docs/operations/local-canonical-db.md](docs/operations/local-canonical-db.md)。準備ができたか、何が足りないかは `npm run doctor`（読み取り専用の点検。次にすることを順に示す）。
 要約の監修を待たずに、人が原典と照合した書誌カードで研究を先に出せます（作業台の `/cards`）。
 
 ## ビルドと検査
