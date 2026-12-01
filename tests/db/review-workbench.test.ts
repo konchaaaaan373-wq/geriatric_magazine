@@ -310,6 +310,19 @@ describe('the queue puts studies that are ready to approve first', () => {
     const html = renderQueue({ reviewerId: 'x', reviewerName: 'x', csrf: 'x' }, { evidence: [row('GME-000001', false), row('GME-000002', true)] as never, assets: [] });
     expect(html.indexOf('GME-000002')).toBeLessThan(html.indexOf('GME-000001'));
     expect(html.match(/承認できる/g)).toHaveLength(1);
+    // 要約に重大な未確認事項が残っていれば「承認できる」にしない（Codex 指摘）
+    const held = renderQueue({ reviewerId: 'x', reviewerName: 'x', csrf: 'x' }, { evidence: [{ ...row('GME-000002', true), summary_blocking: 1 }] as never, assets: [] });
+    expect(held).not.toContain('承認できる');
+  });
+
+  it('counts blocking issues on the study summary in the queue', async () => {
+    const summary = (await db.query(`SELECT asset_id, primary_evidence_id FROM editorial_assets WHERE asset_kind='evidence_summary' ORDER BY asset_id LIMIT 1`)).rows[0];
+    await raiseIssue(db, { reviewerId: rev, assetId: summary.asset_id, evidenceId: summary.primary_evidence_id, severity: 'blocking', summary: '試験：要約の数値が根拠と一致しない' });
+    const q = await reviewQueue(db);
+    const withSummaryBlocking = await db.query(`SELECT a.primary_evidence_id AS id, count(*)::int AS n FROM review_issues x JOIN editorial_assets a ON a.asset_id=x.asset_id
+      WHERE a.asset_kind='evidence_summary' AND x.status='open' AND x.severity='blocking' GROUP BY 1`);
+    expect(withSummaryBlocking.rows.length).toBeGreaterThan(0); // 試験データに要約の重大な事項がある（空振りにしない）
+    for (const r of withSummaryBlocking.rows) expect(q.evidence.find((e) => e.evidence_id === r.id)?.summary_blocking).toBe(r.n);
   });
 });
 

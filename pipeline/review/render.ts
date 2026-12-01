@@ -103,7 +103,7 @@ const LEGEND = `<p class="legend note"><span><mark class="n-verified">0.93</mark
 // ------------------------------------------------------------------
 export function renderQueue(ctx: PageContext, q: { evidence: QueueEvidence[]; assets: QueueAsset[]; concepts?: ConceptQueueRow[]; cardsWaiting?: number }): string {
   // すべて照合済みで重大な未確認事項がなく、要約が未承認の研究は「承認できる」。先頭に並べ、次に手を付けるものを探す手間を減らす
-  const ready = (e: QueueEvidence) => e.outcomes_verified === e.outcomes && e.fields_verified === e.fields && e.fields > 0 && !e.blocking
+  const ready = (e: QueueEvidence) => e.outcomes_verified === e.outcomes && e.fields_verified === e.fields && e.fields > 0 && !e.blocking && !e.summary_blocking
     && !!e.summary_status && ['draft', 'in_review', 'changes_requested', 'needs_recheck'].includes(e.summary_status);
   const evidence = [...q.evidence].sort((a, b) => Number(ready(b)) - Number(ready(a)));
   const ev = evidence.map((e) => `<tr><td><a href="/evidence/${esc(e.evidence_id)}">${esc(e.evidence_id)}</a>${ready(e) ? ' <span class="badge b-ok">承認できる</span>' : ''}<br><span class="note">PMID ${esc(e.pmid ?? '—')}</span></td>

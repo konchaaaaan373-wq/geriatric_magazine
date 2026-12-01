@@ -238,6 +238,8 @@ export interface QueueEvidence {
   evidence_id: string; title: string; pmid: string | null;
   outcomes: number; outcomes_verified: number; fields: number; fields_verified: number;
   blocking: number; advisory: number; summary_status: string | null;
+  /** 要約（evidence_summary）に付いた未解決の重大な事項。承認を DB が拒否する（trg_review_event_blocking_issues） */
+  summary_blocking?: number;
 }
 export interface QueueAsset {
   asset_id: string; asset_kind: string; audience: string; title: string; editorial_status: string; version_no: number;
@@ -254,7 +256,9 @@ export async function reviewQueue(db: Db): Promise<{ evidence: QueueEvidence[]; 
       (SELECT count(*) FROM study_fields f WHERE f.evidence_id=r.evidence_id AND f.verified_by IS NOT NULL)::int AS fields_verified,
       (SELECT count(*) FROM review_issues x WHERE x.evidence_id=r.evidence_id AND x.asset_id IS NULL AND x.status='open' AND x.severity='blocking')::int AS blocking,
       (SELECT count(*) FROM review_issues x WHERE x.evidence_id=r.evidence_id AND x.asset_id IS NULL AND x.status='open' AND x.severity='advisory')::int AS advisory,
-      (SELECT a.editorial_status FROM editorial_assets a WHERE a.primary_evidence_id=r.evidence_id AND a.asset_kind='evidence_summary' LIMIT 1) AS summary_status
+      (SELECT a.editorial_status FROM editorial_assets a WHERE a.primary_evidence_id=r.evidence_id AND a.asset_kind='evidence_summary' LIMIT 1) AS summary_status,
+      (SELECT count(*) FROM review_issues x JOIN editorial_assets a ON a.asset_id=x.asset_id
+        WHERE a.primary_evidence_id=r.evidence_id AND a.asset_kind='evidence_summary' AND x.status='open' AND x.severity='blocking')::int AS summary_blocking
     FROM records r
     LEFT JOIN record_translations t ON t.evidence_id=r.evidence_id AND t.field='title' AND t.language='ja'
     WHERE EXISTS (SELECT 1 FROM outcomes o WHERE o.evidence_id=r.evidence_id) OR EXISTS (SELECT 1 FROM study_fields f WHERE f.evidence_id=r.evidence_id)
