@@ -268,6 +268,7 @@ export function renderAsset(ctx: PageContext, d: AssetDetail): string {
   ${h.editorial_status === 'in_review' && can(ctx, 'medical_reviewer') ? `<form method="post" action="/action">${hidden(ctx, { op: 'approve', asset_id: h.asset_id, version_no: h.version_no, back })}
     <fieldset><legend>承認のチェックリスト（第${h.version_no}版）</legend>${CHECKLIST.map(([k, label]) => `<label><input type="checkbox" name="${k}" value="1"> ${esc(label)}</label>`).join('')}</fieldset>
     <label>メモ<input type="text" name="note"></label>
+    ${can(ctx, 'publisher') ? '<label><input type="checkbox" name="publish_now" value="1"> 承認と同時に公開する（サイトへの反映は公開用スナップショットの作成とコミットの後）</label>' : ''}
     <button${blocking ? ' aria-describedby="block-note"' : ''}>この版を承認する</button>${blocking ? `<p id="block-note" class="note">重大な未確認事項が ${blocking} 件あるため、解決するまで承認できません（DB でも拒否します）。</p>` : ''}</form>
     <details><summary>差し戻す</summary><form method="post" action="/action">${hidden(ctx, { op: 'request_changes', asset_id: h.asset_id, back })}<label>理由（必須）<textarea name="note" required></textarea></label><button class="danger">差し戻す</button></form></details>` : ''}
   ${!canSubmit && h.editorial_status !== 'in_review' ? `<p class="note">現在の状態（${esc(EDITORIAL_LABEL[h.editorial_status as EditorialStatus] ?? h.editorial_status)}）では提出・承認の操作はありません。公開はこの画面では行いません。</p>` : ''}`;
