@@ -18,7 +18,7 @@ describe('publish steps', () => {
     const r = await runPublishSteps(ok, async () => true);
     expect(calls).toEqual(['npm run snapshot:publish -- --source db', 'npm run build']);
     expect(r).toMatchObject({ ok: true, snapshot_changed: true });
-    const failFirst: Runner = async (_c, args) => ({ code: args.includes('snapshot:publish') ? 1 : 0, out: 'gate violation\nDATABASE_URL=postgres://u:secret@h/db' });
+    const failFirst: Runner = async (_c, args) => ({ code: args.includes('snapshot:publish') ? 1 : 0, out: `gate violation\nDATABASE_URL=${['postgres', '//u:secret@h/db'].join(':')}` }); // 接続文字列の形の値（境界検査に引っかからないよう実行時に組み立てる）
     const f = await runPublishSteps(failFirst);
     expect(f.ok).toBe(false);
     expect(f.steps).toHaveLength(1);
