@@ -9,7 +9,7 @@ import {
 } from '../../pipeline/review/actions.ts';
 import { assetDetail, evidenceDetail, reviewQueue } from '../../pipeline/review/model.ts';
 import { verifyMany } from '../../pipeline/review/actions.ts';
-import { renderEvidence } from '../../pipeline/review/render.ts';
+import { renderEvidence, renderQueue } from '../../pipeline/review/render.ts';
 import { recordReview, VersionConflict } from '../../pipeline/editorial.ts';
 import { startReviewServer } from '../../scripts/review-server.ts';
 import { addHumanReviewer, freshDb, TEST_PASSPHRASE } from './helpers.ts';
@@ -301,6 +301,15 @@ describe('verifying several fields and numbers at once (fewer operations for one
     expect(after.outcomes.find((o) => o.outcome_id === outcome.outcome_id)!.locator?.section).toBe(outcome.locator?.section);
     expect(outcome.locator?.section).toBeTruthy();
     for (const f of fields.filter((x) => x.locator?.section)) expect(after.fields.find((x) => x.field_key === f.field_key)!.locator?.section).toBe(f.locator?.section);
+  });
+});
+
+describe('the queue puts studies that are ready to approve first', () => {
+  it('marks a study whose fields and numbers are all verified, with no blocking issue, as ready', () => {
+    const row = (id: string, done: boolean) => ({ evidence_id: id, pmid: '1', title: id, outcomes: 2, outcomes_verified: done ? 2 : 1, fields: 3, fields_verified: 3, blocking: 0, advisory: 0, summary_status: 'in_review' });
+    const html = renderQueue({ reviewerId: 'x', reviewerName: 'x', csrf: 'x' }, { evidence: [row('GME-000001', false), row('GME-000002', true)] as never, assets: [] });
+    expect(html.indexOf('GME-000002')).toBeLessThan(html.indexOf('GME-000001'));
+    expect(html.match(/承認できる/g)).toHaveLength(1);
   });
 });
 
