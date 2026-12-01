@@ -13,11 +13,11 @@
 ### 研究の監修の効率化（②）
 - [ ] 作業台のキーボード操作（照合済み・次の研究へ・承認のショートカット）
 - [ ] 要約の画面で、要約の本文と照合済みの数値を並べて見比べる表示（記事の画面の数値照合と同じ仕組みを要約にも）
-- [ ] 実際の監修での所要時間の測定（`verification_events.elapsed_ms` と `npm run verify -- metrics`）を見て、時間のかかる操作を特定する
+- [ ] 実際の監修での所要時間の測定を見て、時間のかかる操作を特定する（測定の仕組みは PR #34 で送信ごと・基準ページの照合を含めて拡張し、作業台の「監修の所要時間」画面に1件あたりで最も時間のかかる操作を出す。本人の実際の監修の記録が要る）
 
 ### 収集・構造化・記事候補（④）
-- [ ] 記事の下書きの準備：要約が承認された研究がたまったら、`npm run candidates` の候補から記事の下書きの入力（承認済みの要約・照合済みの数値）を作るコマンド
-- [ ] `add:pmid` の候補探し：テーマの検索式（`pipeline/collect/queries.ts`）で PubMed を検索し、新しい重要研究の PMID 候補を一覧にする（取り込みは本人が選んで `add:pmid`）。定期実行にはしない
+- [x] 記事の下書きの準備：`npm run article:prepare`（`pipeline/article-prepare.ts`）が承認済みの要約・照合済みの数値だけを非公開フォルダに書き出し、`npm run import:articles`（`pipeline/import/articles.ts`）で記事だけのフォルダを取り込む。規則は `docs/operations/drafting-brief.md` の「記事」。2026-12-01、session「老年医学マガジン開発戦略」
+- [x] `add:pmid` の候補探し：`npm run find:pmid`（`pipeline/collect/find-candidates.ts`）。テーマの検索式に研究デザインの絞り込みを足して ESearch・ESummary（抄録なし）で一覧にし、正本DBにある研究を除く。定期実行にしない。2026-12-01、session「老年医学マガジン開発戦略」
 - [ ] 抄録の DB 保存：ADR-0015 決定4 の補足どおり、AI 下書きを自動で作る段階（AI API の契約後）で表を作るか決める
 
 ### 公開経路

@@ -35,3 +35,28 @@ npm run import:work -- ~/private/drafts-YYYYMMDD/            # 作業台に「�
 2. 抄録の文を写さない。独自の日本語で要約する（短い専門用語はよい）。
 3. 抄録の誤植が疑われる箇所（区間が点推定を含まない・P 値と区間が合わない・割合が人数と合わない など）は、数を直さず note か限界に「全文で確認」と書く。
 4. 医学的な助言を足さない。迷う箇所は書かずに、確かめる点として残す。
+
+# 記事の AI 下書きの規則（article-input/1 → work-articles/1）
+
+人が承認した研究の要約と、人が照合した数値だけを材料に、記事の下書きを作る。下書きは**人の監修と承認を経るまで公開されない**。
+
+## 流れ
+```sh
+npm run candidates                                                    # テーマごとの記事候補（要約の承認・数値の照合の進み具合）
+npm run article:prepare -- ~/private/article-YYYYMMDD --topic frailty  # 要約が承認済みで記事に未使用の研究を最大3件（GME-… で指定も可）
+#   → input.json を読み、下の規則で articles/<audience>/<slug>.md を書く（AI。article-manifest.json の path と同じ名前）
+npm run import:articles -- ~/private/article-YYYYMMDD/                 # 作業台に「記事（AI の版・未監修）」として並ぶ
+```
+
+## 使ってよい情報
+- `input.json` の `summary`（承認済みの要約）と `outcomes`（照合済みの数値）だけ。数値・対象・期間はここにあるものを写し、計算し直さない
+- 研究どうしの効果量を足し合わせない。対象・介入・アウトカムが違う研究は、違いを書く
+
+## 形式（`pipeline/import/work-review.ts` の parseWorkArticle）
+- 先頭に `# 題`、節は `## 見出し`、段落は空行で区切る。段落の末尾に `[n]` で出典の番号を付ける
+- 最後に `## 出典` を置き、`1. 著者, 年. [PubMed](https://pubmed.ncbi.nlm.nih.gov/<PMID>/)` の形で、manifest の `evidence_ids` と同じ研究を並べる
+- `## 公開前に残る確認` に、確かめていないこと（原著本文・補足資料・国内の指針との整合・権利）を書く
+
+## 守ること
+- 推奨の強さを新たに判定しない。診療の指示の形で書かない
+- 下書きのフォルダはリポジトリの外か `private-reference/` の下に置く（`article:prepare` はほかの場所に書かない）
