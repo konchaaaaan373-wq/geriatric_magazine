@@ -35,6 +35,8 @@ export interface ConceptDetail {
   header: {
     asset_id: string; slug: string; editorial_status: string; hold_reason: string | null; version_id: number; version_no: number;
     content_hash: string; created_by_kind: string; title: string; dek: string | null;
+    /** 公開中の版（live_assets）。公開していない・保留で外れているときは null */
+    live_version_no: number | null;
   };
   concept: ConceptContent;
   items: ConceptItemView[];
@@ -52,6 +54,8 @@ export interface ConceptQueueRow {
   /** 目録（ADR-0013）の位置。目録にないページは null（一覧の最後に出す） */
   catalog: { cluster: string; cluster_name: string; page_type: string; priority: number; path: string; criteria_set: string | null; order: number } | null;
   criteria_coverage: 'complete' | 'partial' | null;
+  /** 公開中の版（live_assets）。null は公開していない */
+  live_version_no: number | null;
 }
 
 /** 目録の順（クラスタの順 → 優先度 → 目録内の順）。監修は優先度1から進める */
@@ -78,11 +82,15 @@ export async function conceptQueue(db: Db): Promise<ConceptQueueRow[]> {
       (SELECT count(*) FROM concept_items(v.body) c WHERE NOT EXISTS (SELECT 1 FROM concept_blockers(a.asset_id, v.version_id) b WHERE b.kind='item_unverified' AND b.ref=c.item_id))::int AS verified,
       (SELECT count(*) FROM concept_blockers(a.asset_id, v.version_id) b WHERE b.kind LIKE 'rights_%')::int AS rights_pending,
       (SELECT count(*) FROM concept_blockers(a.asset_id, v.version_id))::int AS blockers,
-      (SELECT count(*) FROM review_issues x WHERE x.asset_id=a.asset_id AND x.status='open' AND x.severity='blocking')::int AS blocking_issues
+      (SELECT count(*) FROM review_issues x WHERE x.asset_id=a.asset_id AND x.status='open' AND x.severity='blocking')::int AS blocking_issues,
+      (SELECT lv.version_no FROM live_assets l JOIN asset_versions lv ON lv.version_id=l.version_id WHERE l.asset_id=a.asset_id) AS live_version_no
     FROM editorial_assets a JOIN asset_versions v ON v.version_id=a.current_version_id
     WHERE a.asset_kind='concept' AND a.editorial_status NOT IN ('archived','excluded')
     ORDER BY a.asset_id`);
-  const rows = r.rows.map((x) => ({ ...x, version_no: Number(x.version_no), catalog: catalogInfo(x.slug), criteria_coverage: x.criteria_coverage ?? null })) as ConceptQueueRow[];
+  const rows = r.rows.map((x) => ({
+    ...x, version_no: Number(x.version_no), catalog: catalogInfo(x.slug), criteria_coverage: x.criteria_coverage ?? null,
+    live_version_no: x.live_version_no == null ? null : Number(x.live_version_no),
+  })) as ConceptQueueRow[];
   const rank = (x: ConceptQueueRow) => (x.catalog ? [Math.floor(x.catalog.order / 1000), x.catalog.priority, x.catalog.order] : [1e9, 9, 0]);
   return rows.sort((a, b) => {
     const ra = rank(a), rb = rank(b);
@@ -92,7 +100,8 @@ export async function conceptQueue(db: Db): Promise<ConceptQueueRow[]> {
 
 export async function conceptDetail(db: Db, assetId: string): Promise<ConceptDetail | null> {
   const a = (await db.query(
-    `SELECT a.asset_id, a.asset_kind, a.slug, a.editorial_status, a.hold_reason, v.version_id, v.version_no, v.content_hash, v.created_by_kind, v.title, v.dek, v.body
+    `SELECT a.asset_id, a.asset_kind, a.slug, a.editorial_status, a.hold_reason, v.version_id, v.version_no, v.content_hash, v.created_by_kind, v.title, v.dek, v.body,
+       (SELECT lv.version_no FROM live_assets l JOIN asset_versions lv ON lv.version_id=l.version_id WHERE l.asset_id=a.asset_id) AS live_version_no
        FROM editorial_assets a JOIN asset_versions v ON v.version_id=a.current_version_id WHERE a.asset_id=$1`, [assetId])).rows[0];
   if (!a || a.asset_kind !== 'concept') return null;
   const concept = contentOf(a.body);
@@ -137,6 +146,7 @@ export async function conceptDetail(db: Db, assetId: string): Promise<ConceptDet
     header: {
       asset_id: a.asset_id, slug: a.slug, editorial_status: a.editorial_status, hold_reason: a.hold_reason, version_id: versionId,
       version_no: Number(a.version_no), content_hash: a.content_hash, created_by_kind: a.created_by_kind, title: a.title, dek: a.dek,
+      live_version_no: a.live_version_no == null ? null : Number(a.live_version_no),
     },
     concept, items, sources, blockers, issues, reviews, versions, previous,
   };
@@ -307,6 +317,35 @@ export async function approveConcept(db: Db, i: { reviewerId: string; assetId: s
     if (e instanceof VersionConflict) throw stale();
     throw e;
   }
+}
+
+/**
+ * 承認済みの現行版を公開する（画面で見た版と一致するときだけ）。公開担当の役割・有効な人の承認・照合・利用判断は
+ * DB のトリガ（publication_event_role・publication_event_checked・publication_event_concept_gate）が再確認する。
+ * 公開版のサイトに出るのは、この後に公開用スナップショットを正本DBから作り直してビルドしたとき。
+ */
+export async function publishConcept(db: Db, i: { reviewerId: string; assetId: string; expectedVersionNo: number }) {
+  return withTx(db, async (tx) => {
+    const cur = await lockCurrent(tx, i.assetId, i.expectedVersionNo);
+    const status = (await tx.query(`SELECT editorial_status FROM editorial_assets WHERE asset_id=$1`, [i.assetId])).rows[0]?.editorial_status;
+    if (status !== 'approved') throw new Error(status === 'published' ? 'この版はすでに公開しています。' : `承認済みの版だけを公開できます（現在：${status}）。`);
+    await tx.query(`INSERT INTO publication_events (asset_id, version_id, action, actor_id) VALUES ($1,$2,'publish',$3)`, [i.assetId, cur.versionId, i.reviewerId]);
+    await audit(tx, i.reviewerId, 'publish', i.assetId, { version_id: cur.versionId, via: 'workbench' });
+    return { versionNo: cur.versionNo };
+  });
+}
+
+/** 公開中の基本概念を臨時に公開から外す（理由は必須）。再公開には新たな承認が要る（has_valid_approval は保留より後の承認だけを数える） */
+export async function emergencyUnpublishConcept(db: Db, i: { reviewerId: string; assetId: string; reason: string }) {
+  if (!i.reason?.trim()) throw new Error('公開を止める理由を入力してください。');
+  return withTx(db, async (tx) => {
+    const a = (await tx.query(`SELECT asset_kind FROM editorial_assets WHERE asset_id=$1 FOR UPDATE`, [i.assetId])).rows[0];
+    if (!a || a.asset_kind !== 'concept') throw new Error(`concept ${i.assetId} not found`);
+    const live = (await tx.query(`SELECT 1 FROM live_assets WHERE asset_id=$1`, [i.assetId])).rows[0];
+    if (!live) throw new Error('この基本概念は公開されていません。');
+    await tx.query(`INSERT INTO publication_events (asset_id, action, actor_id, reason) VALUES ($1,'emergency_unpublish',$2,$3)`, [i.assetId, i.reviewerId, i.reason.trim()]);
+    await audit(tx, i.reviewerId, 'emergency_unpublish', i.assetId, { reason: i.reason.trim(), via: 'workbench' });
+  });
 }
 
 export async function requestConceptChanges(db: Db, i: { reviewerId: string; assetId: string; note: string }) {

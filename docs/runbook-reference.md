@@ -42,9 +42,9 @@ npm run review:serve -- --reviewer <自分のID>     # http://127.0.0.1:4330/（
 **順番の注意**：比較ページ（例：AWGS 2025・2019・2014の比較）の表は、公開中の基準ページの値から作る。比較する版の基準ページを先に承認・公開する。
 
 ## 3. 公開する
+承認した版を作業台で開き、「公開」の「第N版を公開する」を押す（公開先の URL を確かめてチェックを入れる）。端末で行うなら `npm run review -- publish <asset_id> <自分のID>`（例 concept-sarcopenia-awgs-2025。パスフレーズを求められる）。どちらも公開の記録だけで、公開版のサイトにはまだ出ない。続けて端末で：
 ```sh
 set -a; . ./.env; set +a                            # 新しい端末では先に読み込む（snapshot:publish も DATABASE_URL を使う）
-npm run review -- publish <asset_id> <自分のID>      # 例 concept-sarcopenia-awgs-2025。パスフレーズを求められる
 npm run snapshot:publish -- --source db             # 公開用スナップショットを正本DBから作り直す（承認済みだけを選び、公開ゲートを検査）
 npm run build                                       # 公開ビルドと漏えい検査（未承認のページ・図・リンクが混ざれば失敗）
 git add data/published/public/snapshot.json && git commit -m "公開：<ページ名>" && git push   # PR を経て main に入ると Netlify が再ビルドする
@@ -55,4 +55,4 @@ git add data/published/public/snapshot.json && git commit -m "公開：<ペー�
 ## 4. 公開した後
 - 直すときは作業台で新しい版を作る（公開中の版は、新しい版が承認・公開されるまでそのまま）。
 - 原典の版・確認範囲が変わる、利用判断を取り消す、公開中の項目を「原典と不一致」にする、のいずれでも DB が保留にし、次の `snapshot:publish` で公開から外れる。
-- 緊急に止める：`npm run review -- emergency-unpublish <asset_id> <自分のID> <理由>` → `snapshot:publish -- --source db` → ビルド・push。
+- 緊急に止める：作業台の「公開」→「緊急に公開を止める」（理由が必須）、または `npm run review -- emergency-unpublish <asset_id> <自分のID> <理由>` → `snapshot:publish -- --source db` → ビルド・push。止めた後に公開し直すには、新たに承認が要る。

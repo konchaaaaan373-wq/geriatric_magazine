@@ -28,7 +28,7 @@ import { renderCards } from '../pipeline/review/render-cards.ts';
 import { approveCards, cardQueue, publishApproved, syncEvidenceCards } from '../pipeline/evidence-card.ts';
 import { CARD_CHECKLIST } from '../pipeline/evidence-card-content.ts';
 import {
-  approveConcept, checkConceptItem, conceptDetail, conceptQueue, decideSourceRights, requestConceptChanges, reviseConceptText, reviseCriterion, setCriteriaCoverage, submitConcept,
+  approveConcept, checkConceptItem, conceptDetail, conceptQueue, decideSourceRights, emergencyUnpublishConcept, publishConcept, requestConceptChanges, reviseConceptText, reviseCriterion, setCriteriaCoverage, submitConcept,
   ConceptConflict, CONCEPT_CHECKLIST, type CriterionPatch,
 } from '../pipeline/concept/review.ts';
 
@@ -300,6 +300,14 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
               await approveConcept(db, { reviewerId, assetId: f.get('asset_id') ?? '', expectedVersionNo: Number(f.get('version_no')), checklist, note: textOrNull(f.get('note')) });
               return go('ok', '承認しました。公開は別の操作です。');
             }
+            case 'concept_publish': {
+              if (f.get('confirm') !== '1') throw new Error('公開する版と公開先を確認し、チェックを入れてください。');
+              const r = await publishConcept(db, { reviewerId, assetId: f.get('asset_id') ?? '', expectedVersionNo: Number(f.get('version_no')) });
+              return go('ok', `第${r.versionNo}版の公開を記録しました。公開版のサイトに出すには、端末で npm run snapshot:publish -- --source db → npm run build を行い、スナップショットをコミットしてください。`);
+            }
+            case 'concept_unpublish':
+              await emergencyUnpublishConcept(db, { reviewerId, assetId: f.get('asset_id') ?? '', reason: f.get('reason') ?? '' });
+              return go('ok', '公開を止めました。公開版のサイトから外すには、端末で npm run snapshot:publish -- --source db → npm run build を行い、スナップショットをコミットしてください。');
             case 'concept_request_changes':
               await requestConceptChanges(db, { reviewerId, assetId: f.get('asset_id') ?? '', note: f.get('note') ?? '' });
               return go('ok', '差し戻しました。');
