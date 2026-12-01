@@ -243,6 +243,30 @@ ${closed.length ? `<h2>解決済みの事項（${closed.length}）</h2>${closed.
 }
 
 // ------------------------------------------------------------------
+/** 記事の構造の編集フォーム（1回の送信で人の新しい版を1つ作る。承認は失効する） */
+const editForm = (ctx: PageContext, d: AssetDetail, fields: Record<string, string | number>, inner: string, button: string, cls = 'sec') =>
+  `<form method="post" action="/action" class="inline">${hidden(ctx, { op: 'article_edit', asset_id: d.header.asset_id, version_no: d.header.version_no, back: `/asset/${d.header.asset_id}`, ...fields })}${inner}<button class="${cls}">${button}</button></form>`;
+
+function paraOps(ctx: PageContext, d: AssetDetail, p: ParagraphView): string {
+  const at = { s: p.sectionIndex, b: p.blockIndex };
+  return `<div class="para-ops">${editForm(ctx, d, { kind: 'move_paragraph', ...at, p: p.paragraphIndex, dir: 'up' }, '', '↑ 上へ')}${editForm(ctx, d, { kind: 'move_paragraph', ...at, p: p.paragraphIndex, dir: 'down' }, '', '↓ 下へ')}
+    <details><summary>この後に段落を追加</summary>${editForm(ctx, d, { kind: 'insert_paragraph', ...at, after: p.paragraphIndex }, '<label>新しい段落<textarea name="text" required></textarea></label><label>理由<input type="text" name="note"></label>', '追加して新しい版にする', '')}</details>
+    <details><summary>この段落を削除</summary>${editForm(ctx, d, { kind: 'delete_paragraph', ...at, p: p.paragraphIndex }, '<label>理由（必須）<input type="text" name="note" required></label>', '削除して新しい版にする', 'danger')}</details></div>`;
+}
+
+/** 題・リード・節の構成（見出しの変更、節の追加・削除・並べ替え） */
+function structurePanel(ctx: PageContext, d: AssetDetail): string {
+  const sections = [...new Map(d.paragraphs.map((p) => [p.sectionIndex, p.section])).entries()].sort((a, b) => a[0] - b[0]);
+  return `<details class="structure"><summary>記事の構成を編集する（題・リード・節の見出し・節の追加・削除・並べ替え）</summary>
+    ${editForm(ctx, d, { kind: 'edit_title' }, `<label>題<input type="text" name="title" required value="${esc(d.header.title)}"></label><label>リード<textarea name="dek">${esc(d.header.dek ?? '')}</textarea></label>`, '題・リードを保存', '')}
+    <ol>${sections.map(([si, heading]) => `<li><strong>${esc(heading || '（見出しなし）')}</strong>
+      ${editForm(ctx, d, { kind: 'move_section', s: si, dir: 'up' }, '', '↑')}${editForm(ctx, d, { kind: 'move_section', s: si, dir: 'down' }, '', '↓')}
+      <details><summary>見出しを変える</summary>${editForm(ctx, d, { kind: 'edit_heading', s: si }, `<label>見出し<input type="text" name="heading" value="${esc(heading)}"></label>`, '保存', '')}</details>
+      <details><summary>この後に節を追加</summary>${editForm(ctx, d, { kind: 'insert_section', after: si }, '<label>見出し<input type="text" name="heading" required></label><label>最初の段落<textarea name="text" required></textarea></label>', '追加', '')}</details>
+      <details><summary>この節を削除</summary>${editForm(ctx, d, { kind: 'delete_section', s: si }, '<label>理由（必須）<input type="text" name="note" required></label>', '節を削除', 'danger')}</details></li>`).join('')}</ol>
+    <p class="note">どの操作も人の新しい版になり、承認は失効して下書きに戻ります。根拠の研究の割当は引き継ぎ、本文の数値の自動照合をやり直します。</p></details>`;
+}
+
 function paragraphRow(ctx: PageContext, d: AssetDetail, p: ParagraphView): string {
   const back = `/asset/${d.header.asset_id}`;
   const counts = { verified: 0, unverified: 0, unmatched: 0 };
@@ -252,7 +276,7 @@ function paragraphRow(ctx: PageContext, d: AssetDetail, p: ParagraphView): strin
     <div><div class="lbl">本文（${esc(p.section || '本文')} 第${p.paragraphIndex + 1}段落）</div><p class="para">${markNumbers(p.text, p.numbers)}</p>
       <details><summary>この段落を直す</summary><form method="post" action="/action">${hidden(ctx, { op: 'revise_paragraph', asset_id: d.header.asset_id, version_no: d.header.version_no, s: p.sectionIndex, b: p.blockIndex, p: p.paragraphIndex, back })}
         <label>段落<textarea name="text" required>${esc(p.text)}</textarea></label><label>修正の理由<input type="text" name="note"></label>
-        <button>新しい版として保存する</button><p class="note">保存すると新しい版になり、承認は失効して下書きに戻ります。</p></form></details></div>
+        <button>新しい版として保存する</button><p class="note">保存すると新しい版になり、承認は失効して下書きに戻ります。</p></form></details>${paraOps(ctx, d, p)}</div>
     <div><div class="lbl">数値の照合</div>${p.numbers.length ? `<p>${counts.verified ? `<span class="badge b-ok">照合済み ${counts.verified}</span> ` : ''}${counts.unverified ? `<span class="badge b-warn">未照合 ${counts.unverified}</span> ` : ''}${counts.unmatched ? `<span class="badge b-bad">根拠なし ${counts.unmatched}</span>` : ''}</p>
       <ul>${p.numbers.map((n) => `<li><strong>${esc(n.token.raw)}</strong>：${n.status === 'unmatched' ? '根拠の研究に同じ値がない' : n.matches.slice(0, 3).map((m) => `${esc(m.label)}${m.verified ? '（照合済み）' : `（<a href="/evidence/${esc(m.evidenceId)}${m.outcomeId ? `#o${m.outcomeId}` : ''}">未照合</a>）`}`).join(' / ')}</li>`).join('')}</ul>` : '<p class="note">数値はありません。表現と適用範囲を確認してください。</p>'}
       <p class="note">${p.explicitRefs ? '出典番号で研究を指定している段落' : '出典番号のない段落（記事の全根拠と照合）'}</p></div>
@@ -286,7 +310,7 @@ ${h.hold_reason ? `<p class="flash error">保留中：${esc(h.hold_reason)}</p>`
 <p class="counts">本文の数値：<span class="badge b-ok">照合済み ${counts.verified}</span> <span class="badge b-warn">未照合 ${counts.unverified}</span> <span class="badge b-bad">根拠なし ${counts.unmatched}</span>・未解決の事項 ${open.length}（重大 ${blocking}）</p>
 <form method="post" action="/action">${hidden(ctx, { op: 'sync_auto', asset_id: h.asset_id, back })}<button class="sec">自動照合を更新する</button></form>
 <h2>未確認事項（未解決 ${open.length}）</h2>${open.map((i) => issueBlock(ctx, i, back)).join('') || '<p class="note">未解決の事項はありません。</p>'}${raiseForm(ctx, { asset_id: h.asset_id }, back)}
-<h2>本文と根拠の照合</h2>${LEGEND}${d.paragraphs.map((p) => paragraphRow(ctx, d, p)).join('')}
+<h2>本文と根拠の照合</h2>${LEGEND}${structurePanel(ctx, d)}${d.paragraphs.map((p) => paragraphRow(ctx, d, p)).join('')}
 ${actions}
 <h2>監修の記録</h2>${reviews ? `<table><thead><tr><th scope="col">日時(UTC)</th><th scope="col">版</th><th scope="col">監修者</th><th scope="col">操作</th><th scope="col">メモ</th></tr></thead><tbody>${reviews}</tbody></table>` : '<p class="note">まだ記録はありません。</p>'}
 <h2>版</h2>${d.versions.length > 1 ? `<p><a href="/asset/${esc(h.asset_id)}/diff">承認済みの版（なければ前の版）との差分を見る</a></p>` : ''}

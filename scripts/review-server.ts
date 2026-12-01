@@ -20,7 +20,7 @@ import { parseArgs } from 'node:util';
 import { createPool, type Db } from '../pipeline/db.ts';
 import { authenticate, isRole, readPassphrase } from '../pipeline/auth.ts';
 import {
-  addOutcome, approveAsset, correctOutcome, markOutcomeNotReported, raiseIssue, requestChanges, resolveIssue, reviseParagraph, submitAsset,
+  addOutcome, approveAsset, correctOutcome, markOutcomeNotReported, raiseIssue, requestChanges, resolveIssue, reviseParagraph, submitAsset, editArticle, type ArticleEdit,
   syncAutoIssues, unverifyOutcome, verifyField, verifyMany, verifyOutcome, ReviewConflict, type VerifyItem, CHECKLIST, type OutcomePatch,
 } from '../pipeline/review/actions.ts';
 import { assetDetail, evidenceDetail, reviewQueue, versionDiff } from '../pipeline/review/model.ts';
@@ -256,6 +256,25 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
                 reviewerId, assetId: f.get('asset_id') ?? '', expectedVersionNo: Number(f.get('version_no')),
                 sectionIndex: Number(f.get('s')), blockIndex: Number(f.get('b')), paragraphIndex: Number(f.get('p')), text: f.get('text') ?? '', note: textOrNull(f.get('note')),
               });
+              return go('ok', v ? `第${v.versionNo}版として保存しました。承認は失効し、下書きに戻りました。` : '変更はありませんでした。');
+            }
+            case 'article_edit': {
+              const kind = f.get('kind') ?? '';
+              const n = (k: string) => Number(f.get(k));
+              const dir = f.get('dir') === 'up' ? 'up' : 'down';
+              const edit: ArticleEdit | null =
+                kind === 'insert_paragraph' ? { kind, s: n('s'), b: n('b'), after: n('after'), text: f.get('text') ?? '' }
+                : kind === 'delete_paragraph' ? { kind, s: n('s'), b: n('b'), p: n('p') }
+                : kind === 'move_paragraph' ? { kind, s: n('s'), b: n('b'), p: n('p'), dir }
+                : kind === 'edit_heading' ? { kind, s: n('s'), heading: f.get('heading') ?? '' }
+                : kind === 'insert_section' ? { kind, after: n('after'), heading: f.get('heading') ?? '', text: f.get('text') ?? '' }
+                : kind === 'delete_section' ? { kind, s: n('s') }
+                : kind === 'move_section' ? { kind, s: n('s'), dir }
+                : kind === 'edit_title' ? { kind, title: f.get('title') ?? '', dek: textOrNull(f.get('dek')) }
+                : null;
+              if (!edit) throw new Error('編集の種類が不明です。');
+              if ((kind === 'delete_paragraph' || kind === 'delete_section') && !textOrNull(f.get('note'))) throw new Error('削除の理由を入力してください。');
+              const v = await editArticle(db, { reviewerId, assetId: f.get('asset_id') ?? '', expectedVersionNo: n('version_no'), edit, note: textOrNull(f.get('note')) });
               return go('ok', v ? `第${v.versionNo}版として保存しました。承認は失効し、下書きに戻りました。` : '変更はありませんでした。');
             }
             case 'submit': {
