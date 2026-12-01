@@ -12,6 +12,7 @@
 
 | 範囲 | 担当 | 状態 | 備考 |
 |---|---|---|---|
+| 学術コンテンツ制作・制作前の重複/カバレッジ点検（`pipeline/content-production/` `scripts/plan-content-batch.ts` `tests/unit/content-production.test.ts` `docs/work/content-production-20261201.md`） | Work | 別ブランチPRへ提出（2026-12-01、自己検証：型・単体225件・公開ビルド成功。ローカル実DB試験は環境未準備、CIで確認） | 既存39報相当・旧17＋追加15 Reference・9記事を保持。新規3報・3 Reference・2記事と、既存GLIMの原典数値の補足候補を非公開で作成。新規医学本文・数値・監修資料は非公開Drive、公開repoは制作支援コード・模式テスト・引継ぎのみ。共通スキーマ・目録・監修UI・収集CLIは変更しない |
 | 基本概念リファレンス制作支援（`pipeline/reference/` `scripts/build-reference-review.ts` `tests/unit/reference-*` `tests/e2e/reference.spec.ts` `docs/work/reference-*`、既存CIの模式JPEG保存step） | Work | 統合済み（PR #8 を統合PRに取込） | 医学本文/診断値は非公開受渡し、公開repoは汎用コードと模式fixtureのみ |
 | 基本概念の取込・監修・公開（`db/migrations/20261130000200` `pipeline/concept/` `pipeline/import/reference.ts` `pipeline/review/render-concept.ts`） | Claude | 試作完了（ADR-0012） | 項目ごとの原典照合・原典の利用判断・版と差分・承認を作業台に統合。公開は承認済みのみ。公開URLは ADR-0013 で `/reference/` に移行 |
 | 三本柱とReferenceクラスタ（`pipeline/reference/catalog.ts` `figure-table.ts` `svg.ts` `split.ts` `src/pages/reference/` `src/pages/figures/` `src/lib/reference.ts` `src/lib/figures.ts` `src/lib/seo.ts` `src/components/FigureTableView.astro` `Breadcrumbs.astro`、トップ・ナビ） | Claude（session「老年医学マガジン開発戦略」） | 試作完了（ADR-0013） | 目録＝恒久URLの正本（医学的内容なし）。基準の値は基準ページにだけ置き、比較表・SVG図は公開中の基準ページから導出 |
