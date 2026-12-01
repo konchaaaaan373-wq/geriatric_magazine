@@ -7,6 +7,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { isMainModule } from '../pipeline/is-main.ts';
 
 function htmlFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
@@ -32,7 +33,7 @@ export function verifyPreviewBuild(dist: string): string[] {
   return problems;
 }
 
-const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
+const isMain = isMainModule(import.meta.url);
 if (isMain) {
   const dist = resolve(process.argv[2] ?? 'dist-preview');
   const problems = verifyPreviewBuild(dist);

@@ -4,6 +4,7 @@
  * - preview：認証付き試作環境向け。未承認を含むが、状態を必ず付ける。除外・保管は含めない。
  * 選別ロジックは純関数 selectForChannel に集約し、DBなしで検証できるようにする。
  */
+import { fileURLToPath } from 'node:url';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Db } from './db.ts';
@@ -317,7 +318,7 @@ export async function loadModel(db: Db): Promise<FullModel> {
   return { evidence, translations, metadataPublishable, topics, assets, referenceSources, internal };
 }
 
-export const SNAPSHOT_DIR = new URL('../data/snapshots/', import.meta.url).pathname;
+export const SNAPSHOT_DIR = fileURLToPath(new URL('../data/snapshots/', import.meta.url));
 
 /** スナップショットを書き出し、前回と内容が同じかを返す（同じなら再デプロイ不要）。 */
 export async function writeSnapshot(db: Db, channel: Channel, dir = SNAPSHOT_DIR): Promise<{ changed: boolean; snapshot: Snapshot; path: string }> {

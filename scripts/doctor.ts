@@ -8,10 +8,11 @@
 import '../pipeline/load-env.ts';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import pg from 'pg';
 import { sha256 } from '../pipeline/hash.ts';
 import { MIGRATIONS_DIR } from '../pipeline/migrate.ts';
+import { isMainModule } from '../pipeline/is-main.ts';
 
 export type Level = 'ok' | 'warn' | 'fail' | 'info';
 export interface Check { key: string; level: Level; title: string; detail: string; next?: string }
@@ -175,7 +176,7 @@ export function format(checks: Check[]): string {
   ].join('\n');
 }
 
-const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
+const isMain = isMainModule(import.meta.url);
 if (isMain) {
   const cwd = process.cwd();
   const checks = localChecks(process.env, cwd);

@@ -11,8 +11,8 @@
  * 合格しても内容が正しいことは意味しない。照合と承認は人が行う。
  */
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import type { ClinicalEvidence } from '../pipeline/import/work-types.ts';
+import { isMainModule } from '../pipeline/is-main.ts';
 
 export interface AbstractRecord { title: string; abstract: { label: string | null; text: string }[] }
 export interface ProvenanceIssue { evidence_id: string; rule: 'number-not-in-abstract' | 'unknown-locator' | 'missing-abstract' | 'copied-text'; detail: string }
@@ -63,7 +63,7 @@ export function checkProvenance(entries: ClinicalEvidence[], abstracts: Record<s
   return issues;
 }
 
-const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
+const isMain = isMainModule(import.meta.url);
 if (isMain) {
   const [draftFile, abstractFile] = process.argv.slice(2);
   if (!draftFile || !abstractFile) {
