@@ -31,6 +31,7 @@ import { writeSnapshot } from './snapshot.ts';
 import { runDaily } from './daily.ts';
 import { addByPmid } from './collect-add.ts';
 import { prepareDrafts } from './drafts-prepare.ts';
+import { articleCandidates, formatCandidates } from './article-candidates.ts';
 import { cardQueue, publishApproved, syncEvidenceCards } from './evidence-card.ts';
 import { parsePermissionArgs, recordSourcePermission } from './permissions.ts';
 import { backup, restore, tableCounts } from './backup.ts';
@@ -88,6 +89,11 @@ try {
       const r = await addByPmid(db, pmids, { topics, live: args.includes('--live'), actor: 'cli' });
       console.log(JSON.stringify({ ingestion: r.ingestion, cards_created: r.cards.created.length }, null, 1));
       if (r.ingestion.status !== 'succeeded') process.exitCode = 1;
+      break;
+    }
+    case 'candidates': {
+      const i = [sub, ...rest].indexOf('--limit');
+      console.log(formatCandidates(await articleCandidates(db, i >= 0 ? Number([sub, ...rest][i + 1]) || 10 : 10)));
       break;
     }
     case 'drafts-prepare': {
