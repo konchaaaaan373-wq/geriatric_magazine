@@ -24,7 +24,7 @@ import { confirmIntegrity, dismissIntegrity, IntegrityError, listIntegrity, reop
 import type { ReferenceCriterion } from '../pipeline/reference/types.ts';
 import { renderConcept } from '../pipeline/review/render-concept.ts';
 import {
-  approveConcept, checkConceptItem, conceptDetail, conceptQueue, decideSourceRights, requestConceptChanges, reviseConceptText, reviseCriterion, submitConcept,
+  approveConcept, checkConceptItem, conceptDetail, conceptQueue, decideSourceRights, requestConceptChanges, reviseConceptText, reviseCriterion, setCriteriaCoverage, submitConcept,
   ConceptConflict, CONCEPT_CHECKLIST, type CriterionPatch,
 } from '../pipeline/concept/review.ts';
 
@@ -258,6 +258,12 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
               if (d !== 'approved_for_summary' && d !== 'rejected' && d !== 'pending') throw new Error('判断の種類が不明です。');
               await decideSourceRights(db, { reviewerId, sourceKey: f.get('source_key') ?? '', decision: d, note: f.get('note') ?? '', expectedDecision: f.get('expected_decision') ?? undefined });
               return go('ok', '原典の利用判断を記録しました。');
+            }
+            case 'concept_coverage': {
+              const cov = f.get('coverage');
+              if (cov !== 'complete' && cov !== 'partial') throw new Error('掲載の範囲の指定が不明です。');
+              const v = await setCriteriaCoverage(db, { reviewerId, assetId: f.get('asset_id') ?? '', expectedVersionNo: Number(f.get('version_no')), coverage: cov, note: f.get('note') ?? '' });
+              return go('ok', v ? `第${v.versionNo}版として保存しました（${cov === 'complete' ? 'すべての構成要素を掲載' : '網羅は未確認'}）。承認は失効し、下書きに戻りました。` : '変更はありませんでした。');
             }
             case 'concept_submit':
               await submitConcept(db, { actorId: reviewerId, assetId: f.get('asset_id') ?? '' });

@@ -12,6 +12,7 @@ import { sha256 } from '../hash.ts';
 import type { ReferenceCriterion } from '../reference/types.ts';
 import { ROLE_LABEL, SEX_LABEL, conceptItems, conceptSourceKeys, diffConcept, itemSourceKeys, type ConceptContent, type ConceptItemRef } from './content.ts';
 import type { IssueRow } from '../review/model.ts';
+import { PAGE_TYPE_LABEL, REFERENCE_CLUSTERS, criteriaSet, findPage, pagePath } from '../reference/catalog.ts';
 
 export class ConceptConflict extends Error {}
 
@@ -46,8 +47,21 @@ export interface ConceptDetail {
   previous: Map<string, ConceptItemRef>;
 }
 export interface ConceptQueueRow {
-  asset_id: string; title: string; editorial_status: string; version_no: number; created_by_kind: string;
+  asset_id: string; slug: string; title: string; editorial_status: string; version_no: number; created_by_kind: string;
   items: number; verified: number; rights_pending: number; blockers: number; blocking_issues: number;
+  /** 目録（ADR-0013）の位置。目録にないページは null（一覧の最後に出す） */
+  catalog: { cluster: string; cluster_name: string; page_type: string; priority: number; path: string; criteria_set: string | null; order: number } | null;
+  criteria_coverage: 'complete' | 'partial' | null;
+}
+
+/** 目録の順（クラスタの順 → 優先度 → 目録内の順）。監修は優先度1から進める */
+export function catalogInfo(slug: string): ConceptQueueRow['catalog'] {
+  const ref = findPage(slug);
+  if (!ref) return null;
+  const ci = REFERENCE_CLUSTERS.indexOf(ref.cluster);
+  const pi = ref.cluster.pages.indexOf(ref.page);
+  const set = ref.page.criteria_set ? criteriaSet(ref.cluster, ref.page.criteria_set) : undefined;
+  return { cluster: ref.cluster.id, cluster_name: ref.cluster.name, page_type: PAGE_TYPE_LABEL[ref.page.type], priority: ref.page.priority, path: pagePath(ref), criteria_set: set?.label ?? null, order: ci * 1000 + pi };
 }
 
 const iso = (d: unknown) => (d instanceof Date ? d.toISOString() : d == null ? null : String(d));
@@ -59,7 +73,7 @@ const contentOf = (body: unknown): ConceptContent => {
 
 export async function conceptQueue(db: Db): Promise<ConceptQueueRow[]> {
   const r = await db.query(`
-    SELECT a.asset_id, v.title, a.editorial_status, v.version_no, v.created_by_kind,
+    SELECT a.asset_id, a.slug, v.title, a.editorial_status, v.version_no, v.created_by_kind, v.body #>> '{extra,concept,criteria_coverage}' AS criteria_coverage,
       (SELECT count(*) FROM concept_items(v.body))::int AS items,
       (SELECT count(*) FROM concept_items(v.body) c WHERE NOT EXISTS (SELECT 1 FROM concept_blockers(a.asset_id, v.version_id) b WHERE b.kind='item_unverified' AND b.ref=c.item_id))::int AS verified,
       (SELECT count(*) FROM concept_blockers(a.asset_id, v.version_id) b WHERE b.kind LIKE 'rights_%')::int AS rights_pending,
@@ -68,7 +82,12 @@ export async function conceptQueue(db: Db): Promise<ConceptQueueRow[]> {
     FROM editorial_assets a JOIN asset_versions v ON v.version_id=a.current_version_id
     WHERE a.asset_kind='concept' AND a.editorial_status NOT IN ('archived','excluded')
     ORDER BY a.asset_id`);
-  return r.rows.map((x) => ({ ...x, version_no: Number(x.version_no) })) as ConceptQueueRow[];
+  const rows = r.rows.map((x) => ({ ...x, version_no: Number(x.version_no), catalog: catalogInfo(x.slug), criteria_coverage: x.criteria_coverage ?? null })) as ConceptQueueRow[];
+  const rank = (x: ConceptQueueRow) => (x.catalog ? [Math.floor(x.catalog.order / 1000), x.catalog.priority, x.catalog.order] : [1e9, 9, 0]);
+  return rows.sort((a, b) => {
+    const ra = rank(a), rb = rank(b);
+    return ra[0]! - rb[0]! || ra[1]! - rb[1]! || ra[2]! - rb[2]! || a.asset_id.localeCompare(b.asset_id);
+  });
 }
 
 export async function conceptDetail(db: Db, assetId: string): Promise<ConceptDetail | null> {
@@ -243,6 +262,25 @@ export async function decideSourceRights(db: Db, i: { reviewerId: string; source
     }
     await audit(tx, i.reviewerId, 'reference_rights_decision', i.sourceKey, { decision: i.decision, note: i.note.trim() });
   });
+}
+
+/**
+ * 基準ページが、その版の基準の構成要素をすべて掲載しているか（criteria_coverage、ADR-0013）を人が記録する。
+ * 人の新しい版になり（承認は失効）、内容が変わらない項目の照合は引き継ぐ。比較表は両方の版が complete のときだけ「追加・削除」を出す。
+ * 判断は原文照合か医学監修の役割を持つ人だけ（アプリで確かめる。版の承認は DB のゲートを通る）。
+ */
+export async function setCriteriaCoverage(db: Db, i: { reviewerId: string; assetId: string; expectedVersionNo: number; coverage: 'complete' | 'partial'; note: string }) {
+  if (i.coverage !== 'complete' && i.coverage !== 'partial') throw new Error('掲載の範囲の指定が不明です。');
+  if (!i.note?.trim()) throw new Error('判断の根拠（原典のどの表・本文と見比べたか）を入力してください。');
+  const who = (await db.query<{ roles: string[]; active: boolean }>(`SELECT roles, active FROM reviewers WHERE reviewer_id=$1`, [i.reviewerId])).rows[0];
+  if (!who?.active || !who.roles.some((r) => r === 'verifier' || r === 'medical_reviewer')) throw new Error('この判断には「原文照合」か「医学監修」の役割が必要です。');
+  return withTx(db, (tx) => reviseConcept(tx, i.reviewerId, i.assetId, i.expectedVersionNo, (c) => {
+    if (c.criteria.length === 0) throw new Error('基準の行がないページには記録できません。');
+    if ((c.criteria_coverage ?? 'partial') === i.coverage) return false;
+    if (i.coverage === 'complete') c.criteria_coverage = 'complete';
+    else delete c.criteria_coverage;
+    return true;
+  }, { criteria_coverage: i.coverage, note: i.note.trim() }));
 }
 
 export async function submitConcept(db: Db, i: { actorId: string; assetId: string }) {
