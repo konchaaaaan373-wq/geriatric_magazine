@@ -115,6 +115,13 @@ describe('publishing path from a bibliographic card to the public build (regress
     for (const id of [ids.b, ids.c]) expect(existsSync(join(dist, 'evidence', id))).toBe(false);
   });
 
+  it('does not show the deferred Perspective pillar while no op-ed is approved (2026-12-01 policy)', () => {
+    const home = read('index.html');
+    expect(home).not.toContain('href="/perspectives/"');
+    expect(home).not.toContain('pillar--perspective');
+    expect(read('sitemap.xml')).not.toContain('/perspectives/');
+  });
+
   it('the leak check notices a study whose card is not approved', () => {
     const tampered = structuredClone(snap);
     tampered.evidence[0]!.card = { ...tampered.evidence[0]!.card!, human_approved: false };

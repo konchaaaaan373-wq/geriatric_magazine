@@ -134,6 +134,105 @@ const FRAILTY: ReferenceCluster = {
   ],
 };
 
+/*
+ * 低栄養・嚥下・口腔機能・CGA（2026-12-01、本人の優先③）。基準セットの書誌（名称・発行主体・年・版の前後）は、
+ * PubMed の書誌・学会の公表ページで確かめたものだけを入れた。確かめられなかった点（年の揺れ・初出）は note に書くか入れていない。
+ * 質問票・尺度（MNA-SF・EAT-10・OHAT・各種 ADL/認知尺度など）は著作権・利用条件の確認（バックログ R04）が前提で、
+ * 様式の転載はしない。医学本文・基準値は非公開の受け渡し（work-reference/1）だけで扱う。
+ */
+const MALNUTRITION: ReferenceCluster = {
+  id: 'malnutrition',
+  name: '低栄養',
+  name_en: 'Malnutrition',
+  scope: 'スクリーニングと診断の区別、GLIM基準とESPEN 2015の比較、主なスクリーニング・評価の尺度',
+  topic_ids: ['nutrition'],
+  stage: 'active',
+  criteria_sets: [
+    { key: 'glim-2019', family: 'glim', label: 'GLIM基準', year: 2019, issuer: 'GLIM（Global Leadership Initiative on Malnutrition）', issuer_en: 'Global Leadership Initiative on Malnutrition', region: 'international', predecessor: null, edition_labels: ['GLIM 2019', 'GLIM基準'],
+      note: 'Clin Nutr・JPEN に同時掲載（電子版は2018年9月、巻号は2019年）。筋肉量（2022）・炎症（2024）・5年の更新（2025）などの指針で運用を補う' },
+    { key: 'espen-2015', family: 'espen-malnutrition', label: 'ESPEN 低栄養の診断基準（2015）', year: 2015, issuer: '欧州臨床栄養代謝学会（ESPEN）', issuer_en: 'European Society for Clinical Nutrition and Metabolism', region: 'europe', predecessor: null, edition_labels: ['ESPEN 2015'] },
+    { key: 'mna-sf-2001', family: 'mna-sf', label: 'MNA-SF（2001）', year: 2001, issuer: 'MNA-SF の開発研究者（Rubenstein ら）', issuer_en: 'Rubenstein LZ et al.', region: 'international', predecessor: null, edition_labels: ['MNA-SF 2001'] },
+    { key: 'mna-sf-2009', family: 'mna-sf', label: 'MNA-SF（2009年改訂）', year: 2009, issuer: 'MNA-SF の改訂研究者（Kaiser ら）', issuer_en: 'Kaiser MJ et al.', region: 'international', predecessor: 'mna-sf-2001', edition_labels: ['MNA-SF 2009'],
+      note: '元の MNA は1994年。様式の利用条件の確認が前提（R04）' },
+  ],
+  pages: [
+    { id: 'malnutrition', type: 'overview', segment: null, title: '高齢者の低栄養とは', intent: '低栄養の定義・スクリーニングと診断の違い・評価の流れ', priority: 1 },
+    { id: 'malnutrition-glim', type: 'criteria', segment: 'glim', title: 'GLIM基準（低栄養の診断）', intent: 'GLIM基準 表現型・病因・重症度 判定の手順', criteria_set: 'glim-2019', priority: 1 },
+    { id: 'malnutrition-screening', type: 'screening', segment: 'screening', title: '低栄養のスクリーニング', intent: 'MNA-SF・MUST・NRS-2002・SGA・GNRI・CONUT の用途と限界', priority: 1 },
+    { id: 'malnutrition-criteria-comparison', type: 'comparison', segment: 'criteria-comparison', title: 'GLIM基準とESPEN 2015基準の比較', intent: 'GLIM と ESPEN 2015 の違い', compares: ['glim-2019', 'espen-2015'], priority: 2 },
+    { id: 'malnutrition-mna-sf', type: 'assessment', segment: 'mna-sf', title: 'MNA-SF（簡易栄養状態評価表）', intent: 'MNA-SF の用途・版・評価の手順', criteria_set: 'mna-sf-2009', priority: 2 },
+    { id: 'malnutrition-mna-sf-2001', type: 'assessment', segment: 'mna-sf-2001', title: 'MNA-SF（2001年版）', intent: 'MNA-SF 旧版（2001）', criteria_set: 'mna-sf-2001', priority: 3 },
+    { id: 'malnutrition-espen-2015', type: 'criteria', segment: 'espen-2015', title: 'ESPEN 低栄養の診断基準（2015）', intent: 'ESPEN 2015 低栄養 診断', criteria_set: 'espen-2015', priority: 3 },
+    { id: 'malnutrition-glim-history', type: 'history', segment: 'glim-history', title: 'GLIM基準の運用指針の変遷', intent: 'GLIM の筋肉量・炎症・更新の指針', priority: 3 },
+  ],
+};
+
+const DYSPHAGIA: ReferenceCluster = {
+  id: 'dysphagia',
+  name: '嚥下障害',
+  name_en: 'Dysphagia',
+  scope: '嚥下スクリーニング・評価法の用途差、重症度の尺度、VF・VE、嚥下調整食の分類（学会分類2021・IDDSI）',
+  topic_ids: ['dysphagia'],
+  stage: 'active',
+  criteria_sets: [
+    { key: 'jsdr-diet-2013', family: 'jsdr-diet', label: '嚥下調整食分類2013（学会分類2013）', year: 2013, issuer: '日本摂食嚥下リハビリテーション学会', issuer_en: 'Japanese Society of Dysphagia Rehabilitation', region: 'japan', predecessor: null, edition_labels: ['学会分類2013'] },
+    { key: 'jsdr-diet-2021', family: 'jsdr-diet', label: '嚥下調整食分類2021（学会分類2021）', year: 2021, issuer: '日本摂食嚥下リハビリテーション学会', issuer_en: 'Japanese Society of Dysphagia Rehabilitation', region: 'japan', predecessor: 'jsdr-diet-2013', edition_labels: ['学会分類2021'] },
+    { key: 'iddsi', family: 'iddsi', label: 'IDDSI フレームワーク', year: 2016, issuer: 'IDDSI（International Dysphagia Diet Standardisation Initiative）', issuer_en: 'International Dysphagia Diet Standardisation Initiative', region: 'international', predecessor: null, edition_labels: ['IDDSI'],
+      note: 'フレームワークの公表は2016年。文書の版は 2.0（2019年）、定義の文書は 2.2（2026年4月）' },
+  ],
+  pages: [
+    { id: 'dysphagia', type: 'overview', segment: null, title: '高齢者の嚥下障害とは', intent: '摂食嚥下障害の定義と評価の流れ', priority: 1 },
+    { id: 'dysphagia-screening', type: 'screening', segment: 'screening', title: '嚥下スクリーニングと評価法', intent: 'RSST・改訂水飲みテスト・フードテスト・EAT-10・聖隷式嚥下質問紙の用途差', priority: 1 },
+    { id: 'dysphagia-diet-2021', type: 'criteria', segment: 'diet-classification-2021', title: '嚥下調整食分類2021（学会分類2021）', intent: '学会分類2021 コード 早見表の読み方', criteria_set: 'jsdr-diet-2021', priority: 1 },
+    { id: 'dysphagia-diet-classification', type: 'comparison', segment: 'diet-classification', title: '嚥下調整食の分類の比較（学会分類2021とIDDSI）', intent: '学会分類と IDDSI の違い（単純な換算を避ける）', compares: ['jsdr-diet-2021', 'iddsi'], priority: 2 },
+    { id: 'dysphagia-severity', type: 'assessment', segment: 'severity-scales', title: '嚥下障害の重症度・摂食状況の尺度', intent: 'FOIS・DSS・藤島グレード・摂食状況のレベル（FILS）の用途差', priority: 2 },
+    { id: 'dysphagia-instrumental', type: 'measurement', segment: 'vf-ve', title: '嚥下造影検査（VF）と嚥下内視鏡検査（VE）', intent: 'VF・VE の目的と手順書の版', priority: 2 },
+    { id: 'dysphagia-iddsi', type: 'criteria', segment: 'iddsi', title: 'IDDSI フレームワーク', intent: 'IDDSI のレベルと検査方法', criteria_set: 'iddsi', priority: 3 },
+    { id: 'dysphagia-diet-2013', type: 'criteria', segment: 'diet-classification-2013', title: '嚥下調整食分類2013（学会分類2013）', intent: '学会分類2013（旧版）', criteria_set: 'jsdr-diet-2013', priority: 3 },
+  ],
+};
+
+const ORAL_FUNCTION: ReferenceCluster = {
+  id: 'oral-function',
+  name: '口腔機能',
+  name_en: 'Oral function',
+  scope: 'オーラルフレイル（OF-5）と口腔機能低下症の概念・評価・診断・対象の違い、口腔衛生の評価',
+  topic_ids: ['oral'],
+  stage: 'active',
+  criteria_sets: [
+    { key: 'oral-hypofunction-2016', family: 'oral-hypofunction', label: '口腔機能低下症（日本老年歯科医学会 2016）', year: 2016, issuer: '日本老年歯科医学会', issuer_en: 'Japanese Society of Gerodontology', region: 'japan', predecessor: null, edition_labels: ['日本老年歯科医学会 2016'],
+      note: '学会見解論文（老年歯科医学 2016）。英語版は Gerodontology 2018。2018年度に保険収載。保険診療の検査の解説は版が更新されている' },
+    { key: 'oral-frailty-2024', family: 'oral-frailty', label: 'オーラルフレイル（3学会合同ステートメント 2024・OF-5）', year: 2024, issuer: '日本老年医学会・日本老年歯科医学会・日本サルコペニア・フレイル学会', issuer_en: 'Japan Geriatrics Society, Japanese Society of Gerodontology, Japanese Association on Sarcopenia and Frailty', region: 'japan', predecessor: null, edition_labels: ['OF-5', '3学会合同ステートメント 2024'],
+      note: '英語版は Geriatr Gerontol Int 2024。それ以前の評価に OFI-8（2021）がある（別の尺度で、版の前後ではない）' },
+  ],
+  pages: [
+    { id: 'oral-function', type: 'overview', segment: null, title: '高齢者の口腔機能の評価とは', intent: '口腔機能の評価の全体像（オーラルフレイル・口腔機能低下症・口腔衛生）', priority: 1 },
+    { id: 'oral-hypofunction', type: 'criteria', segment: 'oral-hypofunction', title: '口腔機能低下症の診断基準', intent: '口腔機能低下症 7項目 検査と診断', criteria_set: 'oral-hypofunction-2016', priority: 1 },
+    { id: 'oral-frailty', type: 'assessment', segment: 'oral-frailty', title: 'オーラルフレイル（OF-5）', intent: 'オーラルフレイル とは OF-5 チェック', criteria_set: 'oral-frailty-2024', priority: 1 },
+    { id: 'oral-frailty-vs-hypofunction', type: 'comparison', segment: 'comparison', title: 'オーラルフレイルと口腔機能低下症の違い', intent: '概念・評価・診断・対象の違い', compares: ['oral-frailty-2024', 'oral-hypofunction-2016'], priority: 2 },
+    { id: 'oral-ohat', type: 'assessment', segment: 'ohat', title: '口腔衛生の評価（OHAT・OHAT-J）', intent: 'OHAT-J の用途と評価項目', priority: 3 },
+  ],
+};
+
+const CGA: ReferenceCluster = {
+  id: 'cga',
+  name: '高齢者総合機能評価（CGA）',
+  name_en: 'Comprehensive geriatric assessment',
+  scope: '定義・構成領域・実施の形、CGA7、ADL・IADL・認知・気分・意欲・介護負担の代表的な尺度と利用条件',
+  topic_ids: ['cga'],
+  stage: 'active',
+  criteria_sets: [],
+  pages: [
+    { id: 'cga', type: 'overview', segment: null, title: '高齢者総合機能評価（CGA）とは', intent: 'CGA の定義・構成領域・実施方法・効果の根拠', priority: 1 },
+    { id: 'cga-cga7', type: 'assessment', segment: 'cga7', title: 'CGA7（簡易版の高齢者総合機能評価）', intent: 'CGA7 の項目と使い方', priority: 1 },
+    { id: 'cga-adl-iadl', type: 'assessment', segment: 'adl-iadl', title: 'ADL・IADLの評価尺度', intent: 'Barthel Index・Katz・Lawton IADL・老研式活動能力指標の用途と利用条件', priority: 1 },
+    { id: 'cga-cognition', type: 'assessment', segment: 'cognition', title: '認知機能の評価尺度', intent: 'MMSE・HDS-R・MoCA-J・Mini-Cog・DASC-21 の用途差', priority: 1 },
+    { id: 'cga-guideline-2024', type: 'overview', segment: 'guideline-2024', title: 'CGAに基づく診療・ケアガイドライン2024', intent: 'ガイドラインの構成と旧ガイドライン（2003）からの変化', priority: 2 },
+    { id: 'cga-mood-motivation', type: 'assessment', segment: 'mood-motivation', title: '気分・意欲の評価尺度（GDS-15・Vitality Index）', intent: 'GDS-15・Vitality Index の用途', priority: 2 },
+    { id: 'cga-caregiver-burden', type: 'assessment', segment: 'caregiver-burden', title: '介護負担の評価（J-ZBI_8）', intent: 'J-ZBI_8 の用途', priority: 3 },
+  ],
+};
+
 /** 目次のみ（ページ制作前）。展開の順序と検索意図の設計を残す */
 const planned = (id: string, name: string, name_en: string, scope: string, topic_ids: string[], pages: [string, ReferencePageType, string | null, string, string][]): ReferenceCluster => ({
   id, name, name_en, scope, topic_ids, stage: 'planned', criteria_sets: [],
@@ -166,23 +265,10 @@ export const REFERENCE_CLUSTERS: ReferenceCluster[] = [
   ...(process.env['DESIGN_SPECIMEN'] === 'true' ? [SPECIMEN_CLUSTER] : []),
   SARCOPENIA,
   FRAILTY,
-  planned('malnutrition', '低栄養', 'Malnutrition', 'スクリーニングと診断の区別、GLIM基準、栄養評価', ['nutrition'], [
-    ['malnutrition', 'overview', null, '高齢者の低栄養とは', '低栄養の定義・スクリーニングと診断の違い'],
-    ['malnutrition-glim', 'criteria', 'glim', 'GLIM基準（低栄養の診断）', 'GLIM基準 表現型・病因・重症度'],
-    ['malnutrition-screening', 'screening', 'screening', '低栄養のスクリーニング', 'MNA-SF などの用途と限界'],
-  ]),
-  planned('dysphagia', '嚥下障害', 'Dysphagia', '嚥下スクリーニング・評価法の用途差、嚥下調整食の分類', ['dysphagia'], [
-    ['dysphagia', 'overview', null, '高齢者の嚥下障害とは', '摂食嚥下障害の定義と評価の流れ'],
-    ['dysphagia-screening', 'screening', 'screening', '嚥下スクリーニングと評価法', 'RSST・水飲み試験・EAT-10 などの用途差'],
-    ['dysphagia-diet-classification', 'comparison', 'diet-classification', '嚥下調整食の分類の比較', '学会分類と IDDSI の違い（単純な換算を避ける）'],
-  ]),
-  planned('oral-function', '口腔機能', 'Oral function', 'オーラルフレイルと口腔機能低下症の概念・評価・診断の違い', ['oral'], [
-    ['oral-function', 'overview', null, 'オーラルフレイルと口腔機能低下症', '概念・評価・診断・対象の違い'],
-  ]),
-  planned('cga', '高齢者総合機能評価（CGA）', 'Comprehensive geriatric assessment', '定義・構成領域・実施の形・代表的な尺度', ['cga'], [
-    ['cga', 'overview', null, '高齢者総合機能評価（CGA）とは', 'CGA の定義・構成・実施方法'],
-    ['cga-adl-iadl', 'assessment', 'adl-iadl', 'ADL・IADLの評価尺度', 'Barthel Index・Lawton IADL などの用途と権利'],
-  ]),
+  MALNUTRITION,
+  DYSPHAGIA,
+  ORAL_FUNCTION,
+  CGA,
   planned('physical-function', '身体機能', 'Physical performance', 'SPPB・TUG・歩行速度・握力・椅子立ち上がりの測定条件と用途別の閾値', ['frailty'], [
     ['physical-function', 'measurement', null, '身体機能の測定方法', 'SPPB・TUG・歩行速度・握力の測定条件'],
   ]),
@@ -202,6 +288,11 @@ export const REFERENCE_CLUSTERS: ReferenceCluster[] = [
   ]),
   planned('falls', '転倒', 'Falls', '転倒リスク評価・予防・ガイドライン', ['falls'], [
     ['falls', 'overview', null, '高齢者の転倒リスク評価', 'リスク評価の方法と予防のガイドライン'],
+  ]),
+  // バックログ R18（2026-12-01 の照合で目録の抜けとして見つかった）
+  planned('pressure-injury', '褥瘡', 'Pressure injury', '定義・発生リスクの評価・重症度の分類の区別', ['pressure-injury'], [
+    ['pressure-injury', 'overview', null, '褥瘡とは', '褥瘡の定義・発生要因・評価の流れ'],
+    ['pressure-injury-assessment', 'assessment', 'assessment', '褥瘡のリスク評価と重症度の分類', 'リスク評価の尺度と重症度の分類の用途・版'],
   ]),
 ];
 

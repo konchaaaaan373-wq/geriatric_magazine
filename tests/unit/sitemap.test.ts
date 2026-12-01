@@ -22,12 +22,13 @@ describe('sitemap entries (ADR-0013・0015)', () => {
       hubs: ['/reference/frailty-hub/'],
       perspectives: [asset('draft-view', false)],
       evidence: [ev('GME-000001', { summary: true }), ev('GME-000002', { card: true }), ev('GME-000003', {})],
-      topics: [{ topic_id: 'sarcopenia' } as TopicView],
+      topics: [{ topic_id: 'sarcopenia', page: null, evidence_ids: ['GME-000001'], article_ids: [] } as unknown as TopicView, { topic_id: 'empty-topic', page: null, evidence_ids: [], article_ids: [] } as unknown as TopicView],
       articles: [asset('approved-article', true), asset('draft-article', false)],
     });
     const byPath = new Map(paths.map((p) => [p.path, p]));
     expect([...byPath.keys()]).toEqual(expect.arrayContaining(['/', '/evidence/', '/evidence/GME-000001/', '/evidence/GME-000002/', '/reference/sarcopenia/', '/reference/frailty-hub/', '/topics/sarcopenia/', '/learn/approved-article/']));
-    for (const p of ['/evidence/GME-000003/', '/reference/frailty/', '/perspectives/draft-view/', '/learn/draft-article/']) expect(byPath.has(p)).toBe(false);
+    // 下書き・未承認・本文のないテーマ・承認済みの論説がないときの論説の入口は載せない
+    for (const p of ['/evidence/GME-000003/', '/reference/frailty/', '/perspectives/draft-view/', '/learn/draft-article/', '/topics/empty-topic/', '/perspectives/']) expect(byPath.has(p)).toBe(false);
     expect(byPath.get('/reference/sarcopenia/')!.lastmod).toBe('2026-12-01T09:00:00Z');
   });
 

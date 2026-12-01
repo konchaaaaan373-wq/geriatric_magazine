@@ -16,7 +16,7 @@ export interface SitemapInput {
   articles: AssetView[];
 }
 
-const STATIC_PATHS = ['/', '/reference/', '/evidence/', '/perspectives/', '/topics/', '/learn/', '/about/', '/methods/'];
+const STATIC_PATHS = ['/', '/reference/', '/evidence/', '/topics/', '/learn/', '/about/', '/methods/'];
 const lastmodOf = (a: AssetView) => a.revisions?.at(-1)?.published_at ?? a.updated_at;
 
 /** 研究の公開条件：承認済みの要約か、承認済みの書誌カード（ADR-0015）のどちらか。撤回は載せない */
@@ -25,11 +25,14 @@ export const evidencePublished = (e: EvidenceView) => (e.summary?.human_approved
 export function sitemapEntries(i: SitemapInput): SitemapEntry[] {
   return [
     ...STATIC_PATHS.map((path) => ({ path })),
+    // 論説の入口は、承認済みの論説があるときだけ（事業化まで論説は出さない。2026-12-01 の本人の方針）
+    ...(i.perspectives.some((p) => p.human_approved) ? [{ path: '/perspectives/' }] : []),
     ...i.reference.filter((p) => p.asset.human_approved).map((p) => ({ path: p.path, lastmod: lastmodOf(p.asset) })),
     ...i.hubs.map((path) => ({ path })),
     ...i.perspectives.filter((p) => p.human_approved).map((p) => ({ path: `/perspectives/${p.slug}/`, lastmod: lastmodOf(p) })),
     ...i.evidence.filter(evidencePublished).map((e) => ({ path: `/evidence/${e.evidence_id}/` })),
-    ...i.topics.map((t) => ({ path: `/topics/${t.topic_id}/` })),
+    // テーマは、承認済みの解説・研究・記事のどれかがあるときだけ（本文のない入口を量産しない）
+    ...i.topics.filter((t) => t.page?.human_approved || t.evidence_ids.length > 0 || t.article_ids.length > 0).map((t) => ({ path: `/topics/${t.topic_id}/` })),
     ...i.articles.filter((a) => a.human_approved).map((a) => ({ path: `/learn/${a.slug}/`, lastmod: lastmodOf(a) })),
   ];
 }

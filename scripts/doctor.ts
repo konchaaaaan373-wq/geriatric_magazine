@@ -68,7 +68,20 @@ export function localChecks(env: NodeJS.ProcessEnv, cwd: string): Check[] {
     : files.length
       ? { key: 'private', level: 'ok', title: `private-reference/ に ${files.length} 件の受け渡し`, detail: files.slice(0, 3).join('、') + (files.length > 3 ? ' ほか' : '') + '（Git 管理外）' }
       : { key: 'private', level: 'info', title: 'private-reference/ に受け渡しがない', detail: '基本概念を取り込むときに使う（Git 管理外）', next: '非公開 Drive の Reference_Concepts_20261130 から Reference_Cluster_Bundle_20261130.json を private-reference/ に置く（docs/runbook-reference.md §1）' });
+  // バックアップ（npm run backup）は PATH 上の pg_dump・pg_restore を使う。Homebrew の postgresql@16 は keg-only で PATH に入らないことがある
+  out.push(pgDumpCheck());
   return out;
+}
+
+/** pg_dump の有無と版。サーバーより古い pg_dump はバックアップに失敗する */
+export function pgDumpCheck(serverMajor?: number): Check {
+  let v = '';
+  try { v = execFileSync('pg_dump', ['--version'], { encoding: 'utf8' }).trim(); } catch { v = ''; }
+  if (!v) return { key: 'pg_dump', level: 'warn', title: 'pg_dump が見つからない（バックアップに必要）', detail: 'Homebrew の postgresql@16 は PATH に入らないことがある',
+    next: "PATH に PostgreSQL 16 の bin を足す：echo 'export PATH=\"$(brew --prefix postgresql@16)/bin:$PATH\"' >> ~/.zshrc → 端末を開き直す" };
+  const major = Number(v.match(/(\d+)(?:\.\d+)?\s*$/)?.[1] ?? v.match(/\s(\d+)\./)?.[1] ?? 0);
+  if (serverMajor && major && major < serverMajor) return { key: 'pg_dump', level: 'warn', title: `pg_dump ${major} はサーバー ${serverMajor} より古い`, detail: v, next: `PostgreSQL ${serverMajor} の pg_dump が先に見つかるよう PATH を直す` };
+  return { key: 'pg_dump', level: 'ok', title: v, detail: 'バックアップ（npm run backup）に使う' };
 }
 
 /** DB の点検（SELECT だけ） */
@@ -143,7 +156,7 @@ export function snapshotCheck(cwd: string): Check {
   return { key: 'snapshot', level: 'info', title: `公開用スナップショット：${fromDb ? '正本DBから生成' : '試作の入力（fixture）から生成'}・${meta.generated_at?.slice(0, 10) ?? '日付不明'}`, detail: meta.counts ? Object.entries(meta.counts).map(([k, v]) => `${k} ${v}`).join('・') : '', ...(fromDb ? {} : { next: '最初に承認・公開した後、npm run snapshot:publish -- --source db で正本DBから作り直す' }) };
 }
 
-const STEP_ORDER = ['repo', 'node', 'env', 'connect', 'migrate', 'seed', 'reviewer', 'roles', 'passphrase', 'abstract', 'content', 'private', 'concepts', 'snapshot', 'credit'];
+const STEP_ORDER = ['repo', 'node', 'env', 'connect', 'migrate', 'seed', 'reviewer', 'roles', 'passphrase', 'abstract', 'content', 'private', 'concepts', 'snapshot', 'pg_dump', 'credit'];
 
 const MARK: Record<Level, string> = { ok: '✓', warn: '!', fail: '✗', info: '·' };
 
@@ -172,14 +185,21 @@ if (isMain) {
     try {
       await client.connect();
       await client.query('BEGIN READ ONLY');
-      checks.push({ key: 'connect', level: 'ok', title: 'PostgreSQL に接続できた', detail: (await client.query<{ v: string }>(`SELECT current_setting('server_version') AS v`)).rows[0]!.v });
+      const sv = (await client.query<{ v: string }>(`SELECT current_setting('server_version') AS v`)).rows[0]!.v;
+      checks.push({ key: 'connect', level: 'ok', title: 'PostgreSQL に接続できた', detail: sv });
+      const i = checks.findIndex((c) => c.key === 'pg_dump');
+      if (i >= 0) checks[i] = pgDumpCheck(Number(sv.split('.')[0]));
       checks.push(...await dbChecks(client));
       await client.query('ROLLBACK');
     } catch (e) {
       const msg = (e as Error).message;
       const missingDb = /does not exist/.test(msg) && /database/.test(msg);
-      checks.push({ key: 'connect', level: 'fail', title: missingDb ? 'DB がまだない' : 'PostgreSQL に接続できない', detail: msg.replace(/postgres(?:ql)?:\/\/\S+/g, '***'),
-        next: missingDb ? 'npm run setup:local（DB を作り、移行・種データを入れる）' : 'PostgreSQL を起動する（macOS：brew services start postgresql@16）。.env のユーザー・パスワード・ポートを確かめる' });
+      // Homebrew の PostgreSQL は、macOS のユーザー名がスーパーユーザーで、postgres ロールがないことが多い
+      const missingRole = /role "[^"]+" does not exist/.test(msg);
+      checks.push({ key: 'connect', level: 'fail', title: missingDb ? 'DB がまだない' : missingRole ? 'DATABASE_URL のユーザーが PostgreSQL にない' : 'PostgreSQL に接続できない', detail: msg.replace(/postgres(?:ql)?:\/\/\S+/g, '***'),
+        next: missingDb ? 'npm run setup:local（DB を作り、移行・種データを入れる）'
+          : missingRole ? `.env の DATABASE_URL のユーザーを macOS のユーザー名にする（例 postgres://${process.env['USER'] ?? '<ユーザー名>'}@127.0.0.1:5432/gm_canonical。Homebrew の PostgreSQL には postgres ロールがないことが多い）`
+            : 'PostgreSQL を起動する（macOS：brew services start postgresql@16）。.env のユーザー・パスワード・ポート（Homebrew の既定は 5432）を確かめる' });
     } finally {
       await client.end().catch(() => undefined);
     }

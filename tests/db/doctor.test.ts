@@ -6,7 +6,7 @@ import type { PoolClient } from 'pg';
 import type { Db } from '../../pipeline/db.ts';
 import { setPassphrase } from '../../pipeline/auth.ts';
 import { parsePermissionArgs, recordSourcePermission } from '../../pipeline/permissions.ts';
-import { dbChecks, format, localChecks, maskUrl } from '../../scripts/doctor.ts';
+import { dbChecks, format, localChecks, maskUrl, pgDumpCheck } from '../../scripts/doctor.ts';
 import { addHumanReviewer, freshDb, TEST_PASSPHRASE } from './helpers.ts';
 
 describe('npm run doctor (priority ①)', () => {
@@ -56,6 +56,10 @@ describe('npm run doctor (priority ①)', () => {
     c = await byKey();
     for (const k of ['roles', 'passphrase', 'abstract']) expect(c[k]!.level).toBe('ok');
     expect(c['credit']!.level).toBe('info');
+  });
+
+  it('warns when pg_dump is missing or older than the server (backups would fail)', () => {
+    expect(pgDumpCheck(99).level).toBe('warn');
   });
 
   it('writes nothing to the database', async () => {

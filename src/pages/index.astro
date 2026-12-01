@@ -6,7 +6,7 @@
 import Base from '../layouts/Base.astro';
 import EvidenceRow from '../components/EvidenceRow.astro';
 import Status from '../components/Status.astro';
-import { evidenceList, articleList, topicList, perspectiveList, isPreview } from '../lib/data';
+import { evidenceList, articleList, topicList, perspectiveList, isPreview, perspectivesVisible } from '../lib/data';
 import { activeClusters, clusterPages, plannedClusters } from '../lib/reference';
 import { websiteJsonLd } from '../lib/seo';
 import { FORMAT_LABEL, type PerspectiveContent } from '../../pipeline/perspective/content';
@@ -22,6 +22,8 @@ const total = evidenceList().length;
 const reference = activeClusters().map((c) => ({ cluster: c, pages: clusterPages(c).filter((p) => p.page.priority === 1) }));
 // 1ページも表示できないあいだは、ページごとに「監修中」を繰り返さず、柱の冒頭で1回だけ示す（課題台帳 UI-03）
 const anyReference = reference.some((r) => r.pages.some((p) => p.asset));
+// 論説は事業化まで入口に出さない（2026-12-01 の本人の方針。公開版では承認済みの論説があるときだけ）
+const showPerspectives = perspectivesVisible();
 const perspectives = perspectiveList().slice(0, 3);
 const plannedPerspectives = PERSPECTIVE_PLANS.filter((x) => !perspectives.some((p) => p.slug === x.id)).slice(0, 2);
 ---
@@ -30,11 +32,11 @@ const plannedPerspectives = PERSPECTIVE_PLANS.filter((x) => !perspectives.some((
     <div class="wrap">
       <p class="kicker">老年医学を、すべての人へ。</p>
       <h1 id="mission" class="intro__title"><span>老年医学は、</span><span>専門医だけでは</span><span>完結しない。</span></h1>
-      <p class="intro__lead">基本概念と診断基準、世界の最新研究、専門的な論説を、原典に戻れる形で。<a href="/about/">私たちの理念</a></p>
+      <p class="intro__lead">{showPerspectives ? '基本概念と診断基準、世界の最新研究、専門的な論説を、原典に戻れる形で。' : '基本概念と診断基準、世界の最新研究を、原典に戻れる形で。'}<a href="/about/">私たちの理念</a></p>
     </div>
   </section>
 
-  <div class="wrap pillars">
+  <div class:list={['wrap', 'pillars', { 'pillars--two': !showPerspectives }]}>
     <section class="pillar pillar--reference" aria-labelledby="h-reference">
       <p class="pillar__en" lang="en">Reference</p>
       <h2 id="h-reference"><a href="/reference/">基本概念・診断基準</a></h2>
@@ -77,7 +79,7 @@ const plannedPerspectives = PERSPECTIVE_PLANS.filter((x) => !perspectives.some((
       )}
     </section>
 
-    <section class="pillar pillar--perspective" aria-labelledby="h-perspective">
+    {showPerspectives && <section class="pillar pillar--perspective" aria-labelledby="h-perspective">
       <p class="pillar__en" lang="en">Perspective</p>
       <h2 id="h-perspective"><a href="/perspectives/">論説</a></h2>
       <p class="pillar__lead">新しい基準・指針の改訂・議論のある研究を、根拠に戻って吟味する。異なる立場や反論も。</p>
@@ -89,7 +91,7 @@ const plannedPerspectives = PERSPECTIVE_PLANS.filter((x) => !perspectives.some((
           <li><span class="pillar__format">{FORMAT_LABEL[x.format]}・準備中</span><span class="pillar__pending">{x.title}</span></li>
         ))}
       </ul>
-    </section>
+    </section>}
   </div>
 
   <div class="wrap home-sub">
@@ -148,7 +150,7 @@ const plannedPerspectives = PERSPECTIVE_PLANS.filter((x) => !perspectives.some((
   .intro__lead a { margin-left: 0.5em; white-space: nowrap; }
   @media (max-width: 47.99rem) { .intro { padding-top: var(--space-4); } }
   .pillars { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-top: var(--space-5); }
-  @media (min-width: 60rem) { .pillars { grid-template-columns: 1.35fr 1fr 1fr; gap: var(--space-6); } }
+  @media (min-width: 60rem) { .pillars { grid-template-columns: 1.35fr 1fr 1fr; gap: var(--space-6); } .pillars--two { grid-template-columns: 1.35fr 1fr; } }
   .pillar { border-top: 3px solid var(--rule-strong); padding-top: var(--space-3); }
   .pillar--reference { border-top-color: var(--pro); }
   .pillar__en { margin: 0; font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pro); }
