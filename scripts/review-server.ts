@@ -9,7 +9,8 @@
  * - 変更の操作は POST だけ。起動ごとの CSRF トークンと Origin を確かめる。
  * - 正本DB（DATABASE_URL）に直接書く。承認・公開の最終的な強制は DB トリガが行う。
  */
-import { gitSnapshotChanged, runPublishSteps, spawnRunner, type PublishRun, type Runner } from '../pipeline/review/publish-run.ts';
+import { spawnRunner, type Runner } from '../pipeline/review/publish-run.ts';
+import { publishToPr, type PublishPrResult } from '../pipeline/review/publish-pr.ts';
 import { renderPublish } from '../pipeline/review/render-publish.ts';
 import { isMainModule } from '../pipeline/is-main.ts';
 import '../pipeline/load-env.ts';
@@ -19,7 +20,7 @@ import { parseArgs } from 'node:util';
 import { createPool, type Db } from '../pipeline/db.ts';
 import { authenticate, isRole, readPassphrase } from '../pipeline/auth.ts';
 import {
-  addOutcome, approveAsset, correctOutcome, markOutcomeNotReported, raiseIssue, requestChanges, resolveIssue, reviseParagraph, submitAsset,
+  addOutcome, approveAsset, correctOutcome, markOutcomeNotReported, raiseIssue, requestChanges, resolveIssue, reviseParagraph, submitAsset, editArticle, type ArticleEdit,
   syncAutoIssues, unverifyOutcome, verifyField, verifyMany, verifyOutcome, ReviewConflict, type VerifyItem, CHECKLIST, type OutcomePatch,
 } from '../pipeline/review/actions.ts';
 import { assetDetail, evidenceDetail, reviewQueue, versionDiff } from '../pipeline/review/model.ts';
@@ -78,7 +79,7 @@ const textOrNull = (v: string | null) => (v == null || v.trim() === '' ? null : 
 export async function startReviewServer(opts: ReviewServerOptions): Promise<{ server: Server; url: string; csrf: string }> {
   const { db, reviewerId } = opts;
   const host = opts.host ?? '127.0.0.1';
-  let lastPublishRun: PublishRun | null = null;
+  let lastPublishRun: PublishPrResult | null = null;
   let publishRunning = false;
   if (!['127.0.0.1', '::1', 'localhost'].includes(host)) throw new Error('the review server only listens on loopback');
   // 本人確認（パスフレーズ）。失敗はロックと監査記録の対象（pipeline/auth.ts）
@@ -257,6 +258,25 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
               });
               return go('ok', v ? `第${v.versionNo}版として保存しました。承認は失効し、下書きに戻りました。` : '変更はありませんでした。');
             }
+            case 'article_edit': {
+              const kind = f.get('kind') ?? '';
+              const n = (k: string) => Number(f.get(k));
+              const dir = f.get('dir') === 'up' ? 'up' : 'down';
+              const edit: ArticleEdit | null =
+                kind === 'insert_paragraph' ? { kind, s: n('s'), b: n('b'), after: n('after'), text: f.get('text') ?? '' }
+                : kind === 'delete_paragraph' ? { kind, s: n('s'), b: n('b'), p: n('p') }
+                : kind === 'move_paragraph' ? { kind, s: n('s'), b: n('b'), p: n('p'), dir }
+                : kind === 'edit_heading' ? { kind, s: n('s'), heading: f.get('heading') ?? '' }
+                : kind === 'insert_section' ? { kind, after: n('after'), heading: f.get('heading') ?? '', text: f.get('text') ?? '' }
+                : kind === 'delete_section' ? { kind, s: n('s') }
+                : kind === 'move_section' ? { kind, s: n('s'), dir }
+                : kind === 'edit_title' ? { kind, title: f.get('title') ?? '', dek: textOrNull(f.get('dek')) }
+                : null;
+              if (!edit) throw new Error('編集の種類が不明です。');
+              if ((kind === 'delete_paragraph' || kind === 'delete_section') && !textOrNull(f.get('note'))) throw new Error('削除の理由を入力してください。');
+              const v = await editArticle(db, { reviewerId, assetId: f.get('asset_id') ?? '', expectedVersionNo: n('version_no'), edit, note: textOrNull(f.get('note')) });
+              return go('ok', v ? `第${v.versionNo}版として保存しました。承認は失効し、下書きに戻りました。` : '変更はありませんでした。');
+            }
             case 'submit': {
               const r = await submitAsset(db, { actorId: reviewerId, assetId: f.get('asset_id') ?? '' });
               return go('ok', `監修に提出しました。自動照合の未確認事項 ${r.open} 件（重大 ${r.blocking}）。`);
@@ -373,11 +393,12 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
               if (publishRunning) throw new Error('実行中です。終わるまでお待ちください。');
               publishRunning = true;
               try {
-                lastPublishRun = await runPublishSteps(opts.publishRunner ?? spawnRunner(process.cwd()), opts.publishRunner ? undefined : gitSnapshotChanged(process.cwd()));
+                const run = opts.publishRunner ?? spawnRunner(process.cwd());
+                lastPublishRun = await publishToPr(run, { ghAvailable: (await run('gh', ['auth', 'status'])).code === 0 });
               } finally {
                 publishRunning = false;
               }
-              return go(lastPublishRun.ok ? 'ok' : 'err', lastPublishRun.ok ? '公開用スナップショットを作り直し、公開ビルドと漏えい検査に合格しました。' : '途中で失敗しました。出力を確かめてください。');
+              return go(lastPublishRun.ok ? 'ok' : 'err', lastPublishRun.message);
             }
             case 'concept_request_changes':
               await requestConceptChanges(db, { reviewerId, assetId: f.get('asset_id') ?? '', note: f.get('note') ?? '' });

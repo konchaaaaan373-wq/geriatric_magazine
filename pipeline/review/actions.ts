@@ -315,6 +315,74 @@ export async function reviseParagraph(db: Db, i: { reviewerId: string; assetId: 
   return r;
 }
 
+/** 記事の構造の編集（段落・節の追加・削除・並べ替え、見出し・題・リードの変更）。1回の操作で人の新しい版を1つ作る */
+export type ArticleEdit =
+  | { kind: 'insert_paragraph'; s: number; b: number; after: number; text: string }
+  | { kind: 'delete_paragraph'; s: number; b: number; p: number }
+  | { kind: 'move_paragraph'; s: number; b: number; p: number; dir: 'up' | 'down' }
+  | { kind: 'edit_heading'; s: number; heading: string }
+  | { kind: 'insert_section'; after: number; heading: string; text: string }
+  | { kind: 'delete_section'; s: number }
+  | { kind: 'move_section'; s: number; dir: 'up' | 'down' }
+  | { kind: 'edit_title'; title: string; dek: string | null };
+
+const swap = <T>(xs: T[], i: number, dir: 'up' | 'down') => {
+  const j = dir === 'up' ? i - 1 : i + 1;
+  if (i < 0 || i >= xs.length || j < 0 || j >= xs.length) throw new Error('これ以上動かせません。');
+  [xs[i], xs[j]] = [xs[j]!, xs[i]!];
+};
+
+/** body と題・リードに編集を当てる（純粋な関数。DB に触らない） */
+export function applyArticleEdit(v: { title: string; dek: string | null; sections: BodySection[] }, e: ArticleEdit): { title: string; dek: string | null; sections: BodySection[] } {
+  const out = structuredClone(v);
+  const clean = (t: string, what: string) => { const x = t.replace(/\r\n/g, '\n').trim(); if (!x) throw new Error(`${what}を空にはできません。`); return x; };
+  const section = (i: number) => { const x = out.sections[i]; if (!x) throw new Error('節の位置が見つかりません。'); return x; };
+  const list = (si: number, bi: number) => { const b = section(si).blocks[bi]; if (!b) throw new Error('段落の位置が見つかりません。'); return b.type === 'paragraphs' ? b.text : b.items; };
+  switch (e.kind) {
+    case 'insert_paragraph': { const l = list(e.s, e.b); if (e.after < -1 || e.after >= l.length) throw new Error('段落の位置が見つかりません。'); l.splice(e.after + 1, 0, clean(e.text, '段落')); break; }
+    case 'delete_paragraph': {
+      const l = list(e.s, e.b); if (e.p < 0 || e.p >= l.length) throw new Error('段落の位置が見つかりません。');
+      l.splice(e.p, 1);
+      if (l.length === 0) section(e.s).blocks.splice(e.b, 1); // 空になったまとまりは消す（空の節は残す。節の削除は別の操作）
+      break;
+    }
+    case 'move_paragraph': swap(list(e.s, e.b), e.p, e.dir); break;
+    case 'edit_heading': section(e.s).heading = e.heading.trim(); break;
+    case 'insert_section': {
+      if (e.after < -1 || e.after >= out.sections.length) throw new Error('節の位置が見つかりません。');
+      out.sections.splice(e.after + 1, 0, { heading: clean(e.heading, '見出し'), blocks: [{ type: 'paragraphs', text: [clean(e.text, '段落')] }] });
+      break;
+    }
+    case 'delete_section': { section(e.s); if (out.sections.length <= 1) throw new Error('最後の節は消せません。'); out.sections.splice(e.s, 1); break; }
+    case 'move_section': swap(out.sections, e.s, e.dir); break;
+    case 'edit_title': out.title = clean(e.title, '題'); out.dek = e.dek?.trim() || null; break;
+  }
+  return out;
+}
+
+export async function editArticle(db: Db, i: { reviewerId: string; assetId: string; expectedVersionNo: number; edit: ArticleEdit; note?: string | null }) {
+  const r = await withTx(db, async (tx) => {
+    const a = (await tx.query(
+      `SELECT a.asset_kind, v.version_no, v.title, v.dek, v.body FROM editorial_assets a JOIN asset_versions v ON v.version_id=a.current_version_id WHERE a.asset_id=$1 FOR UPDATE OF a`, [i.assetId])).rows[0];
+    if (!a) throw new Error(`asset ${i.assetId} not found`);
+    if (!['article', 'evidence_summary', 'topic_page'].includes(a.asset_kind)) throw new Error('この種類の資産は作業台で構造を編集できません。');
+    if (Number(a.version_no) !== i.expectedVersionNo) throw new ReviewConflict(`記事は画面を開いた後に更新されています（現在 第${a.version_no}版）。開き直してください。`);
+    const body = a.body as { sections: BodySection[]; extra?: Record<string, unknown> };
+    const next = applyArticleEdit({ title: a.title, dek: a.dek, sections: body.sections }, i.edit);
+    if (JSON.stringify(next) === JSON.stringify({ title: a.title, dek: a.dek, sections: body.sections })) return null;
+    const evidence = (await tx.query<{ evidence_id: string; role: 'primary' | 'supports' | 'context' }>(
+      `SELECT e.evidence_id, e.role FROM asset_version_evidence e JOIN editorial_assets a ON a.current_version_id=e.version_id WHERE a.asset_id=$1 ORDER BY e.evidence_id`, [i.assetId])).rows;
+    const v = await createVersion(tx, {
+      assetId: i.assetId, title: next.title, dek: next.dek, body: next.sections, extra: body.extra ?? {},
+      evidence: evidence.map((e) => ({ evidenceId: e.evidence_id, role: e.role })), createdByKind: 'human',
+    });
+    await audit(tx, i.reviewerId, `article_${i.edit.kind}`, i.assetId, { version_no: v.versionNo, edit: i.edit, note: i.note ?? null });
+    return v;
+  });
+  await syncAutoIssues(db, i.assetId);
+  return r;
+}
+
 export async function submitAsset(db: Db, i: { actorId: string; assetId: string }) {
   await submitForReview(db, i.assetId, i.actorId);
   return syncAutoIssues(db, i.assetId);

@@ -9,12 +9,15 @@
  * - 画像（基準表の SVG）：ImageObject に contentUrl と creator・creditText。利用許諾（license）は方針が決まるまで書かない。
  * - AI による検索機能のための特別なマークアップは求められていない。通常の SEO（明確な見出し・本文の HTML の表・原典リンク）で対応する。
  */
+import { loadOrganization } from './organization';
 import type { AssetView } from '../../pipeline/snapshot-types';
 import type { Crumb } from '../../pipeline/reference/catalog';
 import { absoluteUrl, siteOrigin } from './data';
 
 export const SITE_NAME = '老年医学マガジン';
-export const PUBLISHER = { '@type': 'Organization', name: SITE_NAME, url: `${siteOrigin}/` } as const;
+// 運営者が決まれば、その名称を発行者にする（data/site/organization.json。未定のあいだはサイト名）
+const ORG = loadOrganization();
+export const PUBLISHER = { '@type': 'Organization', name: ORG.operator.name ?? SITE_NAME, url: ORG.operator.url ?? `${siteOrigin}/` } as const;
 export const EDITORIAL_BOARD = { '@type': 'Organization', name: `${SITE_NAME}編集部`, url: absoluteUrl('/about/') } as const;
 
 export type JsonLd = Record<string, unknown>;

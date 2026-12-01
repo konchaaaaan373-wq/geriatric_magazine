@@ -1,4 +1,8 @@
 ---
+import { loadOrganization, profileRows } from '../lib/organization';
+const org = loadOrganization();
+const rows = profileRows(org);
+const correctionsRow = rows.find((r) => r.key === 'corrections')!;
 import Base from '../layouts/Base.astro';
 ---
 <Base title="理念と編集方針" section="about" description="老年医学マガジンの理念、編集方針、運営と監修の体制、訂正の方針。">
@@ -57,7 +61,10 @@ import Base from '../layouts/Base.astro';
         </section>
         <section id="operator">
           <h2>運営者と監修体制</h2>
-          <p class="pending"><strong>未定です。</strong>運営者の名称、編集責任者、医学監修者、利益相反の開示は、体制が決まった時点でこのページに掲載します。監修者が決まるまで、医学的内容を「監修済み」として公開することはありません。</p>
+          <dl class="org-profile">
+            {rows.map((r) => (<><dt>{r.label}</dt><dd>{r.value == null ? <span class="pending">未定（決まり次第、このページに掲載します）</span> : r.href ? <a href={r.href} rel="noopener">{r.value}</a> : r.value}</dd></>))}
+          </dl>
+          <p class="note">{org.medical_review.public_reviewers_note} 医学的内容は、人の監修と承認を経たものだけを公開します。</p>
         </section>
         <section id="corrections">
           <h2>訂正と撤回の方針</h2>
@@ -65,7 +72,7 @@ import Base from '../layouts/Base.astro';
             <li>誤りが見つかった場合は、訂正した版を新たに作り、人が確認してから公開します。過去の版と訂正の理由は記録として残します。</li>
             <li>元の論文に訂正、懸念表明、撤回が出た場合は、その論文を参照するすべての要約と記事を自動的に「要再確認」にし、確認が終わるまで公開を止めます。</li>
             <li>重大な誤りの場合は、通常の更新を待たずに該当ページの公開を停止します。</li>
-            <li>誤りのご指摘の受付窓口は、運営体制とあわせて設置します。</li>
+            <li>{correctionsRow.value == null ? '誤りのご指摘の受付窓口は、運営体制とあわせて設置します。' : <>誤りのご指摘は、{correctionsRow.href ? <a href={correctionsRow.href} rel="noopener">{correctionsRow.value}</a> : correctionsRow.value}で受け付けます。</>}</li>
           </ul>
         </section>
       </div>
@@ -73,6 +80,10 @@ import Base from '../layouts/Base.astro';
   </div>
 </Base>
 <style>
+  .org-profile { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
+  .org-profile dt { font-weight: 700; }
+  .org-profile dd { margin: 0; }
+  @media (max-width: 40rem) { .org-profile { grid-template-columns: 1fr; } .org-profile dd { margin-bottom: var(--space-2); } }
   .about-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); border-top: 2px solid var(--rule-strong); padding-top: var(--space-4); }
   @media (min-width: 60rem) { .about-grid { grid-template-columns: 14rem minmax(0, 1fr); gap: var(--space-7); } .toc { position: sticky; top: var(--space-4); align-self: start; } }
   .toc ol { margin: 0; padding-left: 1.4em; font-size: var(--fs-sm); }

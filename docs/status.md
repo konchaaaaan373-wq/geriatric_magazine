@@ -24,7 +24,7 @@
 | 収集コネクタ（`pipeline/collect/`） | Work（修正PR）＋Claude（統合） | 統合済み（ADR-0009） | 外部取得は無効のまま |
 | 監修作業台（`pipeline/review/` `scripts/review-server.ts`） | Claude | 試作完了（ADR-0010） | 手元専用。`docs/review-workbench.md` |
 | 監修者の役割と本人確認・作業台の通知裁定と版の差分・照合の実測・日次の dry run・復元の検証・境界検査・日本語の同義語検索・品質の指標（`pipeline/auth.ts` `pipeline/review/{diff,metrics}.ts` `pipeline/daily.ts` `pipeline/backup.ts` `scripts/{backup-drill,backup-scale,verify-repo-boundary}.ts` `src/lib/search-vocab.ts`、移行 `20261201000100` `20261201000200` `20261201000300`、ADR-0014） | Claude（session youthful-mccarthy、ブランチ `claude/youthful-mccarthy-0pqhtt`） | 試作完了（PR #9 の上に移植。バックログ I07・I08・O02・O03・O05・S07・U03・E07、PR #7 の残り）。自己レビューの指摘11件を修正済み（同時試行でのロック回避・ID の有無の漏えい・裁定のやり直しの役割・作業台の役割の読み直し・略語の誤一致・動いている正本での復元訓練・基本概念の差分 ほか） | 三本柱・トップ/ナビ・図表・構造化データ・canonical・サイトマップは別セッション（`claude/focused-brown-wi9ufg`）の担当で触らない |
-| 研究の照合の効率化・収集と下書きの準備・本人の PC の準備（`pipeline/review/actions.ts` の verifyMany、`pipeline/collect-add.ts`（npm run add:pmid）、`pipeline/drafts-prepare.ts`（npm run drafts:prepare）、`scripts/check-draft-provenance.ts`、`scripts/setup-local.ts`、`docs/operations/`） | Claude（session youthful-mccarthy） | 進行中（2026-12-01 の優先順位 ①の setup:local・②の研究・④） | 基本概念の照合・回帰試験・doctor・Reference は session「開発戦略」の担当 |
+| 研究の照合の効率化・収集と下書きの準備・本人の PC の準備（`pipeline/review/actions.ts` の verifyMany、`pipeline/collect-add.ts`（npm run add:pmid）、`pipeline/drafts-prepare.ts`（npm run drafts:prepare）、`scripts/check-draft-provenance.ts`、`scripts/setup-local.ts`、`docs/operations/`） | Claude（session youthful-mccarthy） | 統合済み・セッション終了（2026-12-01）。未着手は `docs/handoff-youthful-mccarthy-20261201.md` | 基本概念の照合・回帰試験・doctor・Reference は session「開発戦略」の担当 |
 | 研究の原文照合・構造化（`study_fields` `outcomes`） | 本人（2026-12-01 決定） | 実研究20件の AI 下書きを取込済み（PR #2 の再照合を反映）。残り19件の AI 下書き（PubMed 抄録のみから作成、要約19・項目229・効果量57）を非公開の Drive `Evidence_Drafts_20261201` に置いた（本人の正本DBに `npm run import:work -- <フォルダ>` で取り込む。README に研究ごとの要確認点）。人の照合は未着手 | 抄録の取得・AI 下書きへの利用は本人の許可（ADR-0015）。未監修の下書きは公開リポジトリに入れない |
 | 一般向け記事・テーマ解説の執筆と監修 | 未定（人＋Work 下書き可） | AI下書き3本＋Work の記事下書き6本（取込済み・未承認） | `docs/data-spec.md` §6 の形式で受け渡し |
 | 情報源の利用条件の確認 | 未定 | PubMed 書誌のみ確認済み | 台帳 `data/seed/sources.json` |
@@ -53,7 +53,7 @@
 ## 未実装
 
 - 本番の認証基盤（多要素・端末の制限）。試作としてパスフレーズの本人確認と役割の DB 強制を追加済み（ADR-0014）。職務の分離（自分の修正を自分で承認しない）は本人の判断待ち
-- 作業台での記事全体の書き直し・段落の追加削除（現在は段落単位の修正だけ）。記事・基本概念の版の差分は `/asset/<id>/diff` で見られる
+- （済み 2026-12-01）作業台での記事の構造の編集（段落・節の追加・削除・並べ替え、見出し・題・リード）。記事・基本概念の版の差分は `/asset/<id>/diff` で見られる
 - 作業台での基本概念の項目の追加・削除・並べ替え、節見出しの編集（現在は既存項目の修正だけ。追加は受け渡しファイルの再取込で）
 - 作業台からの公開スナップショットの作り直し・ビルド・コミット（基本概念の公開と緊急停止は作業台の画面でできる。公開版のサイトへの反映は端末の `snapshot:publish -- --source db` → `build` → コミット）
 - Reference の目録（`pipeline/reference/catalog.ts`）はサルコペニア11ページ・フレイル8ページを制作対象、低栄養・嚥下・口腔機能・CGA・身体機能・認知症・せん妄・薬剤・骨粗鬆症・転倒は目次のみ。追加するページは受け渡しと目録の両方に足す（目録にない概念は試作版の一覧で警告）
