@@ -9,7 +9,8 @@
  * - 変更の操作は POST だけ。起動ごとの CSRF トークンと Origin を確かめる。
  * - 正本DB（DATABASE_URL）に直接書く。承認・公開の最終的な強制は DB トリガが行う。
  */
-import { gitSnapshotChanged, runPublishSteps, spawnRunner, type PublishRun, type Runner } from '../pipeline/review/publish-run.ts';
+import { spawnRunner, type Runner } from '../pipeline/review/publish-run.ts';
+import { publishToPr, type PublishPrResult } from '../pipeline/review/publish-pr.ts';
 import { renderPublish } from '../pipeline/review/render-publish.ts';
 import { isMainModule } from '../pipeline/is-main.ts';
 import '../pipeline/load-env.ts';
@@ -78,7 +79,7 @@ const textOrNull = (v: string | null) => (v == null || v.trim() === '' ? null : 
 export async function startReviewServer(opts: ReviewServerOptions): Promise<{ server: Server; url: string; csrf: string }> {
   const { db, reviewerId } = opts;
   const host = opts.host ?? '127.0.0.1';
-  let lastPublishRun: PublishRun | null = null;
+  let lastPublishRun: PublishPrResult | null = null;
   let publishRunning = false;
   if (!['127.0.0.1', '::1', 'localhost'].includes(host)) throw new Error('the review server only listens on loopback');
   // 本人確認（パスフレーズ）。失敗はロックと監査記録の対象（pipeline/auth.ts）
@@ -373,11 +374,12 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
               if (publishRunning) throw new Error('実行中です。終わるまでお待ちください。');
               publishRunning = true;
               try {
-                lastPublishRun = await runPublishSteps(opts.publishRunner ?? spawnRunner(process.cwd()), opts.publishRunner ? undefined : gitSnapshotChanged(process.cwd()));
+                const run = opts.publishRunner ?? spawnRunner(process.cwd());
+                lastPublishRun = await publishToPr(run, { ghAvailable: (await run('gh', ['auth', 'status'])).code === 0 });
               } finally {
                 publishRunning = false;
               }
-              return go(lastPublishRun.ok ? 'ok' : 'err', lastPublishRun.ok ? '公開用スナップショットを作り直し、公開ビルドと漏えい検査に合格しました。' : '途中で失敗しました。出力を確かめてください。');
+              return go(lastPublishRun.ok ? 'ok' : 'err', lastPublishRun.message);
             }
             case 'concept_request_changes':
               await requestConceptChanges(db, { reviewerId, assetId: f.get('asset_id') ?? '', note: f.get('note') ?? '' });

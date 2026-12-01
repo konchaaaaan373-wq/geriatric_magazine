@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Db } from '../../pipeline/db.ts';
 import { setPassphrase } from '../../pipeline/auth.ts';
 import { runPublishSteps, tailOf, type Runner } from '../../pipeline/review/publish-run.ts';
+import { branchName, githubRepo, publishToPr } from '../../pipeline/review/publish-pr.ts';
 import { startReviewServer } from '../../scripts/review-server.ts';
 import { addHumanReviewer, freshDb, TEST_PASSPHRASE } from './helpers.ts';
 
@@ -27,17 +28,71 @@ describe('publish steps', () => {
   });
 });
 
+/** git・npm・gh を模した実行。opts で状態を変え、呼ばれたコマンドを記録する */
+function fakeRepo(o: { dirty?: boolean; branch?: string; behind?: boolean; changed?: boolean; pushFails?: boolean; gh?: boolean } = {}) {
+  const calls: string[] = [];
+  const run: Runner = async (cmd, args) => {
+    const line = [cmd, ...args].join(' ');
+    calls.push(line);
+    if (cmd === 'npm') return { code: 0, out: 'public build leak check passed' };
+    if (cmd === 'gh') return args[0] === 'auth' ? { code: o.gh ? 0 : 1, out: '' } : { code: 0, out: 'https://github.com/owner/repo/pull/99\n' };
+    const [sub, ...rest] = args;
+    if (sub === 'status') return { code: 0, out: rest.includes('--') ? (o.changed === false ? '' : ' M data/published/public/snapshot.json') : (o.dirty ? ' M README.md' : '') };
+    if (sub === 'rev-parse') return { code: 0, out: rest[0] === '--abbrev-ref' ? `${o.branch ?? 'main'}\n` : rest[0] === 'origin/main' && o.behind ? 'bbb\n' : 'aaa\n' };
+    if (sub === 'push') return { code: o.pushFails ? 1 : 0, out: o.pushFails ? 'remote: denied' : '' };
+    if (sub === 'remote') return { code: 0, out: 'git@github.com:owner/repo.git\n' };
+    return { code: 0, out: '' };
+  };
+  return { run, calls };
+}
+
+describe('approved data to a pull request (never pushes main)', () => {
+  const now = new Date(2026, 11, 1, 9, 5);
+  it('refuses a dirty tree, another branch, or a main behind origin', async () => {
+    expect((await publishToPr(fakeRepo({ dirty: true }).run, { now })).message).toMatch(/コミットしていない変更/);
+    expect((await publishToPr(fakeRepo({ branch: 'feature' }).run, { now })).message).toMatch(/main ブランチで/);
+    expect((await publishToPr(fakeRepo({ behind: true }).run, { now })).message).toMatch(/git pull --ff-only/);
+  });
+  it('stops without a PR when the snapshot did not change', async () => {
+    const f = fakeRepo({ changed: false });
+    const r = await publishToPr(f.run, { now });
+    expect(r).toMatchObject({ ok: true, stage: 'unchanged' });
+    expect(f.calls.some((c) => c.startsWith('git push'))).toBe(false);
+  });
+  it('commits only the snapshot on a publish/ branch, pushes that branch, opens the PR with gh and returns to main', async () => {
+    const f = fakeRepo({ gh: true });
+    const r = await publishToPr(f.run, { now, ghAvailable: true });
+    expect(r).toMatchObject({ ok: true, stage: 'done', branch: 'publish/20261201-0905', prUrl: 'https://github.com/owner/repo/pull/99' });
+    expect(f.calls).toContain('git add -- data/published/public/snapshot.json');
+    expect(f.calls).toContain('git push -u origin publish/20261201-0905');
+    expect(f.calls.filter((c) => c.startsWith('git push')).every((c) => !/\bmain\b/.test(c))).toBe(true);
+    expect(f.calls.at(-1)).toBe('git switch main');
+  });
+  it('without gh, gives the compare URL; a failed push returns to main and reports it', async () => {
+    const r = await publishToPr(fakeRepo().run, { now });
+    expect(r.compareUrl).toBe('https://github.com/owner/repo/compare/main...publish/20261201-0905?expand=1');
+    const f = fakeRepo({ pushFails: true });
+    const bad = await publishToPr(f.run, { now });
+    expect(bad).toMatchObject({ ok: false, stage: 'git' });
+    expect(f.calls.at(-1)).toBe('git switch main');
+    expect(githubRepo('https://github.com/a/b.git')).toBe('a/b');
+    expect(branchName(now)).toBe('publish/20261201-0905');
+  });
+});
+
 describe('/publish in the workbench', () => {
   let db: Db;
   let server: Server;
   let port: string;
   let csrf: string;
   let runs = 0;
+  let repo: ReturnType<typeof fakeRepo>;
   beforeAll(async () => {
     db = await freshDb({ seed: false });
     const rev = await addHumanReviewer(db);
     await setPassphrase(db, rev, TEST_PASSPHRASE);
-    const runner: Runner = async () => { runs++; return { code: 0, out: 'ok' }; };
+    repo = fakeRepo({ gh: true });
+    const runner: Runner = async (cmd, args) => { if (cmd === 'npm') runs++; return repo.run(cmd, args); };
     const s = await startReviewServer({ db, reviewerId: rev, passphrase: TEST_PASSPHRASE, port: 0, publishRunner: runner });
     server = s.server; port = new URL(s.url).port; csrf = s.csrf;
   });
@@ -63,10 +118,9 @@ describe('/publish in the workbench', () => {
     expect(decodeURIComponent(r.location!)).toMatch(/^\/publish\?ok=/);
     expect(runs).toBe(2);
     const after = await http('GET', '/publish');
-    expect(after.body).toContain('成功：公開用スナップショットを作り直し');
-    expect(after.body).toContain('git add data/published/public/snapshot.json');
-    expect(after.body).toContain('git push -u origin HEAD'); // PR を経る（main へ直接 push しない。AGENTS.md）
-    expect(after.body).not.toMatch(/main に直接/);
+    expect(after.body).toContain('PR を作りました');
+    expect(after.body).toContain('https://github.com/owner/repo/pull/99');
+    expect(repo.calls.filter((c) => c.startsWith('git push')).every((c) => !/\bmain\b/.test(c))).toBe(true); // main へ push しない（AGENTS.md・本人の決定）
   });
 
   it('refuses without the publisher role (roles are re-read on every request)', async () => {

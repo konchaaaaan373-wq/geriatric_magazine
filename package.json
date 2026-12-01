@@ -42,6 +42,7 @@
     "setup:local": "tsx scripts/setup-local.ts",
     "doctor": "tsx scripts/doctor.ts",
     "links:check": "tsx scripts/check-links.ts",
+    "publish:pr": "tsx scripts/publish-pr.ts",
     "backup": "tsx pipeline/cli.ts backup",
     "backup:drill": "tsx scripts/backup-drill.ts",
     "snapshot:fixture": "tsx scripts/build-fixture-snapshot.ts preview public",
