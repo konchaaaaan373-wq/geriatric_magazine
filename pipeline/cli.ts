@@ -31,6 +31,7 @@ import { seedAll } from './seed.ts';
 import { writeSnapshot } from './snapshot.ts';
 import { runDaily } from './daily.ts';
 import { addByPmid } from './collect-add.ts';
+import { getTopic } from './collect/queries.ts';
 import { prepareDrafts } from './drafts-prepare.ts';
 import { articleCandidates, formatCandidates } from './article-candidates.ts';
 import { cardQueue, publishApproved, syncEvidenceCards } from './evidence-card.ts';
@@ -90,6 +91,39 @@ try {
       const r = await addByPmid(db, pmids, { topics, live: args.includes('--live'), actor: 'cli' });
       console.log(JSON.stringify({ ingestion: r.ingestion, cards_created: r.cards.created.length }, null, 1));
       if (r.ingestion.status !== 'succeeded') process.exitCode = 1;
+      break;
+    }
+    case 'find-pmid': {
+      // npm run find:pmid -- --topic frailty [--topic cga] [--days 90] [--limit 20] --live（一覧だけ。取り込みは add:pmid）
+      const args = [sub, ...rest].filter((x): x is string => !!x);
+      const val = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
+      const topics = args.flatMap((a, i) => (args[i - 1] === '--topic' ? [getTopic(a)] : []));
+      const { findCandidates, formatFindResult } = await import('./collect/find-candidates.ts');
+      const { MetadataHttp } = await import('./collect/http.ts');
+      const http = new MetadataHttp({ live: args.includes('--live'), allowedSources: ['pubmed'] });
+      console.log(formatFindResult(await findCandidates(db, http, { topics, days: val('--days') ? Number(val('--days')) : undefined, limit: val('--limit') ? Number(val('--limit')) : undefined })));
+      break;
+    }
+    case 'article-prepare': {
+      // npm run article:prepare -- <出力フォルダ> --topic frailty [--audience clinician|public] [--limit 3] [GME-… …]
+      const args = [sub, ...rest].filter((x): x is string => !!x);
+      const out = args[0];
+      if (!out || out.startsWith('--')) throw new Error('出力フォルダを指定してください（リポジトリの外か private-reference/ の下）');
+      const val = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
+      const flags = new Set(['--topic', '--audience', '--limit']);
+      const evidenceIds = args.slice(1).filter((a, i, xs) => !a.startsWith('--') && !flags.has(xs[i - 1] ?? ''));
+      const { prepareArticleInput, writeArticleInput } = await import('./article-prepare.ts');
+      const audience = val('--audience');
+      if (audience !== undefined && audience !== 'clinician' && audience !== 'public') throw new Error('--audience は clinician か public です');
+      const input = await prepareArticleInput(db, { topic: val('--topic') ?? '', ...(audience ? { audience } : {}), evidenceIds, ...(val('--limit') ? { limit: Number(val('--limit')) } : {}) });
+      const w = await writeArticleInput(input, out);
+      console.log(JSON.stringify({ dir: w.dir, files: w.files, evidence: input.evidence.map((e) => ({ evidence_id: e.evidence_id, pmid: e.pmid, outcomes: e.outcomes.length })) }, null, 1));
+      break;
+    }
+    case 'import-articles': {
+      if (!sub) throw new Error('取り込むフォルダを指定してください');
+      const { importArticleFolder } = await import('./import/articles.ts');
+      console.log(JSON.stringify(await importArticleFolder(db, sub, 'cli'), null, 1));
       break;
     }
     case 'candidates': {
