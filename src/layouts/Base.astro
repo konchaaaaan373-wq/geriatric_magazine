@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { isPreview, isDesignSpecimen, allowIndexing, snapshot, absoluteUrl } from '../lib/data';
+import { isPreview, isDesignSpecimen, allowIndexing, snapshot, absoluteUrl, perspectivesVisible } from '../lib/data';
 import { serializeJsonLd, type JsonLd } from '../lib/seo';
 
 interface Props {
@@ -13,7 +13,8 @@ interface Props {
   jsonLd?: (JsonLd | null)[];
   ogType?: 'website' | 'article';
 }
-const { title, description = '老年医学の基本概念・診断基準、世界の最新研究、専門的な論説を、原典に戻れる形で。', section, canonicalPath, jsonLd = [], ogType = 'website' } = Astro.props;
+const showPerspectives = perspectivesVisible();
+const { title, description = showPerspectives ? '老年医学の基本概念・診断基準、世界の最新研究、専門的な論説を、原典に戻れる形で。' : '老年医学の基本概念・診断基準と世界の最新研究を、原典に戻れる形で。', section, canonicalPath, jsonLd = [], ogType = 'website' } = Astro.props;
 const meta = snapshot().meta;
 const fullTitle = section === 'home' ? '老年医学マガジン' : `${title}｜老年医学マガジン`;
 const canonical = absoluteUrl(canonicalPath ?? Astro.url.pathname);
@@ -25,7 +26,7 @@ const nav = [
   { href: '/learn/', label: '読みもの', short: '読みもの', key: 'learn', hint: '一般向け' },
   { href: '/topics/', label: 'テーマ', short: 'テーマ', key: 'topics', hint: '' },
   { href: '/about/', label: '理念と方法', short: '理念', key: 'about', hint: '' },
-];
+].filter((n) => n.key !== 'perspectives' || showPerspectives); // 論説は事業化まで入口に出さない（perspectivesVisible）
 const ld = jsonLd.filter((x): x is JsonLd => !!x);
 ---
 <!doctype html>
@@ -85,7 +86,7 @@ const ld = jsonLd.filter((x): x is JsonLd => !!x);
         <div>
           <p class="site-footer__name">老年医学マガジン</p>
           <p>老年医学は、専門医だけでは完結しない。</p>
-          <p class="site-footer__pillars">基本概念・診断基準／最新研究／論説</p>
+          <p class="site-footer__pillars">基本概念・診断基準／最新研究{showPerspectives && '／論説'}</p>
         </div>
         <ul class="site-footer__links">
           <li><a href="/about/">理念と編集方針</a></li>

@@ -55,3 +55,9 @@ export const perspectiveBySlug = (slug: string) => perspectiveList().find((p) =>
 /** 恒久URLの基点（canonical・構造化データ・サイトマップ）。公開ドメインが決まったら SITE_URL で切り替える */
 export const siteOrigin = (process.env['SITE_URL'] ?? 'https://geriatrics-magazine.netlify.app').replace(/\/$/, '');
 export const absoluteUrl = (path: string) => `${siteOrigin}${path}`;
+
+/**
+ * 論説（Perspective）を入口に出すか（2026-12-01 の本人の方針：論説は事業化まで出さない）。
+ * 公開版では、人の承認を経た論説が1本以上あるときだけナビ・トップ・サイトマップに出す。試作版（非配信）では仕組みの確認のため出す。
+ */
+export const perspectivesVisible = (): boolean => isPreview || perspectiveList().some((p) => p.human_approved);

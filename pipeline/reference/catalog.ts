@@ -203,6 +203,11 @@ export const REFERENCE_CLUSTERS: ReferenceCluster[] = [
   planned('falls', '転倒', 'Falls', '転倒リスク評価・予防・ガイドライン', ['falls'], [
     ['falls', 'overview', null, '高齢者の転倒リスク評価', 'リスク評価の方法と予防のガイドライン'],
   ]),
+  // バックログ R18（2026-12-01 の照合で目録の抜けとして見つかった）
+  planned('pressure-injury', '褥瘡', 'Pressure injury', '定義・発生リスクの評価・重症度の分類の区別', ['pressure-injury'], [
+    ['pressure-injury', 'overview', null, '褥瘡とは', '褥瘡の定義・発生要因・評価の流れ'],
+    ['pressure-injury-assessment', 'assessment', 'assessment', '褥瘡のリスク評価と重症度の分類', 'リスク評価の尺度と重症度の分類の用途・版'],
+  ]),
 ];
 
 // ------------------------------------------------------------------
