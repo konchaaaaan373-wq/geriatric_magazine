@@ -19,8 +19,9 @@ import { PUBMED_SOURCE_ID } from '../collect/vocab.ts';
 import type { MetadataRecord } from '../collect/types.ts';
 import type { ClinicalEvidence, Metric } from './work-types.ts';
 import { validateEvidence } from './work-clinical-validate.ts';
+import { fileURLToPath } from 'node:url';
 
-export const WORK_IMPORT_DIR = new URL('../../data/work-import/', import.meta.url).pathname;
+export const WORK_IMPORT_DIR = fileURLToPath(new URL('../../data/work-import/', import.meta.url));
 export const IMPORT_TAG = 'work-clinical/1';
 
 type Measure = 'RR' | 'OR' | 'HR' | 'RD' | 'MD' | 'SMD' | 'IRR' | 'NNT' | 'proportion' | 'other';

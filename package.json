@@ -40,6 +40,7 @@
     "verify:repo": "tsx scripts/verify-repo-boundary.ts",
     "setup:local": "tsx scripts/setup-local.ts",
     "doctor": "tsx scripts/doctor.ts",
+    "links:check": "tsx scripts/check-links.ts",
     "backup": "tsx pipeline/cli.ts backup",
     "backup:drill": "tsx scripts/backup-drill.ts",
     "snapshot:fixture": "tsx scripts/build-fixture-snapshot.ts preview public",

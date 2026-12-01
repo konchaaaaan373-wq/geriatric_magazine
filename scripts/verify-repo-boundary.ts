@@ -11,6 +11,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { isMainModule } from '../pipeline/is-main.ts';
 
 export interface BoundaryViolation { file: string; rule: string; detail: string }
 
@@ -63,7 +64,7 @@ export function verifyRepoBoundary(root = process.cwd()): BoundaryViolation[] {
   return out;
 }
 
-const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
+const isMain = isMainModule(import.meta.url);
 if (isMain) {
   const v = verifyRepoBoundary();
   if (v.length) {

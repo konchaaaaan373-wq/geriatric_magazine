@@ -44,6 +44,7 @@ git add data/published/public/snapshot.json && git commit -m "公開：<ペー�
 - 公開ページの URL は目録で決まる（例 `/reference/sarcopenia/awgs-2025/`）。基準表の図は `/figures/sarcopenia-awgs-2025-criteria.svg`。
 
 ## 4. 公開した後
+- 原典リンクが切れていないかは `npm run links:check -- --db` で確かめる（読み取り専用。HEAD だけを送り本文は取得しない。到達できないリンクと、HEAD を受け付けず確かめられなかったリンク〔ブラウザで開いて確かめる〕を一覧にする。公開の前に一度、その後は月に一度が目安）。
 - 直すときは作業台で新しい版を作る（公開中の版は、新しい版が承認・公開されるまでそのまま）。
 - 原典の版・確認範囲が変わる、利用判断を取り消す、公開中の項目を「原典と不一致」にする、のいずれでも DB が保留にし、次の `snapshot:publish` で公開から外れる。
 - 緊急に止める：作業台の「公開」→「緊急に公開を止める」（理由が必須）、または `npm run review -- emergency-unpublish <asset_id> <自分のID> <理由>` → `snapshot:publish -- --source db` → ビルド・push。止めた後に公開し直すには、新たに承認が要る。

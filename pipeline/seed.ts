@@ -12,8 +12,9 @@ import { runIngestion } from './ingest.ts';
 import { loadEsummaryFile } from './collect/esummary-file.ts';
 import { createVersion, type BodySection } from './editorial.ts';
 import { sha256 } from './hash.ts';
+import { fileURLToPath } from 'node:url';
 
-const SEED_DIR = new URL('../data/seed/', import.meta.url).pathname;
+const SEED_DIR = fileURLToPath(new URL('../data/seed/', import.meta.url));
 
 interface SourceSeed { source_id: string; name: string; country_region: string; source_type: string; priority: string; acquisition_gate: string; verification_level: string; terms_url: string | null; verified_at: string }
 interface EditorialSeed {

@@ -9,6 +9,7 @@ import { join, relative, resolve } from 'node:path';
 import type { Snapshot } from '../pipeline/snapshot-types.ts';
 import { PUBLISHED_PUBLIC_SNAPSHOT, verifyPublicSnapshot } from '../pipeline/published-snapshot.ts';
 import { REFERENCE_CLUSTERS, pathForSlug } from '../pipeline/reference/catalog.ts';
+import { isMainModule } from '../pipeline/is-main.ts';
 
 export interface Violation { file: string; rule: string; detail: string; }
 
@@ -110,7 +111,7 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
   return v;
 }
 
-const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
+const isMain = isMainModule(import.meta.url);
 if (isMain) {
   const dist = resolve(process.argv[2] ?? 'dist');
   // ビルドが読んだのと同じファイルを検査する（src/lib/data.ts と同じ解決順）

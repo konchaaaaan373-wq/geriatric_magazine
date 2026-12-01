@@ -8,8 +8,9 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Db } from './db.ts';
 import { sha256 } from './hash.ts';
+import { fileURLToPath } from 'node:url';
 
-export const MIGRATIONS_DIR = new URL('../db/migrations/', import.meta.url).pathname;
+export const MIGRATIONS_DIR = fileURLToPath(new URL('../db/migrations/', import.meta.url));
 
 export async function migrate(db: Db, dir = MIGRATIONS_DIR): Promise<string[]> {
   await db.query(`CREATE TABLE IF NOT EXISTS schema_migrations (

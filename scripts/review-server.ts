@@ -9,6 +9,7 @@
  * - 変更の操作は POST だけ。起動ごとの CSRF トークンと Origin を確かめる。
  * - 正本DB（DATABASE_URL）に直接書く。承認・公開の最終的な強制は DB トリガが行う。
  */
+import { isMainModule } from '../pipeline/is-main.ts';
 import '../pipeline/load-env.ts';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -368,7 +369,7 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
   return { server, url: `http://127.0.0.1:${port}/`, csrf };
 }
 
-const isMain = process.argv[1] && new URL(import.meta.url).pathname === (await import('node:path')).resolve(process.argv[1]);
+const isMain = isMainModule(import.meta.url);
 if (isMain) {
   const { values } = parseArgs({ options: { reviewer: { type: 'string' }, port: { type: 'string', default: '4330' } } });
   if (!values.reviewer) {
