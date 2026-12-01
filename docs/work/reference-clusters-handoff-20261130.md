@@ -71,3 +71,21 @@ Work の `Reference_Bundle_20261130.json`（フレイル・サルコペニアの
 - **確かめられなかった点**：MWST・フードテスト・DSS の初出（1999年度の厚生科学研究の報告書。年・題の表記に揺れ）、JSPEN の GLIM の正式な支持声明と公式和訳、口腔機能低下症の診断基準の学会による改訂（2024年に改訂があったかは未確認）、オーラルフレイルという語の初出
 
 **注意**：MNA-SF・EAT-10・OHAT・各種の ADL／認知尺度は、様式の転載をしない（独自の要約と原典へのリンク）。利用条件は原典ごとに「原典と利用判断」で記録する（バックログ R04）。日本老年医学会誌に CGA の尺度の著作権の解説がある（日老医誌 58(1)）。
+
+## 追記（2026-12-01）：4クラスタの非公開の下書き（Claude が作成）
+
+Work の負担を減らすため、Claude が PubMed の抄録（一部は PMC の全文）を確かめて、優先度の高いページの非公開の下書きを作った。**AI の下書きで、医学監修ではない**。中身はリポジトリに入れず、非公開 Drive の `Reference_Concepts_20261130` に保存した（2026-12-01）。
+
+| ファイル | ページ | 原典 | 基準行 | 自動の論点 |
+| --- | --- | --- | --- | --- |
+| `Reference_Malnutrition_Bundle_20261201.json` | `malnutrition`・`malnutrition-glim`・`malnutrition-screening`・`malnutrition-espen-2015` | 12 | 13 | 閾値未確認 6・原典照合待ち 6・利用条件 12 |
+| `Reference_Dysphagia_Bundle_20261201.json` | `dysphagia`・`dysphagia-screening`・`dysphagia-diet-2021`・`dysphagia-severity`・`dysphagia-iddsi` | 5 | 3 | 利用条件 5 |
+| `Reference_OralFunction_Bundle_20261201.json` | `oral-function`・`oral-hypofunction`・`oral-frailty`・`oral-frailty-vs-hypofunction` | 3 | 12 | 閾値未確認 7・原典照合待ち 7・利用条件 3 |
+| `Reference_CGA_Bundle_20261201.json` | `cga`・`cga-cognition` | 6 | 3 | 閾値未確認 3・原典照合待ち 3・利用条件 6 |
+
+- 下書きの方針：抄録・全文で確かめた範囲だけを書き、確かめられない閾値は空欄（`not_accessible`）にして、監修の論点に回した。記憶から基準の値・コード名を補っていない
+- **原典の本文が読めず、表を作れていないもの**（Work か本人の確認が必要）：学会分類2021 のコード表（PMC は PDF のみ）、GLIM の各閾値、口腔機能低下症の7項目の検査法と閾値、MoCA・MoCA-J・DASC-21 の区切りの点の向き
+- **原典が未確認で作っていないページ**：`cga-cga7`・`cga-adl-iadl`（書誌のみ）・`cga-guideline-2024`、RSST・聖隷式・藤島グレード・FILS・DSS・HDS-R・Mini-Cog・OHAT
+- 様式（MNA-SF・EAT-10・OF-5 の質問文・MMSE・MoCA）は転載していない。OF-5 の原典（Geriatr Gerontol Int 2024）は PMC の記載で CC BY 4.0 だが、利用の判断は人が行う
+- 取込：`npm run import:reference -- <手元に置いた非公開ファイル>`。開発用の DB で4本とも取り込めること、作業台の目録の順に並ぶことを確かめた
+- Work に頼みたいこと：上の「表を作れていないもの」の原典の確認（日本語の原典を含む）。下書きの文の書き直しは不要

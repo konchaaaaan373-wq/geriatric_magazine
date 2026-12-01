@@ -12,6 +12,8 @@
 import { spawnRunner, type Runner } from '../pipeline/review/publish-run.ts';
 import { publishToPr, type PublishPrResult } from '../pipeline/review/publish-pr.ts';
 import { renderPublish } from '../pipeline/review/render-publish.ts';
+import { renderMetrics } from '../pipeline/review/render-metrics.ts';
+import { recordTiming, reviewMetrics } from '../pipeline/review/metrics.ts';
 import { isMainModule } from '../pipeline/is-main.ts';
 import '../pipeline/load-env.ts';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
@@ -113,6 +115,7 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
           return send(res, 200, renderQueue(ctx, { ...(await reviewQueue(db)), concepts: await conceptQueue(db), cardsWaiting }));
         }
         if (url.pathname === '/cards') return send(res, 200, renderCards(ctx, await cardQueue(db)));
+        if (url.pathname === '/metrics') return send(res, 200, renderMetrics(ctx, await reviewMetrics(db)));
         if (url.pathname === '/integrity') {
           const all = url.searchParams.get('all') === '1';
           return send(res, 200, renderIntegrity(ctx, await listIntegrity(db, { all }), all));
@@ -163,7 +166,10 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
         };
         // anchor：記録の後に開く位置（例：次の未照合の項目）。ID に使える文字だけを通す
         const go = async (q: 'ok' | 'err', text: string, anchor?: string) => {
-          if (q === 'ok') await recordElapsed().catch(() => undefined);
+          if (q === 'ok') {
+            await recordElapsed().catch(() => undefined);
+            await recordTiming(db, { reviewerId, op: f.get('op') ?? '', form: f }).catch(() => undefined);
+          }
           const hash = anchor && /^[A-Za-z0-9_.:-]{1,120}$/.test(anchor) ? `#${anchor}` : '';
           res.writeHead(303, { location: `${back}?${q}=${encodeURIComponent(text)}${hash}`, 'cache-control': 'no-store' }); res.end();
         };
