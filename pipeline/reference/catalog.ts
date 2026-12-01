@@ -215,6 +215,41 @@ const ORAL_FUNCTION: ReferenceCluster = {
 };
 
 // 2026-12-01 に planned から制作対象へ。書誌は PubMed の ESummary で確認
+// （Beers 2012 22376048・2015 26446832・2019 30693946・2023 37139824、STOPP/START v1 18218287・v2 25324330・v3 37256475）
+// 国内の指針（高齢者の安全な薬物療法ガイドライン）は版と書誌を確かめてから加える
+const BEERS = { family: 'beers', issuer: '米国老年医学会（AGS）', issuer_en: 'American Geriatrics Society', region: 'north_america' } as const;
+const STOPP = { family: 'stopp-start', issuer: 'STOPP/START の作成者（O\'Mahony ら）', issuer_en: "O'Mahony D et al.", region: 'europe' } as const;
+const MEDICATION: ReferenceCluster = {
+  id: 'medication',
+  name: '薬剤・ポリファーマシー',
+  name_en: 'Medication and polypharmacy',
+  scope: '高齢者で避けたい薬・見直したい処方の基準（Beers・STOPP/START）の版・対象・違い',
+  topic_ids: ['polypharmacy'],
+  stage: 'active',
+  criteria_sets: [
+    { key: 'beers-2012', ...BEERS, label: 'AGS Beers 基準 2012', year: 2012, predecessor: null, edition_labels: ['Beers 2012'], note: 'AGS は2011年から基準を管理し、定期的に改訂している（2023年版の抄録）。AGS による管理より前の版はこの目録に入れていない' },
+    { key: 'beers-2015', ...BEERS, label: 'AGS Beers 基準 2015', year: 2015, predecessor: 'beers-2012', edition_labels: ['Beers 2015'] },
+    { key: 'beers-2019', ...BEERS, label: 'AGS Beers 基準 2019', year: 2019, predecessor: 'beers-2015', edition_labels: ['Beers 2019'] },
+    { key: 'beers-2023', ...BEERS, label: 'AGS Beers 基準 2023', year: 2023, predecessor: 'beers-2019', edition_labels: ['Beers 2023'] },
+    { key: 'stopp-start-v1', ...STOPP, label: 'STOPP/START 第1版（2008）', year: 2008, predecessor: null, edition_labels: ['STOPP/START v1'] },
+    { key: 'stopp-start-v2', ...STOPP, label: 'STOPP/START 第2版（2015）', year: 2015, predecessor: 'stopp-start-v1', edition_labels: ['STOPP/START v2'] },
+    { key: 'stopp-start-v3', ...STOPP, label: 'STOPP/START 第3版（2023）', year: 2023, predecessor: 'stopp-start-v2', edition_labels: ['STOPP/START v3'] },
+  ],
+  pages: [
+    { id: 'medication', type: 'overview', segment: null, title: '高齢者の薬物療法とポリファーマシー', intent: 'ポリファーマシーと不適切処方の基準の考え方', priority: 1 },
+    { id: 'medication-pim-criteria', type: 'comparison', segment: 'pim-criteria', title: '高齢者の不適切処方の基準の比較', intent: 'Beers 2023 と STOPP/START 第3版の対象・構成・使い方の違い', compares: ['beers-2023', 'stopp-start-v3'], priority: 1 },
+    { id: 'medication-beers-2023', type: 'criteria', segment: 'beers-2023', title: 'AGS Beers 基準 2023', intent: 'Beers 基準 2023 の構成と改訂点', criteria_set: 'beers-2023', priority: 1 },
+    { id: 'medication-stopp-start-v3', type: 'criteria', segment: 'stopp-start-v3', title: 'STOPP/START 第3版', intent: 'STOPP/START v3 の構成と改訂点', criteria_set: 'stopp-start-v3', priority: 1 },
+    { id: 'medication-beers-2019', type: 'criteria', segment: 'beers-2019', title: 'AGS Beers 基準 2019', intent: 'Beers 基準 2019（旧版）', criteria_set: 'beers-2019', priority: 2 },
+    { id: 'medication-stopp-start-v2', type: 'criteria', segment: 'stopp-start-v2', title: 'STOPP/START 第2版', intent: 'STOPP/START v2（旧版）', criteria_set: 'stopp-start-v2', priority: 2 },
+    { id: 'medication-pim-history', type: 'history', segment: 'history', title: '不適切処方の基準の改訂の変遷', intent: 'Beers 2012〜2023 と STOPP/START 第1〜3版の変遷', priority: 3 },
+    { id: 'medication-beers-2015', type: 'criteria', segment: 'beers-2015', title: 'AGS Beers 基準 2015', intent: 'Beers 基準 2015（旧版）', criteria_set: 'beers-2015', priority: 3 },
+    { id: 'medication-beers-2012', type: 'criteria', segment: 'beers-2012', title: 'AGS Beers 基準 2012', intent: 'Beers 基準 2012（旧版）', criteria_set: 'beers-2012', priority: 3 },
+    { id: 'medication-stopp-start-v1', type: 'criteria', segment: 'stopp-start-v1', title: 'STOPP/START 第1版', intent: 'STOPP/START v1（旧版）', criteria_set: 'stopp-start-v1', priority: 3 },
+  ],
+};
+
+// 2026-12-01 に planned から制作対象へ。書誌は PubMed の ESummary で確認
 // （SPPB 8126356・10811152、TUG 1991946、歩行速度 21205966、握力の測定 21624928）
 const PHYSICAL_FUNCTION: ReferenceCluster = {
   id: 'physical-function',
@@ -325,10 +360,7 @@ export const REFERENCE_CLUSTERS: ReferenceCluster[] = [
     ['dementia', 'overview', null, '認知症と軽度認知障害（MCI）の診断の枠組み', '診断基準・分類・評価尺度の用途'],
   ]),
   DELIRIUM,
-  planned('medication', '薬剤・ポリファーマシー', 'Medication and polypharmacy', 'PIM の基準（Beers・STOPP/START・国内指針）の版・対象・違い', ['polypharmacy'], [
-    ['medication', 'overview', null, '高齢者の薬物療法とポリファーマシー', 'ポリファーマシーの定義と評価の考え方'],
-    ['medication-pim-criteria', 'comparison', 'pim-criteria', '高齢者の不適切処方の基準の比較', 'Beers・STOPP/START・国内指針の版と対象'],
-  ]),
+  MEDICATION,
   planned('osteoporosis', '骨粗鬆症', 'Osteoporosis', '診断・骨折リスク評価・治療適応の区別', ['osteoporosis'], [
     ['osteoporosis', 'criteria', null, '骨粗鬆症の診断基準', '原発性骨粗鬆症の診断基準と骨折リスク評価'],
   ]),
