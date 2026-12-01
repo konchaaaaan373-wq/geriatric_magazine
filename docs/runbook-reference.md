@@ -34,11 +34,13 @@ npm run review:serve -- --reviewer <自分のID>     # http://127.0.0.1:4330/（
 **順番の注意**：比較ページ（例：AWGS 2025・2019・2014の比較）の表は、公開中の基準ページの値から作る。比較する版の基準ページを先に承認・公開する。
 
 ## 3. 公開する
-承認した版を作業台で開き、「公開」の「第N版を公開する」を押す（公開先の URL を確かめてチェックを入れる）。端末で行うなら `npm run review -- publish <asset_id> <自分のID>`（例 concept-sarcopenia-awgs-2025。パスフレーズを求められる）。どちらも公開の記録だけで、公開版のサイトにはまだ出ない。続けて端末で：
+承認した版を作業台で開き、「公開」の「第N版を公開する」を押す（公開先の URL を確かめてチェックを入れる）。端末で行うなら `npm run review -- publish <asset_id> <自分のID>`（例 concept-sarcopenia-awgs-2025。パスフレーズを求められる）。どちらも公開の記録だけで、公開版のサイトにはまだ出ない。続けて、作業台の上部の「公開版のデータを更新」（`/publish`）で「公開用スナップショットを作り直し、ビルドと漏えい検査を行う」を押す（公開担当の役割。下の `snapshot:publish` と `build` を順に実行し、結果とコミットの手順を表示する）。端末で行うなら：
 ```sh
 npm run snapshot:publish -- --source db             # 公開用スナップショットを正本DBから作り直す（承認済みだけを選び、公開ゲートを検査）
 npm run build                                       # 公開ビルドと漏えい検査（未承認のページ・図・リンクが混ざれば失敗）
-git add data/published/public/snapshot.json && git commit -m "公開：<ページ名>" && git push   # PR を経て main に入ると Netlify が再ビルドする
+git switch -c publish/<日付>                       # main へ直接 push しない（AGENTS.md）。公開用のブランチを作る
+git add data/published/public/snapshot.json && git commit -m "公開：<ページ名>"
+git push -u origin HEAD                            # GitHub で PR を作り、CI（公開ビルドと漏えい検査）の合格後にマージ → Netlify が再ビルドする
 ```
 - `snapshot:publish -- --source db` は、生成元を「正本DB」として記録する。以後、リポジトリ内の入力（fixture）で上書きされない。
 - 公開ページの URL は目録で決まる（例 `/reference/sarcopenia/awgs-2025/`）。基準表の図は `/figures/sarcopenia-awgs-2025-criteria.svg`。
