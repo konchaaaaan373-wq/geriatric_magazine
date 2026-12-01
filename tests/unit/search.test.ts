@@ -55,3 +55,19 @@ describe('abbreviations in the synonym dictionary', () => {
     expect(ids('dline')).toEqual(['GME-000010']);
   });
 });
+
+describe('Reference cluster terms in the synonym dictionary', () => {
+  const items = [
+    item({ id: 'GME-000020', t: 'GLIM criteria in older inpatients', o: 'GLIM criteria in older inpatients', d: 'コホート研究', dc: 'cohort' }),
+    item({ id: 'GME-000021', t: 'Oral frailty and disability', o: 'Oral frailty and disability', d: 'コホート研究', dc: 'cohort' }),
+    item({ id: 'GME-000022', t: 'MNA-SF in nursing homes', o: 'MNA-SF in nursing homes', d: 'コホート研究', dc: 'cohort' }),
+    item({ id: 'GME-000023', t: 'Oral hypofunction prevalence', o: 'Oral hypofunction prevalence', d: '横断研究', dc: 'cross_sectional' }),
+  ];
+  const ids = (q: string) => filterAndSort(items, { ...F, q }).map((i) => i.id).sort();
+  it('finds English titles by the Japanese names, and keeps different criteria apart', () => {
+    expect(ids('GLIM基準')).toEqual(['GME-000020']);
+    expect(ids('オーラルフレイル')).toEqual(['GME-000021']);
+    expect(ids('簡易栄養状態評価表')).toEqual(['GME-000022']);
+    expect(ids('口腔機能低下症')).toEqual(['GME-000023']); // オーラルフレイルとは別の語
+  });
+});
