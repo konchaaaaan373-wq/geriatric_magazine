@@ -12,6 +12,8 @@
 import { spawnRunner, type Runner } from '../pipeline/review/publish-run.ts';
 import { publishToPr, type PublishPrResult } from '../pipeline/review/publish-pr.ts';
 import { renderPublish } from '../pipeline/review/render-publish.ts';
+import { renderMetrics } from '../pipeline/review/render-metrics.ts';
+import { recordTiming, reviewMetrics } from '../pipeline/review/metrics.ts';
 import { isMainModule } from '../pipeline/is-main.ts';
 import '../pipeline/load-env.ts';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
@@ -113,6 +115,7 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
           return send(res, 200, renderQueue(ctx, { ...(await reviewQueue(db)), concepts: await conceptQueue(db), cardsWaiting }));
         }
         if (url.pathname === '/cards') return send(res, 200, renderCards(ctx, await cardQueue(db)));
+        if (url.pathname === '/metrics') return send(res, 200, renderMetrics(ctx, await reviewMetrics(db)));
         if (url.pathname === '/integrity') {
           const all = url.searchParams.get('all') === '1';
           return send(res, 200, renderIntegrity(ctx, await listIntegrity(db, { all }), all));
@@ -162,8 +165,12 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
           await db.query(`UPDATE verification_events SET elapsed_ms=$1 WHERE verification_id > $2 AND reviewer_id=$3 AND elapsed_ms IS NULL`, [elapsed, lastBefore, reviewerId]);
         };
         // anchor：記録の後に開く位置（例：次の未照合の項目）。ID に使える文字だけを通す
-        const go = async (q: 'ok' | 'err', text: string, anchor?: string) => {
-          if (q === 'ok') await recordElapsed().catch(() => undefined);
+        // done：まとめた操作で実際に済んだ項目の数（所要時間を1件あたりに割るため。省略時は選んだ数）
+        const go = async (q: 'ok' | 'err', text: string, anchor?: string, done?: number) => {
+          if (q === 'ok') {
+            await recordElapsed().catch(() => undefined);
+            await recordTiming(db, { reviewerId, op: f.get('op') ?? '', form: f, done }).catch(() => undefined);
+          }
           const hash = anchor && /^[A-Za-z0-9_.:-]{1,120}$/.test(anchor) ? `#${anchor}` : '';
           res.writeHead(303, { location: `${back}?${q}=${encodeURIComponent(text)}${hash}`, 'cache-control': 'no-store' }); res.end();
         };
@@ -183,7 +190,7 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
               if (!items.length) return go('err', '照合する項目・数値を選んでください。');
               const r = await verifyMany(db, reviewerId, items, { locator: textOrNull(f.get('locator')), sourceUrl: textOrNull(f.get('source_url')) });
               const failed = r.failed.map((x) => `${x.item}：${x.error}`).join('／');
-              return go(r.failed.length && !r.ok ? 'err' : 'ok', `照合済み ${r.ok} 件${r.failed.length ? `、できなかったもの ${r.failed.length} 件（${failed}）` : ''}。`);
+              return go(r.failed.length && !r.ok ? 'err' : 'ok', `照合済み ${r.ok} 件${r.failed.length ? `、できなかったもの ${r.failed.length} 件（${failed}）` : ''}。`, undefined, r.ok);
             }
             case 'verify_outcome':
               await verifyOutcome(db, { reviewerId, outcomeId, expectedHash, sourceUrl: textOrNull(f.get('source_url')), locator: textOrNull(f.get('locator')) });
@@ -312,17 +319,17 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
                 const p = await publishApproved(db, reviewerId, { kinds: ['evidence_card'], assetIds: r.ok });
                 r.failed.push(...p.failed);
                 const failedP = r.failed.map((x) => `${x.asset_id}：${x.error}`).join('／');
-                return go(r.failed.length && !p.ok.length ? 'err' : 'ok', `承認 ${r.ok.length} 件・公開 ${p.ok.length} 件${r.failed.length ? `、できなかったもの ${r.failed.length} 件（${failedP}）` : ''}。サイトへの反映は公開用スナップショットの作成とコミットの後です。`);
+                return go(r.failed.length && !p.ok.length ? 'err' : 'ok', `承認 ${r.ok.length} 件・公開 ${p.ok.length} 件${r.failed.length ? `、できなかったもの ${r.failed.length} 件（${failedP}）` : ''}。サイトへの反映は公開用スナップショットの作成とコミットの後です。`, undefined, r.ok.length);
               }
               const failed = r.failed.map((x) => `${x.asset_id}：${x.error}`).join('／');
-              return go(r.failed.length && !r.ok.length ? 'err' : 'ok', `承認 ${r.ok.length} 件${r.failed.length ? `、できなかったもの ${r.failed.length} 件（${failed}）` : ''}。公開は別の操作です。`);
+              return go(r.failed.length && !r.ok.length ? 'err' : 'ok', `承認 ${r.ok.length} 件${r.failed.length ? `、できなかったもの ${r.failed.length} 件（${failed}）` : ''}。公開は別の操作です。`, undefined, r.ok.length);
             }
             case 'cards_publish': {
               const assetIds = f.getAll('card').map((v) => v.split(':')[0] ?? '');
               if (!assetIds.length) return go('err', 'カードを選んでください。');
               const r = await publishApproved(db, reviewerId, { kinds: ['evidence_card'], assetIds });
               const failed = r.failed.map((x) => `${x.asset_id}：${x.error}`).join('／');
-              return go(r.failed.length && !r.ok.length ? 'err' : 'ok', `公開 ${r.ok.length} 件${r.failed.length ? `、できなかったもの ${r.failed.length} 件（${failed}）` : ''}。サイトへの反映は公開用スナップショットの作成とコミットの後です。`);
+              return go(r.failed.length && !r.ok.length ? 'err' : 'ok', `公開 ${r.ok.length} 件${r.failed.length ? `、できなかったもの ${r.failed.length} 件（${failed}）` : ''}。サイトへの反映は公開用スナップショットの作成とコミットの後です。`, undefined, r.ok.length);
             }
             case 'sync_auto': {
               const r = await syncAutoIssues(db, f.get('asset_id') ?? '');
@@ -342,7 +349,7 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
               // 次の未照合の項目へ。なければ提出・承認へ
               const after = await conceptDetail(db, assetId);
               const next = after?.items.find((i) => !i.verified);
-              return go('ok', `${r.verified} 件を照合済みにしました。${next ? `未照合はあと ${after!.items.filter((i) => !i.verified).length} 件です。` : 'すべての項目を照合しました。'}`, next ? `item-${next.id}` : 'approve');
+              return go('ok', `${r.verified} 件を照合済みにしました。${next ? `未照合はあと ${after!.items.filter((i) => !i.verified).length} 件です。` : 'すべての項目を照合しました。'}`, next ? `item-${next.id}` : 'approve', r.verified);
             }
             case 'concept_revise_text': {
               const v = await reviseConceptText(db, { reviewerId, assetId: f.get('asset_id') ?? '', expectedVersionNo: Number(f.get('version_no')), itemId: f.get('item_id') ?? '', text: f.get('text') ?? '', locator: textOrNull(f.get('locator')), note: textOrNull(f.get('note')) });

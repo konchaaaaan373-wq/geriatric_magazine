@@ -87,7 +87,27 @@ describe('editArticle in the canonical DB and the workbench', () => {
     });
     const vno = String((await cur()).version_no);
     expect(await post({ kind: 'delete_paragraph', version_no: vno, s: '0', b: '0', p: '0', note: '' })).toMatch(/err=.*理由/);
-    expect(await post({ kind: 'delete_paragraph', version_no: vno, s: '0', b: '0', p: '0', note: '試験で追加した段落を戻す' })).toMatch(/ok=第\d+版として保存/);
+    expect(await post({ kind: 'delete_paragraph', version_no: vno, s: '0', b: '0', p: '0', note: '試験で追加した段落を戻す', opened: String(Date.now() - 30_000) })).toMatch(/ok=第\d+版として保存/);
     expect(JSON.stringify((await cur()).body.sections[0].blocks[0])).not.toContain('試験で追加した段落。');
+    // 所要時間の実測（O02）：成功した送信だけを1行記録する（理由がなく失敗した送信は記録しない）
+    const t = (await db.query(`SELECT op, asset_id, items, elapsed_ms FROM review_timings WHERE reviewer_id=$1 ORDER BY timing_id`, [rev])).rows;
+    expect(t).toHaveLength(1);
+    expect(t[0]).toMatchObject({ op: 'article_edit', asset_id: asset, items: 1 });
+    expect(t[0].elapsed_ms).toBeGreaterThanOrEqual(30_000);
+    const page = await new Promise<string>((resolve, reject) => {
+      request({ host: '127.0.0.1', port, path: '/metrics', headers: { host: `127.0.0.1:${port}` } }, (res) => { let o = ''; res.on('data', (c) => (o += c)); res.on('end', () => resolve(o)); }).on('error', reject).end();
+    });
+    expect(page).toContain('監修の所要時間');
+    expect(page).toContain('記事：構成の編集');
+  });
+
+  it('divides batch timings by the items actually completed, not by the items selected', async () => {
+    const { recordTiming } = await import('../../pipeline/review/metrics.ts');
+    const form = new URLSearchParams([['opened', String(Date.now() - 10_000)], ['card', 'A:1'], ['card', 'B:2'], ['card', 'C:3']]);
+    expect(await recordTiming(db, { reviewerId: rev, op: 'cards_approve', form, done: 1 })).toBe(true);
+    expect(await recordTiming(db, { reviewerId: rev, op: 'cards_approve', form, done: 0 })).toBe(false);
+    expect(await recordTiming(db, { reviewerId: rev, op: 'cards_approve', form })).toBe(true);
+    const rows = (await db.query(`SELECT items FROM review_timings WHERE op='cards_approve' ORDER BY timing_id`)).rows.map((r) => r.items);
+    expect(rows).toEqual([1, 3]);
   });
 });
