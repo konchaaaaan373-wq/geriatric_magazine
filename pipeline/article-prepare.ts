@@ -13,6 +13,7 @@
  * 下書きの規則は docs/operations/drafting-brief.md の「記事」。DB は読むだけで、ネットワークは使わない。
  */
 import { mkdir, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import type { Db } from './db.ts';
 import { articleCandidates } from './article-candidates.ts';
@@ -21,6 +22,8 @@ import { assertPrivateOutDir } from './drafts-prepare.ts';
 export interface ArticleInputOutcome {
   name: string; comparison: string | null; population: string | null; timepoint: string | null; measure: string | null;
   value: number | null; ci_low: number | null; ci_high: number | null; ci_level: number; unit: string | null;
+  /** 片側の信頼区間を、区間の欠けと区別するため（例：上限なしの片側 97.5% 区間） */
+  ci_sided: 'two_sided' | 'lower_one_sided' | 'upper_one_sided'; ci_lower_unbounded: boolean; ci_upper_unbounded: boolean;
   n_intervention: number | null; n_control: number | null; adjusted: boolean | null; absolute_effect: string | null;
 }
 export interface ArticleInputEvidence {
@@ -63,7 +66,7 @@ export async function prepareArticleInput(db: Db, opts: { topic: string; audienc
     if (!r.asset_id || !['approved', 'published'].includes(r.editorial_status)) throw new Error(`研究の要約が人の承認を経ていません：${id}（${r.editorial_status ?? '要約なし'}）`);
     if (!r.pmid) throw new Error(`PMID のない研究は記事の受け渡しに使えません：${id}`);
     const outcomes = (await db.query(`
-      SELECT name, comparison, population, timepoint, measure, value, ci_low, ci_high, ci_level, unit, n_intervention, n_control, adjusted, absolute_effect
+      SELECT name, comparison, population, timepoint, measure, value, ci_low, ci_high, ci_level, ci_sided, ci_lower_unbounded, ci_upper_unbounded, unit, n_intervention, n_control, adjusted, absolute_effect
         FROM outcomes WHERE evidence_id=$1 AND verified_by IS NOT NULL AND data_status='reported' ORDER BY outcome_id`, [id])).rows
       .map((o): ArticleInputOutcome => ({ ...o, value: num(o.value), ci_low: num(o.ci_low), ci_high: num(o.ci_high), ci_level: Number(o.ci_level) }));
     evidence.push({ evidence_id: r.evidence_id, pmid: r.pmid, doi: r.doi, title: r.title_original, pub_date: r.pub_date,
@@ -75,7 +78,9 @@ export async function prepareArticleInput(db: Db, opts: { topic: string; audienc
 
 export async function writeArticleInput(input: ArticleInput, outDir: string, repoRoot = process.cwd()): Promise<{ dir: string; files: string[] }> {
   const dir = assertPrivateOutDir(outDir, repoRoot);
-  const slug = `${input.topic}-draft-${input.prepared_on.replaceAll('-', '')}`;
+  // 同じ日・同じテーマで別の研究の組を準備しても ID がぶつからないよう、研究の組から短い識別子を付ける
+  const set = createHash('sha256').update([...input.evidence.map((e) => e.evidence_id)].sort().join(',')).digest('hex').slice(0, 8);
+  const slug = `${input.topic}-draft-${input.prepared_on.replaceAll('-', '')}-${set}`;
   const manifest = [{
     asset_id: `${input.audience}-${slug}`, version: 1, audience: input.audience, language: 'ja', path: `articles/${input.audience}/${slug}.md`,
     evidence_ids: input.evidence.map((e) => `ev-${e.pmid}`), metadata_record_ids: input.evidence.map((e) => `pubmed:${e.pmid}`),

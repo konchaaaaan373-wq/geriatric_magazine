@@ -63,6 +63,11 @@ describe('article:prepare', () => {
     expect(w.files).toEqual(['input.json', 'article-manifest.json', 'quality-review.json']);
     const manifest = JSON.parse(readFileSync(join(dir, 'article-manifest.json'), 'utf8'));
     expect(manifest[0].evidence_ids).toEqual([`ev-${input.evidence[0]!.pmid}`]);
+    expect(manifest[0].asset_id).toMatch(new RegExp(`^clinician-${approved.topic_id}-draft-20261201-[0-9a-f]{8}$`));
+    // 研究の組が違えば ID も違う（同じ日・同じテーマの2本目が1本目を上書きしない）
+    const other2 = await writeArticleInput({ ...input, evidence: [{ ...input.evidence[0]!, evidence_id: 'GME-999999' }] }, join(dir, 'second'));
+    expect(JSON.parse(readFileSync(join(other2.dir, 'article-manifest.json'), 'utf8'))[0].asset_id).not.toBe(manifest[0].asset_id);
+    expect(input.evidence[0]!.outcomes[0]).toHaveProperty('ci_sided');
     // 下書き（AI が書く想定）を置いて取り込む
     writeFileSync(join(dir, manifest[0].path), `# 試験の記事\n\n試験の段落。[1]\n\n## 出典\n\n1. 試験. [PubMed](https://pubmed.ncbi.nlm.nih.gov/${input.evidence[0]!.pmid}/)\n`);
     const r = await importArticleFolder(db, dir, 'test');
