@@ -7,6 +7,7 @@
 ## 0. 一度だけの準備
 ```sh
 cp .env.example .env            # DATABASE_URL を本人の PC の PostgreSQL に向ける（.env は Git に入れない）
+set -a; . ./.env; set +a        # .env は自動では読まれない。端末を開くたびに実行する（以下のすべての手順で必要）
 npm ci
 npm run db:migrate
 npm run db:seed
@@ -26,6 +27,7 @@ npm run import:reference -- private-reference/Reference_Cluster_Bundle_20261130.
 
 ## 2. 作業台で照合する
 ```sh
+set -a; . ./.env; set +a                          # 新しい端末では先に読み込む
 npm run review:serve -- --reviewer <自分のID>     # http://127.0.0.1:4330/（手元専用）
 ```
 一覧の「基本概念」は優先度の順に並ぶ。**優先度1から**、1ページずつ次を行う。
@@ -41,6 +43,7 @@ npm run review:serve -- --reviewer <自分のID>     # http://127.0.0.1:4330/（
 
 ## 3. 公開する
 ```sh
+set -a; . ./.env; set +a                            # 新しい端末では先に読み込む（snapshot:publish も DATABASE_URL を使う）
 npm run review -- publish <asset_id> <自分のID>      # 例 concept-sarcopenia-awgs-2025。パスフレーズを求められる
 npm run snapshot:publish -- --source db             # 公開用スナップショットを正本DBから作り直す（承認済みだけを選び、公開ゲートを検査）
 npm run build                                       # 公開ビルドと漏えい検査（未承認のページ・図・リンクが混ざれば失敗）
