@@ -1,12 +1,16 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Status from '../../components/Status.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { topicList, isPreview } from '../../lib/data';
+import { breadcrumbJsonLd } from '../../lib/seo';
 const topics = topicList();
 const hasContent = topics.some((t) => t.page || t.evidence_ids.length || t.article_ids.length);
+const crumbs = [{ label: 'ホーム', href: '/' }, { label: 'テーマ', href: '/topics/' }];
 ---
-<Base title="テーマ" section="topics" description="老年医学の主要テーマごとに、研究と読みものをまとめています。">
+<Base title="テーマ" section="topics" description="老年医学の主要テーマごとに、研究と読みものをまとめています。" jsonLd={[breadcrumbJsonLd(crumbs)]}>
   <div class="wrap">
+    <Breadcrumbs items={crumbs} />
     <header class="page-head">
       <h1>テーマ</h1>
       <p class="page-head__lead">高齢者の診療とケアで繰り返し問われるテーマから、研究と読みものを{hasContent ? '探せます。' : '取り上げます。現在、解説と記事の公開を準備しています。'}</p>
