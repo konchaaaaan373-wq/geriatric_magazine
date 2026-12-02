@@ -1,6 +1,6 @@
 # 状態・担当・未実装の一覧（共有ファイル）
 
-最終更新：2026-12-01（Claude、PR #23 の後の優先順位と分担、公開経路の回帰試験）。作業を始める人・AIは、まず「担当」に自分の範囲を書いてからコミットしてください。
+最終更新：2026-12-02（Work、配信版80f4350の実画面確認と課題台帳の再整理。既存の優先順位・担当範囲は維持）。作業を始める人・AIは、まず「担当」に自分の範囲を書いてからコミットしてください。
 
 ## 本人の方針（優先順位）
 
@@ -37,7 +37,7 @@
 | バックログの照合（優先⑥：`docs/backlog-reconciliation-20261201.md`） | Claude（session「老年医学マガジン開発戦略」） | 着手（2026-12-01） | GERIATRICS-BACKLOG-001 と main の照合。新しい課題は担当の候補を付けて記録 |
 | AI計算資源の使い分け（`docs/operations/ai-resources.md` `scripts/gate.ts`（npm run gate）`scripts/ci-status.ts`（npm run ci:status）`scripts/brief.ts`（npm run brief）`tests/unit/{gate,ci-status,brief}.test.ts`、AGENTS.md §6 の追補） | Claude（session fervent-edison） | 実装（2026-12-02）。PR #45 を統合 | 共通計測基盤は未稼働のため計測は「未取得」。独自の計測の仕組みは作らない |
 | UI・デザイン・世界観の再構築（`src/styles/global.css` `src/layouts/Base.astro` `src/pages/index.astro` `src/components/{Mark,HeroScene,ThemeGlyph}.astro` `public/favicon.svg` `docs/design/`、各ページの見出し・色） | Claude（session hopeful-curie、ブランチ `claude/hopeful-curie-1aw142`） | 実装（2026-12-01） | 方針 `docs/design/direction.md`、監査と before/after `docs/design/review-20261201.md`。医学的内容・承認・公開方針（noindex）は変更なし。狭い画面のトップは、題・説明・目的別の近道3つが最初の画面に収まる（Reference の節の見出しは近道の下へ移動）。Mac・iPhone の実機は未確認 |
-| 公開画面の課題台帳（`docs/work/public-site-issues-20261130.md`） | Work（記録）／Claude（サイト統合） | 課題記録済み（2026-11-30）。PR #9（統合）・PR #11（三本柱）を main に統合済み。UI-01・UI-02・UI-04 はコードで対応。手元の公開ビルド（Netlify と同じ入力）で再測定：幅390でヘッダー145px（記録時178px）・ナビ2段で孤立なし・「基本概念・診断基準」の見出しは上端から456px（記録時のテーマ入口は約1,103px）、幅320も145px。配信中のサイトはこの開発環境から接続できず未測定。UI-03 のトップ・テーマ一覧・基本概念の一覧は、1ページも公開されていないあいだ状態表示を1回にまとめた（トップ・テーマ一覧で「監修中」「公開準備中」の繰り返し 7回・3回→0回） | UI-01〜06。実画面の観察とPR内の実装を区別し、既存機能・医学データを重複導入しない |
+| 配信版の実画面確認・公開画面の課題台帳（`docs/work/public-site-issues-20261130.md`） | Work（観察・記録。自身の成果は自己検証）／Claude（修正・統合） | 確認・記録（2026-12-02、配信commit `80f4350`）。PC1440/SP390/320・キーボード。UI-02の狭幅の入口・UI-03の空の操作・UI-04の誌面階層は改善。未達は公開本文0件、学術的な種別表示、運営/訂正窓口等。Public repoの未監修20研究・6記事が既存境界検査を通る問題をPUB-01（P0、Work成果の自己検証）として追記 | 現在の判定・再現条件・完了条件は課題台帳v1.1.0を正本とする。実医学本文・200%実拡大・実機・スクリーンリーダーは今回未監査。サイトの修正・承認・公開設定変更はしていない |
 
 ## 本人の承認待ち
 
