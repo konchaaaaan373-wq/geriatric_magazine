@@ -24,3 +24,6 @@ review-output/
 specimen-out/
 dist-specimen-preview/
 dist-specimen-public/
+
+# 完了の定義の検査（npm run gate）のログと合格の記録
+.cache/
