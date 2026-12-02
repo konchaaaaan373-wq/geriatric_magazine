@@ -41,6 +41,7 @@ npm run dev                   # http://localhost:4321（preview チャネル）
 
 ## ビルドと検査
 ```sh
+npm run gate                  # 完了の定義（境界検査・型・単体・DB・公開ビルド）を1段1行で。--e2e で画面も。ログは .cache/gate/
 npm run check                 # Astro + TypeScript の型検査
 npm run build                 # 公開版を dist/ に生成し、漏えい検査まで実行
 npm run build:preview         # 試作版を dist-preview/ に生成（アクセス制限のある場所にだけ置く）
