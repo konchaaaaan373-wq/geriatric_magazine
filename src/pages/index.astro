@@ -53,10 +53,10 @@ const anatomy = [
         <h1 id="mission" class="hero__title"><span>老年医学は、</span><span>専門医だけでは</span><span>完結しない。</span></h1>
         <p class="hero__lead">
           年を重ねても、その人らしく、自分で選びながら暮らす。老年医学は、それを支えるための知識です。
-          {showPerspectives ? '基本概念と診断基準、世界の最新研究、専門的な論説を、原典に戻れる形で。' : '基本概念と診断基準、世界の最新研究を、原典に戻れる形で。'}
+          {showPerspectives ? '基本概念と基準、世界の最新研究、専門的な論説を、原典に戻れる形で。' : '基本概念と基準、世界の最新研究を、原典に戻れる形で。'}
         </p>
         <ul class="plain-list hero__paths" aria-label="目的から探す">
-          <li class="hero__path hero__path--reference"><a href="/reference/"><span class="hero__path-label">基準と評価法を確かめる</span><span class="hero__path-hint">基本概念・診断基準へ</span></a></li>
+          <li class="hero__path hero__path--reference"><a href="/reference/"><span class="hero__path-label">基準と評価法を確かめる</span><span class="hero__path-hint">基本概念・基準へ</span></a></li>
           <li class="hero__path hero__path--evidence"><a href="/evidence/"><span class="hero__path-label">世界の研究を追う</span><span class="hero__path-hint">最新研究へ</span></a></li>
           <li class="hero__path hero__path--public"><a href="/learn/"><span class="hero__path-label">暮らしの中で知る</span><span class="hero__path-hint">一般向けの読みものへ</span></a></li>
         </ul>
@@ -70,8 +70,8 @@ const anatomy = [
     <div class="wrap">
       <header class="home-head">
         <p class="kicker kicker--pro">基本概念の{reference.length}領域<span class="kicker__en" lang="en">Reference</span></p>
-        <h2 id="h-reference"><a href="/reference/">基本概念・診断基準</a></h2>
-        <p class="home-head__lead">定義・診断基準・評価方法を、版ごとのページで。新旧の比較と原典への近道。</p>
+        <h2 id="h-reference"><a href="/reference/">基本概念・基準</a></h2>
+        <p class="home-head__lead">定義・基準・評価方法を、版ごとのページで。新旧の比較と原典への近道。</p>
         {!anyReference && <p class="home-head__state">次のページを、監修者が原典と照合したものから公開します。</p>}
       </header>
       <ul class:list={['plain-list', 'themes', { 'themes--pending': !anyReference }]}>

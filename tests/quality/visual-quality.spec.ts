@@ -42,7 +42,7 @@ test('public empty screens remove nonfunctional filters and repeated states', as
   await expect(page.getByRole('search')).toHaveCount(0);
   await expect(page.getByText('原著との照合と監修を終えた研究から掲載します。')).toBeVisible();
   // 公開0件でも、三本柱の入口と準備中のページ名は見える。未承認ページへのリンクはない
-  await expect(page.getByRole('region', { name: '基本概念・診断基準' }).getByText('AWGS 2025診断基準')).toBeVisible();
+  await expect(page.getByRole('region', { name: '基本概念・基準' }).getByText('AWGS 2025診断基準')).toBeVisible();
   await expect(page.locator('a[href^="/reference/sarcopenia"]')).toHaveCount(0);
   await page.goto('/evidence/');
   await expect(page.locator('#filters')).toBeHidden();

@@ -61,6 +61,11 @@ describe('repository boundary (I07)', () => {
       expect(rules('docs/work/templates/clinician-brief.md', '---\narticle_id: REPLACE\nstatus: needs_human_review\nevidence_ids: []\n---\n# 雛形\n')).toEqual([]);
       expect(rules('docs/design/review.md', '# 設計レビュー\n\n本文。\n')).toEqual([]);
     });
+    it('rejects the AI drafts of translations, topic pages and articles that used to live in data/seed/editorial.json', () => {
+      expect(rules('data/seed/editorial.json', JSON.stringify({ topics: [], title_translations: { '35521829': '訳題' }, topic_pages: [] }))).toEqual(['unreviewed-editorial-draft']);
+      expect(rules('data/seed/editorial.json', JSON.stringify({ _note: 'テーマの分類だけ', topics: [{ topic_id: 'cga', name_ja: 'CGA' }] }))).toEqual([]);
+      expect(rules('tests/fixtures/editorial.json', JSON.stringify({ topic_pages: [] }))).toEqual([]);
+    });
     it('rejects drafts:prepare abstracts and real identifiers written as plain text, PMCIDs or registry numbers in specimens', () => {
       expect(rules('private/drafts/abstracts.json', '{}')).toEqual(['abstracts-tracked']);
       expect(rules('data/abstracts.json', '{}')).toEqual(['abstracts-tracked']);

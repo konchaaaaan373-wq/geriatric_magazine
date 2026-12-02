@@ -4,14 +4,14 @@ import { withTx } from '../../pipeline/db.ts';
 import { createVersion, emergencyUnpublish, publish, recordReview, submitForReview } from '../../pipeline/editorial.ts';
 import { confirmIntegrity, recordIntegrityCandidate } from '../../pipeline/integrity.ts';
 import { loadModel, selectForChannel } from '../../pipeline/snapshot.ts';
-import { addHumanReviewer, freshDb } from './helpers.ts';
+import { addHumanReviewer, addTestArticles, freshDb } from './helpers.ts';
 
 let db: Db;
 const ART = 'article-cga-what-happens';
 const live = async (id: string) => (await db.query('SELECT version_id FROM live_assets WHERE asset_id=$1', [id])).rows[0]?.version_id ?? null;
 const status = async (id: string) => (await db.query('SELECT editorial_status, hold_reason FROM editorial_assets WHERE asset_id=$1', [id])).rows[0];
 
-beforeAll(async () => { db = await freshDb(); });
+beforeAll(async () => { db = await freshDb(); await addTestArticles(db); });
 afterAll(async () => { await db.end(); });
 
 describe('publication gate (enforced in the database)', () => {

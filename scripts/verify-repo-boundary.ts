@@ -6,7 +6,7 @@
  *
  * - work-reference/1 の受渡し（基本概念の本文・基準値）は非公開資料に置く（ADR-0012）。試験の模式データ（tests/）だけを許す
  * - 研究の下書き（work-clinical/1）・自己検証（work-quality/1）・記事の下書き（article-manifest.json、articles/ の Markdown、受け渡しの front matter を持つ Markdown）・
- *   drafts:prepare の抄録（abstracts.json）は非公開の受け渡し（ADR-0015・0016）。
+ *   drafts:prepare の抄録（abstracts.json）、訳題・テーマ解説・記事の AI 下書き（topic_pages・title_translations）は非公開の受け渡し（ADR-0015・0016）。
  *   模式データ（data/specimen/ と tests/）だけを許し、そこでは実在の PMID・DOI を拒否する（架空の PMID は 99,000,000 以上、DOI は試験用の接頭辞 10.5555）
  * - 私的な出力先（private-reference/ reference-review-output/ review-output/ specimen-out/ dist-specimen*）・DB のダンプ・.env を管理しない
  * - 接続文字列・API キーらしき文字列を入れない（.env.example の書式例は許す）
@@ -78,6 +78,10 @@ export function checkFile(file: string, text: string | null): BoundaryViolation[
     add('unreviewed-clinical-draft', 'study drafts and self-verification records (work-clinical/1, work-quality/1) belong in the private handoff (private-work-import/), not the public repository');
   }
   if (!specimen && articleDraft) add('unreviewed-article-draft', 'article drafts belong in the private handoff (private-work-import/), not the public repository');
+  // 訳題・テーマ解説・記事の AI 下書き（2026-12-02 まで data/seed/editorial.json にあった形）
+  if (!specimen && /"(topic_pages|title_translations)"\s*:/.test(text)) {
+    add('unreviewed-editorial-draft', 'AI drafts of translations, topic pages and articles belong in the private handoff (private-work-import/editorial-drafts.json), not the public repository');
+  }
   // drafts:prepare が下書きの隣に書く PubMed の抄録（内部利用だけの許可。ADR-0015）
   if (/(^|\/)abstracts\.json$/.test(file) && !file.startsWith('tests/')) add('abstracts-tracked', 'PubMed abstracts (drafts:prepare output) are for internal use only and must not be committed');
   // 模式データ：data/specimen/ の全ファイルと、tests/ にある下書きの形式のファイルは、架空の識別子だけを使う

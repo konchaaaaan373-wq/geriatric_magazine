@@ -22,9 +22,12 @@ export const ORGANIZATION_FILE = 'data/site/organization.json';
 export function loadOrganization(cwd = process.cwd()): OrganizationProfile {
   const o = JSON.parse(readFileSync(resolve(cwd, ORGANIZATION_FILE), 'utf8')) as OrganizationProfile;
   if (o.schema_version !== 1) throw new Error(`${ORGANIZATION_FILE}: schema_version 1 だけを読めます`);
-  for (const u of [o.operator.url, o.corrections.form_url, o.privacy_policy_url, o.terms_url]) {
+  for (const u of [o.operator.url, o.privacy_policy_url, o.terms_url]) {
     if (u != null && !/^https:\/\//.test(u)) throw new Error(`${ORGANIZATION_FILE}: URL は https:// で始めてください（${u}）`);
   }
+  // 受付フォームはサイト内のページ（例：/corrections/）でもよい
+  const f = o.corrections.form_url;
+  if (f != null && !/^https:\/\//.test(f) && !/^\/[a-z0-9/_-]*$/.test(f)) throw new Error(`${ORGANIZATION_FILE}: 受付フォームは https:// かサイト内のパス（/…）にしてください（${f}）`);
   return o;
 }
 
