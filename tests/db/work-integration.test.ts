@@ -14,7 +14,7 @@ import { DESIGN_LABELS } from '../../pipeline/design.ts';
 import { resolveIntegrity } from '../../pipeline/integrity.ts';
 import { loadModel, selectForChannel } from '../../pipeline/snapshot.ts';
 import { makeIdentifier, type Identifier } from '../../pipeline/ids.ts';
-import { addHumanReviewer, freshDb } from './helpers.ts';
+import { addHumanReviewer, addTestArticles, freshDb } from './helpers.ts';
 import { json, mockHttp, xml } from '../unit/collect-helpers.ts';
 
 let db: Db;
@@ -38,6 +38,7 @@ beforeAll(async () => {
       volume: '12', pages: '1-9', authors: ['Specimen A', 'Specimen B'], topicHints: [] }],
   });
   first = await importWorkClinical(db);
+  await addTestArticles(db);
 });
 afterAll(async () => { await db.end(); });
 

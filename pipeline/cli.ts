@@ -28,7 +28,7 @@ import { dirname } from 'node:path';
 import { config } from './config.ts';
 import { createPool } from './db.ts';
 import { migrate } from './migrate.ts';
-import { seedAll } from './seed.ts';
+import { EDITORIAL_DRAFTS_FILE, seedAll } from './seed.ts';
 import { writeSnapshot } from './snapshot.ts';
 import { runDaily } from './daily.ts';
 import { addByPmid } from './collect-add.ts';
@@ -72,7 +72,8 @@ try {
       console.log('applied:', await migrate(db));
       break;
     case 'seed':
-      await seedAll(db, { log: console.log });
+      // AI 下書き（訳題・テーマ解説・記事）は非公開の private-work-import/editorial-drafts.json があるときだけ（ADR-0016）
+      await seedAll(db, { log: console.log, ...(existsSync(EDITORIAL_DRAFTS_FILE) ? { drafts: EDITORIAL_DRAFTS_FILE } : {}) });
       break;
     case 'snapshot': {
       const ch = sub === 'preview' ? 'preview' : 'public';

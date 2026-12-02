@@ -52,8 +52,8 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
     </header>
 
     {(referenceLinks.length > 0 || referenceCatalog.length > 0) && (
-      <nav class="topic-reference" aria-label="このテーマの基本概念・診断基準">
-        <p class="kicker kicker--pro">基本概念・診断基準</p>
+      <nav class="topic-reference" aria-label="このテーマの基本概念・基準">
+        <p class="kicker kicker--pro">基本概念・基準</p>
         <ul class="plain-list">
           {referenceLinks.map((x) => <li><a href={x.path}>{x.title}</a></li>)}
           {referenceCatalog.map((x) => <li><a href={x.href}>{x.name}の掲載予定ページ</a><span class="sub">本文は監修中</span></li>)}

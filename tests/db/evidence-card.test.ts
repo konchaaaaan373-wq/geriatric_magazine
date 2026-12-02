@@ -17,7 +17,7 @@ import { loadModel, selectForChannel } from '../../pipeline/snapshot.ts';
 import { verifyPublicSnapshot } from '../../pipeline/published-snapshot.ts';
 import { setPassphrase } from '../../pipeline/auth.ts';
 import { startReviewServer } from '../../scripts/review-server.ts';
-import { addHumanReviewer, freshDb, TEST_PASSPHRASE } from './helpers.ts';
+import { addHumanReviewer, addTestArticles, freshDb, TEST_PASSPHRASE } from './helpers.ts';
 
 let db: Db;
 let rev: string;
@@ -29,6 +29,7 @@ const versionOf = async (assetId: string) =>
 
 beforeAll(async () => {
   db = await freshDb();
+  await addTestArticles(db);
   await importWorkClinical(db);
   rev = await addHumanReviewer(db);
   const m = await loadModel(db);

@@ -127,6 +127,11 @@ npm run backup                                # backups/ に保存（Git 管理�
 ```sh
 mkdir -p private-work-import && git archive 80f4350 data/work-import | tar -x --strip-components=2 -C private-work-import
 ```
+訳題・テーマ解説・記事の AI 下書き（以前の `data/seed/editorial.json`）も同じフォルダに取り出します。`npm run setup:local` と `npm run seed` は、このファイルがあるときだけ登録します。
+
+```sh
+git show 74d9140:data/seed/editorial.json > private-work-import/editorial-drafts.json
+```
 
 ```sh
 npm run import:work -- ~/private/work-import-YYYYMMDD/

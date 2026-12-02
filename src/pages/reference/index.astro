@@ -12,20 +12,20 @@ import { activeClusters, clusterPages, plannedClusters, resolvedPages } from '..
 import { breadcrumbJsonLd } from '../../lib/seo';
 import { findPage, pageTypeLabel } from '../../../pipeline/reference/catalog';
 
-const crumbs = [{ label: 'ホーム', href: '/' }, { label: '基本概念・診断基準', href: '/reference/' }];
+const crumbs = [{ label: 'ホーム', href: '/' }, { label: '基本概念・基準', href: '/reference/' }];
 const active = activeClusters().map((c) => ({ cluster: c, pages: clusterPages(c) }));
 const published = resolvedPages().filter((p) => p.asset.human_approved).length;
 // 目録にない概念ページ（登録漏れ）。試作版でだけ一覧に出して気づけるようにする
 const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset.slug)) : [];
 ---
-<Base title="基本概念・診断基準" section="reference" description="老年医学の基本概念・診断基準・評価方法を、版ごと・原典ごとに確かめられるリファレンス。新旧の基準の比較と、原典への近道。" jsonLd={[breadcrumbJsonLd(crumbs)]}>
+<Base title="基本概念・基準" section="reference" description="老年医学の基本概念・基準・評価方法を、版ごと・原典ごとに確かめられるリファレンス。新旧の基準の比較と、原典への近道。" jsonLd={[breadcrumbJsonLd(crumbs)]}>
   <div class="wrap">
     <Breadcrumbs items={crumbs} />
     <header class="page-head">
-      <p class="kicker kicker--pro">定義・診断基準・評価方法<span class="kicker__en" lang="en">Reference</span></p>
-      <h1>基本概念・診断基準</h1>
+      <p class="kicker kicker--pro">定義・基準・評価方法<span class="kicker__en" lang="en">Reference</span></p>
+      <h1>基本概念・基準</h1>
       <p class="page-head__lead">
-        定義、診断基準、評価方法を、検索するときの問いごとに独立したページにまとめます。基準は版ごとにページを分け、新しい版と旧版を相互にリンクします。
+        定義、基準（診断基準・分類など）、評価方法を、検索するときの問いごとに独立したページにまとめます。基準は版ごとにページを分け、新しい版と旧版を相互にリンクします。
         旧版は過去の研究を読むために残します。値は原典の該当箇所とあわせて示し、図はページの表と同じデータから作ります。
       </p>
       {published === 0 && <p class="ref-index__state">医学的な内容は、監修者が項目ごとに原典と照合し、原典の利用条件を確認してから公開します。現在は公開に向けて監修中です。</p>}

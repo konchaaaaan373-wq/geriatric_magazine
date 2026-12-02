@@ -14,7 +14,7 @@ const PERSPECTIVE_PAGES = (SNAP.perspectives ?? []).map((p) => `/perspectives/${
 const TOTAL = SNAP.evidence.length;
 const CGA = SNAP.evidence.filter((e) => e.topics.includes('cga')).length;
 
-const PAGES = ['/', '/evidence/', '/evidence/GME-000001/', '/topics/', '/topics/polypharmacy/', '/learn/', '/learn/too-many-medicines/', '/about/', '/methods/', '/internal/', '/internal/quality/', '/internal/sources/', '/internal/design/', '/reference/', '/perspectives/', ...CONCEPT_PAGES, ...PERSPECTIVE_PAGES];
+const PAGES = ['/', '/evidence/', '/evidence/GME-000001/', '/topics/', '/topics/polypharmacy/', '/learn/', '/learn/specimen-walk/', '/about/', '/methods/', '/internal/', '/internal/quality/', '/internal/sources/', '/internal/design/', '/reference/', '/perspectives/', ...CONCEPT_PAGES, ...PERSPECTIVE_PAGES];
 const WIDTHS = [320, 375, 390, 768, 1280, 1440];
 
 test.describe('layout: no horizontal scrolling', () => {
@@ -214,15 +214,15 @@ test('a known original-source discrepancy remains visible beside draft results',
 
 test('home and navigation lead to the three pillars (Reference / Evidence / Perspective)', async ({ page }) => {
   await page.goto('/');
-  const reference = page.getByRole('region', { name: '基本概念・診断基準' });
+  const reference = page.getByRole('region', { name: '基本概念・基準' });
   await expect(reference.getByRole('heading', { name: 'サルコペニア' })).toBeVisible();
   await expect(reference.getByText('AWGS 2025診断基準')).toBeVisible();
   await expect(page.getByRole('region', { name: '最新研究' })).toBeVisible();
   await expect(page.getByRole('region', { name: '論説' })).toBeVisible();
-  await reference.getByRole('link', { name: '基本概念・診断基準' }).click();
+  await reference.getByRole('link', { name: '基本概念・基準' }).click();
   await expect(page).toHaveURL(/\/reference\/$/);
-  await expect(page.getByRole('heading', { level: 1, name: '基本概念・診断基準' })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: '主要' }).getByRole('link', { name: '基本概念・診断基準' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('heading', { level: 1, name: '基本概念・基準' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: '主要' }).getByRole('link', { name: '基本概念・基準' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('navigation', { name: 'パンくずリスト' })).toBeVisible();
   await page.goto('/perspectives/');
   await expect(page.getByRole('heading', { level: 1, name: '論説' })).toBeVisible();
@@ -279,7 +279,7 @@ test('a draft concept page states it is unreviewed and keeps criteria tables key
 // UI-08・UI-09・UI-07（2026-12-02）：テーマから公開の目録へ戻れること、領域の数が目録と一致すること、基準の用途を区別すること
 test('topics lead to the Reference catalog, the home counts the domains it lists, and criteria show their use', async ({ page }) => {
   await page.goto('/topics/frailty/');
-  const nav = page.getByRole('navigation', { name: 'このテーマの基本概念・診断基準' });
+  const nav = page.getByRole('navigation', { name: 'このテーマの基本概念・基準' });
   await expect(nav.getByRole('link', { name: 'フレイルの掲載予定ページ' })).toHaveAttribute('href', '/reference/#frailty');
   await expect(nav).toContainText('本文は監修中');
   await page.goto('/');

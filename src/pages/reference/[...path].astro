@@ -47,7 +47,7 @@ const concept = c ? conceptOf(c) : null;
 const ref = r?.ref ?? null;
 const cluster = ref?.cluster ?? hub;
 const page = ref?.page ?? null;
-const crumbs = ref ? breadcrumbs(ref) : hub ? [{ label: 'ホーム', href: '/' }, { label: '基本概念・診断基準', href: '/reference/' }, { label: hub.name, href: `/reference/${hub.id}/` }] : [];
+const crumbs = ref ? breadcrumbs(ref) : hub ? [{ label: 'ホーム', href: '/' }, { label: '基本概念・基準', href: '/reference/' }, { label: hub.name, href: `/reference/${hub.id}/` }] : [];
 const figures = r ? figuresFor(r) : [];
 
 // 出典番号：本文で最初に現れた順、続いて図表（比較表は他の基準ページの出典を含む）
@@ -85,7 +85,7 @@ const timeline = cluster && (hub || page?.type === 'overview' || page?.type === 
 const perspectives = cluster ? perspectivesForCluster(cluster) : [];
 const related = cluster ? evidenceList().filter((e) => e.topics.some((t) => cluster.topic_ids.includes(t))).slice(0, 5) : [];
 const updated = c?.updated_at.slice(0, 10) ?? '';
-const title = c?.title ?? (hub ? `${hub.name}（基本概念・診断基準）` : '');
+const title = c?.title ?? (hub ? `${hub.name}（基本概念・基準）` : '');
 const description = c?.dek ?? (cluster ? `${cluster.name}：${cluster.scope}` : '');
 const path = r?.path ?? (hub ? `/reference/${hub.id}/` : '/reference/');
 const jsonLd = [
@@ -104,7 +104,7 @@ const jsonLd = [
     {hub && (
       <>
         <header class="page-head">
-          <p class="kicker kicker--pro">基本概念・診断基準</p>
+          <p class="kicker kicker--pro">基本概念・基準</p>
           <h1>{hub.name}</h1>
           <p class="page-head__lead">{hub.scope}。公開中のページから読めます。ほかのページは、監修者が原典と照合してから公開します。</p>
         </header>
@@ -120,7 +120,7 @@ const jsonLd = [
     {c && concept && page !== undefined && (
       <>
         <header class="page-head ref__head">
-          <p class="kicker kicker--pro">{cluster ? `${cluster.name}・${page ? pageTypeLabel(page) : '基本概念'}` : '基本概念・診断基準'}</p>
+          <p class="kicker kicker--pro">{cluster ? `${cluster.name}・${page ? pageTypeLabel(page) : '基本概念'}` : '基本概念・基準'}</p>
           <h1>{c.title}</h1>
           {c.dek && <p class="page-head__lead">{c.dek}</p>}
           <p class="ref__state">
@@ -255,7 +255,7 @@ const jsonLd = [
         )}
       </aside>
     )}
-    <p class="ref__back"><a href="/reference/">基本概念・診断基準の一覧へ</a></p>
+    <p class="ref__back"><a href="/reference/">基本概念・基準の一覧へ</a></p>
   </article>
 </Base>
 <style>

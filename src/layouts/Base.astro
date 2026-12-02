@@ -15,13 +15,13 @@ interface Props {
   ogType?: 'website' | 'article';
 }
 const showPerspectives = perspectivesVisible();
-const { title, description = showPerspectives ? '老年医学の基本概念・診断基準、世界の最新研究、専門的な論説を、原典に戻れる形で。' : '老年医学の基本概念・診断基準と世界の最新研究を、原典に戻れる形で。', section, canonicalPath, jsonLd = [], ogType = 'website' } = Astro.props;
+const { title, description = showPerspectives ? '老年医学の基本概念・基準、世界の最新研究、専門的な論説を、原典に戻れる形で。' : '老年医学の基本概念・基準と世界の最新研究を、原典に戻れる形で。', section, canonicalPath, jsonLd = [], ogType = 'website' } = Astro.props;
 const meta = snapshot().meta;
 const fullTitle = section === 'home' ? '老年医学マガジン' : `${title}｜老年医学マガジン`;
 const canonical = absoluteUrl(canonicalPath ?? Astro.url.pathname);
 // 三本柱（Reference / Evidence / Perspective）を先頭に置く。狭い画面では短い名前で3列×2段にする
 const nav = [
-  { href: '/reference/', label: '基本概念・診断基準', short: '診断基準', key: 'reference', hint: 'Reference' },
+  { href: '/reference/', label: '基本概念・基準', short: '基準', key: 'reference', hint: 'Reference' },
   { href: '/evidence/', label: '最新研究', short: '最新研究', key: 'evidence', hint: 'Evidence' },
   { href: '/perspectives/', label: '論説', short: '論説', key: 'perspectives', hint: 'Perspective' },
   { href: '/learn/', label: '読みもの', short: '読みもの', key: 'learn', hint: '一般向け' },
@@ -94,7 +94,7 @@ const ld = jsonLd.filter((x): x is JsonLd => !!x);
           <p class="site-footer__name"><Mark size={26} />老年医学マガジン</p>
           <p class="site-footer__motto">老年医学は、専門医だけでは完結しない。</p>
           <p>原典に戻れる老年医学の知識を、医療者にも、本人と家族にもひらきます。</p>
-          <p class="site-footer__pillars">基本概念・診断基準／最新研究{showPerspectives && '／論説'}／読みもの</p>
+          <p class="site-footer__pillars">基本概念・基準／最新研究{showPerspectives && '／論説'}／読みもの</p>
         </div>
         <ul class="site-footer__links">
           <li><a href="/about/">理念と編集方針</a></li>
