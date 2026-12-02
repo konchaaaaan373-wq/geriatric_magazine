@@ -6,6 +6,7 @@
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import Status from '../../components/Status.astro';
+import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import { isPreview } from '../../lib/data';
 import { activeClusters, clusterPages, plannedClusters, resolvedPages } from '../../lib/reference';
 import { breadcrumbJsonLd } from '../../lib/seo';
@@ -21,7 +22,7 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
   <div class="wrap">
     <Breadcrumbs items={crumbs} />
     <header class="page-head">
-      <p class="kicker kicker--pro" lang="en">Reference</p>
+      <p class="kicker kicker--pro">定義・診断基準・評価方法<span class="kicker__en" lang="en">Reference</span></p>
       <h1>基本概念・診断基準</h1>
       <p class="page-head__lead">
         定義、診断基準、評価方法を、検索するときの問いごとに独立したページにまとめます。基準は版ごとにページを分け、新しい版と旧版を相互にリンクします。
@@ -30,9 +31,16 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
       {published === 0 && <p class="ref-index__state">医学的な内容は、監修者が項目ごとに原典と照合し、原典の利用条件を確認してから公開します。現在は公開に向けて監修中です。</p>}
     </header>
 
+    <nav class="ref-jump" aria-label="領域へ移動">
+      <ul class="plain-list">
+        {active.map(({ cluster }) => <li><a href={`#${cluster.id}`}><ThemeGlyph name={cluster.id} />{cluster.name}</a></li>)}
+      </ul>
+    </nav>
+
     {active.map(({ cluster, pages }) => (
-      <section class="ref-cluster" aria-labelledby={`h-${cluster.id}`}>
+      <section class="ref-cluster" id={cluster.id} aria-labelledby={`h-${cluster.id}`}>
         <div class="ref-cluster__head">
+          <ThemeGlyph name={cluster.id} class="ref-cluster__glyph" />
           <h2 id={`h-${cluster.id}`}>{pages.some((p) => p.asset) ? <a href={`/reference/${cluster.id}/`}>{cluster.name}</a> : cluster.name}</h2>
           <p lang="en" class="ref-cluster__en">{cluster.name_en}</p>
           <p class="ref-cluster__scope">{cluster.scope}</p>
@@ -77,9 +85,18 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
 </Base>
 <style>
   .ref-index__state { margin: var(--space-3) 0 0; color: var(--ink-2); font-size: var(--fs-sm); max-width: 46rem; }
-  .ref-cluster { margin-top: var(--space-6); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); display: grid; gap: var(--space-3); }
-  @media (min-width: 60rem) { .ref-cluster { grid-template-columns: 20rem 1fr; column-gap: var(--space-6); } }
-  .ref-cluster h2 { font-family: var(--font-serif); font-size: var(--fs-lg); }
+  .ref-jump { margin-top: var(--space-5); }
+  .ref-jump ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  @media (min-width: 48rem) { .ref-jump ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 72rem) { .ref-jump ul { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  .ref-jump a { display: flex; align-items: center; gap: var(--space-2); min-height: 52px; padding: var(--space-2) var(--space-3); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--radius); color: var(--ink); text-decoration: none; font-weight: 700; font-size: var(--fs-sm); line-height: 1.4; }
+  .ref-jump a:hover { border-color: var(--sage); }
+  .ref-jump .glyph { width: 1.75rem; height: 1.75rem; }
+  .ref-cluster { margin-top: var(--space-7); border-top: 1px solid var(--rule); padding-top: var(--space-4); display: grid; gap: var(--space-3); position: relative; scroll-margin-top: var(--space-4); }
+  .ref-cluster::before { content: ''; position: absolute; top: -2px; left: 0; width: 3rem; height: 3px; background: var(--sage); }
+  @media (min-width: 60rem) { .ref-cluster { grid-template-columns: 20rem 1fr; column-gap: var(--space-7); } }
+  .ref-cluster__glyph { width: 2.5rem; height: 2.5rem; margin-bottom: var(--space-2); }
+  .ref-cluster h2 { font-family: var(--font-serif); font-size: var(--fs-xl); }
   .ref-cluster h2 a { color: var(--ink); }
   .ref-cluster__en { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
   .ref-cluster__scope { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
@@ -92,7 +109,7 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
   .ref-cluster__pending { color: var(--ink-2); font-weight: 400; }
   .ref-cluster__meta { font-size: var(--fs-xs); color: var(--ink-2); display: flex; gap: var(--space-2); align-items: center; }
   .ref-planned { margin-top: var(--space-7); }
-  .ref-planned h2 { font-size: var(--fs-lg); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); }
+  .ref-planned h2 { font-family: var(--font-serif); font-size: var(--fs-lg); border-top: 1px solid var(--rule); padding-top: var(--space-4); }
   .ref-planned__lead { color: var(--ink-2); font-size: var(--fs-sm); }
   .ref-planned__list { display: grid; gap: 0; }
   @media (min-width: 48rem) { .ref-planned__list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); } }

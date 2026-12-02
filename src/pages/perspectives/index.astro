@@ -18,7 +18,7 @@ const planned = PERSPECTIVE_PLANS.filter((x) => !items.some((p) => p.slug === x.
   <div class="wrap">
     <Breadcrumbs items={crumbs} />
     <header class="page-head">
-      <p class="kicker kicker--pro" lang="en">Perspective</p>
+      <p class="kicker kicker--pro">論説<span class="kicker__en" lang="en">Perspective</span></p>
       <h1>論説</h1>
       <p class="page-head__lead">
         新しい診断基準、ガイドラインの改訂、議論のある研究を、根拠に戻って吟味します。学会の見解を紹介するだけでなく、異なる立場や反論も検討します。
@@ -59,8 +59,8 @@ const planned = PERSPECTIVE_PLANS.filter((x) => !items.some((p) => p.slug === x.
 </Base>
 <style>
   .pv-index__rule { margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--ink-2); max-width: 46rem; }
-  .pv-index__empty { color: var(--ink-2); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); }
-  .pv-list { border-top: 2px solid var(--rule-strong); }
+  .pv-index__empty { color: var(--ink-2); border-top: 2px solid var(--section-line); padding-top: var(--space-3); }
+  .pv-list { border-top: 2px solid var(--section-line); }
   .pv-list li { padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); }
   .pv-list h2 { font-family: var(--font-serif); font-size: var(--fs-lg); line-height: 1.5; }
   .pv-list h2 a { color: var(--ink); }
@@ -68,6 +68,6 @@ const planned = PERSPECTIVE_PLANS.filter((x) => !items.some((p) => p.slug === x.
   .pv-list__dek { margin: var(--space-2) 0 0; color: var(--ink-2); }
   .pv-list__meta { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); display: flex; gap: var(--space-2); align-items: center; }
   .pv-planned { margin-top: var(--space-7); }
-  .pv-planned h2 { font-size: var(--fs-lg); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); }
+  .pv-planned h2 { font-size: var(--fs-lg); border-top: 2px solid var(--section-line); padding-top: var(--space-3); }
   .pv-planned li { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); }
 </style>

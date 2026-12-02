@@ -19,7 +19,7 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
 <Base title="最新エビデンス" section="evidence" description="老年医学の研究・レビュー・ガイドラインを、研究デザイン、テーマ、出版年で絞り込めます。" jsonLd={[breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '最新エビデンス', href: '/evidence/' }])]}>
   <div class="wrap">
     <header class="page-head">
-      <p class="kicker kicker--pro">医療者向け</p>
+      <p class="kicker">医療者向け<span class="kicker__en" lang="en">Evidence</span></p>
       <h1>最新エビデンス</h1>
       <p class="page-head__lead">
         {all.length ? '老年医学の研究を、テーマや研究デザインから探せます。原著へのリンクと、確認できた範囲を各研究に示します。' : '老年医学の研究を、原著へのリンクとともに紹介するページです。'}
@@ -239,7 +239,7 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
   .page-head h1 { font-size: var(--fs-2xl); font-family: var(--font-serif); margin-bottom: var(--space-3); }
   .page-head__lead { max-width: 46rem; margin: 0; }
   .page-head__caution { max-width: 46rem; margin: var(--space-3) 0 0; padding: var(--space-3); background: var(--status-draft-bg); color: var(--status-draft-ink); font-size: var(--fs-sm); }
-  .filters { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); padding: var(--space-4) 0; border-top: 2px solid var(--rule-strong); border-bottom: 1px solid var(--rule); align-items: end; }
+  .filters { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); padding: var(--space-4) 0; border-top: 2px solid var(--section-line); border-bottom: 1px solid var(--rule); align-items: end; }
   .filters label { display: block; font-size: var(--fs-sm); font-weight: 700; margin-bottom: var(--space-1); }
   .filters input, .filters select { width: 100%; }
   .filters__hint { margin: var(--space-1) 0 0; font-size: var(--fs-xs); color: var(--ink-2); }
