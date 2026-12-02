@@ -23,6 +23,19 @@ for (const width of [320, 390, 720, 1440]) {
   });
 }
 
+// 夜の配色（prefers-color-scheme: dark）も同じ WCAG 規則で確かめる（docs/design/direction.md：暖色の暗色）
+for (const width of [390, 1440]) {
+  test(`${width}px dark scheme: WCAG rules (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
+    for (const p of pages) {
+      await page.goto(p);
+      const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(r.violations.map((v) => `${p}: ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
+    }
+  });
+}
+
 test('public empty screens remove nonfunctional filters and repeated states', async ({ page }) => {
   test.skip(specimen);
   await page.goto('/');

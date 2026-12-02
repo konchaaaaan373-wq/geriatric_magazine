@@ -50,7 +50,7 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
   <article class="wrap ev">
     <nav class="crumbs" aria-label="現在地"><a href="/evidence/">最新エビデンス</a> <span aria-hidden="true">›</span> <span class="num">{e.evidence_id}</span></nav>
     <header class="ev__head">
-      <p class="kicker kicker--pro">{e.design?.label_ja ?? '研究デザイン未分類'}</p>
+      <p class="kicker">{e.design?.label_ja ?? '研究デザイン未分類'}</p>
       <h1 class="ev__title">{e.title_ja?.text ?? e.title_original}</h1>
       {e.title_ja && <p class="ev__original" lang="en">{e.title_original}</p>}
       <p class="ev__biblio">
@@ -201,7 +201,7 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
 
     {articles.length > 0 && (
       <section class="related" aria-labelledby="h-articles">
-        <h2 id="h-articles"><span class="kicker kicker--public">一般向け</span>この研究に関連する読みもの</h2>
+        <h2 id="h-articles"><span class="kicker kicker--public kicker--inline">一般向け</span>この研究に関連する読みもの</h2>
         <ul class="plain">{articles.map((a) => <li><a href={`/learn/${a.slug}/`}>{a.title}</a> <Status status={a.editorial_status} /></li>)}</ul>
       </section>
     )}
@@ -216,7 +216,7 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
 
 <style>
   .crumbs { font-size: var(--fs-sm); padding-top: var(--space-4); color: var(--ink-2); }
-  .ev__head { padding: var(--space-4) 0 var(--space-5); border-bottom: 2px solid var(--rule-strong); }
+  .ev__head { padding: var(--space-4) 0 var(--space-5); border-bottom: 2px solid var(--section-line); }
   .ev__title { font-size: var(--fs-xl); line-height: 1.5; max-width: 52rem; margin-bottom: var(--space-2); }
   .ev__original { margin: 0 0 var(--space-3); color: var(--ink-2); max-width: 52rem; line-height: 1.55; }
   .ev__biblio { margin: 0 0 var(--space-3); display: flex; flex-wrap: wrap; gap: 0 var(--space-3); font-size: var(--fs-sm); color: var(--ink-2); }
@@ -225,7 +225,8 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
   .ev__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding-top: var(--space-5); }
   @media (min-width: 64rem) { .ev__grid { grid-template-columns: minmax(0, 1fr) 20rem; gap: var(--space-7); } }
   .ev__main section { margin-bottom: var(--space-6); }
-  .ev__main h2 { font-size: var(--fs-md); border-top: 1px solid var(--rule-strong); padding-top: var(--space-3); margin-bottom: var(--space-3); }
+  .ev__main h2 { font-family: var(--font-serif); font-size: var(--fs-md); border-top: 1px solid var(--rule); padding-top: var(--space-4); margin-bottom: var(--space-3); position: relative; }
+  .ev__main h2::before { content: ''; position: absolute; top: -2px; left: 0; width: 2.5rem; height: 3px; background: var(--section-line); }
   .pending { margin: 0; padding: var(--space-3) var(--space-4); background: var(--paper-sunk); border-left: 3px solid var(--status-draft-ink); color: var(--ink); font-size: var(--fs-sm); max-width: 46rem; }
   .alert { padding: var(--space-4); background: var(--status-warn-bg); color: var(--status-warn-ink); }
   .fields { margin: 0; }
@@ -247,7 +248,7 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
   .outcome-notes li { margin-bottom: var(--space-4); }
   .outcome-notes p { margin: var(--space-1) 0; }
   .sub { display: block; font-weight: 400; color: var(--ink-2); font-size: var(--fs-xs); }
-  .ev__side section { border-top: 1px solid var(--rule-strong); padding-top: var(--space-3); margin-bottom: var(--space-5); }
+  .ev__side section { border-top: 1px solid var(--rule); padding-top: var(--space-3); margin-bottom: var(--space-5); }
   .ev__side h2 { font-size: var(--fs-sm); margin-bottom: var(--space-2); }
   .meta { margin: 0; font-size: var(--fs-sm); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-3); }
   .meta dt { color: var(--ink-2); white-space: nowrap; }
@@ -257,7 +258,7 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
   .ids__type { display: inline-block; min-width: 3.5em; font-size: var(--fs-xs); font-weight: 700; color: var(--ink-2); }
   .small { font-size: var(--fs-sm); }
   .tnum { font-variant-numeric: tabular-nums; }
-  .related { border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); margin-top: var(--space-5); }
+  .related { border-top: 2px solid var(--section-line); padding-top: var(--space-3); margin-top: var(--space-5); }
   .related h2 { font-size: var(--fs-md); margin-bottom: var(--space-2); }
   .related .kicker { display: block; }
 </style>
