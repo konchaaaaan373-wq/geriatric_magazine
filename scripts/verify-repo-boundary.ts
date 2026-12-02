@@ -5,7 +5,8 @@
  *   npx tsx scripts/verify-repo-boundary.ts
  *
  * - work-reference/1 の受渡し（基本概念の本文・基準値）は非公開資料に置く（ADR-0012）。試験の模式データ（tests/）だけを許す
- * - 研究の下書き（work-clinical/1）・自己検証（work-quality/1）・記事の下書き（article-manifest.json と articles/*.md）は非公開の受け渡し（ADR-0016）。
+ * - 研究の下書き（work-clinical/1）・自己検証（work-quality/1）・記事の下書き（article-manifest.json、articles/ の Markdown、受け渡しの front matter を持つ Markdown）・
+ *   drafts:prepare の抄録（abstracts.json）は非公開の受け渡し（ADR-0015・0016）。
  *   模式データ（data/specimen/ と tests/）だけを許し、そこでは実在の PMID・DOI を拒否する（架空の PMID は 99,000,000 以上、DOI は試験用の接頭辞 10.5555）
  * - 私的な出力先（private-reference/ reference-review-output/ review-output/ specimen-out/ dist-specimen*）・DB のダンプ・.env を管理しない
  * - 接続文字列・API キーらしき文字列を入れない（.env.example の書式例は許す）
@@ -14,6 +15,9 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { isMainModule } from '../pipeline/is-main.ts';
+import { SPECIMEN_DOI_PREFIX, SPECIMEN_PMID_MIN } from '../pipeline/specimen.ts';
+
+export { SPECIMEN_PMID_MIN };
 
 export interface BoundaryViolation { file: string; rule: string; detail: string }
 
@@ -30,19 +34,29 @@ const SECRETS: [string, RegExp][] = [
 /** 模式データを置いてよい場所 */
 const SPECIMEN_DIR = /^(data\/specimen\/|tests\/)/;
 const DRAFT_SCHEMA = /"schema_version"\s*:\s*"(work-clinical\/1|work-quality\/1)"/;
-/** 架空の PMID の下限（実在の PMID は 2026 年時点で約 4,300 万まで）。DOI は Crossref の試験用接頭辞 10.5555 だけを許す */
-export const SPECIMEN_PMID_MIN = 99_000_000;
 
-/** 模式データに紛れ込んだ実在の研究の識別子（PMID・DOI） */
+/** 模式データに紛れ込んだ実在の研究の識別子（PMID・DOI・PMCID・試験登録番号）。架空の PMID は 99,000,000 以上、DOI は 10.5555 */
 export function realIdentifiers(text: string): string[] {
   const out = new Set<string>();
-  const pmid = /"pmid"\s*:\s*"?(\d{1,9})"?|pubmed\.ncbi\.nlm\.nih\.gov\/(\d{1,9})|\b(?:ev-|pubmed:)(\d{1,9})\b/g;
+  const pmid = /"pmid"\s*:\s*"?(\d{1,9})"?|pubmed\.ncbi\.nlm\.nih\.gov\/(\d{1,9})|\b(?:ev-|pubmed:)(\d{1,9})\b|\bPMID[:：\s]*(\d{1,9})/gi;
   for (const m of text.matchAll(pmid)) {
-    const v = Number(m[1] ?? m[2] ?? m[3]);
+    const v = Number(m[1] ?? m[2] ?? m[3] ?? m[4]);
     if (v < SPECIMEN_PMID_MIN) out.add(`PMID ${v}`);
   }
-  for (const m of text.matchAll(/\b10\.\d{4,9}\/[^\s"'<>)\]]+/g)) if (!m[0].startsWith('10.5555/')) out.add(`DOI ${m[0]}`);
+  for (const m of text.matchAll(/\b10\.\d{4,9}\/[^\s"'<>)\]]+/g)) if (!m[0].toLowerCase().startsWith(SPECIMEN_DOI_PREFIX)) out.add(`DOI ${m[0]}`);
+  // 架空の PMCID・試験登録番号は作らないので、模式データに出てきたら実在のもの
+  for (const m of text.matchAll(/\bPMC\d{3,}\b|\bNCT\d{8}\b|\bISRCTN\d{8}\b/g)) out.add(m[0]);
   return [...out];
+}
+
+/** 記事の下書きの Markdown か（置き場の名前に頼らず、受け渡しの front matter でも判定する） */
+function isArticleDraft(file: string, text: string): boolean {
+  if (/(^|\/)article-manifest\.json$/.test(file)) return true;
+  if (!file.endsWith('.md')) return false;
+  if (/(^|\/)articles\/.+\.md$/.test(file)) return true;
+  const fm = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  // 根拠の研究を持つ受け渡しの front matter（中身のない雛形 docs/work/templates/ は article_id: REPLACE・evidence_ids: [] なので対象外）
+  return !!fm && /^(review_state:|evidence_ids:\s*\[\s*[^\]\s])/m.test(fm[1]!);
 }
 
 /** 秘密の検査から外すファイル（検査規則そのものを書いたもの） */
@@ -59,11 +73,13 @@ export function checkFile(file: string, text: string | null): BoundaryViolation[
     add('private-reference-bundle', 'work-reference/1 bundles (unreviewed concept content) belong in the private handoff, not the public repository');
   }
   const specimen = SPECIMEN_DIR.test(file);
-  const articleDraft = /(^|\/)article-manifest\.json$/.test(file) || /^data\/.*\barticles\/.+\.md$/.test(file);
+  const articleDraft = isArticleDraft(file, text);
   if (!specimen && DRAFT_SCHEMA.test(text)) {
     add('unreviewed-clinical-draft', 'study drafts and self-verification records (work-clinical/1, work-quality/1) belong in the private handoff (private-work-import/), not the public repository');
   }
   if (!specimen && articleDraft) add('unreviewed-article-draft', 'article drafts belong in the private handoff (private-work-import/), not the public repository');
+  // drafts:prepare が下書きの隣に書く PubMed の抄録（内部利用だけの許可。ADR-0015）
+  if (/(^|\/)abstracts\.json$/.test(file) && !file.startsWith('tests/')) add('abstracts-tracked', 'PubMed abstracts (drafts:prepare output) are for internal use only and must not be committed');
   // 模式データ：data/specimen/ の全ファイルと、tests/ にある下書きの形式のファイルは、架空の識別子だけを使う
   if (file.startsWith('data/specimen/') || (specimen && (DRAFT_SCHEMA.test(text) || articleDraft))) {
     const real = realIdentifiers(text);

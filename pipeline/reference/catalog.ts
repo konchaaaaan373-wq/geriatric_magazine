@@ -36,6 +36,7 @@ export const PAGE_TYPE_LABEL: Record<ReferencePageType, string> = {
 /**
  * 基準ページ（type='criteria'）の用途（UI-07）。版別の「基準」には、診断のほかに食形態の分類・処方の適正化・リスクの層別化などがあり、
  * 一律に「診断基準」と表示すると用途を取り違えさせる。原典の表題・発行主体の説明という書誌上の事実で決める（医学的内容ではない）。
+ * 2026-12-02 の割当は基準名から判断したもので、各原典での確認は未検証（docs/status.md の未検証の一覧）。
  */
 export type CriteriaKind = 'diagnostic' | 'diet_texture' | 'prescribing' | 'risk_stratification' | 'guideline' | 'assessment_method';
 
@@ -482,6 +483,24 @@ export function setForEdition(cluster: ReferenceCluster, edition: string): Crite
 
 export function clusterForTopic(topicId: string): ReferenceCluster[] {
   return REFERENCE_CLUSTERS.filter((c) => c.topic_ids.includes(topicId));
+}
+
+/**
+ * テーマから Reference への導線（UI-08）。領域ごとに、公開中のページがあればそのページへ、まだ1ページもなければ公開の目録（/reference/#領域）へ。
+ * ある領域のページが公開されても、ほかの未公開の領域への案内は消さない。未承認の本文の URL は出さない（published に入れない）。
+ */
+export function topicReferenceLinks(
+  clusters: ReferenceCluster[],
+  published: (c: ReferenceCluster) => { path: string; title: string }[],
+): { pages: { path: string; title: string }[]; catalog: { href: string; name: string }[] } {
+  const pages: { path: string; title: string }[] = [];
+  const catalog: { href: string; name: string }[] = [];
+  for (const c of clusters) {
+    const p = published(c);
+    if (p.length) pages.push(...p);
+    else if (c.stage === 'active') catalog.push({ href: `/reference/#${c.id}`, name: c.name });
+  }
+  return { pages, catalog };
 }
 
 export interface Crumb { label: string; href: string }

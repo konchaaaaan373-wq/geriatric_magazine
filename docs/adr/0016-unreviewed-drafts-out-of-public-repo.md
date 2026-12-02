@@ -16,7 +16,7 @@
 
 1. **実研究の下書き・自己検証・記事の下書きは公開リポジトリに置かない。** 置き場は Git 管理外の `private-work-import/`（本人の PC）か、非公開の Drive。
    `.gitignore` と境界検査の両方で `private-work-import/` と `data/work-import/` の追跡を拒否する。
-2. **境界検査は、置き場の名前ではなく形式で判定する。** `work-clinical/1`・`work-quality/1` の JSON、`article-manifest.json`、`data/` 配下の `articles/*.md` は、
+2. **境界検査は、置き場の名前ではなく形式で判定する。** `work-clinical/1`・`work-quality/1` の JSON、`article-manifest.json`、記事の下書きの Markdown（6.）は、
    模式データの置き場（`data/specimen/` と `tests/`）以外では違反。模式データの置き場では、実在の PMID（99,000,000 未満）・DOI（試験用の接頭辞 10.5555 以外）を拒否し、
    `data/specimen/` の文書には【模式】の印を求める。
 3. **試験・CI・試作版は模式データ（`data/specimen/work-import/`）を使う。** 架空の研究5件・記事3本・自己検証の指摘5件。
@@ -26,6 +26,10 @@
    既存の PubMed 書誌21件と同じく `seedAll` で収集経路（manual_import）から入れる。研究の結果・要約・記事は含まない。
 5. **取込の既定。** `npm run import:work`（引数なし）は `private-work-import/` を読む。模式データは `-- --specimen` で明示する（CI の試作版ビルド）。
    `npm run setup:local` は `private-work-import/` があるときだけ取り込み、模式データを正本DBに入れない。
+   取込の関数は、模式データ（架空の PMID）を試験・開発・試作用の名前の DB（test・dev・ci・preview など）と組み込み DB にしか入れない（`pipeline/specimen.ts`）。
+6. **境界検査は記事の置き場に頼らない。** `articles/` 配下の Markdown はどこにあっても、受け渡しの front matter（根拠の研究 `evidence_ids` を持つもの）を持つ Markdown も違反とする
+   （中身のない雛形は除く）。`drafts:prepare` の抄録（`abstracts.json`）も追跡を拒否する。模式データでは本文中の `PMID: …`・PMCID・試験登録番号も実在のものとして拒否する。
+   模式データの研究は、サイト上で存在しない原典（PubMed・DOI）へリンクしない。
 
 ## 本人の判断として残すこと（この変更ではしない）
 

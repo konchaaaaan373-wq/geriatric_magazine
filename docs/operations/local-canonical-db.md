@@ -39,7 +39,7 @@ DATABASE_URL=postgres://postgres:<パスワード>@127.0.0.1:5432/gm_canonical  
 ```sh
 npm run setup:local
 ```
-DB がなければ作り、移行・種データ・Work の研究と記事の取込・書誌カードの作成を行い、次にすることを表示します。
+DB がなければ作り、移行・種データ（書誌）・書誌カードの作成を行い、次にすることを表示します。研究の要約・記事の下書きは、Git 管理外の `private-work-import/` に置いてあるときだけ取り込みます（§8。試験用の模式データは正本DBに入れません）。
 
 ## 4. 自分を登録する（最初の1回）
 当面は自分ひとりが全役割を持ちます（2026-12-01 の決定。体制が増えたら役割を分けられます。ADR-0014）。ID は英数字の短い名前にします（例：`owner`）。氏名はリポジトリに入りません。
@@ -122,7 +122,7 @@ npm run backup                                # backups/ に保存（Git 管理�
 要約・項目・結果の AI 下書きは、非公開の Google Drive で受け渡します（公開リポジトリに入れない。ADR-0016）。リポジトリの外のフォルダか、Git 管理外の `private-work-import/` に置いて取り込みます。
 `private-work-import/` に置いた下書きは、引数なしの `npm run import:work` と `npm run setup:local` が読みます（ないときは取り込みを飛ばします。試験用の模式データは正本DBに入れません）。
 
-以前リポジトリにあった Work の研究20件・記事6本（2026-12-02 に公開リポジトリから外した）を新しい PC で使うときは、履歴から `private-work-import/` に取り出せます（履歴を書き換えた後は Drive の写しを使う）。
+以前リポジトリにあった Work の研究20件・記事6本（2026-12-02 に公開リポジトリから外した）を新しい PC で使うときは、履歴から `private-work-import/` に取り出せます。履歴を書き換える（公開リポジトリから消す）場合は、**その前に**このフォルダを非公開の Drive に写しておいてください。書き換えた後はこのコマンドが使えません。
 
 ```sh
 mkdir -p private-work-import && git archive 80f4350 data/work-import | tar -x --strip-components=2 -C private-work-import

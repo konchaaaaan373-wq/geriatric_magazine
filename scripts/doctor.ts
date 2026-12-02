@@ -142,7 +142,7 @@ export async function dbChecks(client: pg.ClientBase, migrationsDir = MIGRATIONS
   const live = Object.fromEntries((await q<{ asset_kind: string; n: string }>(`SELECT a.asset_kind, count(*) AS n FROM live_assets l JOIN editorial_assets a USING (asset_id) GROUP BY a.asset_kind`)).map((r) => [r.asset_kind, Number(r.n)]));
   out.push(studies
     ? { key: 'content', level: 'ok', title: `研究 ${studies}・要約 ${kinds['evidence_summary'] ?? 0}・記事 ${kinds['article'] ?? 0}・書誌カード ${kinds['evidence_card'] ?? 0}（確認待ち ${cardsWaiting}）`, detail: `公開中：要約 ${live['evidence_summary'] ?? 0}・記事 ${live['article'] ?? 0}・カード ${live['evidence_card'] ?? 0}・基本概念 ${live['concept'] ?? 0}` }
-    : { key: 'content', level: 'warn', title: '研究がまだ入っていない', detail: '', next: 'npm run setup:local（Work の研究・記事の取込と書誌カードの作成）' });
+    : { key: 'content', level: 'warn', title: '研究がまだ入っていない', detail: '', next: 'npm run setup:local（種データの書誌と書誌カードの作成。研究・記事の下書きは private-work-import/ に置いてから：docs/operations/local-canonical-db.md §8）' });
   out.push(kinds['concept']
     ? { key: 'concepts', level: 'ok', title: `基本概念 ${kinds['concept']} ページ`, detail: '作業台の「基本概念」で優先度1から照合する（docs/runbook-reference.md §2）' }
     : { key: 'concepts', level: 'info', title: '基本概念（Reference）はまだ取り込んでいない', detail: '', next: 'npm run import:reference -- private-reference/Reference_Cluster_Bundle_20261130.json（docs/runbook-reference.md §1）' });

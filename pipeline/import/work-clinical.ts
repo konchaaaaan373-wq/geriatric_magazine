@@ -20,6 +20,7 @@ import type { MetadataRecord } from '../collect/types.ts';
 import type { ClinicalEvidence, Metric } from './work-types.ts';
 import { validateEvidence } from './work-clinical-validate.ts';
 import { fileURLToPath } from 'node:url';
+import { isSpecimenPmid, specimenTargetAllowed } from '../specimen.ts';
 
 /**
  * 模式データ（架空の研究・記事。試験・CI・試作版の画面確認だけに使う）。関数の既定はこちら。
@@ -172,10 +173,22 @@ export interface WorkImportResult {
   skippedVerified: number;
 }
 
+export class SpecimenTargetError extends Error {}
+
+/** この DB に模式データを取り込んでよいか（pipeline/specimen.ts の規則） */
+export async function isSpecimenTarget(db: Db): Promise<boolean> {
+  const r = (await db.query<{ d: string; v: string }>(`SELECT current_database() AS d, version() AS v`)).rows[0]!;
+  return specimenTargetAllowed(r.d, r.v, process.env['GM_ALLOW_SPECIMEN_IMPORT']);
+}
+
 export async function importWorkClinical(db: Db, files?: WorkImportFiles, actor = 'pipeline'): Promise<WorkImportResult> {
   const f = files ?? (await loadWorkImport());
   const errors = validateWorkImport(f);
   if (errors.length) throw new Error(`work import rejected:\n${errors.join('\n')}`);
+  // 模式データ（架空の研究）は正本DBに入れない（ADR-0016）。既定のフォルダが模式データなので、呼び出し側が忘れても止まる
+  if (f.clinical.some((e) => isSpecimenPmid(e.identifiers.pmid)) && !(await isSpecimenTarget(db))) {
+    throw new SpecimenTargetError('模式データ（架空の研究）は、試験・開発・試作用の DB にだけ取り込めます。この DB には取り込みません（ADR-0016）。名前で判断できない試験用 DB では GM_ALLOW_SPECIMEN_IMPORT=true を指定してください。');
+  }
 
   const topicsByPmid = new Map(f.clinical.map((e) => [e.identifiers.pmid, e.topics]));
   const raws = f.metadata

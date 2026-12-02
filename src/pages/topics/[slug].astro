@@ -10,7 +10,7 @@ import { articleJsonLd, breadcrumbJsonLd } from '../../lib/seo';
 import { topicList, evidenceById, articleById, isPreview } from '../../lib/data';
 import type { TopicView } from '../../../pipeline/snapshot-types';
 import { clusterPages } from '../../lib/reference';
-import { clusterForTopic } from '../../../pipeline/reference/catalog';
+import { clusterForTopic, topicReferenceLinks } from '../../../pipeline/reference/catalog';
 
 export function getStaticPaths() {
   return topicList().map((t) => ({ params: { slug: t.topic_id }, props: { t } }));
@@ -23,9 +23,11 @@ const articles = t.article_ids.map(articleById).filter((a) => a !== undefined);
 const page = t.page;
 const hasContent = page || evidence.length || articles.length;
 // テーマから Reference へ（このチャネルに版があるページだけ。ADR-0013）
-const referenceLinks = clusterForTopic(t.topic_id).flatMap((c) => clusterPages(c).filter((p) => p.asset).map((p) => ({ path: p.path, title: p.page.title })));
-// 本文がまだ公開されていなくても、公開の目録（/reference/ の領域）へ戻れるようにする。未承認の本文の URL は出さない（UI-08）
-const referenceCatalog = referenceLinks.length ? [] : clusterForTopic(t.topic_id).filter((c) => c.stage === 'active').map((c) => ({ href: `/reference/#${c.id}`, name: c.name }));
+// 本文がまだ公開されていない領域も、公開の目録（/reference/ の領域）へ戻れるようにする。未承認の本文の URL は出さない（UI-08）
+const { pages: referenceLinks, catalog: referenceCatalog } = topicReferenceLinks(
+  clusterForTopic(t.topic_id),
+  (c) => clusterPages(c).filter((p) => p.asset).map((p) => ({ path: p.path, title: p.page.title })),
+);
 const path = `/topics/${t.topic_id}/`;
 const description = page?.dek ?? `${t.name_ja}に関する老年医学の研究と読みもの`;
 const crumbs = [{ label: 'ホーム', href: '/' }, { label: 'テーマ', href: '/topics/' }, { label: t.name_ja, href: path }];
@@ -49,16 +51,13 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
       )}
     </header>
 
-    {referenceLinks.length > 0 && (
+    {(referenceLinks.length > 0 || referenceCatalog.length > 0) && (
       <nav class="topic-reference" aria-label="このテーマの基本概念・診断基準">
         <p class="kicker kicker--pro">基本概念・診断基準</p>
-        <ul class="plain-list">{referenceLinks.map((x) => <li><a href={x.path}>{x.title}</a></li>)}</ul>
-      </nav>
-    )}
-    {referenceCatalog.length > 0 && (
-      <nav class="topic-reference" aria-label="このテーマの基本概念・診断基準">
-        <p class="kicker kicker--pro">基本概念・診断基準</p>
-        <ul class="plain-list">{referenceCatalog.map((x) => <li><a href={x.href}>{x.name}の掲載予定ページ</a><span class="sub">本文は監修中</span></li>)}</ul>
+        <ul class="plain-list">
+          {referenceLinks.map((x) => <li><a href={x.path}>{x.title}</a></li>)}
+          {referenceCatalog.map((x) => <li><a href={x.href}>{x.name}の掲載予定ページ</a><span class="sub">本文は監修中</span></li>)}
+        </ul>
       </nav>
     )}
 

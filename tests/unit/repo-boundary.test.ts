@@ -52,6 +52,25 @@ describe('repository boundary (I07)', () => {
       expect(rules('data/specimen/work-import/articles/public/a.md', '# 【模式】記事\n\n1. [PubMed](https://pubmed.ncbi.nlm.nih.gov/99900001/)')).toEqual([]);
       expect(rules('data/seed/curated-bibliography-20261128.json', JSON.stringify({ records: [{ metadata: { schema_version: 'work-metadata/1', identifiers: { pmid: '28898390' } } }] }))).toEqual([]);
     });
+    it('finds article drafts by location or by their handoff front matter, wherever they are, but not the empty templates', () => {
+      const draft = '---\narticle_id: clinician-x\nstatus: needs_human_review\nevidence_ids: [ev-32453368]\n---\n# 記事\n';
+      expect(rules('articles/clinician/optimise-interval-and-followup.md', '# 記事')).toEqual(['unreviewed-article-draft']); // Work の元の配置
+      expect(rules('docs/work/articles/a.md', '# 記事')).toEqual(['unreviewed-article-draft']);
+      expect(rules('docs/work/handoff-article.md', draft)).toEqual(['unreviewed-article-draft']);
+      expect(rules('tests/fixtures/articles/a.md', draft)).toEqual(['real-study-in-specimen']);
+      expect(rules('docs/work/templates/clinician-brief.md', '---\narticle_id: REPLACE\nstatus: needs_human_review\nevidence_ids: []\n---\n# 雛形\n')).toEqual([]);
+      expect(rules('docs/design/review.md', '# 設計レビュー\n\n本文。\n')).toEqual([]);
+    });
+    it('rejects drafts:prepare abstracts and real identifiers written as plain text, PMCIDs or registry numbers in specimens', () => {
+      expect(rules('private/drafts/abstracts.json', '{}')).toEqual(['abstracts-tracked']);
+      expect(rules('data/abstracts.json', '{}')).toEqual(['abstracts-tracked']);
+      expect(rules('tests/fixtures/abstracts.json', '{}')).toEqual([]);
+      const md = (ref: string) => `# 【模式】記事\n\n本文。[1]\n\n## 出典\n\n1. ${ref}\n`;
+      expect(rules('data/specimen/work-import/articles/public/a.md', md('Sheppard et al., 2020. PMID: 32453368'))).toEqual(['real-study-in-specimen']);
+      expect(rules('data/specimen/work-import/articles/public/a.md', md('PMC6484374'))).toEqual(['real-study-in-specimen']);
+      expect(rules('data/specimen/work-import/articles/public/a.md', md('NCT01234567'))).toEqual(['real-study-in-specimen']);
+      expect(rules('data/specimen/work-import/articles/public/a.md', md('架空の研究ア（模式）. PMID 99900001'))).toEqual([]);
+    });
     it('the committed specimen set uses fictitious identifiers only', () => {
       const dir = 'data/specimen/work-import/';
       for (const f of ['clinical-evidence.json', 'curated-metadata.json', 'quality-review.json', 'article-manifest.json']) {
