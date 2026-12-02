@@ -23,6 +23,9 @@ describe('identifier normalization', () => {
     expect(makeIdentifier('doi', 'xyz')).toBeNull();
     const p = makeIdentifier('pmid', '35521829')!;
     expect(identifierUrl({ type: p.type, normalized: p.normalized })).toBe('https://pubmed.ncbi.nlm.nih.gov/35521829/');
+    // 模式データの架空の識別子は、存在しない原典へリンクしない（ADR-0016）
+    expect(identifierUrl({ type: 'pmid', normalized: '99900001' })).toBeNull();
+    expect(identifierUrl({ type: 'doi', normalized: '10.5555/gm-specimen.1' })).toBeNull();
   });
 });
 

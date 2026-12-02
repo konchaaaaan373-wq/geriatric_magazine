@@ -197,6 +197,10 @@ test('a known original-source discrepancy remains visible beside draft results',
   await expect(page.locator('table.outcomes')).toContainText('97.5%片側CI 0.92〜∞');
   await expect(page.locator('.outcome-notes')).toContainText('本文の表と抄録で区間の下限が異なる（架空の不一致）');
   await expect(page.locator('.outcome-notes a').first()).toHaveAttribute('href', 'https://example.org/specimen/99900002');
+  // 架空の PMID・DOI は存在しない原典へリンクしない（識別子は文字だけ）
+  await expect(page.locator('ul.ids')).toContainText('99900002');
+  await expect(page.locator('ul.ids a')).toHaveCount(0);
+  await expect(page.locator('a[href*="pubmed.ncbi.nlm.nih.gov/999"], a[href*="doi.org/10.5555"]')).toHaveCount(0);
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
