@@ -14,7 +14,7 @@ const PERSPECTIVE_PAGES = (SNAP.perspectives ?? []).map((p) => `/perspectives/${
 const TOTAL = SNAP.evidence.length;
 const CGA = SNAP.evidence.filter((e) => e.topics.includes('cga')).length;
 
-const PAGES = ['/', '/evidence/', '/evidence/GME-000001/', '/topics/', '/topics/polypharmacy/', '/learn/', '/learn/specimen-walk/', '/about/', '/methods/', '/internal/', '/internal/quality/', '/internal/sources/', '/internal/design/', '/reference/', '/perspectives/', ...CONCEPT_PAGES, ...PERSPECTIVE_PAGES];
+const PAGES = ['/', '/evidence/', '/evidence/GME-000001/', '/topics/', '/topics/polypharmacy/', '/learn/', '/learn/specimen-walk/', '/about/', '/corrections/', '/methods/', '/internal/', '/internal/quality/', '/internal/sources/', '/internal/design/', '/reference/', '/perspectives/', ...CONCEPT_PAGES, ...PERSPECTIVE_PAGES];
 const WIDTHS = [320, 375, 390, 768, 1280, 1440];
 
 test.describe('layout: no horizontal scrolling', () => {
@@ -290,4 +290,22 @@ test('topics lead to the Reference catalog, the home counts the domains it lists
   await expect(row('嚥下調整食分類2021（学会分類2021）')).toHaveText('食形態分類');
   await expect(row('AGS Beers 基準 2023')).toHaveText('処方適正化基準');
   await expect(row('AWGS 2025診断基準')).toHaveText('診断基準');
+});
+
+// 2026-12-02：誤りのご指摘はサイト内のフォーム（Netlify のフォーム機能）。運営者は編集部名
+test('readers can report an error through the site form, reached from the about page and the footer', async ({ page }) => {
+  await page.goto('/about/');
+  await expect(page.locator('#operator')).toContainText('老年医学マガジン編集部');
+  await page.locator('#operator').getByRole('link', { name: '受付フォーム' }).click();
+  await expect(page).toHaveURL(/\/corrections\/$/);
+  const form = page.locator('form[name="corrections"]');
+  await expect(form).toHaveAttribute('data-netlify', 'true');
+  await expect(form).toHaveAttribute('method', /post/i);
+  await expect(form).toHaveAttribute('action', '/corrections/thanks/');
+  await expect(form.locator('input[name="form-name"]')).toHaveValue('corrections');
+  await expect(page.getByLabel('どこが、どのように誤っているか（必須）')).toHaveAttribute('required', '');
+  await expect(page.getByText('患者さんを特定できる情報')).toBeVisible();
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: '誤りのご指摘' })).toHaveAttribute('href', '/corrections/');
+  await page.goto('/corrections/thanks/');
+  await expect(page.getByRole('heading', { level: 1, name: 'ご指摘を受け付けました' })).toBeVisible();
 });

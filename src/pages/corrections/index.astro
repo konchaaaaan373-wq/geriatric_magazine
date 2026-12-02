@@ -1,0 +1,58 @@
+---
+/**
+ * 誤りのご指摘の受付（2026-12-02 本人の決定：サイト内のフォーム）。Netlify のフォーム機能で受け、編集部が Netlify の管理画面で読む。
+ * 静的な HTML の form（data-netlify）を配信時に Netlify が検出する。送信先は同じサイト（CSP の form-action 'self'）。
+ * 個別の診療相談・患者さんの情報は受け付けない旨を明記する。
+ */
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+const crumbs = [{ label: 'ホーム', href: '/' }, { label: '理念と編集方針', href: '/about/' }, { label: '誤りのご指摘', href: '/corrections/' }];
+---
+<Base title="誤りのご指摘" section="about" description="老年医学マガジンの記事・研究の紹介・基本概念のページの誤りを、編集部にお知らせいただくフォームです。">
+  <div class="wrap">
+    <Breadcrumbs items={crumbs} />
+    <header class="page-head">
+      <h1>誤りのご指摘</h1>
+      <p class="page-head__lead">記事、研究の紹介、基本概念のページに誤りを見つけたら、このフォームで編集部にお知らせください。原典と照合し、訂正した版を人が確認してから公開します（<a href="/about/#corrections">訂正と撤回の方針</a>）。</p>
+    </header>
+    <div class="prose corrections">
+      <ul class="corrections__notes">
+        <li>個別の診療のご相談には応じられません。体調や治療のことは、かかりつけの医療者にご相談ください。</li>
+        <li>患者さんを特定できる情報（氏名、生年月日、診療の記録など）は書かないでください。</li>
+        <li>送信した内容は、配信に使っている Netlify のフォーム機能に保存され、編集部が確認します。メールアドレスは返信のためだけに使います。</li>
+      </ul>
+      <form class="corrections__form" name="corrections" method="POST" action="/corrections/thanks/" data-netlify="true" netlify-honeypot="bot-field">
+        <input type="hidden" name="form-name" value="corrections" />
+        <p class="visually-hidden"><label>この欄は空のままにしてください <input name="bot-field" tabindex="-1" autocomplete="off" /></label></p>
+        <p>
+          <label for="c-page">誤りのあるページのアドレス（任意）</label>
+          <input id="c-page" name="page" type="url" inputmode="url" placeholder="https://geriatrics-magazine.netlify.app/…" />
+        </p>
+        <p>
+          <label for="c-issue">どこが、どのように誤っているか（必須）</label>
+          <textarea id="c-issue" name="issue" rows="6" required aria-describedby="c-issue-hint"></textarea>
+          <span id="c-issue-hint" class="corrections__hint">該当する文や数値を引用していただくと、早く確認できます。</span>
+        </p>
+        <p>
+          <label for="c-source">根拠となる原典（任意）</label>
+          <textarea id="c-source" name="source" rows="3" aria-describedby="c-source-hint"></textarea>
+          <span id="c-source-hint" class="corrections__hint">論文の DOI・PMID、ガイドラインの名称と版など。</span>
+        </p>
+        <p>
+          <label for="c-email">返信先のメールアドレス（任意）</label>
+          <input id="c-email" name="email" type="email" autocomplete="email" />
+        </p>
+        <p><button class="button" type="submit">送信する</button></p>
+      </form>
+    </div>
+  </div>
+</Base>
+<style>
+  .corrections__notes { font-size: var(--fs-sm); }
+  .corrections__form label { display: block; font-weight: 700; margin-bottom: var(--space-1); }
+  .corrections__form input:not([type="hidden"]), .corrections__form textarea {
+    font: inherit; color: var(--ink); background: var(--paper-raised); width: 100%; max-width: 100%; box-sizing: border-box;
+    min-height: 44px; padding: var(--space-2) var(--space-3); border: 1px solid var(--ink-3); border-radius: var(--radius);
+  }
+  .corrections__hint { display: block; font-size: var(--fs-sm); color: var(--ink-2); margin-top: var(--space-1); }
+</style>
