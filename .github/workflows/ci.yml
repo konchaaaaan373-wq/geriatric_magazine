@@ -49,8 +49,8 @@ jobs:
           npm run build
       - run: npm run test:db
       # DB から作ったスナップショットでも型検査・ビルドする（test:db の後は gm_test に種データが入っている）
-      # 最後に走る DB 試験のファイルは実行順で変わるため、e2e が前提にする Work の取込を明示的に入れる（冪等）
-      - run: npx tsx pipeline/cli.ts import-work && npx tsx pipeline/cli.ts snapshot public && npx tsx pipeline/cli.ts snapshot preview
+      # 最後に走る DB 試験のファイルは実行順で変わり、種データのない DB で終わることがあるため、移行・種データ・e2e が前提にする模式データの取込を明示的に入れる（いずれも冪等）
+      - run: npx tsx pipeline/cli.ts migrate && npx tsx pipeline/cli.ts seed && npx tsx pipeline/cli.ts import-work --specimen && npx tsx pipeline/cli.ts snapshot public && npx tsx pipeline/cli.ts snapshot preview
       - run: npm run check
       - run: SNAPSHOT_FILE=data/snapshots/public/snapshot.json npm run build
       - run: npm run build:preview

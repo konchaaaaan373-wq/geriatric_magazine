@@ -80,7 +80,7 @@ describe('gate: input fingerprint (a cached pass is reused only for identical in
     writeFileSync(join(dir, 'src.md'), 'x'); // 最上位の *.md も文書
     writeFileSync(join(dir, 'lib.ts'), 'x');
     expect(treeFingerprint(dir, false)).not.toBe(code);
-    expect(isDocPath('data/work-import/a.md')).toBe(false); // 記事の受け渡しは文書扱いしない
+    expect(isDocPath('data/specimen/work-import/articles/public/a.md')).toBe(false); // 記事の受け渡し（模式）は文書扱いしない
     expect(STEPS.filter((s) => s.docs).map((s) => s.name)).toEqual(['verify:repo']);
   });
 

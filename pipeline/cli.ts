@@ -1,8 +1,9 @@
 /**
  * 運用コマンド。
  *   migrate | seed | snapshot <public|preview> | daily [--dry-run] | backup <file> | restore <file>
- *   import-work [dir]                     … work-clinical/1 の臨床データ下書き、記事下書き、自己検証の指摘を取り込む（未照合・AI下書き）
- *   validate-work [dir]                   … 取り込まずに検証だけ行う
+ *   import-work [dir|--specimen]          … work-clinical/1 の臨床データ下書き、記事下書き、自己検証の指摘を取り込む（未照合・AI下書き）。
+ *                                           既定は Git 管理外の private-work-import/。--specimen は模式データ（試験・CI 用。試験・開発用の名前の DB 以外は拒否）
+ *   validate-work [dir|--specimen]        … 取り込まずに検証だけ行う
  *   import-reference <file>               … 基本概念の受け渡し（work-reference/1、非公開ファイル）を AI の版として取り込む（ADR-0012）
  *   import-perspective <file>             … 論説の下書き（perspective-draft/1、非公開ファイル）を編集部署名の AI の版として取り込む（ADR-0013）
  *   review sign-perspective <asset_id> <reviewer_id> <署名の文言>  … 実在の執筆者本人が現行版に署名する（ADR-0013）
@@ -41,8 +42,18 @@ import { emergencyUnpublish, publish, recordReview, submitForReview } from './ed
 import { importWorkReview } from './import/work-review.ts';
 import { importReferenceFile } from './import/reference.ts';
 import { importPerspectiveFile, signPerspective } from './import/perspective.ts';
-import { importWorkClinical, loadWorkImport, validateWorkImport } from './import/work-clinical.ts';
-import { isUserError, runIntegrityCommand, runVerifyCommand } from './cli-review.ts';
+import { importWorkClinical, isSpecimenTarget, loadWorkImport, PRIVATE_WORK_DIR, SPECIMEN_WORK_DIR, validateWorkImport } from './import/work-clinical.ts';
+
+/** import-work / validate-work の対象フォルダ。既定は Git 管理外の private-work-import/（ADR-0016） */
+function workDir(arg: string | undefined): string {
+  if (arg === '--specimen') return SPECIMEN_WORK_DIR;
+  const dir = arg ? (arg.endsWith('/') ? arg : arg + '/') : PRIVATE_WORK_DIR;
+  if (!existsSync(dir + 'clinical-evidence.json')) {
+    throw new UsageError(`clinical-evidence.json がありません：${dir}\n実研究の下書きは Git 管理外の private-work-import/ に置くか、フォルダを指定してください（docs/operations/local-canonical-db.md）。試験用の模式データは --specimen。`);
+  }
+  return dir;
+}
+import { isUserError, runIntegrityCommand, runVerifyCommand, UsageError } from './cli-review.ts';
 import { addReviewer, AuthError, authenticate, grantRoles, readPassphrase, revokeRoles, setPassphrase } from './auth.ts';
 
 const [cmd, sub, ...rest] = process.argv.slice(2);
@@ -154,10 +165,13 @@ try {
       break;
     }
     case 'import-work': {
-      const dir = sub ? (sub.endsWith('/') ? sub : sub + '/') : undefined;
-      const r = await importWorkClinical(db, dir ? await loadWorkImport(dir) : undefined, 'cli');
+      const dir = workDir(sub);
+      if (dir === SPECIMEN_WORK_DIR && !(await isSpecimenTarget(db))) {
+        throw new UsageError('模式データ（--specimen）は試験・開発・試作用の DB（名前に test・dev・ci・preview を含むもの）にだけ取り込めます。正本DBには入れません（ADR-0016）。');
+      }
+      const r = await importWorkClinical(db, await loadWorkImport(dir), 'cli');
       // 下書きだけの受け渡し（記事の受け渡し article-manifest.json がないフォルダ）では、記事・自己検証の取込を飛ばす
-      const review = !dir || existsSync(dir + 'article-manifest.json') ? await importWorkReview(db, dir, 'cli') : 'skipped (no article-manifest.json in the folder)';
+      const review = existsSync(dir + 'article-manifest.json') ? await importWorkReview(db, dir, 'cli') : 'skipped (no article-manifest.json in the folder)';
       console.log(JSON.stringify({ ...r, review }, null, 1));
       break;
     }
@@ -172,7 +186,7 @@ try {
       break;
     }
     case 'validate-work': {
-      const f = await loadWorkImport(sub ? (sub.endsWith('/') ? sub : sub + '/') : undefined);
+      const f = await loadWorkImport(workDir(sub));
       const errors = validateWorkImport(f);
       console.log(JSON.stringify({ records: f.clinical.length, metadata: f.metadata.length, valid: errors.length === 0, errors }, null, 1));
       if (errors.length) process.exitCode = 1;

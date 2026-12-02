@@ -4,7 +4,7 @@
  *   npm run setup:local
  *
  * 1. .env の DATABASE_URL の DB がなければ作る（同じサーバーの postgres DB に接続して CREATE DATABASE）
- * 2. 移行・種データ・Work の取込（研究・記事・自己検証の指摘）
+ * 2. 移行・種データ（書誌）・Git 管理外の private-work-import/ にある下書きの取込（研究・記事・自己検証の指摘。ないときは飛ばす。ADR-0016）
  * 3. 書誌カードを作る（確認待ちに置くだけ。承認・公開は本人が作業台で行う）
  * 4. 次にすること（本人の登録・パスフレーズ・抄録の許可・作業台・公開）を表示する
  *
@@ -15,7 +15,8 @@ import pg from 'pg';
 import { createPool } from '../pipeline/db.ts';
 import { migrate } from '../pipeline/migrate.ts';
 import { seedAll } from '../pipeline/seed.ts';
-import { importWorkClinical } from '../pipeline/import/work-clinical.ts';
+import { existsSync } from 'node:fs';
+import { importWorkClinical, loadWorkImport, PRIVATE_WORK_DIR } from '../pipeline/import/work-clinical.ts';
 import { importWorkReview } from '../pipeline/import/work-review.ts';
 import { syncEvidenceCards } from '../pipeline/evidence-card.ts';
 
@@ -53,8 +54,10 @@ const db = createPool(url);
 try {
   await migrate(db);
   await seedAll(db, { log: () => {} });
-  const work = await importWorkClinical(db, undefined, 'setup-local');
-  const review = await importWorkReview(db, undefined, 'setup-local');
+  // 実研究の下書きは Git 管理外の private-work-import/ にあるときだけ取り込む（模式データは正本DBに入れない。ADR-0016）
+  const hasPrivate = existsSync(PRIVATE_WORK_DIR + 'clinical-evidence.json');
+  const work = hasPrivate ? await importWorkClinical(db, await loadWorkImport(PRIVATE_WORK_DIR), 'setup-local') : null;
+  const review = hasPrivate && existsSync(PRIVATE_WORK_DIR + 'article-manifest.json') ? await importWorkReview(db, PRIVATE_WORK_DIR, 'setup-local') : 'skipped';
   const cards = await syncEvidenceCards(db, 'setup-local');
   const n = async (sql: string) => Number((await db.query(sql)).rows[0].n);
   const reviewers = (await db.query<{ reviewer_id: string; roles: string[]; has_pass: boolean }>(
@@ -66,7 +69,7 @@ try {
     articles: await n(`SELECT count(*) AS n FROM editorial_assets WHERE asset_kind='article'`),
     cards_waiting: await n(`SELECT count(*) AS n FROM editorial_assets WHERE asset_kind='evidence_card' AND editorial_status IN ('in_review','needs_recheck')`),
     cards_created_now: cards.created.length,
-    work_import: { inserted: work.ingestion.inserted, updated: work.ingestion.updated, duplicates: work.ingestion.duplicates },
+    work_import: work ? { inserted: work.ingestion.inserted, updated: work.ingestion.updated, duplicates: work.ingestion.duplicates } : 'skipped (private-work-import/ がありません。docs/operations/local-canonical-db.md)',
     work_review: review,
   }, null, 1));
 

@@ -10,7 +10,7 @@ import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import { isPreview } from '../../lib/data';
 import { activeClusters, clusterPages, plannedClusters, resolvedPages } from '../../lib/reference';
 import { breadcrumbJsonLd } from '../../lib/seo';
-import { PAGE_TYPE_LABEL, findPage } from '../../../pipeline/reference/catalog';
+import { findPage, pageTypeLabel } from '../../../pipeline/reference/catalog';
 
 const crumbs = [{ label: 'ホーム', href: '/' }, { label: '基本概念・診断基準', href: '/reference/' }];
 const active = activeClusters().map((c) => ({ cluster: c, pages: clusterPages(c) }));
@@ -49,7 +49,7 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
         <ol class="plain-list ref-cluster__pages">
           {pages.map((p) => (
             <li>
-              <span class="ref-cluster__type">{PAGE_TYPE_LABEL[p.page.type]}</span>
+              <span class="ref-cluster__type">{pageTypeLabel(p.page)}</span>
               {p.asset ? <a href={p.path}>{p.page.title}</a> : <span class="ref-cluster__pending">{p.page.title}</span>}
               {pages.some((x) => x.asset) && (
                 <span class="ref-cluster__meta">
@@ -80,7 +80,7 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
         <ul>{uncatalogued.map((p) => <li><a href={p.path}>{p.asset.title}</a>（{p.asset.slug}）</li>)}</ul>
       </section>
     )}
-    <p class="ref-index__note">基準は個人の診断・治療の判断に使うものではありません。<a href="/methods/">確認方法を読む</a></p>
+    <p class="ref-index__note">このサイトの解説は、個々の患者さんの診療判断の代わりにはなりません。基準をどう当てはめるかは、原典と診療の状況に基づいて判断してください。<a href="/methods/">確認方法を読む</a></p>
   </div>
 </Base>
 <style>

@@ -1,5 +1,6 @@
 /**
- * リポジトリ内の入力（db/migrations・data/seed・data/work-import）だけから、試作用スナップショットを作る。
+ * リポジトリ内の入力（db/migrations・data/seed・模式データ data/specimen/work-import）だけから、試作用スナップショットを作る。
+ * 実研究の下書きは入れない（ADR-0016）。
  * 組み込み PostgreSQL（PGlite）に、通常と同じ移行・種データ・取込を流し、通常と同じ selectForChannel で選ぶ。
  * 実DB（PostgreSQL 16）で同じ手順を流した結果と content_hash が一致することを DB 試験で確認している。
  */

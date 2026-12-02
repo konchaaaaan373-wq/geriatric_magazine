@@ -1,5 +1,5 @@
 /**
- * Work の記事下書き（data/work-import/articles）と自己検証記録（data/work-import/quality-review.json）を、
+ * Work の記事下書き（受け渡しフォルダの articles/）と自己検証記録（quality-review.json）を、
  * 監修作業台で扱える形で共通DBに入れる。
  *
  * - 記事は AI 下書きの article 資産として入れる（created_by_kind='ai'、未承認）。人が作った現行版は上書きしない。
@@ -13,7 +13,7 @@ import type { Db, Tx } from '../db.ts';
 import { audit, withTx } from '../db.ts';
 import { createVersion, versionHash, type BodySection, type VersionInput } from '../editorial.ts';
 import { sha256 } from '../hash.ts';
-import { WORK_IMPORT_DIR } from './work-clinical.ts';
+import { SPECIMEN_WORK_DIR } from './work-clinical.ts';
 
 export const ARTICLE_TAG = 'work-articles/1';
 
@@ -87,7 +87,7 @@ async function ensureArticleAiRun(tx: Tx, hash: string): Promise<number> {
 
 export interface WorkReviewImportResult { articles: number; articleVersions: number; issues: number; issuesSkippedClosed: number }
 
-export async function importWorkArticles(db: Db, dir = WORK_IMPORT_DIR, actor = 'pipeline'): Promise<{ articles: number; articleVersions: number }> {
+export async function importWorkArticles(db: Db, dir = SPECIMEN_WORK_DIR, actor = 'pipeline'): Promise<{ articles: number; articleVersions: number }> {
   const manifest = JSON.parse(await readFile(join(dir, 'article-manifest.json'), 'utf8')) as ManifestEntry[];
   const parsed = await Promise.all(manifest.map(async (m) => ({ m, md: await readFile(join(dir, m.path), 'utf8') })));
   return withTx(db, async (tx) => {
@@ -125,7 +125,7 @@ export async function importWorkArticles(db: Db, dir = WORK_IMPORT_DIR, actor = 
   });
 }
 
-export async function importWorkQualityReview(db: Db, dir = WORK_IMPORT_DIR, actor = 'pipeline'): Promise<{ issues: number; issuesSkippedClosed: number }> {
+export async function importWorkQualityReview(db: Db, dir = SPECIMEN_WORK_DIR, actor = 'pipeline'): Promise<{ issues: number; issuesSkippedClosed: number }> {
   const q = JSON.parse(await readFile(join(dir, 'quality-review.json'), 'utf8')) as QualityReview;
   if (q.schema_version !== 'work-quality/1') throw new Error(`unsupported quality review schema ${q.schema_version}`);
   if (q.not_human_medical_approval !== true) throw new Error('Work quality review must declare not_human_medical_approval: true');
@@ -153,7 +153,7 @@ export async function importWorkQualityReview(db: Db, dir = WORK_IMPORT_DIR, act
   });
 }
 
-export async function importWorkReview(db: Db, dir = WORK_IMPORT_DIR, actor = 'pipeline'): Promise<WorkReviewImportResult> {
+export async function importWorkReview(db: Db, dir = SPECIMEN_WORK_DIR, actor = 'pipeline'): Promise<WorkReviewImportResult> {
   const a = await importWorkArticles(db, dir, actor);
   const q = await importWorkQualityReview(db, dir, actor);
   return { ...a, ...q };

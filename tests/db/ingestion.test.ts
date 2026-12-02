@@ -21,14 +21,14 @@ describe('ingestion', () => {
     const before = await count('SELECT count(*) n FROM records');
     await seedAll(db, { log: () => {} });
     expect(await count('SELECT count(*) n FROM records')).toBe(before);
-    expect(before).toBe(21);
+    expect(before).toBe(21 + 18); // PubMed 書誌21件＋書誌シード20件（2件は同じ論文）
   });
 
   it('re-importing the same records creates no duplicates (DOI/PMID dedupe)', async () => {
     const r = await runIngestion(db, { sourceId: 'DB-PUBMED', queryVersion: 't', window: win, mode: 'manual_import', fetchRecords: async () => docs.map((d) => parseEsummaryDoc(d, '2026-11-28T00:00:00Z')) });
     expect(r.status).toBe('succeeded');
     expect(r.inserted).toBe(0);
-    expect(await count('SELECT count(*) n FROM records')).toBe(21);
+    expect(await count('SELECT count(*) n FROM records')).toBe(21 + 18);
   });
 
   it('the same paper under a differently formatted DOI is still one record', async () => {

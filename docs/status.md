@@ -26,6 +26,8 @@
 | 監修者の役割と本人確認・作業台の通知裁定と版の差分・照合の実測・日次の dry run・復元の検証・境界検査・日本語の同義語検索・品質の指標（`pipeline/auth.ts` `pipeline/review/{diff,metrics}.ts` `pipeline/daily.ts` `pipeline/backup.ts` `scripts/{backup-drill,backup-scale,verify-repo-boundary}.ts` `src/lib/search-vocab.ts`、移行 `20261201000100` `20261201000200` `20261201000300`、ADR-0014） | Claude（session youthful-mccarthy、ブランチ `claude/youthful-mccarthy-0pqhtt`） | 試作完了（PR #9 の上に移植。バックログ I07・I08・O02・O03・O05・S07・U03・E07、PR #7 の残り）。自己レビューの指摘11件を修正済み（同時試行でのロック回避・ID の有無の漏えい・裁定のやり直しの役割・作業台の役割の読み直し・略語の誤一致・動いている正本での復元訓練・基本概念の差分 ほか） | 三本柱・トップ/ナビ・図表・構造化データ・canonical・サイトマップは別セッション（`claude/focused-brown-wi9ufg`）の担当で触らない |
 | 研究の照合の効率化・収集と下書きの準備・本人の PC の準備（`pipeline/review/actions.ts` の verifyMany、`pipeline/collect-add.ts`（npm run add:pmid）、`pipeline/drafts-prepare.ts`（npm run drafts:prepare）、`scripts/check-draft-provenance.ts`、`scripts/setup-local.ts`、`docs/operations/`） | Claude（session youthful-mccarthy） | 統合済み・セッション終了（2026-12-01）。未着手は `docs/handoff-youthful-mccarthy-20261201.md` | 基本概念の照合・回帰試験・doctor・Reference は session「開発戦略」の担当 |
 | 研究の原文照合・構造化（`study_fields` `outcomes`） | 本人（2026-12-01 決定） | 実研究20件の AI 下書きを取込済み（PR #2 の再照合を反映）。残り19件の AI 下書き（PubMed 抄録のみから作成、要約19・項目229・効果量57）を非公開の Drive `Evidence_Drafts_20261201` に置いた（本人の正本DBに `npm run import:work -- <フォルダ>` で取り込む。README に研究ごとの要確認点）。人の照合は未着手 | 抄録の取得・AI 下書きへの利用は本人の許可（ADR-0015）。未監修の下書きは公開リポジトリに入れない |
+| 公開リポジトリの境界の是正（PUB-01／P0：`data/specimen/work-import/` `data/seed/curated-bibliography-20261128.json` `scripts/verify-repo-boundary.ts` `pipeline/import/work-*.ts` `pipeline/seed.ts` `pipeline/cli.ts`（import-work）`scripts/setup-local.ts`、該当の試験、ADR-0016） | Claude（session sleepy-tesla、ブランチ `claude/sleepy-tesla-tovlsu`） | 実装（2026-12-02）。PR で本人の確認待ち | 実研究20件の下書き・自己検証・記事6本を HEAD から外し（Git 管理外の `private-work-import/`）、試験・CI・試作版は架空の模式データ（研究5件・記事3本）に置換。書誌20件は書誌シードとして公開に残す。境界検査は形式で判定（下書きの形式は模式の置き場以外で違反、模式の置き場では実在の PMID・DOI を拒否）。**履歴（`80f4350` 以前）には残る**。履歴・公開設定の扱いは本人の判断（下の承認待ち）。`data/seed/editorial.json` の AI 下書き（テーマ解説3・記事3・訳題21）は形式が違い未対応 |
+| 配信版監査の表示課題（UI-07・UI-08・UI-09・UI-05：`pipeline/reference/catalog.ts` の `criteria_kind`/`pageTypeLabel`、`src/pages/{index,methods}.astro` `src/pages/reference/{index,[...path]}.astro` `src/pages/topics/[slug].astro` `data/site/organization.json`、該当の試験） | Claude（session sleepy-tesla、同上） | 実装（2026-12-02）。PR で本人の確認待ち | 基準ページ24件（制作対象23件・目次のみ1件。ほかに表示見本2件）に用途を付け、一覧・ページ見出し・作業台で「診断基準／食形態分類／処方適正化基準／リスク層別化／診療ガイドライン／評価ツール」を区別（種類の総称は「基準・分類」）。用途は基準名から判断した書誌上の分類（医学監修ではない）。各原典での確認は未検証（下の一覧）。トップの見出しは目録から数を導出（「基本概念の10領域」）。テーマ詳細から、本文が未公開でも公開の目録の領域へ戻れる（「本文は監修中」と区別）。読者向けの内部用語と Reference の注意書きを修正。柱の名前「基本概念・診断基準」と、テーマ3件に対応しない5領域（低栄養・嚥下・口腔・せん妄・転倒）の扱いは未決 |
 | 一般向け記事・テーマ解説の執筆と監修 | 未定（人＋Work 下書き可） | AI下書き3本＋Work の記事下書き6本（取込済み・未承認） | `docs/data-spec.md` §6 の形式で受け渡し |
 | 情報源の利用条件の確認 | 未定 | PubMed 書誌のみ確認済み | 台帳 `data/seed/sources.json` |
 | 実画面品質改善（EmptyState、トップ/一覧/テーマ/読みもの、出典リンク、共通heading/ナビCSS、隔離した模式画面・対応テスト） | Work | 統合済み（PR #6 を選択的に取込） | 監修資料CLI（`review:pack`）は作業台と重複するため取り込まない。記事の版番号の整合（manifest v2）と権利URLの https 化は取込 |
@@ -49,6 +51,8 @@
 | 定期実行 | `daily.yml` の schedule 有効化。公開用スナップショットのコミット・デプロイの権限（contents: write）。dry run（`npx tsx pipeline/cli.ts daily --dry-run`）は承認なしで使える | ADR-0007 |
 | AI API | 提供者・予算上限・AI処理を許す情報源 | ADR-0005 |
 | 運営者・監修体制・訂正窓口 | サイト上は「未定」と表示中 | `/about/#operator` |
+| 公開リポジトリの履歴に残る未監修の下書き | 2026-12-02 に HEAD から外した実研究20件の下書き・記事6本は、過去のコミット（`80f4350` 以前）に残る。履歴の書き換え（force push）・リポジトリの公開設定・Drive への写しの作成をするかどうか。**履歴を書き換える場合は、その前に `git archive 80f4350 data/work-import` で取り出して非公開の Drive に写す**（書き換えた後は取り出せない。手順は `docs/operations/local-canonical-db.md` §8）。開発側では行っていない | ADR-0016 |
+| `data/seed/editorial.json` の AI 下書き | テーマ解説3本・記事3本・訳題21件（Claude の AI 下書き、数値なし、未監修）も公開リポジトリにある。非公開へ移すか、模式に置き換えるか | ADR-0016 |
 | 監修者の役割の割当と職務の分離 | 〔2026-12-01 決定：当面は本人ひとりが全役割、自己承認可。体制が増えたら分ける〕 | ADR-0014・ADR-0015 |
 | 論説の署名に役割を要求するか（保留） | 論説の署名（`perspective_signoffs`）と承認・公開（`perspective_blockers`）にも役割を要求するか。要求するなら執筆者の役割（例：author）を ADR-0014 の役割に足す。2026-12-01 の本人の方針（論説は事業化まで行わない）により保留。両ブランチは統合済みで、承認・公開は既存の役割（medical_reviewer・publisher）で DB が検査する | ADR-0013（三本柱）・ADR-0014 |
 
@@ -73,6 +77,7 @@
 
 ## 未検証（「合格」と書いていないもの）
 
+- 基準ページの用途の表示（UI-07、2026-12-02）：診断基準・食形態分類・処方適正化基準・リスク層別化・診療ガイドライン・評価ツールの割当は基準名から判断した。各原典（学会分類2021・IDDSI・AGS Beers・STOPP/START・世界転倒ガイドライン・AGS/BGS 2010・CAM など）の表題・説明での確認は未実施
 - 実際の配信先でのアクセス制限（未認証で拒否されること）
 - PubMed への自動接続：この開発環境のネットワークから E-utilities に接続できず（403）、取得は本人の端末の内蔵ブラウザから手動で行った。EFetch コネクタは模擬応答で再試行・件数検証・通知検出を試験したのみ（Work の環境では小規模の実接続を確認済み）
 - （済み）PR ごとに GitHub Actions で Node 22・24 の単体・実DB・型・公開ビルド・漏えい検査・e2e を実行し合格している。画面品質試験は root 実行のコンテナで Chromium のサンドボックスが起動しないため、手元だけサンドボックスを外して実行している
@@ -86,7 +91,7 @@
 
 ## 試作データについて
 
-- 実研究20件（Work 提供、`data/work-import/`）：書誌は PubMed・Crossref、対象・結果・限界は AI 補助で原著抄録と照合した下書き（1件のみ本文の一部を確認）。すべて「未照合」で、人の照合・RoB・GRADE は未実施。要約は AI 下書き。
+- 実研究20件（Work 提供。2026-12-02 に公開リポジトリから外し、非公開の受け渡しへ。書誌だけ `data/seed/curated-bibliography-20261128.json` に残す。試験・試作版は架空の模式データ `data/specimen/work-import/`。ADR-0016）：書誌は PubMed・Crossref、対象・結果・限界は AI 補助で原著抄録と照合した下書き（1件のみ本文の一部を確認）。すべて「未照合」で、人の照合・RoB・GRADE は未実施。要約は AI 下書き。
   - OPERAM（PMID 34257088）・SENATOR（PMID 32484850）は訂正通知の候補があり、要約は保留中（人の裁定待ち）。
   - OPTiMISE（PMID 32453368）の主要結果は 97.5% 片側信頼区間（非劣性）。両側95%として扱わない。
 - 研究21件は PubMed の書誌情報のみ（2026-11-28 取得、PMID・DOI 付き実在論文）。抄録・本文は取得していない。

@@ -2,6 +2,7 @@
  * 識別子の正規化。タイトルの類似だけで同一と判定しない。
  * DOI は大文字小文字を区別しない（DOI Handbook）ため小文字化し、URL接頭辞を除く。
  */
+import { isSpecimenIdentifier } from './specimen.ts';
 export type IdType = 'doi' | 'pmid' | 'pmcid' | 'nct' | 'jrct' | 'isrctn' | 'url' | 'other';
 
 export interface Identifier {
@@ -50,6 +51,8 @@ export function makeIdentifier(type: IdType, raw: string | null | undefined): Id
 }
 
 export function identifierUrl(id: Pick<Identifier, 'type' | 'normalized'>): string | null {
+  // 模式データ（架空の PMID・試験用 DOI。ADR-0016）は存在しない原典へリンクしない（詳細ページ・作業台・書誌カード・一覧で共通）
+  if (isSpecimenIdentifier(id.type, id.normalized)) return null;
   switch (id.type) {
     case 'doi':
       return `https://doi.org/${id.normalized}`;

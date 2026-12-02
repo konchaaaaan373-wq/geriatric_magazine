@@ -7,7 +7,7 @@
 # 正本DB（開発用なら gm_dev）に接続できること
 export DATABASE_URL=postgres://…/gm_dev
 npm run db:migrate
-npm run import:work                               # Work の研究20件・記事6本・自己検証の指摘を取り込む（何度実行してもよい）
+npm run import:work                               # 非公開の private-work-import/ の研究・記事・自己検証の指摘を取り込む（何度実行してもよい。模式データは -- --specimen。ADR-0016）
 npm run import:reference -- ~/private/reference.json  # 基本概念の受け渡し（work-reference/1）。リポジトリの外に置いた非公開ファイルだけ（ADR-0012）
 npm run review -- add-reviewer <id> <表示名> verifier,medical_reviewer   # 実在の監修者だけを登録する（AI は登録できない）。役割は ADR-0014
 npm run review -- set-passphrase <id>             # 本人確認のパスフレーズ（12文字以上、入力は表示しない）
