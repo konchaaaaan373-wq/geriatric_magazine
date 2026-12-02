@@ -24,6 +24,8 @@ const page = t.page;
 const hasContent = page || evidence.length || articles.length;
 // テーマから Reference へ（このチャネルに版があるページだけ。ADR-0013）
 const referenceLinks = clusterForTopic(t.topic_id).flatMap((c) => clusterPages(c).filter((p) => p.asset).map((p) => ({ path: p.path, title: p.page.title })));
+// 本文がまだ公開されていなくても、公開の目録（/reference/ の領域）へ戻れるようにする。未承認の本文の URL は出さない（UI-08）
+const referenceCatalog = referenceLinks.length ? [] : clusterForTopic(t.topic_id).filter((c) => c.stage === 'active').map((c) => ({ href: `/reference/#${c.id}`, name: c.name }));
 const path = `/topics/${t.topic_id}/`;
 const description = page?.dek ?? `${t.name_ja}に関する老年医学の研究と読みもの`;
 const crumbs = [{ label: 'ホーム', href: '/' }, { label: 'テーマ', href: '/topics/' }, { label: t.name_ja, href: path }];
@@ -51,6 +53,12 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
       <nav class="topic-reference" aria-label="このテーマの基本概念・診断基準">
         <p class="kicker kicker--pro">基本概念・診断基準</p>
         <ul class="plain-list">{referenceLinks.map((x) => <li><a href={x.path}>{x.title}</a></li>)}</ul>
+      </nav>
+    )}
+    {referenceCatalog.length > 0 && (
+      <nav class="topic-reference" aria-label="このテーマの基本概念・診断基準">
+        <p class="kicker kicker--pro">基本概念・診断基準</p>
+        <ul class="plain-list">{referenceCatalog.map((x) => <li><a href={x.href}>{x.name}の掲載予定ページ</a><span class="sub">本文は監修中</span></li>)}</ul>
       </nav>
     )}
 
@@ -95,6 +103,7 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
   .topic-reference { margin-top: var(--space-4); border-top: 1px solid var(--rule); padding-top: var(--space-2); }
   .topic-reference ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); }
   .topic-reference a { display: inline-flex; min-height: 44px; align-items: center; }
+  .topic-reference .sub { margin-left: var(--space-2); color: var(--ink-2); font-size: var(--fs-xs); }
   .topic-en { margin: calc(-1 * var(--space-2)) 0 var(--space-3); color: var(--ink-2); font-size: var(--fs-sm); }
   .topic-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); border-top: 2px solid var(--section-line); padding-top: var(--space-4); }
   @media (min-width: 60rem) { .topic-grid { grid-template-columns: minmax(0, 1fr) 20rem; gap: var(--space-7); } }

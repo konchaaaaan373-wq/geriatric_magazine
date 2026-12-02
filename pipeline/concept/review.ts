@@ -12,7 +12,7 @@ import { sha256 } from '../hash.ts';
 import type { ReferenceCriterion } from '../reference/types.ts';
 import { ROLE_LABEL, SEX_LABEL, conceptItems, conceptSourceKeys, diffConcept, itemSourceKeys, type ConceptContent, type ConceptItemRef } from './content.ts';
 import type { IssueRow } from '../review/model.ts';
-import { PAGE_TYPE_LABEL, REFERENCE_CLUSTERS, criteriaSet, findPage, pagePath } from '../reference/catalog.ts';
+import { REFERENCE_CLUSTERS, pageTypeLabel, criteriaSet, findPage, pagePath } from '../reference/catalog.ts';
 
 export class ConceptConflict extends Error {}
 
@@ -65,7 +65,7 @@ export function catalogInfo(slug: string): ConceptQueueRow['catalog'] {
   const ci = REFERENCE_CLUSTERS.indexOf(ref.cluster);
   const pi = ref.cluster.pages.indexOf(ref.page);
   const set = ref.page.criteria_set ? criteriaSet(ref.cluster, ref.page.criteria_set) : undefined;
-  return { cluster: ref.cluster.id, cluster_name: ref.cluster.name, page_type: PAGE_TYPE_LABEL[ref.page.type], priority: ref.page.priority, path: pagePath(ref), criteria_set: set?.label ?? null, order: ci * 1000 + pi };
+  return { cluster: ref.cluster.id, cluster_name: ref.cluster.name, page_type: pageTypeLabel(ref.page), priority: ref.page.priority, path: pagePath(ref), criteria_set: set?.label ?? null, order: ci * 1000 + pi };
 }
 
 const iso = (d: unknown) => (d instanceof Date ? d.toISOString() : d == null ? null : String(d));

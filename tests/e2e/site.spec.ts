@@ -271,3 +271,19 @@ test('a draft concept page states it is unreviewed and keeps criteria tables key
   await page.getByRole('navigation', { name: /の内容$/ }).getByRole('link', { name: '原典' }).click();
   await expect(page).toHaveURL(/#sources$/);
 });
+
+// UI-08・UI-09・UI-07（2026-12-02）：テーマから公開の目録へ戻れること、領域の数が目録と一致すること、基準の用途を区別すること
+test('topics lead to the Reference catalog, the home counts the domains it lists, and criteria show their use', async ({ page }) => {
+  await page.goto('/topics/frailty/');
+  const nav = page.getByRole('navigation', { name: 'このテーマの基本概念・診断基準' });
+  await expect(nav.getByRole('link', { name: 'フレイルの掲載予定ページ' })).toHaveAttribute('href', '/reference/#frailty');
+  await expect(nav).toContainText('本文は監修中');
+  await page.goto('/');
+  const domains = await page.locator('.home-ref .theme').count();
+  await expect(page.locator('.home-ref .kicker')).toContainText(`基本概念の${domains}領域`);
+  await page.goto('/reference/');
+  const row = (title: string) => page.locator('.ref-cluster__pages li').filter({ has: page.getByText(title, { exact: true }) }).locator('.ref-cluster__type');
+  await expect(row('嚥下調整食分類2021（学会分類2021）')).toHaveText('食形態分類');
+  await expect(row('AGS Beers 基準 2023')).toHaveText('処方適正化基準');
+  await expect(row('AWGS 2025診断基準')).toHaveText('診断基準');
+});

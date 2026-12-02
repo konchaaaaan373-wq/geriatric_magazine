@@ -5,7 +5,7 @@
   "editor_in_chief": { "display_name": null, "credentials": null },
   "medical_review": {
     "structure": null,
-    "public_reviewers_note": "監修者の氏名は、正本DBで公開表示に同意した人（public_credit_allowed）だけを、各ページの監修欄に出す。"
+    "public_reviewers_note": "監修者の氏名は、公開に同意した監修者だけを各ページの監修欄に表示します。"
   },
   "conflicts_of_interest": { "policy": null, "funding": null, "advertising": null },
   "corrections": { "contact": null, "form_url": null, "response_target_days": null },

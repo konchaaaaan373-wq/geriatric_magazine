@@ -25,13 +25,33 @@ export type ReferencePageType =
 
 export const PAGE_TYPE_LABEL: Record<ReferencePageType, string> = {
   overview: '概念',
-  criteria: '診断基準',
+  criteria: '基準・分類', // 個々のページの表示は criteria_kind（pageTypeLabel）
   comparison: '比較',
   screening: 'スクリーニング',
   measurement: '評価方法',
   assessment: '評価尺度',
   history: '変遷',
 };
+
+/**
+ * 基準ページ（type='criteria'）の用途（UI-07）。版別の「基準」には、診断のほかに食形態の分類・処方の適正化・リスクの層別化などがあり、
+ * 一律に「診断基準」と表示すると用途を取り違えさせる。原典の表題・発行主体の説明という書誌上の事実で決める（医学的内容ではない）。
+ */
+export type CriteriaKind = 'diagnostic' | 'diet_texture' | 'prescribing' | 'risk_stratification' | 'guideline' | 'assessment_method';
+
+export const CRITERIA_KIND_LABEL: Record<CriteriaKind, string> = {
+  diagnostic: '診断基準',
+  diet_texture: '食形態分類',
+  prescribing: '処方適正化基準',
+  risk_stratification: 'リスク層別化',
+  guideline: '診療ガイドライン',
+  assessment_method: '評価ツール',
+};
+
+/** 一覧・ページの種別表示。基準ページは用途で表示し、他は種類で表示する */
+export function pageTypeLabel(page: Pick<CatalogPage, 'type' | 'criteria_kind'>): string {
+  return page.type === 'criteria' && page.criteria_kind ? CRITERIA_KIND_LABEL[page.criteria_kind] : PAGE_TYPE_LABEL[page.type];
+}
 
 /** 基準セット（例：AWGS 2025）。書誌上の事実（発行主体・年・版の前後）だけを持つ */
 export interface CriteriaSet {
@@ -58,6 +78,8 @@ export interface CatalogPage {
   /** 主な検索意図（編集上の設計メモ。表示はしない） */
   intent: string;
   criteria_set?: string;      // type='criteria'
+  /** type='criteria' の用途（必須。試験で確認） */
+  criteria_kind?: CriteriaKind;
   compares?: string[];        // type='comparison'：比較する基準セット（並び順＝列の順）
   /** 公開の優先度（小さいほど先に制作・監修） */
   priority: 1 | 2 | 3;
@@ -96,12 +118,12 @@ const SARCOPENIA: ReferenceCluster = {
   ],
   pages: [
     { id: 'sarcopenia', type: 'overview', segment: null, title: 'サルコペニアとは', intent: 'サルコペニアの定義・概念・診断基準の全体像', priority: 1 },
-    { id: 'sarcopenia-awgs-2025', type: 'criteria', segment: 'awgs-2025', title: 'AWGS 2025診断基準', intent: 'サルコペニア AWGS 2025 診断基準・カットオフ・測定条件', criteria_set: 'awgs-2025', priority: 1 },
-    { id: 'sarcopenia-awgs-2019', type: 'criteria', segment: 'awgs-2019', title: 'AWGS 2019診断基準', intent: 'サルコペニア AWGS 2019 診断基準・症例発見・カットオフ', criteria_set: 'awgs-2019', priority: 1 },
-    { id: 'sarcopenia-awgs-2014', type: 'criteria', segment: 'awgs-2014', title: 'AWGS 2014診断基準', intent: 'サルコペニア AWGS 2014 診断基準（過去の研究の解釈）', criteria_set: 'awgs-2014', priority: 2 },
+    { id: 'sarcopenia-awgs-2025', type: 'criteria', segment: 'awgs-2025', title: 'AWGS 2025診断基準', intent: 'サルコペニア AWGS 2025 診断基準・カットオフ・測定条件', criteria_set: 'awgs-2025', criteria_kind: 'diagnostic', priority: 1 },
+    { id: 'sarcopenia-awgs-2019', type: 'criteria', segment: 'awgs-2019', title: 'AWGS 2019診断基準', intent: 'サルコペニア AWGS 2019 診断基準・症例発見・カットオフ', criteria_set: 'awgs-2019', criteria_kind: 'diagnostic', priority: 1 },
+    { id: 'sarcopenia-awgs-2014', type: 'criteria', segment: 'awgs-2014', title: 'AWGS 2014診断基準', intent: 'サルコペニア AWGS 2014 診断基準（過去の研究の解釈）', criteria_set: 'awgs-2014', criteria_kind: 'diagnostic', priority: 2 },
     { id: 'sarcopenia-awgs-comparison', type: 'comparison', segment: 'awgs-2025-2019-2014', title: 'AWGS 2025・2019・2014の比較', intent: 'AWGS 新旧基準の違い・変更点', compares: ['awgs-2025', 'awgs-2019', 'awgs-2014'], priority: 1 },
-    { id: 'sarcopenia-ewgsop2', type: 'criteria', segment: 'ewgsop2', title: 'EWGSOP2診断基準', intent: 'サルコペニア EWGSOP2 診断基準・重症度', criteria_set: 'ewgsop2', priority: 2 },
-    { id: 'sarcopenia-ewgsop-2010', type: 'criteria', segment: 'ewgsop-2010', title: 'EWGSOP（2010）診断基準', intent: 'EWGSOP 初版の定義（過去の研究の解釈）', criteria_set: 'ewgsop-2010', priority: 3 },
+    { id: 'sarcopenia-ewgsop2', type: 'criteria', segment: 'ewgsop2', title: 'EWGSOP2診断基準', intent: 'サルコペニア EWGSOP2 診断基準・重症度', criteria_set: 'ewgsop2', criteria_kind: 'diagnostic', priority: 2 },
+    { id: 'sarcopenia-ewgsop-2010', type: 'criteria', segment: 'ewgsop-2010', title: 'EWGSOP（2010）診断基準', intent: 'EWGSOP 初版の定義（過去の研究の解釈）', criteria_set: 'ewgsop-2010', criteria_kind: 'diagnostic', priority: 3 },
     { id: 'sarcopenia-awgs-ewgsop2', type: 'comparison', segment: 'awgs-vs-ewgsop2', title: 'AWGSとEWGSOP2の比較', intent: 'アジアと欧州の診断基準の違い', compares: ['awgs-2025', 'awgs-2019', 'ewgsop2'], priority: 2 },
     { id: 'sarcopenia-screening', type: 'screening', segment: 'screening', title: 'サルコペニアのスクリーニング', intent: 'サルコペニア スクリーニング・症例発見の方法', priority: 2 },
     { id: 'sarcopenia-measurement-methods', type: 'measurement', segment: 'measurement', title: '筋量・筋力・身体機能の測定方法', intent: '握力・歩行速度・DXA・BIA などの測定条件と注意点', priority: 2 },
@@ -124,8 +146,8 @@ const FRAILTY: ReferenceCluster = {
   ],
   pages: [
     { id: 'frailty', type: 'overview', segment: null, title: 'フレイルとは', intent: 'フレイルの定義・概念・評価法の全体像', priority: 1 },
-    { id: 'frailty-j-chs-2020', type: 'criteria', segment: 'j-chs-2020', title: '改訂日本版CHS基準（J-CHS 2020）', intent: 'フレイル 診断基準 J-CHS 5項目と判定', criteria_set: 'j-chs-2020', priority: 1 },
-    { id: 'frailty-fried-phenotype', type: 'criteria', segment: 'fried-phenotype', title: 'Friedの表現型モデル（CHS基準）', intent: 'フレイル 表現型 Fried 5項目', criteria_set: 'fried-2001', priority: 2 },
+    { id: 'frailty-j-chs-2020', type: 'criteria', segment: 'j-chs-2020', title: '改訂日本版CHS基準（J-CHS 2020）', intent: 'フレイル 診断基準 J-CHS 5項目と判定', criteria_set: 'j-chs-2020', criteria_kind: 'diagnostic', priority: 1 },
+    { id: 'frailty-fried-phenotype', type: 'criteria', segment: 'fried-phenotype', title: 'Friedの表現型モデル（CHS基準）', intent: 'フレイル 表現型 Fried 5項目', criteria_set: 'fried-2001', criteria_kind: 'diagnostic', priority: 2 },
     { id: 'frailty-frailty-index', type: 'assessment', segment: 'frailty-index', title: 'Frailty Index（欠損累積モデル）', intent: 'Frailty Index の考え方と作成手順', priority: 2 },
     { id: 'frailty-clinical-frailty-scale', type: 'assessment', segment: 'clinical-frailty-scale', title: 'Clinical Frailty Scale（CFS）', intent: 'CFS の用途・段階・使用条件', priority: 2 },
     { id: 'frailty-kihon-checklist', type: 'assessment', segment: 'kihon-checklist', title: '基本チェックリストによるフレイル評価', intent: '基本チェックリスト フレイル 判定', criteria_set: 'kihon-checklist', priority: 2 },
@@ -157,12 +179,12 @@ const MALNUTRITION: ReferenceCluster = {
   ],
   pages: [
     { id: 'malnutrition', type: 'overview', segment: null, title: '高齢者の低栄養とは', intent: '低栄養の定義・スクリーニングと診断の違い・評価の流れ', priority: 1 },
-    { id: 'malnutrition-glim', type: 'criteria', segment: 'glim', title: 'GLIM基準（低栄養の診断）', intent: 'GLIM基準 表現型・病因・重症度 判定の手順', criteria_set: 'glim-2019', priority: 1 },
+    { id: 'malnutrition-glim', type: 'criteria', segment: 'glim', title: 'GLIM基準（低栄養の診断）', intent: 'GLIM基準 表現型・病因・重症度 判定の手順', criteria_set: 'glim-2019', criteria_kind: 'diagnostic', priority: 1 },
     { id: 'malnutrition-screening', type: 'screening', segment: 'screening', title: '低栄養のスクリーニング', intent: 'MNA-SF・MUST・NRS-2002・SGA・GNRI・CONUT の用途と限界', priority: 1 },
     { id: 'malnutrition-criteria-comparison', type: 'comparison', segment: 'criteria-comparison', title: 'GLIM基準とESPEN 2015基準の比較', intent: 'GLIM と ESPEN 2015 の違い', compares: ['glim-2019', 'espen-2015'], priority: 2 },
     { id: 'malnutrition-mna-sf', type: 'assessment', segment: 'mna-sf', title: 'MNA-SF（簡易栄養状態評価表）', intent: 'MNA-SF の用途・版・評価の手順', criteria_set: 'mna-sf-2009', priority: 2 },
     { id: 'malnutrition-mna-sf-2001', type: 'assessment', segment: 'mna-sf-2001', title: 'MNA-SF（2001年版）', intent: 'MNA-SF 旧版（2001）', criteria_set: 'mna-sf-2001', priority: 3 },
-    { id: 'malnutrition-espen-2015', type: 'criteria', segment: 'espen-2015', title: 'ESPEN 低栄養の診断基準（2015）', intent: 'ESPEN 2015 低栄養 診断', criteria_set: 'espen-2015', priority: 3 },
+    { id: 'malnutrition-espen-2015', type: 'criteria', segment: 'espen-2015', title: 'ESPEN 低栄養の診断基準（2015）', intent: 'ESPEN 2015 低栄養 診断', criteria_set: 'espen-2015', criteria_kind: 'diagnostic', priority: 3 },
     { id: 'malnutrition-glim-history', type: 'history', segment: 'glim-history', title: 'GLIM基準の運用指針の変遷', intent: 'GLIM の筋肉量・炎症・更新の指針', priority: 3 },
   ],
 };
@@ -183,12 +205,12 @@ const DYSPHAGIA: ReferenceCluster = {
   pages: [
     { id: 'dysphagia', type: 'overview', segment: null, title: '高齢者の嚥下障害とは', intent: '摂食嚥下障害の定義と評価の流れ', priority: 1 },
     { id: 'dysphagia-screening', type: 'screening', segment: 'screening', title: '嚥下スクリーニングと評価法', intent: 'RSST・改訂水飲みテスト・フードテスト・EAT-10・聖隷式嚥下質問紙の用途差', priority: 1 },
-    { id: 'dysphagia-diet-2021', type: 'criteria', segment: 'diet-classification-2021', title: '嚥下調整食分類2021（学会分類2021）', intent: '学会分類2021 コード 早見表の読み方', criteria_set: 'jsdr-diet-2021', priority: 1 },
+    { id: 'dysphagia-diet-2021', type: 'criteria', segment: 'diet-classification-2021', title: '嚥下調整食分類2021（学会分類2021）', intent: '学会分類2021 コード 早見表の読み方', criteria_set: 'jsdr-diet-2021', criteria_kind: 'diet_texture', priority: 1 },
     { id: 'dysphagia-diet-classification', type: 'comparison', segment: 'diet-classification', title: '嚥下調整食の分類の比較（学会分類2021とIDDSI）', intent: '学会分類と IDDSI の違い（単純な換算を避ける）', compares: ['jsdr-diet-2021', 'iddsi'], priority: 2 },
     { id: 'dysphagia-severity', type: 'assessment', segment: 'severity-scales', title: '嚥下障害の重症度・摂食状況の尺度', intent: 'FOIS・DSS・藤島グレード・摂食状況のレベル（FILS）の用途差', priority: 2 },
     { id: 'dysphagia-instrumental', type: 'measurement', segment: 'vf-ve', title: '嚥下造影検査（VF）と嚥下内視鏡検査（VE）', intent: 'VF・VE の目的と手順書の版', priority: 2 },
-    { id: 'dysphagia-iddsi', type: 'criteria', segment: 'iddsi', title: 'IDDSI フレームワーク', intent: 'IDDSI のレベルと検査方法', criteria_set: 'iddsi', priority: 3 },
-    { id: 'dysphagia-diet-2013', type: 'criteria', segment: 'diet-classification-2013', title: '嚥下調整食分類2013（学会分類2013）', intent: '学会分類2013（旧版）', criteria_set: 'jsdr-diet-2013', priority: 3 },
+    { id: 'dysphagia-iddsi', type: 'criteria', segment: 'iddsi', title: 'IDDSI フレームワーク', intent: 'IDDSI のレベルと検査方法', criteria_set: 'iddsi', criteria_kind: 'diet_texture', priority: 3 },
+    { id: 'dysphagia-diet-2013', type: 'criteria', segment: 'diet-classification-2013', title: '嚥下調整食分類2013（学会分類2013）', intent: '学会分類2013（旧版）', criteria_set: 'jsdr-diet-2013', criteria_kind: 'diet_texture', priority: 3 },
   ],
 };
 
@@ -207,7 +229,7 @@ const ORAL_FUNCTION: ReferenceCluster = {
   ],
   pages: [
     { id: 'oral-function', type: 'overview', segment: null, title: '高齢者の口腔機能の評価とは', intent: '口腔機能の評価の全体像（オーラルフレイル・口腔機能低下症・口腔衛生）', priority: 1 },
-    { id: 'oral-hypofunction', type: 'criteria', segment: 'oral-hypofunction', title: '口腔機能低下症の診断基準', intent: '口腔機能低下症 7項目 検査と診断', criteria_set: 'oral-hypofunction-2016', priority: 1 },
+    { id: 'oral-hypofunction', type: 'criteria', segment: 'oral-hypofunction', title: '口腔機能低下症の診断基準', intent: '口腔機能低下症 7項目 検査と診断', criteria_set: 'oral-hypofunction-2016', criteria_kind: 'diagnostic', priority: 1 },
     { id: 'oral-frailty', type: 'assessment', segment: 'oral-frailty', title: 'オーラルフレイル（OF-5）', intent: 'オーラルフレイル とは OF-5 チェック', criteria_set: 'oral-frailty-2024', priority: 1 },
     { id: 'oral-frailty-vs-hypofunction', type: 'comparison', segment: 'comparison', title: 'オーラルフレイルと口腔機能低下症の違い', intent: '概念・評価・診断・対象の違い', compares: ['oral-frailty-2024', 'oral-hypofunction-2016'], priority: 2 },
     { id: 'oral-ohat', type: 'assessment', segment: 'ohat', title: '口腔衛生の評価（OHAT・OHAT-J）', intent: 'OHAT-J の用途と評価項目', priority: 3 },
@@ -230,9 +252,9 @@ const FALLS: ReferenceCluster = {
   ],
   pages: [
     { id: 'falls', type: 'overview', segment: null, title: '高齢者の転倒リスク評価', intent: '転倒の症例発見・リスクの層別化・多因子の評価の流れ', priority: 1 },
-    { id: 'falls-risk-stratification', type: 'criteria', segment: 'risk-stratification', title: '転倒リスクの層別化（世界転倒ガイドライン2022）', intent: '低・中・高リスクの分け方と、歩行速度・TUG の区切り', criteria_set: 'wfg-2022', priority: 1 },
+    { id: 'falls-risk-stratification', type: 'criteria', segment: 'risk-stratification', title: '転倒リスクの層別化（世界転倒ガイドライン2022）', intent: '低・中・高リスクの分け方と、歩行速度・TUG の区切り', criteria_set: 'wfg-2022', criteria_kind: 'risk_stratification', priority: 1 },
     { id: 'falls-guidelines-comparison', type: 'comparison', segment: 'guidelines-comparison', title: '転倒予防のガイドラインの比較', intent: '世界転倒ガイドライン2022 と AGS/BGS 2010 の違い', compares: ['wfg-2022', 'ags-bgs-2010'], priority: 2 },
-    { id: 'falls-ags-bgs-2010', type: 'criteria', segment: 'ags-bgs-2010', title: 'AGS/BGS 転倒予防の診療ガイドライン（2010）', intent: 'AGS/BGS 2010 の構成（旧ガイドライン）', criteria_set: 'ags-bgs-2010', priority: 3 },
+    { id: 'falls-ags-bgs-2010', type: 'criteria', segment: 'ags-bgs-2010', title: 'AGS/BGS 転倒予防の診療ガイドライン（2010）', intent: 'AGS/BGS 2010 の構成（旧ガイドライン）', criteria_set: 'ags-bgs-2010', criteria_kind: 'guideline', priority: 3 },
   ],
 };
 
@@ -260,14 +282,14 @@ const MEDICATION: ReferenceCluster = {
   pages: [
     { id: 'medication', type: 'overview', segment: null, title: '高齢者の薬物療法とポリファーマシー', intent: 'ポリファーマシーと不適切処方の基準の考え方', priority: 1 },
     { id: 'medication-pim-criteria', type: 'comparison', segment: 'pim-criteria', title: '高齢者の不適切処方の基準の比較', intent: 'Beers 2023 と STOPP/START 第3版の対象・構成・使い方の違い', compares: ['beers-2023', 'stopp-start-v3'], priority: 1 },
-    { id: 'medication-beers-2023', type: 'criteria', segment: 'beers-2023', title: 'AGS Beers 基準 2023', intent: 'Beers 基準 2023 の構成と改訂点', criteria_set: 'beers-2023', priority: 1 },
-    { id: 'medication-stopp-start-v3', type: 'criteria', segment: 'stopp-start-v3', title: 'STOPP/START 第3版', intent: 'STOPP/START v3 の構成と改訂点', criteria_set: 'stopp-start-v3', priority: 1 },
-    { id: 'medication-beers-2019', type: 'criteria', segment: 'beers-2019', title: 'AGS Beers 基準 2019', intent: 'Beers 基準 2019（旧版）', criteria_set: 'beers-2019', priority: 2 },
-    { id: 'medication-stopp-start-v2', type: 'criteria', segment: 'stopp-start-v2', title: 'STOPP/START 第2版', intent: 'STOPP/START v2（旧版）', criteria_set: 'stopp-start-v2', priority: 2 },
+    { id: 'medication-beers-2023', type: 'criteria', segment: 'beers-2023', title: 'AGS Beers 基準 2023', intent: 'Beers 基準 2023 の構成と改訂点', criteria_set: 'beers-2023', criteria_kind: 'prescribing', priority: 1 },
+    { id: 'medication-stopp-start-v3', type: 'criteria', segment: 'stopp-start-v3', title: 'STOPP/START 第3版', intent: 'STOPP/START v3 の構成と改訂点', criteria_set: 'stopp-start-v3', criteria_kind: 'prescribing', priority: 1 },
+    { id: 'medication-beers-2019', type: 'criteria', segment: 'beers-2019', title: 'AGS Beers 基準 2019', intent: 'Beers 基準 2019（旧版）', criteria_set: 'beers-2019', criteria_kind: 'prescribing', priority: 2 },
+    { id: 'medication-stopp-start-v2', type: 'criteria', segment: 'stopp-start-v2', title: 'STOPP/START 第2版', intent: 'STOPP/START v2（旧版）', criteria_set: 'stopp-start-v2', criteria_kind: 'prescribing', priority: 2 },
     { id: 'medication-pim-history', type: 'history', segment: 'history', title: '不適切処方の基準の改訂の変遷', intent: 'Beers 2012〜2023 と STOPP/START 第1〜3版の変遷', priority: 3 },
-    { id: 'medication-beers-2015', type: 'criteria', segment: 'beers-2015', title: 'AGS Beers 基準 2015', intent: 'Beers 基準 2015（旧版）', criteria_set: 'beers-2015', priority: 3 },
-    { id: 'medication-beers-2012', type: 'criteria', segment: 'beers-2012', title: 'AGS Beers 基準 2012', intent: 'Beers 基準 2012（旧版）', criteria_set: 'beers-2012', priority: 3 },
-    { id: 'medication-stopp-start-v1', type: 'criteria', segment: 'stopp-start-v1', title: 'STOPP/START 第1版', intent: 'STOPP/START v1（旧版）', criteria_set: 'stopp-start-v1', priority: 3 },
+    { id: 'medication-beers-2015', type: 'criteria', segment: 'beers-2015', title: 'AGS Beers 基準 2015', intent: 'Beers 基準 2015（旧版）', criteria_set: 'beers-2015', criteria_kind: 'prescribing', priority: 3 },
+    { id: 'medication-beers-2012', type: 'criteria', segment: 'beers-2012', title: 'AGS Beers 基準 2012', intent: 'Beers 基準 2012（旧版）', criteria_set: 'beers-2012', criteria_kind: 'prescribing', priority: 3 },
+    { id: 'medication-stopp-start-v1', type: 'criteria', segment: 'stopp-start-v1', title: 'STOPP/START 第1版', intent: 'STOPP/START v1（旧版）', criteria_set: 'stopp-start-v1', criteria_kind: 'prescribing', priority: 3 },
   ],
 };
 
@@ -314,7 +336,7 @@ const DELIRIUM: ReferenceCluster = {
   pages: [
     { id: 'delirium', type: 'overview', segment: null, title: 'せん妄とは', intent: 'せん妄の定義・症例発見・評価の流れ', priority: 1 },
     { id: 'delirium-assessment', type: 'assessment', segment: 'assessment', title: 'せん妄の評価尺度', intent: 'CAM・CAM-ICU・3D-CAM・4AT の用途・対象・所要時間の違い', priority: 1 },
-    { id: 'delirium-cam', type: 'criteria', segment: 'cam', title: 'CAM（Confusion Assessment Method）', intent: 'CAM の4つの特徴と判定の手順', criteria_set: 'cam-1990', priority: 1 },
+    { id: 'delirium-cam', type: 'criteria', segment: 'cam', title: 'CAM（Confusion Assessment Method）', intent: 'CAM の4つの特徴と判定の手順', criteria_set: 'cam-1990', criteria_kind: 'assessment_method', priority: 1 },
     { id: 'delirium-4at', type: 'screening', segment: 'four-at', title: '4AT（せん妄のスクリーニング）', intent: '4AT の項目・点数・使う場面', criteria_set: 'four-at-2014', priority: 2 },
     { id: 'delirium-cam-vs-4at', type: 'comparison', segment: 'cam-vs-4at', title: 'CAM と 4AT の違い', intent: '訓練の要否・所要時間・判定の仕組みの違い', compares: ['cam-1990', 'four-at-2014'], priority: 2 },
     { id: 'delirium-cam-icu', type: 'assessment', segment: 'cam-icu', title: 'CAM-ICU（集中治療室の患者のせん妄の評価）', intent: 'CAM-ICU の対象と手順', criteria_set: 'cam-icu-2001', priority: 3 },
@@ -342,9 +364,9 @@ const CGA: ReferenceCluster = {
 };
 
 /** 目次のみ（ページ制作前）。展開の順序と検索意図の設計を残す */
-const planned = (id: string, name: string, name_en: string, scope: string, topic_ids: string[], pages: [string, ReferencePageType, string | null, string, string][]): ReferenceCluster => ({
+const planned = (id: string, name: string, name_en: string, scope: string, topic_ids: string[], pages: [string, ReferencePageType, string | null, string, string, CriteriaKind?][]): ReferenceCluster => ({
   id, name, name_en, scope, topic_ids, stage: 'planned', criteria_sets: [],
-  pages: pages.map(([pid, type, segment, title, intent]) => ({ id: pid, type, segment, title, intent, priority: 3 })),
+  pages: pages.map(([pid, type, segment, title, intent, kind]) => ({ id: pid, type, segment, title, intent, priority: 3, ...(kind ? { criteria_kind: kind } : {}) })),
 });
 
 /**
@@ -363,8 +385,8 @@ export const SPECIMEN_CLUSTER: ReferenceCluster = {
   ],
   pages: [
     { id: 'specimen', type: 'overview', segment: null, title: '表示見本：概念のページ', intent: '表示確認', priority: 1 },
-    { id: 'specimen-criteria-2', type: 'criteria', segment: 'criteria-2', title: '表示見本：模式基準 第2版', intent: '表示確認', criteria_set: 'specimen-a-2', priority: 1 },
-    { id: 'specimen-criteria-1', type: 'criteria', segment: 'criteria-1', title: '表示見本：模式基準 第1版', intent: '表示確認', criteria_set: 'specimen-a-1', priority: 2 },
+    { id: 'specimen-criteria-2', type: 'criteria', segment: 'criteria-2', title: '表示見本：模式基準 第2版', intent: '表示確認', criteria_set: 'specimen-a-2', criteria_kind: 'diagnostic', priority: 1 },
+    { id: 'specimen-criteria-1', type: 'criteria', segment: 'criteria-1', title: '表示見本：模式基準 第1版', intent: '表示確認', criteria_set: 'specimen-a-1', criteria_kind: 'diagnostic', priority: 2 },
     { id: 'specimen-comparison', type: 'comparison', segment: 'comparison', title: '表示見本：第2版と第1版の比較', intent: '表示確認', compares: ['specimen-a-2', 'specimen-a-1'], priority: 1 },
   ],
 };
@@ -384,7 +406,7 @@ export const REFERENCE_CLUSTERS: ReferenceCluster[] = [
   DELIRIUM,
   MEDICATION,
   planned('osteoporosis', '骨粗鬆症', 'Osteoporosis', '診断・骨折リスク評価・治療適応の区別', ['osteoporosis'], [
-    ['osteoporosis', 'criteria', null, '骨粗鬆症の診断基準', '原発性骨粗鬆症の診断基準と骨折リスク評価'],
+    ['osteoporosis', 'criteria', null, '骨粗鬆症の診断基準', '原発性骨粗鬆症の診断基準と骨折リスク評価', 'diagnostic'],
   ]),
   FALLS,
   // バックログ R18（2026-12-01 の照合で目録の抜けとして見つかった）
