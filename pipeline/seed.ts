@@ -1,7 +1,7 @@
 /**
  * 開発・試作用の初期データ投入（冪等）。
  * - 情報源80件（全件 enabled=false）
- * - PubMed 書誌の手動取得分を、本番と同じ収集経路（manual_import）で取り込む
+ * - PubMed 書誌の手動取得分と、Work が集めた20件の書誌（curated-bibliography：書誌とテーマだけ）を、本番と同じ収集経路（manual_import）で取り込む
  * - 訳題・テーマ本文・記事は AI 下書きとして登録（人の承認なし）
  * レビュー担当者は登録しない。実在の担当者は本人が `review add-reviewer` で登録する。
  */
@@ -10,6 +10,8 @@ import type { Db } from './db.ts';
 import { withTx } from './db.ts';
 import { runIngestion } from './ingest.ts';
 import { loadEsummaryFile } from './collect/esummary-file.ts';
+import { metadataToRaw } from './collect/to-raw.ts';
+import type { MetadataRecord } from './collect/types.ts';
 import { createVersion, type BodySection } from './editorial.ts';
 import { sha256 } from './hash.ts';
 import { fileURLToPath } from 'node:url';
@@ -80,6 +82,23 @@ export async function seedAll(db: Db, opts: { log?: (s: string) => void } = {}) 
       fetchRecords: async () => file.records,
     });
     log(`ingestion: ${JSON.stringify({ ...r, evidenceIds: r.evidenceIds.length })}`);
+  }
+
+  // 書誌だけ（研究の結果・要約・記事の下書きは非公開の受け渡し。ADR-0016）
+  const bib = JSON.parse(await readFile(SEED_DIR + 'curated-bibliography-20261128.json', 'utf8')) as { records: { topics: string[]; metadata: MetadataRecord }[] };
+  const bibDone = await db.query(`SELECT 1 FROM ingestion_runs WHERE query_version = 'seed-bibliography-20261128' AND status='succeeded'`);
+  if (bibDone.rowCount === 0) {
+    const raws = bib.records.map((x) => metadataToRaw(x.metadata, 'pubmed', x.topics));
+    const retrieved = raws.map((x) => x.retrievedAt).sort();
+    const r = await runIngestion(db, {
+      sourceId: file.sourceId,
+      queryVersion: 'seed-bibliography-20261128',
+      window: { start: new Date(Date.parse(retrieved[0]!) - 86_400_000), end: new Date(retrieved.at(-1)!) },
+      mode: 'manual_import',
+      fetchRecords: async () => raws,
+    });
+    if (r.status !== 'succeeded') throw new Error(`bibliography seed failed: ${r.error ?? 'unknown'}`);
+    log(`bibliography: ${JSON.stringify({ ...r, evidenceIds: r.evidenceIds.length })}`);
   }
 
   await withTx(db, async (tx) => {

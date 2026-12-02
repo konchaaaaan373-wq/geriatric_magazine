@@ -1,0 +1,480 @@
+[
+  {
+    "schema_version": "work-clinical/1",
+    "evidence_id": "ev-99900001",
+    "identifiers": {
+      "pmid": "99900001",
+      "doi": "10.5555/gm-specimen.1"
+    },
+    "title_original": "SPECIMEN 1 (synthetic test data, not a real study): intervention A versus usual care",
+    "title_ja": "【模式】架空の研究ア：介入Aを通常ケアと比べた試験用データ",
+    "publication_year": 2021,
+    "journal": "Specimen Journal of Synthetic Test Data",
+    "topics": [
+      "cga"
+    ],
+    "study_design": "ランダム化比較試験（模式）",
+    "study_country": [],
+    "trial_ids": [],
+    "research_question": "【模式】介入Aは通常ケアと比べて模式アウトカムを変えるか（架空）",
+    "scientific_importance": "【模式】取込・照合・公開ゲートの試験に使う架空の研究。実在の研究ではない",
+    "pico": {
+      "population": "【模式】架空の対象者",
+      "intervention": "【模式】介入A",
+      "comparator": "【模式】通常ケア",
+      "outcomes": [
+        "模式アウトカムA"
+      ]
+    },
+    "population": {
+      "sample_size": 1000,
+      "age": "【模式】架空の年齢条件",
+      "frailty": "【模式】架空の定義",
+      "comorbidities": "【模式】架空",
+      "setting": "【模式】架空の施設"
+    },
+    "metrics": [
+      {
+        "label": "模式アウトカムA",
+        "measure": "RR",
+        "estimate": 1.06,
+        "ci95": [
+          1.01,
+          1.1
+        ],
+        "unit": null,
+        "comparison": "介入A / 通常ケア（模式）",
+        "population": "模式の解析集団",
+        "timepoint": "12か月（模式）",
+        "source_ref": "https://example.org/specimen/99900001",
+        "source_locator": "模式 Results",
+        "note": "架空の数値。実在の研究結果ではない"
+      }
+    ],
+    "interpretation": "【模式】架空の数値で、医学的な意味はない",
+    "bias_and_limitations": [
+      "【模式】架空のデータ"
+    ],
+    "applicability_to_older_adults": "【模式】試験用のため適用を論じない",
+    "practice_boundary": "【模式】診療の判断に使わない",
+    "related_evidence_ids": [],
+    "integrity_check": {
+      "status": "no_notice_found_in_checked_metadata",
+      "checked_at": "2026-12-02T00:00:00Z",
+      "checked_sources": [
+        "https://example.org/specimen/99900001"
+      ],
+      "notice_urls": [],
+      "note": "【模式】"
+    },
+    "verification": {
+      "scope": "abstract_checked",
+      "source_url": "https://example.org/specimen/99900001",
+      "source_locator": "模式 Abstract",
+      "checked_at": "2026-12-02T00:00:00Z",
+      "ai_checked": true,
+      "human_reviewer_id": null,
+      "human_approved_at": null,
+      "formal_rob_status": "not_performed",
+      "grade_status": "not_performed"
+    },
+    "rights": {
+      "abstract_reproduced": false,
+      "original_summary": true,
+      "figure_reproduced": false,
+      "publication_permission": "needs_review"
+    },
+    "editorial_state": "needs_human_review"
+  },
+  {
+    "schema_version": "work-clinical/1",
+    "evidence_id": "ev-99900002",
+    "identifiers": {
+      "pmid": "99900002",
+      "doi": "10.5555/gm-specimen.2"
+    },
+    "title_original": "SPECIMEN 2 (synthetic test data, not a real study): intervention A versus usual care",
+    "title_ja": "【模式】架空の研究イ：介入Aを通常ケアと比べた試験用データ",
+    "publication_year": 2021,
+    "journal": "Specimen Journal of Synthetic Test Data",
+    "topics": [
+      "polypharmacy"
+    ],
+    "study_design": "非劣性ランダム化比較試験（模式）",
+    "study_country": [],
+    "trial_ids": [],
+    "research_question": "【模式】介入Aは通常ケアと比べて模式アウトカムを変えるか（架空）",
+    "scientific_importance": "【模式】取込・照合・公開ゲートの試験に使う架空の研究。実在の研究ではない",
+    "pico": {
+      "population": "【模式】架空の対象者",
+      "intervention": "【模式】介入A",
+      "comparator": "【模式】通常ケア",
+      "outcomes": [
+        "模式アウトカムB（非劣性）",
+        "模式アウトカムB2"
+      ]
+    },
+    "population": {
+      "sample_size": 500,
+      "age": "【模式】架空の年齢条件",
+      "frailty": "【模式】架空の定義",
+      "comorbidities": "【模式】架空",
+      "setting": "【模式】架空の施設"
+    },
+    "metrics": [
+      {
+        "label": "模式アウトカムB（非劣性）",
+        "measure": "RR",
+        "estimate": 0.98,
+        "ci95": null,
+        "unit": null,
+        "comparison": "介入A / 通常ケア（模式）",
+        "population": "模式の解析集団",
+        "timepoint": "12か月（模式）",
+        "source_ref": "https://example.org/specimen/99900002",
+        "source_locator": "模式 Results",
+        "note": "【模式】本文の表と抄録で区間の下限が異なる（架空の不一致）",
+        "reported_interval": {
+          "confidence_level": 97.5,
+          "side": "lower_one_sided",
+          "lower": 0.92,
+          "upper": null,
+          "lower_unbounded": false,
+          "upper_unbounded": true
+        }
+      },
+      {
+        "label": "模式アウトカムB2",
+        "measure": "MD",
+        "estimate": 3.0,
+        "ci95": [
+          0.5,
+          5.5
+        ],
+        "unit": "点",
+        "comparison": "介入A / 通常ケア（模式）",
+        "population": "模式の解析集団",
+        "timepoint": "12か月（模式）",
+        "source_ref": "https://example.org/specimen/99900002",
+        "source_locator": "模式 Results",
+        "note": "架空の数値。実在の研究結果ではない"
+      }
+    ],
+    "interpretation": "【模式】架空の数値で、医学的な意味はない",
+    "bias_and_limitations": [
+      "【模式】架空のデータ"
+    ],
+    "applicability_to_older_adults": "【模式】試験用のため適用を論じない",
+    "practice_boundary": "【模式】診療の判断に使わない",
+    "related_evidence_ids": [],
+    "integrity_check": {
+      "status": "no_notice_found_in_checked_metadata",
+      "checked_at": "2026-12-02T00:00:00Z",
+      "checked_sources": [
+        "https://example.org/specimen/99900002"
+      ],
+      "notice_urls": [],
+      "note": "【模式】"
+    },
+    "verification": {
+      "scope": "abstract_checked",
+      "source_url": "https://example.org/specimen/99900002",
+      "source_locator": "模式 Abstract",
+      "checked_at": "2026-12-02T00:00:00Z",
+      "ai_checked": true,
+      "human_reviewer_id": null,
+      "human_approved_at": null,
+      "formal_rob_status": "not_performed",
+      "grade_status": "not_performed"
+    },
+    "rights": {
+      "abstract_reproduced": false,
+      "original_summary": true,
+      "figure_reproduced": false,
+      "publication_permission": "needs_review"
+    },
+    "editorial_state": "needs_human_review"
+  },
+  {
+    "schema_version": "work-clinical/1",
+    "evidence_id": "ev-99900003",
+    "identifiers": {
+      "pmid": "99900003",
+      "doi": "10.5555/gm-specimen.3"
+    },
+    "title_original": "SPECIMEN 3 (synthetic test data, not a real study): intervention A versus usual care",
+    "title_ja": "【模式】架空の研究ウ：介入Aを通常ケアと比べた試験用データ",
+    "publication_year": 2021,
+    "journal": "Specimen Journal of Synthetic Test Data",
+    "topics": [
+      "polypharmacy"
+    ],
+    "study_design": "クラスターランダム化比較試験（模式）",
+    "study_country": [],
+    "trial_ids": [],
+    "research_question": "【模式】介入Aは通常ケアと比べて模式アウトカムを変えるか（架空）",
+    "scientific_importance": "【模式】取込・照合・公開ゲートの試験に使う架空の研究。実在の研究ではない",
+    "pico": {
+      "population": "【模式】架空の対象者",
+      "intervention": "【模式】介入A",
+      "comparator": "【模式】通常ケア",
+      "outcomes": [
+        "模式アウトカムE"
+      ]
+    },
+    "population": {
+      "sample_size": 2000,
+      "age": "【模式】架空の年齢条件",
+      "frailty": "【模式】架空の定義",
+      "comorbidities": "【模式】架空",
+      "setting": "【模式】架空の施設"
+    },
+    "metrics": [
+      {
+        "label": "模式アウトカムE",
+        "measure": "OR",
+        "estimate": 0.8,
+        "ci95": [
+          0.62,
+          1.03
+        ],
+        "unit": null,
+        "comparison": "介入A / 通常ケア（模式）",
+        "population": "模式の解析集団",
+        "timepoint": "12か月（模式）",
+        "source_ref": "https://example.org/specimen/99900003",
+        "source_locator": "模式 Results",
+        "note": "架空の数値。実在の研究結果ではない"
+      }
+    ],
+    "interpretation": "【模式】架空の数値で、医学的な意味はない",
+    "bias_and_limitations": [
+      "【模式】架空のデータ"
+    ],
+    "applicability_to_older_adults": "【模式】試験用のため適用を論じない",
+    "practice_boundary": "【模式】診療の判断に使わない",
+    "related_evidence_ids": [],
+    "integrity_check": {
+      "status": "notice_requires_human_review",
+      "checked_at": "2026-12-02T00:00:00Z",
+      "checked_sources": [
+        "https://example.org/specimen/99900003"
+      ],
+      "notice_urls": [
+        "https://example.org/specimen/99900003/erratum"
+      ],
+      "note": "【模式】架空の通知"
+    },
+    "verification": {
+      "scope": "abstract_checked",
+      "source_url": "https://example.org/specimen/99900003",
+      "source_locator": "模式 Abstract",
+      "checked_at": "2026-12-02T00:00:00Z",
+      "ai_checked": true,
+      "human_reviewer_id": null,
+      "human_approved_at": null,
+      "formal_rob_status": "not_performed",
+      "grade_status": "not_performed"
+    },
+    "rights": {
+      "abstract_reproduced": false,
+      "original_summary": true,
+      "figure_reproduced": false,
+      "publication_permission": "needs_review"
+    },
+    "editorial_state": "needs_human_review"
+  },
+  {
+    "schema_version": "work-clinical/1",
+    "evidence_id": "ev-99900004",
+    "identifiers": {
+      "pmid": "99900004",
+      "doi": "10.5555/gm-specimen.4"
+    },
+    "title_original": "SPECIMEN 4 (synthetic test data, not a real study): intervention A versus usual care",
+    "title_ja": "【模式】架空の研究エ：介入Aを通常ケアと比べた試験用データ",
+    "publication_year": 2021,
+    "journal": "Specimen Journal of Synthetic Test Data",
+    "topics": [
+      "polypharmacy"
+    ],
+    "study_design": "ランダム化比較試験（模式）",
+    "study_country": [],
+    "trial_ids": [],
+    "research_question": "【模式】介入Aは通常ケアと比べて模式アウトカムを変えるか（架空）",
+    "scientific_importance": "【模式】取込・照合・公開ゲートの試験に使う架空の研究。実在の研究ではない",
+    "pico": {
+      "population": "【模式】架空の対象者",
+      "intervention": "【模式】介入A",
+      "comparator": "【模式】通常ケア",
+      "outcomes": [
+        "模式アウトカムC"
+      ]
+    },
+    "population": {
+      "sample_size": 1500,
+      "age": "【模式】架空の年齢条件",
+      "frailty": "【模式】架空の定義",
+      "comorbidities": "【模式】架空",
+      "setting": "【模式】架空の施設"
+    },
+    "metrics": [
+      {
+        "label": "模式アウトカムC",
+        "measure": "rate_ratio",
+        "estimate": 0.9,
+        "ci95": [
+          0.81,
+          1.0
+        ],
+        "unit": null,
+        "comparison": "介入A / 通常ケア（模式）",
+        "population": "模式の解析集団",
+        "timepoint": "12か月（模式）",
+        "source_ref": "https://example.org/specimen/99900004",
+        "source_locator": "模式 Results",
+        "note": "架空の数値。実在の研究結果ではない"
+      }
+    ],
+    "interpretation": "【模式】架空の数値で、医学的な意味はない",
+    "bias_and_limitations": [
+      "【模式】架空のデータ"
+    ],
+    "applicability_to_older_adults": "【模式】試験用のため適用を論じない",
+    "practice_boundary": "【模式】診療の判断に使わない",
+    "related_evidence_ids": [],
+    "integrity_check": {
+      "status": "notice_requires_human_review",
+      "checked_at": "2026-12-02T00:00:00Z",
+      "checked_sources": [
+        "https://example.org/specimen/99900004"
+      ],
+      "notice_urls": [
+        "https://example.org/specimen/99900004/erratum"
+      ],
+      "note": "【模式】架空の通知"
+    },
+    "verification": {
+      "scope": "abstract_checked",
+      "source_url": "https://example.org/specimen/99900004",
+      "source_locator": "模式 Abstract",
+      "checked_at": "2026-12-02T00:00:00Z",
+      "ai_checked": true,
+      "human_reviewer_id": null,
+      "human_approved_at": null,
+      "formal_rob_status": "not_performed",
+      "grade_status": "not_performed"
+    },
+    "rights": {
+      "abstract_reproduced": false,
+      "original_summary": true,
+      "figure_reproduced": false,
+      "publication_permission": "needs_review"
+    },
+    "editorial_state": "needs_human_review"
+  },
+  {
+    "schema_version": "work-clinical/1",
+    "evidence_id": "ev-99900005",
+    "identifiers": {
+      "pmid": "99900005",
+      "doi": "10.5555/gm-specimen.5"
+    },
+    "title_original": "SPECIMEN 5 (synthetic test data, not a real study): intervention A versus usual care",
+    "title_ja": "【模式】架空の研究オ：介入Aを通常ケアと比べた試験用データ",
+    "publication_year": 2021,
+    "journal": "Specimen Journal of Synthetic Test Data",
+    "topics": [
+      "frailty"
+    ],
+    "study_design": "ランダム化比較試験（模式）",
+    "study_country": [],
+    "trial_ids": [],
+    "research_question": "【模式】介入Aは通常ケアと比べて模式アウトカムを変えるか（架空）",
+    "scientific_importance": "【模式】取込・照合・公開ゲートの試験に使う架空の研究。実在の研究ではない",
+    "pico": {
+      "population": "【模式】架空の対象者",
+      "intervention": "【模式】介入A",
+      "comparator": "【模式】通常ケア",
+      "outcomes": [
+        "模式スコアC",
+        "模式アウトカムD"
+      ]
+    },
+    "population": {
+      "sample_size": 120,
+      "age": "【模式】架空の年齢条件",
+      "frailty": "【模式】架空の定義",
+      "comorbidities": "【模式】架空",
+      "setting": "【模式】架空の施設"
+    },
+    "metrics": [
+      {
+        "label": "模式スコアC",
+        "measure": "MD",
+        "estimate": 1.2,
+        "ci95": [
+          0.4,
+          2.0
+        ],
+        "unit": "点",
+        "comparison": "介入A / 通常ケア（模式）",
+        "population": "模式の解析集団",
+        "timepoint": "12か月（模式）",
+        "source_ref": "https://example.org/specimen/99900005",
+        "source_locator": "模式 Results",
+        "note": "架空の数値。実在の研究結果ではない"
+      },
+      {
+        "label": "模式アウトカムD",
+        "measure": "sHR",
+        "estimate": 0.85,
+        "ci95": [
+          0.7,
+          1.03
+        ],
+        "unit": null,
+        "comparison": "介入A / 通常ケア（模式）",
+        "population": "模式の解析集団",
+        "timepoint": "12か月（模式）",
+        "source_ref": "https://example.org/specimen/99900005",
+        "source_locator": "模式 Results",
+        "note": "架空の数値。実在の研究結果ではない"
+      }
+    ],
+    "interpretation": "【模式】架空の数値で、医学的な意味はない",
+    "bias_and_limitations": [
+      "【模式】参加者120人の架空データ"
+    ],
+    "applicability_to_older_adults": "【模式】試験用のため適用を論じない",
+    "practice_boundary": "【模式】診療の判断に使わない",
+    "related_evidence_ids": [],
+    "integrity_check": {
+      "status": "no_notice_found_in_checked_metadata",
+      "checked_at": "2026-12-02T00:00:00Z",
+      "checked_sources": [
+        "https://example.org/specimen/99900005"
+      ],
+      "notice_urls": [],
+      "note": "【模式】"
+    },
+    "verification": {
+      "scope": "abstract_checked",
+      "source_url": "https://example.org/specimen/99900005",
+      "source_locator": "模式 Abstract",
+      "checked_at": "2026-12-02T00:00:00Z",
+      "ai_checked": true,
+      "human_reviewer_id": null,
+      "human_approved_at": null,
+      "formal_rob_status": "not_performed",
+      "grade_status": "not_performed"
+    },
+    "rights": {
+      "abstract_reproduced": false,
+      "original_summary": true,
+      "figure_reproduced": false,
+      "publication_permission": "needs_review"
+    },
+    "editorial_state": "needs_human_review"
+  }
+]

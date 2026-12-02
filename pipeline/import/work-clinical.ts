@@ -21,7 +21,13 @@ import type { ClinicalEvidence, Metric } from './work-types.ts';
 import { validateEvidence } from './work-clinical-validate.ts';
 import { fileURLToPath } from 'node:url';
 
-export const WORK_IMPORT_DIR = fileURLToPath(new URL('../../data/work-import/', import.meta.url));
+/**
+ * 模式データ（架空の研究・記事。試験・CI・試作版の画面確認だけに使う）。関数の既定はこちら。
+ * 実研究の下書きは公開リポジトリに置かない（ADR-0016）。本人の PC では Git 管理外の PRIVATE_WORK_DIR に置き、明示して取り込む。
+ */
+export const SPECIMEN_WORK_DIR = fileURLToPath(new URL('../../data/specimen/work-import/', import.meta.url));
+/** 実研究の下書きの置き場（Git 管理外。.gitignore と verify-repo-boundary で追跡を拒否） */
+export const PRIVATE_WORK_DIR = fileURLToPath(new URL('../../private-work-import/', import.meta.url));
 export const IMPORT_TAG = 'work-clinical/1';
 
 type Measure = 'RR' | 'OR' | 'HR' | 'RD' | 'MD' | 'SMD' | 'IRR' | 'NNT' | 'proportion' | 'other';
@@ -126,7 +132,7 @@ export interface WorkImportFiles {
 }
 export interface ImportManifest { producer: string; note: string; input_source_kinds?: string[] }
 
-export async function loadWorkImport(dir = WORK_IMPORT_DIR): Promise<WorkImportFiles> {
+export async function loadWorkImport(dir = SPECIMEN_WORK_DIR): Promise<WorkImportFiles> {
   const clinical = JSON.parse(await readFile(dir + 'clinical-evidence.json', 'utf8')) as ClinicalEvidence[];
   const metadata = JSON.parse(await readFile(dir + 'curated-metadata.json', 'utf8')) as MetadataRecord[];
   const manifest = await readFile(dir + 'import-manifest.json', 'utf8').then((t) => JSON.parse(t) as ImportManifest, () => undefined);

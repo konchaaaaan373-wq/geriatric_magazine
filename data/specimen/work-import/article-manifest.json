@@ -1,0 +1,56 @@
+[
+  {
+    "asset_id": "clinician-specimen-cga-reading",
+    "version": 1,
+    "audience": "clinician",
+    "language": "ja",
+    "path": "articles/clinician/specimen-cga-reading.md",
+    "evidence_ids": [
+      "ev-99900001",
+      "ev-99900003"
+    ],
+    "metadata_record_ids": [
+      "pubmed:99900001",
+      "pubmed:99900003"
+    ],
+    "review_state": "needs_human_review",
+    "human_reviewer_id": null,
+    "rights": "needs_review"
+  },
+  {
+    "asset_id": "clinician-specimen-noninferiority",
+    "version": 1,
+    "audience": "clinician",
+    "language": "ja",
+    "path": "articles/clinician/specimen-noninferiority.md",
+    "evidence_ids": [
+      "ev-99900002",
+      "ev-99900001",
+      "ev-99900005"
+    ],
+    "metadata_record_ids": [
+      "pubmed:99900002",
+      "pubmed:99900001",
+      "pubmed:99900005"
+    ],
+    "review_state": "needs_human_review",
+    "human_reviewer_id": null,
+    "rights": "needs_review"
+  },
+  {
+    "asset_id": "public-specimen-walk",
+    "version": 1,
+    "audience": "public",
+    "language": "ja",
+    "path": "articles/public/specimen-walk.md",
+    "evidence_ids": [
+      "ev-99900005"
+    ],
+    "metadata_record_ids": [
+      "pubmed:99900005"
+    ],
+    "review_state": "needs_human_review",
+    "human_reviewer_id": null,
+    "rights": "needs_review"
+  }
+]

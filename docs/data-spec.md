@@ -94,7 +94,7 @@ candidate → draft → in_review → approved → published
 - 統合済み（PubMed＋Crossref）のレコードからは、指定した取得元の語彙だけを取り出す（PubMed の分類に Crossref の `journal-article` を混ぜない）。
 
 ### 6.2 臨床データの下書き（work-clinical/1）
-`data/work-import/clinical-evidence.json` と `curated-metadata.json`。`npm run validate:work` で検証、`npm run import:work` で取り込む。
+受け渡しフォルダの `clinical-evidence.json` と `curated-metadata.json`。実研究の下書きは公開リポジトリに置かず、Git 管理外の `private-work-import/` か非公開の Drive で受け渡す（ADR-0016）。`npm run validate:work` で検証、`npm run import:work`（既定は `private-work-import/`、`-- <フォルダ>` で指定）で取り込む。試験用の模式データは `data/specimen/work-import/`（架空の PMID 99,000,000 以上・DOI 10.5555）で、`-- --specimen` で明示する。
 
 | work-clinical/1 | 共通DB |
 |---|---|
@@ -122,7 +122,7 @@ candidate → draft → in_review → approved → published
   裁定のやり直し（候補に戻す）は、戻した人と日時（`reopened_by` / `reopened_at`）を残し、その人に「訂正・撤回の裁定」の役割を求める（ADR-0014）。
 
 ### 6.3 記事の下書き（今後）
-`data/work-import/articles/` の Markdown 6本は未取込。段落ごとの主張と根拠の割付を人が確認してから、
+受け渡しフォルダの `articles/` の Markdown（非公開。ADR-0016）。以下は当初の設計で、現在は `article-manifest.json` で取り込む。段落ごとの主張と根拠の割付を人が確認してから、
 次の形で `draft` の版として取り込む：
 
 ```json
@@ -209,7 +209,7 @@ npm run db:migrate
 npm run db:seed
 npm run snapshot -- public|preview
 npm run validate:work                               # work-clinical/1 の検証のみ
-npm run import:work                                 # 実研究20件の下書きを取込（未照合・AI下書き）
+npm run import:work                                 # 非公開の private-work-import/ の下書きを取込（未照合・AI下書き。模式データは -- --specimen）
 npm run import:reference -- <非公開ファイル>        # 基本概念（work-reference/1）を AI の版として取込。リポジトリ外のファイルのみ（ADR-0012）
 npm run reference:split -- <入力> <割付> <出力>     # 1概念のページを目録（クラスタ）のページへ分ける。すべて非公開ファイル（ADR-0013）
 npm run import:perspective -- <非公開ファイル>      # 論説の下書き（perspective-draft/1）を編集部署名の AI の版として取込（ADR-0013）

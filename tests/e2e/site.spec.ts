@@ -190,12 +190,13 @@ test('a bibliography-only record does not acquire invented outcomes', async ({ p
 });
 
 test('a known original-source discrepancy remains visible beside draft results', async ({ page }) => {
-  await page.goto('/evidence/?q=32453368');
+  // 模式データ（架空の研究。ADR-0016）の 97.5% 片側の区間と、原典の不一致の注記
+  await page.goto('/evidence/?q=99900002');
   await expect(page.locator('#ev-list > li')).toHaveCount(1);
   await page.locator('#ev-list .ev-row__title a').click();
   await expect(page.locator('table.outcomes')).toContainText('97.5%片側CI 0.92〜∞');
-  await expect(page.locator('.outcome-notes')).toContainText('本文Results/Table 3の95%CI下限1.0と抄録1.1が不一致');
-  await expect(page.locator('.outcome-notes a').first()).toHaveAttribute('href', 'https://pubmed.ncbi.nlm.nih.gov/32453368/');
+  await expect(page.locator('.outcome-notes')).toContainText('本文の表と抄録で区間の下限が異なる（架空の不一致）');
+  await expect(page.locator('.outcome-notes a').first()).toHaveAttribute('href', 'https://example.org/specimen/99900002');
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

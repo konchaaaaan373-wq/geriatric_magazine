@@ -1,6 +1,9 @@
 node_modules/
 /node_modules
 /private-reference/
+# 実研究の下書き（work-clinical/1・記事・自己検証）の置き場。公開リポジトリに入れない（ADR-0016）
+/private-work-import/
+/data/work-import/
 /reference-review-output/
 dist/
 .astro/

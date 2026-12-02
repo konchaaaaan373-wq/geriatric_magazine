@@ -1,0 +1,252 @@
+[
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:99900001",
+    "aliases": [
+      "crossref:10.5555/gm-specimen.1"
+    ],
+    "identifiers": {
+      "doi": "10.5555/gm-specimen.1",
+      "pmid": "99900001"
+    },
+    "title_original": "SPECIMEN 1 (synthetic test data, not a real study): intervention A versus usual care",
+    "journal": "Specimen Journal of Synthetic Test Data",
+    "publication_date": {
+      "value": "2021-06-01",
+      "precision": "day",
+      "raw": "2021 06 01"
+    },
+    "languages": [
+      "eng"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Randomized Controlled Trial"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "99900001",
+        "url": "https://example.org/specimen/99900001",
+        "retrieved_at": "2026-12-02T00:00:00.000Z",
+        "created_date": null,
+        "indexed_date": "2021-06-02",
+        "modified_date": "2021-06-02"
+      }
+    ],
+    "integrity_events": [],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:99900002",
+    "aliases": [
+      "crossref:10.5555/gm-specimen.2"
+    ],
+    "identifiers": {
+      "doi": "10.5555/gm-specimen.2",
+      "pmid": "99900002"
+    },
+    "title_original": "SPECIMEN 2 (synthetic test data, not a real study): intervention A versus usual care",
+    "journal": "Specimen Journal of Synthetic Test Data",
+    "publication_date": {
+      "value": "2021-06-01",
+      "precision": "day",
+      "raw": "2021 06 01"
+    },
+    "languages": [
+      "eng"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Randomized Controlled Trial"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "99900002",
+        "url": "https://example.org/specimen/99900002",
+        "retrieved_at": "2026-12-02T00:00:00.000Z",
+        "created_date": null,
+        "indexed_date": "2021-06-02",
+        "modified_date": "2021-06-02"
+      }
+    ],
+    "integrity_events": [],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:99900003",
+    "aliases": [
+      "crossref:10.5555/gm-specimen.3"
+    ],
+    "identifiers": {
+      "doi": "10.5555/gm-specimen.3",
+      "pmid": "99900003"
+    },
+    "title_original": "SPECIMEN 3 (synthetic test data, not a real study): intervention A versus usual care",
+    "journal": "Specimen Journal of Synthetic Test Data",
+    "publication_date": {
+      "value": "2021-06-01",
+      "precision": "day",
+      "raw": "2021 06 01"
+    },
+    "languages": [
+      "eng"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Randomized Controlled Trial"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "99900003",
+        "url": "https://example.org/specimen/99900003",
+        "retrieved_at": "2026-12-02T00:00:00.000Z",
+        "created_date": null,
+        "indexed_date": "2021-06-02",
+        "modified_date": "2021-06-02"
+      }
+    ],
+    "integrity_events": [
+      {
+        "kind": "correction",
+        "status": "candidate",
+        "target": {
+          "pmid": "99900003"
+        },
+        "evidence_url": "https://example.org/specimen/99900003/erratum",
+        "relation": "ErratumIn"
+      }
+    ],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:99900004",
+    "aliases": [
+      "crossref:10.5555/gm-specimen.4"
+    ],
+    "identifiers": {
+      "doi": "10.5555/gm-specimen.4",
+      "pmid": "99900004"
+    },
+    "title_original": "SPECIMEN 4 (synthetic test data, not a real study): intervention A versus usual care",
+    "journal": "Specimen Journal of Synthetic Test Data",
+    "publication_date": {
+      "value": "2021-06-01",
+      "precision": "day",
+      "raw": "2021 06 01"
+    },
+    "languages": [
+      "eng"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Randomized Controlled Trial"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "99900004",
+        "url": "https://example.org/specimen/99900004",
+        "retrieved_at": "2026-12-02T00:00:00.000Z",
+        "created_date": null,
+        "indexed_date": "2021-06-02",
+        "modified_date": "2021-06-02"
+      }
+    ],
+    "integrity_events": [
+      {
+        "kind": "correction",
+        "status": "candidate",
+        "target": {
+          "pmid": "99900004"
+        },
+        "evidence_url": "https://example.org/specimen/99900004/erratum",
+        "relation": "ErratumIn"
+      }
+    ],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  },
+  {
+    "schema_version": "work-metadata/1",
+    "record_id": "pubmed:99900005",
+    "aliases": [
+      "crossref:10.5555/gm-specimen.5"
+    ],
+    "identifiers": {
+      "doi": "10.5555/gm-specimen.5",
+      "pmid": "99900005"
+    },
+    "title_original": "SPECIMEN 5 (synthetic test data, not a real study): intervention A versus usual care",
+    "journal": "Specimen Journal of Synthetic Test Data",
+    "publication_date": {
+      "value": "2021-06-01",
+      "precision": "day",
+      "raw": "2021 06 01"
+    },
+    "languages": [
+      "eng"
+    ],
+    "publication_types": [
+      "Journal Article",
+      "Randomized Controlled Trial"
+    ],
+    "study_countries": [],
+    "sources": [
+      {
+        "provider": "pubmed",
+        "provider_id": "99900005",
+        "url": "https://example.org/specimen/99900005",
+        "retrieved_at": "2026-12-02T00:00:00.000Z",
+        "created_date": null,
+        "indexed_date": "2021-06-02",
+        "modified_date": "2021-06-02"
+      }
+    ],
+    "integrity_events": [],
+    "content_access": {
+      "abstract_stored": false,
+      "full_text_stored": false,
+      "ai_content_permission": "not_assessed",
+      "license_hint": null,
+      "oa_hint": null
+    },
+    "editorial_state": "candidate"
+  }
+]

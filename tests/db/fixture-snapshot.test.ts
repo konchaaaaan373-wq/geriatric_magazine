@@ -34,7 +34,7 @@ describe('fixture snapshot without a database server', () => {
     expect(pub.evidence).toHaveLength(0);
     expect(pub.articles).toHaveLength(0);
     expect(pub.internal ?? null).toBeNull();
-    expect(preview.meta.counts.evidence).toBe(39);
+    expect(preview.meta.counts.evidence).toBe(39 + 5); // 書誌39件＋模式の研究5件（実研究の下書きは入れない。ADR-0016）
     expect(preview.evidence.every((e) => e.summary === null || e.summary.human_approved === false)).toBe(true);
   });
 });

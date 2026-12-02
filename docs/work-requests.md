@@ -21,9 +21,9 @@
 |---|---|
 | `src/{http,sources,util,pubmed,crossref,europepmc,merge,queries}.ts` | `pipeline/collect/` |
 | `src/validate.ts` / 臨床の型 | `pipeline/import/work-clinical-validate.ts` / `work-types.ts` |
-| `data/` と `articles/{clinician,public}` | `data/work-import/` |
+| `data/` と `articles/{clinician,public}` | 非公開の受け渡し（Git 管理外の `private-work-import/`・Drive）。試験用は模式データ `data/specimen/work-import/`（ADR-0016） |
 | `tests/{connectors,http,clinical}.test.ts` | `tests/unit/collect-*.test.ts` / `work-clinical.test.ts`（vitest） |
 | `npm run validate:data` | `npm run validate:work` |
 | 状態ファイル・公開判定・Inbox 出力・試作サイト・ブリーフ生成 | 削除（DB と共通パイプラインで代替。対応表は ADR-0009） |
 
-臨床データを更新したら `npm run validate:work` を通してから PR にしてください。取込（`npm run import:work`）は人の照合前の下書きとして入り、人が照合した値は上書きされません。
+実研究の臨床データ・記事の下書きは PR にせず、非公開の受け渡しで渡してください（公開リポジトリに入ると CI の境界検査で止まります。ADR-0016）。受け渡す前に `npm run validate:work -- <フォルダ>` を通してください。取込（`npm run import:work`）は人の照合前の下書きとして入り、人が照合した値は上書きされません。
