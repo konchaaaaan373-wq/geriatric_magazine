@@ -42,6 +42,7 @@ npm run dev                   # http://localhost:4321（preview チャネル）
 ## ビルドと検査
 ```sh
 npm run gate                  # 完了の定義（境界検査・型・単体・DB・公開ビルド）を1段1行で。--e2e で画面も。ログは .cache/gate/
+npm run brief                 # 作業開始時の確認：main との差・開いている PR と同じファイルの変更・CI
 npm run ci:status             # いまのコミットの CI の結果を1件1行で。失敗した job は失敗した段の原因の行だけ
 npm run check                 # Astro + TypeScript の型検査
 npm run build                 # 公開版を dist/ に生成し、漏えい検査まで実行
