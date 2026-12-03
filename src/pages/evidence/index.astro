@@ -16,11 +16,11 @@ const years = [...new Set(all.map((e) => e.pub_date?.iso.slice(0, 4)).filter(Boo
 const langs = [...new Set(all.flatMap((e) => e.languages))];
 // 選択肢が1つ以下の条件（例：原文がすべて英語）は、選んでも結果が変わらないため出さない（UI-03）
 ---
-<Base title="最新エビデンス" section="evidence" description="老年医学の研究・レビュー・ガイドラインを、研究デザイン、テーマ、出版年で絞り込めます。" jsonLd={[breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '最新エビデンス', href: '/evidence/' }])]}>
+<Base title="最新研究" section="evidence" description="老年医学の研究・レビュー・ガイドラインを、研究デザイン、テーマ、出版年で絞り込めます。" jsonLd={[breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '最新研究', href: '/evidence/' }])]}>
   <div class="wrap">
     <header class="page-head">
       <p class="kicker">医療者向け<span class="kicker__en" lang="en">Evidence</span></p>
-      <h1>最新エビデンス</h1>
+      <h1>最新研究</h1>
       <p class="page-head__lead">
         {all.length ? '老年医学の研究を、テーマや研究デザインから探せます。原著へのリンクと、確認できた範囲を各研究に示します。' : '老年医学の研究を、原著へのリンクとともに紹介するページです。'}
       </p>

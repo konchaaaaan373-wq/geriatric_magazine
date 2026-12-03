@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest';
+import { isSearchable, siteSearch, type SiteItem } from '../../src/lib/site-search.ts';
+import type { IndexItem } from '../../src/lib/search.ts';
+import { buildSiteIndex, buildTopicIndex, pickFeaturedReference, type RefPageEntry } from '../../src/lib/home.ts';
+import type { AssetView, TopicView } from '../../pipeline/snapshot-types.ts';
+import type { CatalogPage, ReferenceCluster } from '../../pipeline/reference/catalog.ts';
+
+const ev = (o: Partial<IndexItem> & { id: string }): IndexItem => ({
+  t: '題', o: 'Title', d: 'ランダム化比較試験', dc: 'rct', y: '2024-01-01', dl: '2024年', j: 'J', lg: ['en'], tp: [], ids: [], r: true, ai: false, x: false, ...o,
+});
+const site: SiteItem[] = [
+  { k: 'reference', t: 'AWGS 2019診断基準', m: 'サルコペニア・診断基準', h: '/reference/sarcopenia/awgs-2019/', x: 'Sarcopenia' },
+  { k: 'reference', t: 'サルコペニアとは', m: 'サルコペニア・概念', h: '/reference/sarcopenia/', x: 'Sarcopenia' },
+  { k: 'reference', t: '高齢者の不適切処方の基準の比較', m: '薬剤・ポリファーマシー・比較', h: '/reference/medication/comparison/', x: 'Medication' },
+  { k: 'learn', t: '薬が多いと感じたら', m: 'ポリファーマシーと減処方', h: '/learn/many-medicines/', x: '' },
+  { k: 'topic', t: 'ポリファーマシーと減処方', m: 'テーマのページ', h: '/topics/polypharmacy/', x: 'Polypharmacy 薬剤・ポリファーマシー' },
+  { k: 'topic', t: 'フレイルと生活機能', m: 'テーマのページ', h: '/topics/frailty/', x: 'Frailty サルコペニア フレイル' },
+];
+const evidence = [
+  ev({ id: 'GME-000001', t: '多剤併用の高齢者への減処方', y: '2023-01-01', tp: ['polypharmacy'] }),
+  ev({ id: 'GME-000002', t: 'サルコペニアの運動介入', y: '2025-01-01', tp: ['frailty'], ids: ['35521829'] }),
+];
+const topicNames = { polypharmacy: 'ポリファーマシーと減処方', frailty: 'フレイルと生活機能' };
+
+describe('siteSearch', () => {
+  it('returns every kind in a fixed order and keeps zero-hit kinds for the screen', () => {
+    const g = siteSearch('サルコペニア', { site, evidence, topicNames });
+    expect(g.map((x) => x.kind)).toEqual(['reference', 'evidence', 'learn', 'topic']);
+    expect(g.map((x) => x.total)).toEqual([2, 1, 0, 1]);
+  });
+
+  it('puts items whose title contains the query before items matched only by metadata', () => {
+    const [ref] = siteSearch('サルコペニア', { site, evidence, topicNames });
+    expect(ref!.items.map((x) => (x as SiteItem).t)).toEqual(['サルコペニアとは', 'AWGS 2019診断基準']);
+  });
+
+  it('expands synonyms across kinds (多剤併用 → ポリファーマシー / polypharmacy)', () => {
+    const g = siteSearch('多剤併用', { site, evidence, topicNames });
+    const by = Object.fromEntries(g.map((x) => [x.kind, x.total]));
+    expect(by['evidence']).toBe(1);
+    expect(by['learn']).toBe(1);
+    expect(by['topic']).toBe(1);
+    expect(by['reference']).toBe(1);
+  });
+
+  it('finds studies by identifier, newest first, and limits each kind unless narrowed', () => {
+    expect(siteSearch('35521829', { site, evidence, topicNames }).find((x) => x.kind === 'evidence')!.items).toHaveLength(1);
+    const many = Array.from({ length: 12 }, (_, i) => ev({ id: `GME-1000${String(i).padStart(2, '0')}`, t: `フレイル研究${i}`, y: `20${10 + i}-01-01` }));
+    const all = siteSearch('フレイル', { site, evidence: many, topicNames }).find((x) => x.kind === 'evidence')!;
+    expect(all.total).toBe(12);
+    expect(all.items).toHaveLength(5);
+    expect((all.items[0] as IndexItem).y).toBe('2021-01-01');
+    const one = siteSearch('フレイル', { site, evidence: many, topicNames, kind: 'evidence' });
+    expect(one).toHaveLength(1);
+    expect(one[0]!.items).toHaveLength(12);
+  });
+
+  it('returns nothing for an empty query', () => {
+    expect(siteSearch('  ', { site, evidence })).toEqual([]);
+  });
+
+  it('is searchable only when a published reference page, study or article exists (topics alone do not count)', () => {
+    expect(isSearchable({ reference: 0, evidence: 0, learn: 0 })).toBe(false);
+    expect(isSearchable({ reference: 1, evidence: 0, learn: 0 })).toBe(true);
+    expect(isSearchable({ reference: 0, evidence: 0, learn: 2 })).toBe(true);
+  });
+});
+
+// ---- トップの組み立て ----
+const asset = (slug: string, o: Partial<AssetView> = {}): AssetView => ({
+  asset_id: slug, asset_kind: 'concept', audience: 'professional', slug, topic_id: null, title: slug, dek: null, sections: [], extra: {},
+  evidence_ids: [], editorial_status: 'published', human_approved: true, version_no: 1, created_by_kind: 'human', updated_at: '2026-01-01T00:00:00Z', hold_reason: null, ...o,
+});
+const page = (id: string, priority: 1 | 2 | 3, type: CatalogPage['type'] = 'overview'): CatalogPage => ({ id, type, segment: id, title: `目録：${id}`, intent: '', priority });
+const cluster = (id: string, topic_ids: string[], pages: CatalogPage[] = []): ReferenceCluster =>
+  ({ id, name: `領域${id}`, name_en: id, scope: '', topic_ids, criteria_sets: [], pages, stage: 'active' });
+const entry = (c: ReferenceCluster, p: CatalogPage, a?: AssetView): RefPageEntry => ({ cluster: c, page: p, path: `/reference/${c.id}/${p.segment}/`, asset: a });
+const topic = (topic_id: string, o: Partial<TopicView> = {}): TopicView => ({ topic_id, name_ja: `テーマ${topic_id}`, name_en: null, sort_order: 0, page: null, evidence_ids: [], article_ids: [], ...o });
+
+describe('pickFeaturedReference', () => {
+  const a = cluster('a', ['t1']);
+  const b = cluster('b', ['t2']);
+  it('shows only pages with a version, priority first, one per area before a second from the same area', () => {
+    const entries = [
+      entry(a, page('a1', 1), asset('a1', { revisions: [{ version_no: 1, published_at: '2026-01-01T00:00:00Z' }] })),
+      entry(a, page('a2', 1), asset('a2', { revisions: [{ version_no: 1, published_at: '2026-03-01T00:00:00Z' }] })),
+      entry(a, page('a3', 1)),
+      entry(b, page('b1', 2), asset('b1')),
+      entry(b, page('b2', 1), asset('b2', { revisions: [{ version_no: 2, published_at: '2026-02-01T00:00:00Z' }] })),
+    ];
+    expect(pickFeaturedReference(entries, 6).map((e) => e.page.id)).toEqual(['a2', 'b2', 'a1', 'b1']);
+    expect(pickFeaturedReference(entries, 2).map((e) => e.page.id)).toEqual(['a2', 'b2']);
+  });
+  it('is empty while nothing is published', () => {
+    expect(pickFeaturedReference([entry(a, page('a1', 1))])).toEqual([]);
+  });
+});
+
+describe('buildTopicIndex', () => {
+  it('places each area once, under the first listed topic it maps to, and links to the catalog anchor until a page is published', () => {
+    const topics = [topic('cga'), topic('frailty')];
+    const clusters = [cluster('sarcopenia', ['sarcopenia', 'frailty']), cluster('frailty', ['frailty']), cluster('cga', ['cga']), cluster('falls', ['falls'])];
+    const { rows, unmatched } = buildTopicIndex(topics, clusters, (c) => (c.id === 'cga' ? 2 : 0));
+    expect(rows.map((r) => [r.topic.topic_id, r.clusters.map((c) => c.id)])).toEqual([['cga', ['cga']], ['frailty', ['sarcopenia', 'frailty']]]);
+    expect(rows[0]!.clusters[0]!.href).toBe('/reference/cga/');
+    expect(rows[1]!.clusters[0]!.href).toBe('/reference/#sarcopenia');
+    expect(unmatched.map((c) => c.id)).toEqual(['falls']);
+  });
+});
+
+describe('buildSiteIndex', () => {
+  const c = cluster('a', ['t1'], [page('a1', 1, 'criteria')]);
+  const input = (preview: boolean) => ({
+    reference: [entry(c, c.pages[0]!, asset('a1', { title: 'A基準', editorial_status: preview ? 'draft' : 'published', human_approved: !preview })), entry(c, page('a2', 1))],
+    articles: [asset('art', { asset_kind: 'article', title: '記事', topic_id: 't1' })],
+    topics: [topic('t1', { name_ja: 'テーマ1', evidence_ids: ['GME-000001'] })],
+    clusters: [c],
+    preview,
+  });
+  it('indexes only pages that have a version, with readable kinds and links', () => {
+    const idx = buildSiteIndex(input(false));
+    expect(idx.map((x) => [x.k, x.h])).toEqual([['reference', '/reference/a/a1/'], ['learn', '/learn/art/'], ['topic', '/topics/t1/']]);
+    expect(idx.find((x) => x.k === 'topic')!.m).toBe('研究 1件');
+    expect(idx.some((x) => x.st)).toBe(false);
+  });
+  it('marks editorial state only in the preview index', () => {
+    expect(buildSiteIndex(input(true)).find((x) => x.k === 'reference')!.st).toEqual({ label: '下書き（未監修）', tone: 'draft' });
+  });
+});

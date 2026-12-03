@@ -92,6 +92,19 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
       if (!it.r && !(it.c && cardApproved.has(it.id))) add('evidence/index.json', 'search-index-unreviewed-flag', it.id);
     }
   }
+  // 横断検索の索引（研究以外）：リンク先は承認済みのページだけ。編集状態（st）は試作版だけのもの
+  const siteIdxPath = join(dist, 'search', 'index.json');
+  if (existsSync(siteIdxPath)) {
+    const idx = JSON.parse(readFileSync(siteIdxPath, 'utf8')) as { k: string; h: string; st?: unknown }[];
+    const topicPaths = new Set(snap.topics.map((t) => `/topics/${t.topic_id}/`));
+    for (const it of idx) {
+      if (it.st !== undefined) add('search/index.json', 'search-index-state', it.h);
+      const ok = it.k === 'reference' ? allowedReference.has(it.h) && it.h !== '/reference/'
+        : it.k === 'learn' ? approvedSlugs.has(it.h.replace(/^\/learn\/([^/]+)\/$/, '$1'))
+          : it.k === 'topic' ? topicPaths.has(it.h) : false;
+      if (!ok) add('search/index.json', 'search-index-unapproved', `${it.k} ${it.h}`);
+    }
+  }
   const robots = existsSync(join(dist, 'robots.txt')) ? readFileSync(join(dist, 'robots.txt'), 'utf8') : '';
   if (!allowIndexing && !/Disallow: \/\s*$/m.test(robots)) add('robots.txt', 'robots-open', 'robots.txt must disallow all before launch approval');
   const sitemap = existsSync(join(dist, 'sitemap.xml')) ? readFileSync(join(dist, 'sitemap.xml'), 'utf8') : '';

@@ -116,7 +116,7 @@ describe('publishing path from a bibliographic card to the public build (regress
     expect(html).toMatch(/<meta name="robots" content="noindex/);
     const lds = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((m) => JSON.parse(m[1]!) as { '@type': string; itemListElement?: { name: string }[] });
     const crumbs = lds.find((x) => x['@type'] === 'BreadcrumbList')!.itemListElement!.map((x) => x.name);
-    expect(crumbs).toEqual(['ホーム', '最新エビデンス', snap.evidence[0]!.title_original]);
+    expect(crumbs).toEqual(['ホーム', '最新研究', snap.evidence[0]!.title_original]);
     for (const id of [ids.b, ids.c]) expect(existsSync(join(dist, 'evidence', id))).toBe(false);
   });
 

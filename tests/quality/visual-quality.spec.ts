@@ -2,7 +2,8 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const specimen = process.env['QUALITY_BUILD'] === 'specimen';
-const pages = ['/', '/reference/', '/perspectives/', '/evidence/', '/learn/', '/topics/', '/topics/cga/', ...(specimen ? [
+const pages = ['/', '/search/', '/reference/', '/perspectives/', '/evidence/', '/learn/', '/topics/', '/topics/cga/', ...(specimen ? [
+  '/search/?q=%E8%A1%A8%E7%A4%BA',
   '/evidence/SPECIMEN-001/', '/learn/layout-reading/',
   '/reference/specimen/', '/reference/specimen/criteria-2/', '/reference/specimen/criteria-1/', '/reference/specimen/comparison/', '/perspectives/specimen-review/',
 ] : [])];
@@ -23,6 +24,29 @@ for (const width of [320, 390, 720, 1440]) {
   });
 }
 
+// P0（2026-12-03）：スマートフォンでヒーローが高くなりすぎない。題・説明・入口のあとに、次の節の見出しが最初の画面に入る
+for (const width of [320, 390]) {
+  test(`${width}px: the hero stays short and the next section starts on the first screen (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    const hero = await page.locator('.hero').boundingBox();
+    expect(hero!.height).toBeLessThanOrEqual(400);
+    const next = await page.locator('main h2').first().boundingBox();
+    expect(next!.y + next!.height, 'first section heading').toBeLessThanOrEqual(844);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('ひらかれた老年医学へ。');
+  });
+}
+
+// 文字の拡大（ブラウザの文字サイズ200%相当）でも横にはみ出さず、題と入口が読める
+test('text enlarged to 200% keeps the home and search readable without horizontal scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const p of ['/', '/search/', '/reference/']) {
+    await page.goto(p);
+    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), p).toBeLessThanOrEqual(0);
+  }
+});
+
 // 夜の配色（prefers-color-scheme: dark）も同じ WCAG 規則で確かめる（docs/design/direction.md：暖色の暗色）
 for (const width of [390, 1440]) {
   test(`${width}px dark scheme: WCAG rules (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
@@ -41,9 +65,15 @@ test('public empty screens remove nonfunctional filters and repeated states', as
   await page.goto('/');
   await expect(page.getByRole('search')).toHaveCount(0);
   await expect(page.getByText('原著との照合と監修を終えた研究から掲載します。')).toBeVisible();
-  // 公開0件でも、三本柱の入口と準備中のページ名は見える。未承認ページへのリンクはない
-  await expect(page.getByRole('region', { name: '基本概念・基準' }).getByText('AWGS 2025診断基準')).toBeVisible();
+  // 公開0件：検索欄・検索への導線は出さない。テーマの索引から基準の領域（目録の該当箇所）へたどれる。未承認ページへのリンクはない
+  await expect(page.locator('.header-search')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'テーマから探す' }).getByRole('link', { name: 'サルコペニア' })).toHaveAttribute('href', '/reference/#sarcopenia');
   await expect(page.locator('a[href^="/reference/sarcopenia"]')).toHaveCount(0);
+  // 読みものは予告の1行だけ（空の大きな箱を置かない）
+  await expect(page.locator('.home-learn__body')).toHaveCount(0);
+  await page.goto('/search/');
+  await expect(page.getByRole('search')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: '基本概念・基準の目次' })).toBeVisible();
   await page.goto('/evidence/');
   await expect(page.locator('#filters')).toBeHidden();
   await expect(page.locator('#pager')).toBeHidden();
@@ -82,6 +112,14 @@ test('failed search fetch preserves readable rows and explains the problem', asy
   await expect(page.locator('#search-error')).toBeVisible();
   await expect(page.locator('#ev-list > li')).toHaveCount(12);
   await expect(page.locator('#f-q')).toBeDisabled();
+});
+
+test('failed site search fetch keeps the form and explains the problem', async ({ page }) => {
+  test.skip(!specimen);
+  await page.route('**/search/index.json', (route) => route.abort());
+  await page.goto('/search/?q=%E8%A1%A8%E7%A4%BA');
+  await expect(page.locator('#s-error')).toBeVisible();
+  await expect(page.locator('#s-q')).toBeVisible();
 });
 
 test('synthetic results keep exact intervals and never pretend human verification', async ({ page }) => {

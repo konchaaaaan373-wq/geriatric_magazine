@@ -44,11 +44,11 @@ const aiScope = e.summary?.extra['verification_scope'];
 const locatorText = (o: EvidenceView['outcomes'][number], key: string) => typeof o.locator?.[key] === 'string' ? String(o.locator[key]) : '';
 const path = `/evidence/${e.evidence_id}/`;
 // 構造化データのパンくず（ADR-0013）。表示の「現在地」は研究IDで短く示し、構造化データは題名で示す
-const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '最新エビデンス', href: '/evidence/' }, { label: e.title_ja?.text ?? e.title_original, href: path }])];
+const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '最新研究', href: '/evidence/' }, { label: e.title_ja?.text ?? e.title_original, href: path }])];
 ---
 <Base title={e.title_ja?.text ?? e.title_original} section="evidence" description={`${e.design?.label_ja ?? '研究'}：${e.title_original}`} canonicalPath={path} jsonLd={jsonLd}>
   <article class="wrap ev">
-    <nav class="crumbs" aria-label="現在地"><a href="/evidence/">最新エビデンス</a> <span aria-hidden="true">›</span> <span class="num">{e.evidence_id}</span></nav>
+    <nav class="crumbs" aria-label="現在地"><a href="/evidence/">最新研究</a> <span aria-hidden="true">›</span> <span class="num">{e.evidence_id}</span></nav>
     <header class="ev__head">
       <p class="kicker">{e.design?.label_ja ?? '研究デザイン未分類'}</p>
       <h1 class="ev__title">{e.title_ja?.text ?? e.title_original}</h1>
