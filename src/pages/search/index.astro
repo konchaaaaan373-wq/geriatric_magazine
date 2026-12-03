@@ -71,6 +71,11 @@ const kinds = KIND_ORDER.filter((k) => countOf[k] > 0);
     const siteKeys = new Map<SiteItem, SearchKeys>();
     const evidenceKeys = new Map<string, SearchKeys>();
     let loaded = false;
+    // 読み込み前に検索を求められたら、読み込み後にその検索を行う（黙って捨てない）
+    let wanted = false;
+    // 読み込み前に語や種類を変えたら、URL の値で上書きしない
+    let touched = false;
+    status.textContent = '検索データを読み込んでいます…';
 
     const el = (tag: string, cls?: string, text?: string) => {
       const n = document.createElement(tag);
@@ -129,13 +134,15 @@ const kinds = KIND_ORDER.filter((k) => countOf[k] > 0);
     }
 
     function render(push: boolean) {
-      if (!loaded) return;
+      if (!loaded) { if (push) wanted = true; return; }
       const { q, kind } = read();
       if (push) {
         const p = new URLSearchParams();
         if (q) p.set('q', q);
         if (kind) p.set('kind', kind);
-        history.replaceState(null, '', p.size ? `?${p}` : location.pathname);
+        // URLSearchParams.size は Safari 17 未満にないため、文字列の有無で判断する
+        const qs = p.toString();
+        history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
       }
       if (!q) { out.replaceChildren(); status.textContent = '探したい語を入力してください。'; return; }
       const groups = siteSearch(q, { site, evidence, kind, siteKeys, evidenceKeys, groups: cfg.synonyms, topicNames: cfg.topicNames })
@@ -162,15 +169,18 @@ const kinds = KIND_ORDER.filter((k) => countOf[k] > 0);
       for (const it of site) siteKeys.set(it, siteKey(it));
       for (const it of evidence) evidenceKeys.set(it.id, searchKey(it, cfg.topicNames));
       loaded = true;
-      const params = new URLSearchParams(location.search);
-      if (!input.value) input.value = params.get('q') ?? '';
-      const k = params.get('kind');
-      if (k) { const r = fm.querySelector(`input[name="kind"][value="${CSS.escape(k)}"]`) as HTMLInputElement | null; if (r) r.checked = true; }
-      render(false);
+      if (!touched) {
+        const params = new URLSearchParams(location.search);
+        if (!input.value) input.value = params.get('q') ?? '';
+        const k = params.get('kind');
+        if (k) { const r = fm.querySelector(`input[name="kind"][value="${CSS.escape(k)}"]`) as HTMLInputElement | null; if (r) r.checked = true; }
+      }
+      render(wanted);
     }
 
     fm.addEventListener('submit', (ev) => { ev.preventDefault(); render(true); });
-    fm.addEventListener('change', (ev) => { if ((ev.target as HTMLInputElement).name === 'kind') render(true); });
+    fm.addEventListener('input', () => { if (!loaded) touched = true; });
+    fm.addEventListener('change', (ev) => { if (!loaded) touched = true; if ((ev.target as HTMLInputElement).name === 'kind') render(true); });
     init().catch(() => { document.getElementById('s-error')!.hidden = false; status.textContent = ''; });
   }
 </script>

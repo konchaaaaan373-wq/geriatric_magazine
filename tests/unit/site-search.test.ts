@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isSearchable, siteSearch, type SiteItem } from '../../src/lib/site-search.ts';
 import type { IndexItem } from '../../src/lib/search.ts';
-import { buildSiteIndex, buildTopicIndex, pickFeaturedReference, type RefPageEntry } from '../../src/lib/home.ts';
+import { buildSiteIndex, buildTopicIndex, pickFeaturedReference, topicCounts, topicIndexLead, type RefPageEntry } from '../../src/lib/home.ts';
 import type { AssetView, TopicView } from '../../pipeline/snapshot-types.ts';
 import type { CatalogPage, ReferenceCluster } from '../../pipeline/reference/catalog.ts';
 
@@ -9,10 +9,10 @@ const ev = (o: Partial<IndexItem> & { id: string }): IndexItem => ({
   t: '題', o: 'Title', d: 'ランダム化比較試験', dc: 'rct', y: '2024-01-01', dl: '2024年', j: 'J', lg: ['en'], tp: [], ids: [], r: true, ai: false, x: false, ...o,
 });
 const site: SiteItem[] = [
-  { k: 'reference', t: 'AWGS 2019診断基準', m: 'サルコペニア・診断基準', h: '/reference/sarcopenia/awgs-2019/', x: 'Sarcopenia' },
-  { k: 'reference', t: 'サルコペニアとは', m: 'サルコペニア・概念', h: '/reference/sarcopenia/', x: 'Sarcopenia' },
-  { k: 'reference', t: '高齢者の不適切処方の基準の比較', m: '薬剤・ポリファーマシー・比較', h: '/reference/medication/comparison/', x: 'Medication' },
-  { k: 'learn', t: '薬が多いと感じたら', m: 'ポリファーマシーと減処方', h: '/learn/many-medicines/', x: '' },
+  { k: 'reference', t: 'AWGS 2019診断基準', m: 'サルコペニア・診断基準', h: '/reference/sarcopenia/awgs-2019/', x: 'サルコペニア 診断基準 Sarcopenia' },
+  { k: 'reference', t: 'サルコペニアとは', m: 'サルコペニア・概念', h: '/reference/sarcopenia/', x: 'サルコペニア 概念 Sarcopenia' },
+  { k: 'reference', t: '高齢者の不適切処方の基準の比較', m: '薬剤・ポリファーマシー・比較', h: '/reference/medication/comparison/', x: '薬剤・ポリファーマシー 比較 Medication' },
+  { k: 'learn', t: '薬が多いと感じたら', m: 'ポリファーマシーと減処方', h: '/learn/many-medicines/', x: 'ポリファーマシーと減処方' },
   { k: 'topic', t: 'ポリファーマシーと減処方', m: 'テーマのページ', h: '/topics/polypharmacy/', x: 'Polypharmacy 薬剤・ポリファーマシー' },
   { k: 'topic', t: 'フレイルと生活機能', m: 'テーマのページ', h: '/topics/frailty/', x: 'Frailty サルコペニア フレイル' },
 ];
@@ -53,6 +53,26 @@ describe('siteSearch', () => {
     const one = siteSearch('フレイル', { site, evidence: many, topicNames, kind: 'evidence' });
     expect(one).toHaveLength(1);
     expect(one[0]!.items).toHaveLength(12);
+  });
+
+  it('does not match the generated display line (counts such as 「研究 12件」), only the title and keywords', () => {
+    const items: SiteItem[] = [
+      { k: 'topic', t: '転倒', m: '研究 12件・読みもの 3本', h: '/topics/falls/', x: 'Falls' },
+      { k: 'learn', t: '家での過ごし方', m: '一般向け', h: '/learn/home/', x: '' },
+    ];
+    const by = (q: string) => Object.fromEntries(siteSearch(q, { site: items, evidence: [] }).map((g) => [g.kind, g.total]));
+    expect(by('研究')['topic']).toBe(0);
+    expect(by('一般向け')['learn']).toBe(0);
+    expect(by('falls')['topic']).toBe(1);
+  });
+
+  it('ranks a title that contains a synonym of the query like a title match', () => {
+    const items: SiteItem[] = [
+      { k: 'reference', t: '処方の基準', m: '', h: '/reference/a/', x: 'ポリファーマシー' },
+      { k: 'reference', t: '高齢者のポリファーマシーの基準', m: '', h: '/reference/b/', x: '' },
+    ];
+    const [ref] = siteSearch('多剤併用', { site: items, evidence: [] });
+    expect(ref!.items.map((x) => (x as SiteItem).h)).toEqual(['/reference/b/', '/reference/a/']);
   });
 
   it('returns nothing for an empty query', () => {
@@ -105,6 +125,35 @@ describe('buildTopicIndex', () => {
     expect(rows[0]!.clusters[0]!.href).toBe('/reference/cga/');
     expect(rows[1]!.clusters[0]!.href).toBe('/reference/#sarcopenia');
     expect(unmatched.map((c) => c.id)).toEqual(['falls']);
+    // sarcopenia は frailty の行にだけ並ぶが、テーマのページの案内（referenced）は topic_ids のとおり
+    expect(rows.map((r) => r.referenced)).toEqual([true, true]);
+  });
+});
+
+describe('topicIndexLead / topicCounts', () => {
+  const row = (id: string, over: { referenced?: boolean; published?: number; evidence?: number; articles?: number } = {}) => ({
+    topic: topic(id, { evidence_ids: Array.from({ length: over.evidence ?? 0 }, (_, i) => `GME-${i}`), article_ids: Array.from({ length: over.articles ?? 0 }, (_, i) => `a${i}`) }),
+    clusters: over.published === undefined ? [] : [{ id, name: id, href: `/reference/${id}/`, published: over.published }],
+    referenced: over.referenced ?? over.published !== undefined,
+  });
+  it('says nothing when there are no topics', () => {
+    expect(topicIndexLead([])).toBe('');
+  });
+  it('with nothing published, promises reference plans only for topics whose page shows them', () => {
+    expect(topicIndexLead([row('a', { published: 0 }), row('b', { published: 0 })])).toBe('老年医学でよく扱う2つのテーマです。各テーマのページに、基本概念・基準の掲載予定をまとめています。');
+    expect(topicIndexLead([row('a', { published: 0 }), row('b')])).toBe('老年医学でよく扱う2つのテーマです。うち1つのテーマのページに、基本概念・基準の掲載予定をまとめています。');
+    expect(topicIndexLead([row('a'), row('b')])).toBe('老年医学でよく扱う2つのテーマです。');
+    expect(topicIndexLead(Array.from({ length: 12 }, (_, i) => row(`t${i}`, { published: 0 })))).toMatch(/^老年医学でよく扱う12のテーマです。/);
+  });
+  it('names only the kinds that exist once something is published', () => {
+    expect(topicIndexLead([row('a', { published: 1 }), row('b')])).toBe('テーマごとに、基本概念・基準をまとめています。');
+    expect(topicIndexLead([row('a', { evidence: 3 })])).toBe('テーマごとに、研究をまとめています。');
+    expect(topicIndexLead([row('a', { published: 2, evidence: 1 }), row('b', { articles: 1 })])).toBe('テーマごとに、基本概念・基準・研究・読みものをまとめています。');
+  });
+  it('omits kinds with zero items from the count line', () => {
+    expect(topicCounts(row('a', { evidence: 1200 }).topic)).toBe('研究 1,200件');
+    expect(topicCounts(row('a', { articles: 2 }).topic)).toBe('読みもの 2本');
+    expect(topicCounts(row('a').topic)).toBe('');
   });
 });
 
@@ -122,6 +171,9 @@ describe('buildSiteIndex', () => {
     expect(idx.map((x) => [x.k, x.h])).toEqual([['reference', '/reference/a/a1/'], ['learn', '/learn/art/'], ['topic', '/topics/t1/']]);
     expect(idx.find((x) => x.k === 'topic')!.m).toBe('研究 1件');
     expect(idx.some((x) => x.st)).toBe(false);
+    // 表示用の m は検索しないため、領域名・ページの種類・テーマ名は x に入れる
+    expect(idx.find((x) => x.k === 'reference')!.x).toContain('領域a');
+    expect(idx.find((x) => x.k === 'learn')!.x).toContain('テーマ1');
   });
   it('marks editorial state only in the preview index', () => {
     expect(buildSiteIndex(input(true)).find((x) => x.k === 'reference')!.st).toEqual({ label: '下書き（未監修）', tone: 'draft' });

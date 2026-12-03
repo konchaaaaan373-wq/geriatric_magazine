@@ -6,7 +6,7 @@
  * - 語の扱い（正規化・同義語・略語・AND）は src/lib/search.ts と同じ
  * 形態素解析・全文検索は行わない。本文まで探す必要が出たら Pagefind 等を検討する（ADR-0004）。
  */
-import { expandQuery, filterAndSort, matchesTerms, normalizeForSearch, textKeys, type IndexItem, type SearchKeys } from './search.ts';
+import { expandQuery, filterAndSort, matchesTerms, normalizeForSearch, textKeys, type IndexItem, type SearchKeys, type Term } from './search.ts';
 import { SYNONYM_GROUPS, type SynonymGroups } from './search-vocab.ts';
 
 export type SiteKind = 'reference' | 'evidence' | 'learn' | 'topic';
@@ -18,9 +18,9 @@ export const KIND_LABEL: Record<SiteKind, string> = { reference: '基本概念�
 export interface SiteItem {
   k: Exclude<SiteKind, 'evidence'>;
   t: string;          // 題
-  m: string;          // 補足の表示（領域・ページの種類・対象など）
+  m: string;          // 補足の表示（領域・ページの種類・件数など）。検索の対象にしない（「研究 12件」などの生成した文言に当てないため）
   h: string;          // リンク先
-  x: string;          // 表示しない検索語（英名・領域名・テーマ名など）
+  x: string;          // 検索だけに使う語（領域名・ページの種類・英名・テーマ名など）
   /** 試作版だけ：編集の状態の表示（公開版には付けない。公開版の項目はすべて人の承認済み） */
   st?: { label: string; tone: string };
 }
@@ -41,12 +41,15 @@ export interface SiteSearchInput {
   topicNames?: Record<string, string>;
 }
 
-export const siteKey = (it: SiteItem): SearchKeys => textKeys(`${it.t} ${it.m} ${it.x}`);
+export const siteKey = (it: SiteItem): SearchKeys => textKeys(`${it.t} ${it.x}`);
 
-/** 題そのものに語が含まれる項目を先に（同じ順位なら索引の順＝編集上の順） */
-function rank(it: SiteItem, whole: string): number {
-  const t = normalizeForSearch(it.t);
-  return t === whole ? 0 : t.includes(whole) ? 1 : 2;
+/**
+ * 題が語と一致する項目を最初に、題に語（同義語を含む）がすべて入っている項目を次に、それ以外を後に。
+ * 同じ順位なら索引の順（＝編集上の順）。「多剤併用」で探したとき、題に「ポリファーマシー」とある項目も題の一致として扱う。
+ */
+function rank(it: SiteItem, whole: string, terms: Term[][]): number {
+  const k = textKeys(it.t);
+  return k.c === whole ? 0 : matchesTerms(k, terms) ? 1 : 2;
 }
 
 /**
@@ -67,7 +70,7 @@ export function siteSearch(q: string, input: SiteSearchInput): SiteGroup[] {
     const hits = input.site
       .filter((it) => it.k === kind)
       .filter((it) => matchesTerms(input.siteKeys?.get(it) ?? siteKey(it), terms))
-      .map((it, i) => ({ it, i, r: rank(it, whole) }))
+      .map((it, i) => ({ it, i, r: rank(it, whole, terms) }))
       .sort((a, b) => a.r - b.r || a.i - b.i)
       .map((x) => x.it);
     return { kind, total: hits.length, items: hits.slice(0, cap) };

@@ -179,6 +179,23 @@ test('search narrows to one kind, keeps it in the URL, and says when nothing mat
   await expect(page.locator('#s-status')).toContainText('該当するものはありません');
 });
 
+test('a search asked for before the search data arrives runs once it arrives, with the words and kind chosen meanwhile', async ({ page }) => {
+  // 索引の到着を止めておき、その間に語と種類を変えて検索する（URL の値で上書きしない・検索を黙って捨てない）
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/search/index.json', async (route) => { await held; await route.continue(); });
+  await page.goto('/search/?q=zzzzqqq&kind=topic');
+  await expect(page.locator('#s-status')).toHaveText('検索データを読み込んでいます…');
+  await page.getByRole('radio', { name: /^すべて/ }).check();
+  await page.fill('#s-q', 'フレイル');
+  await page.keyboard.press('Enter');
+  release();
+  await expect(page.getByRole('region', { name: 'テーマ' }).locator('.site-hit').first()).toBeVisible();
+  await expect(page.locator('#s-q')).toHaveValue('フレイル');
+  await expect(page.getByRole('radio', { name: /^すべて/ })).toBeChecked();
+  await expect(page).toHaveURL(/\?q=%E3%83%95%E3%83%AC%E3%82%A4%E3%83%AB$/);
+});
+
 test('preview labels unreviewed material on every evidence row', async ({ page }) => {
   await page.goto('/evidence/');
   const rows = page.locator('#ev-list > li');

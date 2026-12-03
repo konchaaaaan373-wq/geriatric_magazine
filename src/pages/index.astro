@@ -18,6 +18,7 @@ import { buildTopicIndex, lastPublished, pickFeaturedReference } from '../lib/ho
 import { referenceEntries, searchCounts } from '../lib/site-data';
 import { isSearchable, KIND_LABEL } from '../lib/site-search';
 import { websiteJsonLd } from '../lib/seo';
+import { formatUpdated } from '../lib/labels';
 import { pageTypeLabel } from '../../pipeline/reference/catalog';
 import { FORMAT_LABEL, type PerspectiveContent } from '../../pipeline/perspective/content';
 import { PERSPECTIVE_PLANS } from '../../pipeline/perspective/plan';
@@ -43,7 +44,6 @@ const indexFirst = featured.length === 0 && total === 0;
 const nf = (n: number) => n.toLocaleString('ja-JP');
 const scopeKinds = ([['reference', counts.reference, 'ページ'], ['evidence', counts.evidence, '件'], ['learn', counts.learn, '本'], ['topic', counts.topic, '件']] as const).filter(([, n]) => n > 0);
 const scope = scopeKinds.map(([k, n, unit]) => `${KIND_LABEL[k]} ${nf(n)}${unit}`).join('・');
-const dateJa = (iso: string) => { const d = new Date(iso); return `${d.getUTCFullYear()}年${d.getUTCMonth() + 1}月${d.getUTCDate()}日`; };
 
 // 論説は事業化まで入口に出さない（2026-12-01 の本人の方針。公開版では承認済みの論説があるときだけ）
 const showPerspectives = perspectivesVisible();
@@ -95,7 +95,7 @@ const anatomy = [
             <h3 class="ref-feature__title"><a href={e.path}>{e.asset.title}</a></h3>
             <p class="ref-feature__meta">
               {e.asset.human_approved
-                ? <span>第{e.asset.version_no}版・{dateJa(lastPublished(e.asset))}{e.asset.version_no > 1 ? '改訂' : '公開'}</span>
+                ? <span>第{e.asset.version_no}版・{formatUpdated(lastPublished(e.asset))}{e.asset.version_no > 1 ? '改訂' : '公開'}</span>
                 : <Status status={e.asset.editorial_status} />}
             </p>
           </li>

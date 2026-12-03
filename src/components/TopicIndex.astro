@@ -6,29 +6,27 @@
  * 領域へのリンクは、表示できるページがあれば /reference/{id}/、なければ目録の該当箇所（/reference/#{id}）。
  */
 import ThemeGlyph from './ThemeGlyph.astro';
-import type { TopicRow } from '../lib/home';
+import { topicCounts, topicIndexLead, type TopicRow } from '../lib/home';
 interface Props { rows: TopicRow[]; unmatched: TopicRow['clusters']; planned: string[] }
 const { rows, unmatched, planned } = Astro.props;
-const hasContent = rows.some(({ topic }) => topic.evidence_ids.length > 0 || topic.article_ids.length > 0);
+// 導入文はいまあるものだけを書く（src/lib/home.ts の topicIndexLead）。テーマが一つもなければこの節を出さない
+const lead = topicIndexLead(rows);
 ---
+{rows.length > 0 && (
 <section class="home-topics" aria-labelledby="h-topics">
   <div class="wrap">
     <div class="section-head">
       <h2 id="h-topics">テーマから探す</h2>
       <a class="section-head__more" href="/topics/">テーマ一覧</a>
     </div>
-    <p class="home-topics__lead">{hasContent
-      ? 'テーマごとに、基本概念・基準と研究・読みものをまとめています。'
-      : `老年医学でよく扱う${rows.length < 10 ? `${rows.length}つ` : rows.length}のテーマです。各テーマのページに、基本概念・基準の掲載予定をまとめています。`}</p>
+    <p class="home-topics__lead">{lead}</p>
     <ul class="plain-list topic-index">
       {rows.map(({ topic, clusters }) => (
         <li class="topic-index__row">
           <ThemeGlyph name={topic.topic_id} class="topic-index__glyph" />
           <div class="topic-index__body">
             <h3 class="topic-index__name"><a href={`/topics/${topic.topic_id}/`}>{topic.name_ja}</a></h3>
-            {(topic.evidence_ids.length > 0 || topic.article_ids.length > 0) && (
-              <p class="topic-index__count">研究 {topic.evidence_ids.length.toLocaleString('ja-JP')}件・読みもの {topic.article_ids.length}本</p>
-            )}
+            {topicCounts(topic) && <p class="topic-index__count">{topicCounts(topic)}</p>}
             {clusters.length > 1 && (
               <p class="topic-index__ref">
                 <span class="topic-index__ref-label">基本概念・基準</span>
@@ -48,6 +46,7 @@ const hasContent = rows.some(({ topic }) => topic.evidence_ids.length > 0 || top
     )}
   </div>
 </section>
+)}
 
 <style>
   .home-topics { margin-top: var(--space-7); }

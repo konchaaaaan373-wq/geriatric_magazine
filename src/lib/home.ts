@@ -34,6 +34,8 @@ export interface TopicRow {
   topic: TopicView;
   /** このテーマに対応する基本概念の領域（目録の topic_ids で結ぶ） */
   clusters: { id: string; name: string; href: string; published: number }[];
+  /** テーマのページに基本概念・基準の案内が出るか（領域の topic_ids にこのテーマがある。clusters は最初のテーマにだけ置くため別に持つ） */
+  referenced: boolean;
 }
 
 /**
@@ -43,7 +45,7 @@ export interface TopicRow {
  */
 export function buildTopicIndex(topics: TopicView[], clusters: ReferenceCluster[], publishedCount: (c: ReferenceCluster) => number): { rows: TopicRow[]; unmatched: TopicRow['clusters'] } {
   const topicIds = new Set(topics.map((t) => t.topic_id));
-  const rows: TopicRow[] = topics.map((topic) => ({ topic, clusters: [] }));
+  const rows: TopicRow[] = topics.map((topic) => ({ topic, clusters: [], referenced: clusters.some((c) => c.topic_ids.includes(topic.topic_id)) }));
   const unmatched: TopicRow['clusters'] = [];
   for (const c of clusters) {
     const n = publishedCount(c);
@@ -53,6 +55,31 @@ export function buildTopicIndex(topics: TopicView[], clusters: ReferenceCluster[
     else unmatched.push(entry);
   }
   return { rows, unmatched };
+}
+
+/** テーマの件数の表示（0件の種類は書かない）。トップの索引と横断検索で同じ書き方にする */
+export function topicCounts(t: TopicView): string {
+  return [t.evidence_ids.length ? `研究 ${t.evidence_ids.length.toLocaleString('ja-JP')}件` : '', t.article_ids.length ? `読みもの ${t.article_ids.length.toLocaleString('ja-JP')}本` : ''].filter(Boolean).join('・');
+}
+
+/**
+ * 「テーマから探す」の導入文。いま実際にあるものだけを書く（公開0件・少数・多数のどれでも言い過ぎない）。
+ * 公開されたページ・研究・読みもののどれかがあれば、その種類だけを挙げる。
+ * 何もなければテーマの数を示し、基本概念・基準の掲載予定があるテーマのページだけをそう案内する。
+ */
+export function topicIndexLead(rows: TopicRow[]): string {
+  if (rows.length === 0) return '';
+  const kinds = [
+    rows.some((r) => r.clusters.some((c) => c.published > 0)) ? '基本概念・基準' : '',
+    rows.some((r) => r.topic.evidence_ids.length > 0) ? '研究' : '',
+    rows.some((r) => r.topic.article_ids.length > 0) ? '読みもの' : '',
+  ].filter(Boolean);
+  if (kinds.length) return `テーマごとに、${kinds.join('・')}をまとめています。`;
+  const count = (n: number) => (n < 10 ? `${n}つ` : n.toLocaleString('ja-JP'));
+  const referenced = rows.filter((r) => r.referenced).length;
+  const head = `老年医学でよく扱う${count(rows.length)}のテーマです。`;
+  if (referenced === 0) return head;
+  return head + (referenced === rows.length ? '各テーマのページに' : `うち${count(referenced)}のテーマのページに`) + '、基本概念・基準の掲載予定をまとめています。';
 }
 
 /** 横断検索の索引（研究以外）。preview のときだけ編集状態を付ける */
@@ -68,18 +95,19 @@ export function buildSiteIndex(input: {
   const items: SiteItem[] = [];
   for (const e of input.reference) {
     if (!e.asset) continue;
+    // m は表示用。検索は題と x だけ（領域名・ページの種類は x にも入れる）
     items.push({
       k: 'reference', t: e.asset.title, m: `${e.cluster.name}・${pageTypeLabel(e.page)}`, h: e.path,
-      x: [e.page.title, e.cluster.name_en, ...e.cluster.topic_ids.map((t) => topicName[t] ?? '')].join(' '), ...state(e.asset),
+      x: [e.cluster.name, pageTypeLabel(e.page), e.page.title, e.cluster.name_en, ...e.cluster.topic_ids.map((t) => topicName[t] ?? '')].join(' '), ...state(e.asset),
     });
   }
   for (const a of input.articles) {
-    items.push({ k: 'learn', t: a.title, m: a.topic_id ? (topicName[a.topic_id] ?? '') : '一般向け', h: `/learn/${a.slug}/`, x: a.dek ?? '', ...state(a) });
+    const theme = a.topic_id ? (topicName[a.topic_id] ?? '') : '';
+    items.push({ k: 'learn', t: a.title, m: theme || '一般向け', h: `/learn/${a.slug}/`, x: [theme, a.dek ?? ''].join(' '), ...state(a) });
   }
   for (const t of input.topics) {
     const related = input.clusters.filter((c) => c.topic_ids.includes(t.topic_id)).map((c) => c.name);
-    const counts = [t.evidence_ids.length ? `研究 ${t.evidence_ids.length}件` : '', t.article_ids.length ? `読みもの ${t.article_ids.length}本` : ''].filter(Boolean).join('・');
-    items.push({ k: 'topic', t: t.name_ja, m: counts || 'テーマのページ', h: `/topics/${t.topic_id}/`, x: [t.name_en ?? '', ...related].join(' ') });
+    items.push({ k: 'topic', t: t.name_ja, m: topicCounts(t) || 'テーマのページ', h: `/topics/${t.topic_id}/`, x: [t.name_en ?? '', ...related].join(' ') });
   }
   return items;
 }
