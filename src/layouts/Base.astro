@@ -34,7 +34,8 @@ const nav = [
 ].filter((n) => n.key !== 'perspectives' || showPerspectives); // 論説は事業化まで入口に出さない（perspectivesVisible）
 const ld = jsonLd.filter((x): x is JsonLd => !!x);
 // 公開中のページが1件もないあいだは検索への導線を出さない（機能しない検索欄を置かない）
-const searchable = siteSearchable();
+// トップはヒーローに検索欄があるため、ヘッダーの「検索」は出さない（同じ入口を二つ並べない）
+const searchable = siteSearchable() && section !== 'home';
 const navCount = nav.length + (isPreview ? 1 : 0);
 const operator = loadOrganization().operator.name;
 ---
@@ -158,6 +159,8 @@ const operator = loadOrganization().operator.name;
     /* 5項目までは1段（幅320でも収まる短い名前）。6項目以上（試作版）は3列で折り返す */
     .nav { display: grid; grid-template-columns: repeat(var(--nav-n, 5), minmax(0, 1fr)); column-gap: var(--space-1); row-gap: 0; }
     .nav--wrap { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    /* 3列で最後の1項目だけが残るとき（試作版の「編集・レビュー」）は、その行を1項目で使う（語の途中で折り返さない） */
+    .nav--wrap > li:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
     .nav a { width: 100%; justify-content: center; letter-spacing: 0.02em; font-size: clamp(0.8125rem, 3.6vw, 0.875rem); }
     .nav__label, .nav__hint { display: none; }
     .nav__short { display: inline; }

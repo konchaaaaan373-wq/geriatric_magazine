@@ -1,6 +1,6 @@
 # 状態・担当・未実装の一覧（共有ファイル）
 
-最終更新：2026-12-03（Claude、トップ・横断検索の担当を追加）。作業を始める人・AIは、まず「担当」に自分の範囲を書いてからコミットしてください。
+最終更新：2026-12-03（Claude、トップ・横断検索を実装し PR へ）。作業を始める人・AIは、まず「担当」に自分の範囲を書いてからコミットしてください。
 
 ## 本人の方針（優先順位）
 
@@ -40,7 +40,7 @@
 | バックログの照合（優先⑥：`docs/backlog-reconciliation-20261201.md`） | Claude（session「老年医学マガジン開発戦略」） | 着手（2026-12-01） | GERIATRICS-BACKLOG-001 と main の照合。新しい課題は担当の候補を付けて記録 |
 | AI計算資源の使い分け（`docs/operations/ai-resources.md` `scripts/gate.ts`（npm run gate）`scripts/ci-status.ts`（npm run ci:status）`scripts/brief.ts`（npm run brief）`tests/unit/{gate,ci-status,brief}.test.ts`、AGENTS.md §6 の追補） | Claude（session fervent-edison） | 実装（2026-12-02）。PR #45 を統合 | 共通計測基盤は未稼働のため計測は「未取得」。独自の計測の仕組みは作らない |
 | UI・デザイン・世界観の再構築（`src/styles/global.css` `src/layouts/Base.astro` `src/pages/index.astro` `src/components/{Mark,HeroScene,ThemeGlyph}.astro` `public/favicon.svg` `docs/design/`、各ページの見出し・色） | Claude（session hopeful-curie、ブランチ `claude/hopeful-curie-1aw142`） | 実装（2026-12-01） | 方針 `docs/design/direction.md`、監査と before/after `docs/design/review-20261201.md`。医学的内容・承認・公開方針（noindex）は変更なし。狭い画面のトップは、題・説明・目的別の近道3つが最初の画面に収まる（Reference の節の見出しは近道の下へ移動）。Mac・iPhone の実機は未確認 |
-| トップ・ヒーロー・ナビの再設計と横断検索（`src/pages/index.astro` `src/layouts/Base.astro` `src/pages/search/` `src/lib/{home,site-search,search}.ts` `src/pages/evidence/index.astro` の名称、`scripts/verify-public-build.ts` の検索索引の検査、対応する試験、`docs/design/`） | Claude（session focused-meitner、ブランチ `claude/focused-meitner-yb8i0w`） | 実装中（2026-12-03） | ブランド表現「ひらかれた老年医学へ。」、件数（0・少数・多数）に応じたトップ、公開データだけの横断検索。医学的内容・承認・公開方針（noindex）は変更しない |
+| トップ・ヒーロー・ナビの再設計と横断検索（`src/pages/index.astro` `src/layouts/Base.astro` `src/pages/search/` `src/lib/{home,site-search,search}.ts` `src/pages/evidence/index.astro` の名称、`scripts/verify-public-build.ts` の検索索引の検査、対応する試験、`docs/design/`） | Claude（session focused-meitner、ブランチ `claude/focused-meitner-yb8i0w`） | 実装（2026-12-03）。PR で本人の確認待ち | ブランド表現「ひらかれた老年医学へ。」を最大の見出しに、標語は理念の節へ。件数（0・少数・多数）でトップの並びを変え、テーマの索引で領域の重複をなくした（トップの領域数の表示はやめた）。公開データだけの横断検索 `/search/`（noindex・サイトマップ外・漏えい検査つき）。柱の名前を「最新研究」に統一、挿絵に車いすの人と肌・髪の多様性。評価・測定・課題は `docs/design/home-ia-20261203.md`。医学的内容・承認・公開方針（noindex）は変更しない |
 | 公開画面の課題台帳（`docs/work/public-site-issues-20261130.md`） | Work（記録）／Claude（サイト統合） | 課題記録済み（2026-11-30）。PR #9（統合）・PR #11（三本柱）を main に統合済み。UI-01・UI-02・UI-04 はコードで対応。手元の公開ビルド（Netlify と同じ入力）で再測定：幅390でヘッダー145px（記録時178px）・ナビ2段で孤立なし・「基本概念・診断基準」の見出しは上端から456px（記録時のテーマ入口は約1,103px）、幅320も145px。配信中のサイトはこの開発環境から接続できず未測定。UI-03 のトップ・テーマ一覧・基本概念の一覧は、1ページも公開されていないあいだ状態表示を1回にまとめた（トップ・テーマ一覧で「監修中」「公開準備中」の繰り返し 7回・3回→0回） | UI-01〜06。実画面の観察とPR内の実装を区別し、既存機能・医学データを重複導入しない |
 
 ## 本人の承認待ち
@@ -88,6 +88,7 @@
 - ADR-0013 の画面：模式クラスタ（試作の表示見本）で幅320〜1440・axe・キーボード・表と図の一致を確認。実データ（非公開の受け渡し）は手元の使い捨てDB・試作版ビルドでのみ確認（e2e 53件合格、画面は公開リポジトリに保存していない）
 - スクリーンリーダー（VoiceOver / NVDA）での読み上げ。axe の自動検査とキーボード操作のみ確認
 - 実機（iPhone / Android）での表示。Chromium の幅指定のみ
+- トップ・横断検索（2026-12-03）：配信版（接続不可）と Mac・iPhone（ヒラギノ）での題の改行・挿絵の切り出し、読み上げソフトでの検索結果の通知は未確認。Chromium の 320/390/768/1440px・昼夜・文字200%・キーボード・axe と、0件・少数（模式）・多数（合成10,000件）の画面は確認済み
 - 日本語フォント：開発環境に明朝・ゴシックの日本語フォントがなく、スクリーンショットは代替フォント
 - 本番規模でのバックアップ・復元時間（試作規模のみ）
 

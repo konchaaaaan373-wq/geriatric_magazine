@@ -64,7 +64,10 @@ test('public empty screens remove nonfunctional filters and repeated states', as
   test.skip(specimen);
   await page.goto('/');
   await expect(page.getByRole('search')).toHaveCount(0);
-  await expect(page.getByText('原著との照合と監修を終えた研究から掲載します。')).toBeVisible();
+  await expect(page.getByText('公開中の研究はまだありません。')).toBeVisible();
+  // ヒーローは題と説明だけ（ナビと同じ行き先のリンクを重ねない。公開方針は理念の節で一度だけ）
+  await expect(page.locator('.hero a')).toHaveCount(0);
+  await expect(page.getByText('監修者が原典と照合して承認したものだけを公開します。')).toHaveCount(1);
   // 公開0件：検索欄・検索への導線は出さない。テーマの索引から基準の領域（目録の該当箇所）へたどれる。未承認ページへのリンクはない
   await expect(page.locator('.header-search')).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'テーマから探す' }).getByRole('link', { name: 'サルコペニア' })).toHaveAttribute('href', '/reference/#sarcopenia');

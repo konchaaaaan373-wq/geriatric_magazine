@@ -300,9 +300,12 @@ test('topics lead to the Reference catalog, the home counts the domains it lists
   const nav = page.getByRole('navigation', { name: 'このテーマの基本概念・基準' });
   await expect(nav.getByRole('link', { name: 'フレイルの掲載予定ページ' })).toHaveAttribute('href', '/reference/#frailty');
   await expect(nav).toContainText('本文は監修中');
+  // トップの索引：リンクの主役はテーマのページ。領域名は一つのテーマに複数の領域があるときだけ添え、目録の該当箇所へ結ぶ。数の主張はしない
   await page.goto('/');
-  const domains = await page.locator('.topic-index__area').count();
-  await expect(page.locator('.home-topics__lead')).toContainText(`基本概念・基準の${domains}領域`);
+  const index = page.getByRole('region', { name: 'テーマから探す' });
+  await expect(index.getByRole('link', { name: 'フレイルと生活機能' })).toHaveAttribute('href', '/topics/frailty/');
+  for (const href of await index.locator('.topic-index__area').evaluateAll((els) => els.map((e) => e.getAttribute('href')))) expect(href).toMatch(/^\/reference\/(#[a-z-]+|[a-z-]+\/)$/);
+  await expect(index.locator('.home-topics__lead')).not.toContainText('領域');
   await page.goto('/reference/');
   const row = (title: string) => page.locator('.ref-cluster__pages li').filter({ has: page.getByText(title, { exact: true }) }).locator('.ref-cluster__type');
   await expect(row('嚥下調整食分類2021（学会分類2021）')).toHaveText('食形態分類');
