@@ -1,7 +1,7 @@
 ---
 /**
  * トップの図像「窓辺から見える暮らし」（docs/design/illustration.md）。
- * 室内の窓辺（本・湯呑み・鉢植え）から、丘の家、道を連れ立って出かける三人（真ん中の一人は自分で車椅子をこぐ）、木陰で本を読む人を望む。
+ * 室内の窓辺（本・湯呑み・鉢植え）から、丘の家、道を連れ立って出かける三人（先頭の一人は自分で車椅子をこぐ）、木陰で本を読む人を望む。
  * 肌・髪の色と体格を人ごとに変える（--m-skin / -2 / -3、--m-hair / -2 / -3）。狭い画面では人物の周りだけを切り出して見せる（index.astro）。
  * 高齢者を「守られる人」ではなく、歩き、話し、読む生活者として描く。身体機能や障害の有無にかかわらず、自分で選んで出かける人として描く。顔・手指は描かない（不自然さと画一的な笑顔を避ける）。
  * 背後の輪は年輪と灯り。色はトークン（--m-*）で、夜の配色では夕暮れの灯りになる。装飾なので読み上げない。
@@ -45,16 +45,25 @@ const { class: cls, ...rest } = Astro.props;
       <rect class="book" x="9" y="-21" width="11" height="8" transform="rotate(-18 14 -17)" />
       <path class="arm-2" d="M5 -20L12 -16" />
     </g>
-    <!-- 道を連れ立って出かける三人。真ん中の人は自分で車輪を回す（補助具は生活の道具として描き、「支えられる人」の構図にしない） -->
-    <g transform="translate(198 354)">
+    <!-- 道を連れ立って出かける三人。先頭の人は自分で車輪を回す（押し手を描かず、後ろの人とも触れさせない。
+         補助具は生活の道具として描き、「支えられる人」「押される人」の構図にしない。direction.md §4） -->
+    <g transform="translate(204 354)">
       <path class="leg" d="M-4 -22L-9 0M4 -22L8 0" />
       <path class="coat-1" d="M-12 -44Q0 -49 12 -44L14 -18Q0 -14 -14 -18Z" />
       <circle class="skin-2" cx="0" cy="-52" r="7" />
       <path class="hair-2" d="M-7 -53A7 7 0 0 1 7 -53Q0 -49 -7 -53Z" />
-      <path class="arm-1" d="M11 -40L16 -28" />
+      <path class="arm-1" d="M11 -40L15 -28" />
     </g>
-    <g transform="translate(228 360)">
-      <path class="chair" d="M-5 -13H9M8 -13L12 -4M-5 -13L-7 -32L-11 -31M10 -4H16" />
+    <g transform="translate(230 349) scale(.92)">
+      <path class="leg" d="M-3 -22L-7 0M3 -22L8 0" />
+      <path class="coat-2" d="M-8 -44Q0 -48 8 -44L9 -18Q0 -15 -9 -18Z" />
+      <circle class="skin-3" cx="0" cy="-52" r="7" />
+      <path class="hair-3" d="M-7 -52A7 7 0 0 1 7 -52Q2 -55 -7 -52Z" />
+      <path class="arm-2" d="M9 -40L13 -27" />
+      <rect class="bag" x="9" y="-28" width="10" height="11" rx="1" />
+    </g>
+    <g transform="translate(261 353)">
+      <path class="chair" d="M-5 -13H9M8 -13L12 -4M-5 -13L-7 -31M10 -4H16" />
       <path class="coat-3" d="M-7 -37Q1 -41 7 -37L8 -14H-6Z" />
       <circle class="skin" cx="0" cy="-45" r="6.5" />
       <path class="hair" d="M-6.2 -46A6.5 6.5 0 0 1 6.5 -46.5Q1 -43.5 -6.2 -46Z" />
@@ -62,14 +71,6 @@ const { class: cls, ...rest } = Astro.props;
       <circle class="wheel" cx="-2" cy="-9" r="9" />
       <circle class="wheel wheel--small" cx="13" cy="-2" r="2.4" />
       <path class="arm-3" d="M3 -33L-1 -18" />
-    </g>
-    <g transform="translate(258 343) scale(.92)">
-      <path class="leg" d="M-3 -22L-7 0M3 -22L8 0" />
-      <path class="coat-2" d="M-8 -44Q0 -48 8 -44L9 -18Q0 -15 -9 -18Z" />
-      <circle class="skin-3" cx="0" cy="-52" r="7" />
-      <path class="hair-3" d="M-7 -52A7 7 0 0 1 7 -52Q2 -55 -7 -52Z" />
-      <path class="arm-2" d="M9 -40L13 -27" />
-      <rect class="bag" x="9" y="-28" width="10" height="11" rx="1" />
     </g>
   </g>
   <path class="frame" d="M28 372V176A212 152 0 0 1 452 176V372" />

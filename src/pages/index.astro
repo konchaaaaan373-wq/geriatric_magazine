@@ -41,9 +41,8 @@ const planned = plannedClusters().map((c) => c.name);
 const indexFirst = featured.length === 0 && total === 0;
 // 検索できるものを種類ごとに示す（0件の種類は書かない）
 const nf = (n: number) => n.toLocaleString('ja-JP');
-const scopeKinds = ([['reference', counts.reference, 'ページ', '基準'], ['evidence', counts.evidence, '件', '研究'], ['learn', counts.learn, '本', '読みもの'], ['topic', counts.topic, '件', 'テーマ']] as const).filter(([, n]) => n > 0);
+const scopeKinds = ([['reference', counts.reference, 'ページ'], ['evidence', counts.evidence, '件'], ['learn', counts.learn, '本'], ['topic', counts.topic, '件']] as const).filter(([, n]) => n > 0);
 const scope = scopeKinds.map(([k, n, unit]) => `${KIND_LABEL[k]} ${nf(n)}${unit}`).join('・');
-const searchLabel = `${scopeKinds.map(([, , , short]) => short).join('・')}を探す`;
 const dateJa = (iso: string) => { const d = new Date(iso); return `${d.getUTCFullYear()}年${d.getUTCMonth() + 1}月${d.getUTCDate()}日`; };
 
 // 論説は事業化まで入口に出さない（2026-12-01 の本人の方針。公開版では承認済みの論説があるときだけ）
@@ -67,7 +66,7 @@ const anatomy = [
         <p class="hero__lead"><span>基本概念や診断・評価基準、世界の最新研究を、原典とともに。</span><span>専門や職種を越えて、老年医学の知識を届けます。</span></p>
         {searchable && (
           <form class="hero-search" action="/search/" method="get" role="search" aria-label="サイト内検索">
-            <label for="hero-q" class="hero-search__label">{searchLabel}</label>
+            <label for="hero-q" class="hero-search__label">キーワード・識別子で探す</label>
             <div class="hero-search__row">
               <input id="hero-q" name="q" type="search" placeholder="例：フレイル、AWGS、減処方、PMID" autocomplete="off" aria-describedby="hero-q-scope" />
               <button class="button" type="submit">検索</button>
@@ -139,7 +138,6 @@ const anatomy = [
 
   {showPerspectives && <section class="wrap home-persp" aria-labelledby="h-perspective">
     <div class="section-head">
-      <p class="kicker">根拠に戻って吟味する</p>
       <h2 id="h-perspective">論説</h2>
       <a class="section-head__more" href="/perspectives/">論説の一覧</a>
     </div>

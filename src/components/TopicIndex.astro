@@ -19,7 +19,7 @@ const hasContent = rows.some(({ topic }) => topic.evidence_ids.length > 0 || top
     </div>
     <p class="home-topics__lead">{hasContent
       ? 'テーマごとに、基本概念・基準と研究・読みものをまとめています。'
-      : `老年医学でよく扱う${rows.length}のテーマです。各テーマのページに、基本概念・基準の掲載予定をまとめています。`}</p>
+      : `老年医学でよく扱う${rows.length < 10 ? `${rows.length}つ` : rows.length}のテーマです。各テーマのページに、基本概念・基準の掲載予定をまとめています。`}</p>
     <ul class="plain-list topic-index">
       {rows.map(({ topic, clusters }) => (
         <li class="topic-index__row">
@@ -57,8 +57,9 @@ const hasContent = rows.some(({ topic }) => topic.evidence_ids.length > 0 || top
   .topic-index__row { display: grid; grid-template-columns: 2rem minmax(0, 1fr); column-gap: var(--space-3); align-items: start; padding: var(--space-1) 0 var(--space-2); border-bottom: 1px solid var(--rule); }
   .topic-index__glyph { width: 1.75rem; height: 1.75rem; color: var(--sage); margin-top: 0.6rem; }
   .topic-index__name { font-family: var(--font-serif); font-size: var(--fs-base); line-height: 1.45; }
-  .topic-index__name a { color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
-  .topic-index__name a:hover { text-decoration: underline; }
+  /* テーマ名はこの節で押せる主な場所。見出しに見えないよう、リンクの色と下線を付ける */
+  .topic-index__name a { color: var(--link); text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; display: inline-flex; align-items: center; min-height: 44px; }
+  .topic-index__name a:hover { text-decoration-thickness: 2px; }
   .topic-index__count { margin: 0; font-size: var(--fs-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
   .topic-index__ref { margin: 0; font-size: var(--fs-sm); line-height: 1.5; display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.25em; }
   .topic-index__ref-label { font-size: var(--fs-xs); color: var(--ink-2); margin-right: 0.5em; }
