@@ -44,6 +44,7 @@
   --m-line: #4a3f35;
   --m-coat-1: #3f5a7a;
   --m-coat-2: #b9643c;
+  --m-coat-3: #b5873c;      /* 黄土 */
   --m-hair: #d8d0c4;
   --m-skin: #d9a77f;
 
@@ -128,6 +129,7 @@
     --m-line: #e3d6c3;
     --m-coat-1: #7d9cc4;
     --m-coat-2: #d98a5f;
+    --m-coat-3: #d2a95e;
     --m-hair: #e8e0d4;
     --m-skin: #c99670;
     --status-draft-bg: #3a2f10;

@@ -1,8 +1,8 @@
 ---
 /**
  * トップの図像「窓辺から見える暮らし」（docs/design/illustration.md）。
- * 室内の窓辺（本・湯呑み・鉢植え）から、丘の家、道を並んで歩く二人、木陰で本を読む人を望む。
- * 高齢者を「守られる人」ではなく、歩き、話し、読む生活者として描く。顔・手指は描かない（不自然さと画一的な笑顔を避ける）。
+ * 室内の窓辺（本・湯呑み・鉢植え）から、丘の家、道を連れ立って出かける三人（一人は自分で車椅子をこぐ）、木陰で本を読む人を望む。
+ * 高齢者を「守られる人」ではなく、歩き、話し、読む生活者として描く。身体機能や障害の有無にかかわらず、自分で選んで出かける人として描く。顔・手指は描かない（不自然さと画一的な笑顔を避ける）。
  * 背後の輪は年輪と灯り。色はトークン（--m-*）で、夜の配色では夕暮れの灯りになる。装飾なので読み上げない。
  */
 interface Props { class?: string; [attr: string]: unknown }
@@ -43,6 +43,17 @@ const { class: cls, ...rest } = Astro.props;
       <path class="hair" d="M-5.5 -35A6.5 6.5 0 0 1 7.5 -35Q1 -32 -5.5 -35Z" />
       <rect class="book" x="9" y="-21" width="11" height="8" transform="rotate(-18 14 -17)" />
       <path class="arm-2" d="M5 -20L12 -16" />
+    </g>
+    <!-- 車椅子で一緒に出かける人（自分で車輪を回す。補助具は生活の道具として描き、「支えられる人」の構図にしない） -->
+    <g transform="translate(172 357)">
+      <path class="chair" d="M-5 -13H9M8 -13L12 -4M-5 -13L-7 -32L-11 -31M10 -4H16" />
+      <path class="coat-3" d="M-7 -37Q1 -41 7 -37L8 -14H-6Z" />
+      <circle class="skin" cx="0" cy="-45" r="6.5" />
+      <path class="hair" d="M-6.2 -46A6.5 6.5 0 0 1 6.5 -46.5Q1 -43.5 -6.2 -46Z" />
+      <path class="leg leg--seated" d="M0 -13H10L12 -4" />
+      <circle class="wheel" cx="-2" cy="-9" r="9" />
+      <circle class="wheel wheel--small" cx="13" cy="-2" r="2.4" />
+      <path class="arm-3" d="M3 -33L-1 -18" />
     </g>
     <!-- 道を並んで歩く二人 -->
     <g transform="translate(206 352)">
@@ -94,6 +105,11 @@ const { class: cls, ...rest } = Astro.props;
   .leg.leg--seated { stroke-width: 3.6; }
   .leg { fill: none; stroke: var(--m-line); stroke-width: 4.2; stroke-linecap: round; stroke-linejoin: round; }
   .coat-1 { fill: var(--m-coat-1); }
+  .coat-3 { fill: var(--m-coat-3); }
+  .arm-3 { fill: none; stroke: var(--m-coat-3); stroke-width: 4; stroke-linecap: round; }
+  .chair { fill: none; stroke: var(--m-line); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .wheel { fill: none; stroke: var(--m-line); stroke-width: 2; }
+  .wheel--small { stroke-width: 1.6; }
   .coat-2 { fill: var(--m-coat-2); }
   .arm-1, .arm-2 { fill: none; stroke-width: 4; stroke-linecap: round; }
   .arm-1 { stroke: var(--m-coat-1); }

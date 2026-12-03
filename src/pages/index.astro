@@ -23,7 +23,8 @@ import { FORMAT_LABEL, type PerspectiveContent } from '../../pipeline/perspectiv
 import { PERSPECTIVE_PLANS } from '../../pipeline/perspective/plan';
 
 const total = evidenceList().length;
-const latest = evidenceList().slice(0, 5);
+// 出版日の新しい順（スナップショットも同じ順だが、ここでも並べて見出しと一致させる。「加わった日」はデータにないため使わない）
+const latest = [...evidenceList()].sort((a, b) => (b.pub_date?.iso ?? '').localeCompare(a.pub_date?.iso ?? '') || a.evidence_id.localeCompare(b.evidence_id)).slice(0, 5);
 const articles = articleList();
 const [feature, ...more] = articles;
 const topics = topicList();
@@ -116,7 +117,7 @@ const anatomy = [
       </header>
       {total > 0 ? (
         <div class="home-ev__list">
-          <h3 class="home-ev__sub">新しく加わった研究</h3>
+          <h3 class="home-ev__sub">出版日の新しい研究</h3>
           <ol class="plain-list">{latest.map((e) => <EvidenceRow e={e} topicNames={topicNames} />)}</ol>
         </div>
       ) : (
