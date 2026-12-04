@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Body from '../../components/Body.astro';
 import Status from '../../components/Status.astro';
 import { evidenceList, topicList, articleList, isPreview, isDesignSpecimen } from '../../lib/data';
+import { fieldText } from '../../lib/evidence-compare';
 import { DATA_STATUS_LABEL, FIELD_LABEL, LANG_LABEL, TRANSLATION_LABEL, formatEstimate, formatPartialDateJa, verifiedLabel } from '../../lib/labels';
 import type { EvidenceView, FieldView } from '../../../pipeline/snapshot-types';
 import { clusterPages } from '../../lib/reference';
@@ -28,12 +29,8 @@ const groups: { title: string; keys: string[] }[] = [
   { title: '高齢者への適用可能性', keys: ['age_distribution', 'frailty', 'adl_function', 'cognition', 'comorbidity', 'applicability_older_adults'] },
   { title: '限界と学術的意義', keys: ['limitations', 'academic_significance', 'funding_coi'] },
 ];
-const show = (f: FieldView | undefined): { text: string | null; status: string } => {
-  if (!f) return { text: null, status: '未抽出' };
-  const v = f.value as unknown;
-  const text = v == null ? null : typeof v === 'object' && v && 'label_ja' in v ? String((v as { label_ja: string }).label_ja) : typeof v === 'object' && v && 'text' in v ? String((v as { text: string }).text) : Array.isArray(v) ? v.map(String).join('／') : String(v);
-  return { text, status: verifiedLabel(f) };
-};
+// 値の文字列化はテーマの比較表と共通（src/lib/evidence-compare.ts）
+const show = (f: FieldView | undefined): { text: string | null; status: string } => (f ? { text: fieldText(f), status: verifiedLabel(f) } : { text: null, status: '未抽出' });
 const authorLine = e.authors.join(', ') + (e.author_count && e.author_count > e.authors.length ? ` ほか（計${e.author_count}名）` : '');
 const reviewed = e.summary?.human_approved === true;
 // 書誌カード（ADR-0015）：要約は未承認だが、書誌は人が原典と照合して承認した

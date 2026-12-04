@@ -42,6 +42,7 @@
   --m-wall: #fbf6ec;
   --m-window: #f0b45a;
   --m-line: #4a3f35;
+  --m-leg: #4a3f35;         /* 人の脚（夜の配色で輪郭線より暗くする） */
   --m-coat-1: #3f5a7a;
   --m-coat-2: #b9643c;
   --m-coat-3: #b5873c;      /* 黄土 */
@@ -119,8 +120,8 @@
     --tint-indigo: #222631;
     --tint-terracotta: #2f241d;
     --m-sky: #2a231d;
-    --m-sun: #4a3727;
-    --m-sun-ring: #a8703f;
+    --m-sun: #b77a45;         /* 夜は灯りの色（暗い穴に見えないように） */
+    --m-sun-ring: #d39a5e;
     --m-hill-far: #353b30;
     --m-hill-near: #434e3d;
     --m-path: #3b3229;
@@ -131,12 +132,13 @@
     --m-wall: #3a322a;
     --m-window: #f6c26a;
     --m-line: #e3d6c3;
+    --m-leg: #7a6655;
     --m-coat-1: #7d9cc4;
     --m-coat-2: #d98a5f;
     --m-coat-3: #d2a95e;
     --m-hair: #e8e0d4;
     --m-hair-2: #aaa196;
-    --m-hair-3: #5f544b;
+    --m-hair-3: #7a6d62;
     --m-skin: #c99670;
     --m-skin-2: #9a6849;
     --m-skin-3: #dcb692;
@@ -197,6 +199,9 @@ a:hover { text-decoration-thickness: 2px; }
 
 /* 見出しは文字詰め（palt）と少しの字間で、明朝の「格」とやわらかさを両立する */
 h1, h2, h3, h4 { line-height: 1.45; margin: 0; font-weight: 700; text-wrap: balance; font-feature-settings: "palt" 1; letter-spacing: 0.04em; }
+/* 日本語の見出しは文節で折り返す（「暮ら／し」「見／出し」のような語の途中の改行を減らす）。対応ブラウザだけ。
+   文節が一行に収まらないときは、本文と同じく overflow-wrap で折り返すため、はみ出さない（320px・文字200%の品質試験で確認） */
+@supports (word-break: auto-phrase) { h1, h2, h3, h4 { word-break: auto-phrase; } }
 
 .wrap { max-width: var(--page); margin: 0 auto; padding: 0 var(--space-4); }
 @media (min-width: 48rem) { .wrap { padding: 0 var(--space-6); } }

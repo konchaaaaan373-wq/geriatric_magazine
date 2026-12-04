@@ -247,8 +247,9 @@ test('a known original-source discrepancy remains visible beside draft results',
 test('home and navigation lead to the three pillars (Reference / Evidence / Perspective)', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'ひらかれた老年医学へ。' })).toBeVisible();
-  const topics = page.getByRole('region', { name: 'テーマから探す' });
-  await expect(topics.getByRole('link', { name: 'サルコペニア' })).toHaveAttribute('href', /^\/reference\/(#sarcopenia|sarcopenia\/)$/);
+  // 主な概念は題の下で一つずつ示す（テーマの下位に置かない）
+  const concepts = page.getByRole('navigation', { name: /^基本概念・基準を引く/ });
+  await expect(concepts.getByRole('link', { name: 'サルコペニア' })).toHaveAttribute('href', /^\/reference\/(#sarcopenia|sarcopenia\/)$/);
   await expect(page.getByRole('region', { name: '最新研究' })).toBeVisible();
   await expect(page.getByRole('region', { name: '論説' })).toBeVisible();
   // 標語は理念の節に1回だけ（題・フッターでは繰り返さない）
@@ -314,14 +315,18 @@ test('a draft concept page states it is unreviewed and keeps criteria tables key
 // UI-08・UI-09・UI-07（2026-12-02）：テーマから公開の目録へ戻れること、領域の数が目録と一致すること、基準の用途を区別すること
 test('topics lead to the Reference catalog, the home counts the domains it lists, and criteria show their use', async ({ page }) => {
   await page.goto('/topics/frailty/');
-  const nav = page.getByRole('navigation', { name: 'このテーマの基本概念・基準' });
-  await expect(nav.getByRole('link', { name: 'フレイルの掲載予定ページ' })).toHaveAttribute('href', '/reference/#frailty');
-  await expect(nav).toContainText('本文は監修中');
-  // トップの索引：リンクの主役はテーマのページ。領域名は一つのテーマに複数の領域があるときだけ添え、目録の該当箇所へ結ぶ。数の主張はしない
+  // テーマのページは種類ごとの節（横断検索と同じ種類名）。冒頭の「このテーマにあるもの」から各節へ移れる
+  const ref = page.getByRole('region', { name: '基本概念・基準' });
+  await expect(ref.getByRole('link', { name: 'フレイルの目次' })).toHaveAttribute('href', '/reference/#frailty');
+  await expect(ref).toContainText('本文は監修中');
+  const contents = page.getByRole('navigation', { name: 'このテーマにあるもの' });
+  await expect(contents.getByRole('link', { name: /^基本概念・基準/ })).toHaveAttribute('href', '#reference');
+  // トップ：テーマの索引のリンクはテーマのページだけ。基準の領域は題の下の「基本概念・基準を引く」から、目次の該当箇所か領域のページへ。数の主張はしない
   await page.goto('/');
   const index = page.getByRole('region', { name: 'テーマから探す' });
   await expect(index.getByRole('link', { name: 'フレイルと生活機能' })).toHaveAttribute('href', '/topics/frailty/');
-  for (const href of await index.locator('.topic-index__area').evaluateAll((els) => els.map((e) => e.getAttribute('href')))) expect(href).toMatch(/^\/reference\/(#[a-z-]+|[a-z-]+\/)$/);
+  for (const href of await index.getByRole('link').evaluateAll((els) => els.map((e) => e.getAttribute('href')))) expect(href).toMatch(/^\/topics\/([a-z-]+\/)?$/);
+  for (const href of await page.getByRole('navigation', { name: /^基本概念・基準を引く/ }).getByRole('link').evaluateAll((els) => els.map((e) => e.getAttribute('href')))) expect(href).toMatch(/^\/reference\/(#[a-z-]+|[a-z-]+\/)$/);
   await expect(index.locator('.home-topics__lead')).not.toContainText('領域');
   await page.goto('/reference/');
   const row = (title: string) => page.locator('.ref-cluster__pages li').filter({ has: page.getByText(title, { exact: true }) }).locator('.ref-cluster__type');

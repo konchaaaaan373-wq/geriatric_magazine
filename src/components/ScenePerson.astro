@@ -1,0 +1,71 @@
+---
+/**
+ * 挿絵の人物（ThemeScene・docs/design/site-definition.md §6 の「人」）。トップの図像（HeroScene）と同じ形の言葉で描く：
+ * 平らな上着の形、太い線の脚と腕、丸い頭、髪の形だけ。顔・手指は描かない。
+ * 原点：立つ・歩くは足もと、座るは座面（腰）。右向き。flip で左向き。s は大きさ（1 でトップの図像と同じ）。
+ * 体格（build）と肌・髪の色を人ごとに変える。姿勢（arm）は、その人が自分でしている動作だけを用意する（支えられる構図は作らない）。
+ */
+interface Props {
+  x: number; y: number; s?: number;
+  pose?: 'stand' | 'walk' | 'sit';
+  flip?: boolean;
+  coat?: 1 | 2 | 3; skin?: 1 | 2 | 3; hair?: 1 | 2 | 3;
+  build?: 'slim' | 'broad';
+  hairStyle?: 'cap' | 'bun' | 'short';
+  /** down：下ろす／talk：話しながら前へ／reach：卓の上へ／cup：胸の前で湯呑みを持つ／write：卓で書く／shoe：かがんで靴に手をのばす／bag：手提げを持つ */
+  arm?: 'down' | 'talk' | 'reach' | 'cup' | 'write' | 'shoe' | 'bag';
+}
+const { x, y, s = 1, pose = 'stand', flip = false, coat = 1, skin = 1, hair = 1, build = 'slim', hairStyle = 'cap', arm = 'down' } = Astro.props;
+const sx = flip ? -s : s;
+const k = (n: 1 | 2 | 3, base: string) => (n === 1 ? base : `${base}-${n}`);
+const w = build === 'broad' ? 2 : 0; // 上着の幅の違い
+const sit = pose === 'sit';
+// 座って靴に手をのばすときは、上体を前へ傾ける
+const lean = sit && arm === 'shoe' ? 'rotate(14)' : '';
+const headY = sit ? -34 : -52;
+// 大きく描いても線が太くなりすぎないよう、線幅を大きさで割り戻す（トップの図像と線の太さをそろえる）
+const pw = (1 / Math.max(1, s * 0.85)).toFixed(3);
+const hr = sit ? 6.5 : 7;
+---
+<g transform={`translate(${x} ${y}) scale(${sx} ${s})`} class="person" style={`--pw:${pw}`}>
+  {/* 座る人は奥の脚も描く（一本脚に見えないように） */}
+  {sit && <path class="p-leg p-leg--far" d={arm === 'shoe' ? 'M-1 -2H9L10 14' : 'M-1 -2H10V14'} />}
+  {sit
+    ? <path class="p-leg" d={arm === 'shoe' ? 'M2 -2H12L14 14' : 'M2 -2H14V14'} />
+    : <path class="p-leg" d={pose === 'walk' ? 'M-4 -22L-9 0M4 -22L8 0' : 'M-3 -22L-4 0M3 -22L4 0'} />}
+  <g transform={lean}>
+    {sit
+      ? <path class={k(coat, 'p-coat')} d={`M${-7 - w} -26Q1 -30 ${7 + w} -26L${8 + w} 0Q0 2 ${-8 - w} 0Z`} />
+      : <path class={k(coat, 'p-coat')} d={`M${-12 - w} -44Q0 -49 ${12 + w} -44L${14 + w} -18Q0 -14 ${-14 - w} -18Z`} />}
+    <circle class={k(skin, 'p-skin')} cx="0" cy={headY} r={hr} />
+    {hairStyle === 'cap' && <path class={k(hair, 'p-hair')} d={`M${-hr} ${headY - 1}A${hr} ${hr} 0 0 1 ${hr} ${headY - 1}Q0 ${headY + 3} ${-hr} ${headY - 1}Z`} />}
+    {hairStyle === 'bun' && <>
+      <path class={k(hair, 'p-hair')} d={`M${-hr} ${headY - 1}A${hr} ${hr} 0 0 1 ${hr} ${headY - 1}Q0 ${headY + 3} ${-hr} ${headY - 1}Z`} />
+      <circle class={k(hair, 'p-hair')} cx={-hr + 1} cy={headY - hr + 1} r="3" />
+    </>}
+    {hairStyle === 'short' && <path class={k(hair, 'p-hair')} d={`M${-hr} ${headY}A${hr} ${hr} 0 0 1 ${hr} ${headY - 2}Q${hr - 3} ${headY - 3} ${-hr} ${headY}Z`} />}
+    {sit ? <>
+      {arm === 'down' && <path class={k(coat, 'p-arm')} d="M4 -20L7 -7" />}
+      {arm === 'talk' && <path class={k(coat, 'p-arm')} d="M4 -20L12 -12L18 -15" />}
+      {arm === 'reach' && <path class={k(coat, 'p-arm')} d="M4 -20L18 -14" />}
+      {arm === 'cup' && <><path class={k(coat, 'p-arm')} d="M4 -20L10 -11L13 -18" /><path class="p-cup" d="M11 -26H18L17 -19H12Z" /></>}
+      {arm === 'write' && <path class={k(coat, 'p-arm')} d="M4 -20L19 -9" />}
+      {arm === 'shoe' && <path class={k(coat, 'p-arm')} d="M4 -20L12 6" />}
+    </> : <>
+      {(arm === 'down' || arm === 'bag') && <path class={k(coat, 'p-arm')} d="M11 -40L15 -28" />}
+      {arm === 'talk' && <path class={k(coat, 'p-arm')} d="M11 -40L18 -33L24 -36" />}
+      {arm === 'bag' && <><path class="p-bag-handle" d="M12 -27Q15 -33 18 -27" /><rect class="p-bag" x="10" y="-27" width="10" height="10" rx="1" /></>}
+    </>}
+  </g>
+</g>
+<style>
+  .p-leg { fill: none; stroke: var(--m-leg); stroke-width: calc(4.2px * var(--pw, 1)); stroke-linecap: round; stroke-linejoin: round; }
+  .p-leg--far { opacity: .6; }
+  .p-coat { fill: var(--m-coat-1); } .p-coat-2 { fill: var(--m-coat-2); } .p-coat-3 { fill: var(--m-coat-3); }
+  .p-arm, .p-arm-2, .p-arm-3 { fill: none; stroke-width: calc(4px * var(--pw, 1)); stroke-linecap: round; stroke-linejoin: round; }
+  .p-arm { stroke: var(--m-coat-1); } .p-arm-2 { stroke: var(--m-coat-2); } .p-arm-3 { stroke: var(--m-coat-3); }
+  .p-skin { fill: var(--m-skin); } .p-skin-2 { fill: var(--m-skin-2); } .p-skin-3 { fill: var(--m-skin-3); }
+  .p-hair { fill: var(--m-hair); } .p-hair-2 { fill: var(--m-hair-2); } .p-hair-3 { fill: var(--m-hair-3); }
+  .p-cup, .p-bag { fill: var(--m-wall); stroke: var(--m-line); stroke-width: 1.2; stroke-linejoin: round; }
+  .p-bag-handle { fill: none; stroke: var(--m-line); stroke-width: 1.2; }
+</style>

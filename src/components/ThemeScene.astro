@@ -1,0 +1,241 @@
+---
+/**
+ * テーマの挿絵（docs/design/site-definition.md §6「図像の文法」と「テーマの場面」）。
+ * どの場面もトップの図像と同じアーチの窓の形に収め、窓の向こうに陽と中心をずらした二重の輪（年輪）を一つだけ置く。
+ * 陽の高さで時刻（朝・昼・昼下がり・夕・夜明け）を変える。手前はそのテーマの暮らしの場面で、テーマの図像（ThemeGlyph）と同じ道具を置く。
+ * 人物は ScenePerson（顔・手指なし、肌・髪・体格を人ごとに変える、自分で動作している人）。色は図像用のトークン（--m-*）だけ。
+ * 医学的な主張ではない装飾なので読み上げない。場面のないテーマでは何も描かない（呼ぶ側が ThemeGlyph を使う）。
+ */
+import ScenePerson from './ScenePerson.astro';
+import { themeScene } from '../lib/theme-scene';
+interface Props { name: string; class?: string; [attr: string]: unknown }
+const { name: raw, class: cls, ...rest } = Astro.props; // 親の scoped style の属性（data-astro-cid-*）を受け渡す
+const scene = themeScene(raw);
+const name = scene?.name ?? raw;
+const sun = scene?.sun;
+const clipId = `ts-clip-${name}`;
+---
+{sun && (
+<svg {...rest} class:list={['tscene', cls]} viewBox="0 0 240 200" aria-hidden="true" focusable="false">
+  <defs><clipPath id={clipId}><path d="M12 192V100A108 88 0 0 1 228 100V192Z" /></clipPath></defs>
+  <g clip-path={`url(#${clipId})`}>
+    <rect class="sky" width="240" height="200" />
+    <circle class="ring" cx={sun[0] + 6} cy={sun[1] - 3} r={sun[2] * 1.95} />
+    <circle class="ring" cx={sun[0] + 3} cy={sun[1] - 1} r={sun[2] * 1.5} />
+    <circle class="sun" cx={sun[0]} cy={sun[1]} r={sun[2]} />
+
+    {name === 'frailty' && <>
+      {/* 縁台で並んで話す二人と、通りかかる一人。三人で、身体・心理・社会のつながり（重なる三つの輪）を示す */}
+      <path class="hill-far" d="M0 128C50 116 110 118 160 124S214 118 240 112V200H0Z" />
+      <path class="hill-near" d="M0 150C60 142 140 144 240 138V200H0Z" />
+      <path class="trunk" d="M206 146L208 104H213L215 146Z" />
+      <circle class="leaf" cx="210" cy="92" r="24" />
+      <circle class="leaf-ring" cx="209" cy="94" r="16" />
+      <circle class="leaf-ring" cx="208" cy="95" r="8" />
+      <ScenePerson x={60} y={140} s={1.6} pose="sit" coat={1} skin={2} hair={1} build="broad" arm="talk" />
+      <ScenePerson x={118} y={140} s={1.6} pose="sit" flip coat={3} skin={3} hair={3} hairStyle="bun" arm="down" />
+      <path class="bench" d="M40 142H136" />
+      <path class="bench bench--leg" d="M46 142V160M130 142V160" />
+      <ScenePerson x={178} y={170} s={1.55} pose="walk" flip coat={2} skin={1} hair={2} hairStyle="short" arm="bag" />
+    </>}
+
+    {name === 'falls' && <>
+      {/* 玄関の上がり框に腰かけて、自分で靴を履く人。足もとの灯り。戸口の向こうは夕方（足あと＝足もと） */}
+      <path class="hill-far" d="M120 140C160 130 200 132 240 128V200H120Z" />
+      <path class="wall" fill-rule="evenodd" d="M0 0H240V200H0Z M140 44H200V160H140Z" />
+      <rect class="door" x="140" y="44" width="60" height="116" />
+      {/* 戸口の脇に立てかけた杖（生活の道具として） */}
+      <path class="cane" d="M134 159L128 113Q127 107 132 107Q136 107 136 111" />
+      <circle class="glow" cx="34" cy="134" r="18" />
+      <rect class="lamp" x="28" y="128" width="12" height="9" rx="2" />
+      <rect class="floor-top" x="0" y="146" width="132" height="6" />
+      <rect class="floor-edge" x="0" y="152" width="132" height="8" />
+      <rect class="doma" x="0" y="160" width="240" height="40" />
+      <ScenePerson x={88} y={150} s={1.6} pose="sit" coat={2} skin={3} hair={2} hairStyle="short" arm="shoe" />
+      <path class="shoe" d="M104 170H116A3 3 0 0 1 116 176H104Z" />
+      <path class="shoe" d="M124 178H136A3 3 0 0 1 136 184H124Z" />
+    </>}
+
+    {name === 'nutrition' && <>
+      {/* 食卓で向かい合って食べる二人。湯気の立つ茶碗 */}
+      <path class="hill-far" d="M44 100C80 92 130 94 170 98S192 94 196 93V112H44Z" />
+      <path class="wall" fill-rule="evenodd" d="M0 0H240V200H0Z M44 40H196V112H44Z" />
+      <path class="frame-in" d="M44 40H196V112H44Z M120 40V112" />
+      <ScenePerson x={54} y={148} s={1.6} pose="sit" coat={2} skin={1} hair={3} arm="reach" />
+      <ScenePerson x={186} y={148} s={1.6} pose="sit" flip coat={1} skin={2} hair={1} hairStyle="bun" arm="reach" />
+      <path class="stool" d="M38 150H68M42 150V176M64 150V176M172 150H202M176 150V176M198 150V176" />
+      <path class="bowl" d="M84 124H104A10 9 0 0 1 84 124Z" />
+      <path class="bowl" d="M136 124H156A10 9 0 0 1 136 124Z" />
+      <path class="steam" d="M90 118C88.5 116 91.5 114 90 111M97 118C95.5 116 98.5 114 97 111M142 118C140.5 116 143.5 114 142 111M149 118C147.5 116 150.5 114 149 111" />
+      <ellipse class="dish" cx="120" cy="132" rx="9" ry="2.5" />
+      <rect class="table" x="46" y="134" width="148" height="6" />
+      <path class="table-leg" d="M60 140V178M180 140V178" />
+    </>}
+
+    {name === 'dysphagia' && <>
+      {/* 縁側に腰かけ、背をのばしてお茶を飲む人。足は沓脱ぎ石の上。湯呑みと急須 */}
+      <path class="hill-far" d="M0 120C60 108 130 112 180 116S226 110 240 106V200H0Z" />
+      <path class="hill-near" d="M0 140C80 134 160 136 240 130V200H0Z" />
+      <circle class="leaf" cx="36" cy="128" r="16" />
+      <circle class="leaf-2" cx="58" cy="132" r="11" />
+      <rect class="floor-top" x="0" y="146" width="240" height="5" />
+      <rect class="floor-edge" x="0" y="151" width="240" height="15" />
+      <path class="post" d="M30 151V166M200 151V166" />
+      <path class="stone" d="M124 178L128 171H170L173 178Z" />
+      <rect class="tray" x="54" y="142" width="34" height="4" rx="1" />
+      <path class="pot" d="M58 142A9 8 0 0 1 76 142Z" />
+      <path class="pot-line" d="M76 138L83 133M60 136C56 132 62 128 66 134" />
+      <path class="cup" d="M79 136H86L85 142H80Z" />
+      <ScenePerson x={122} y={146} s={1.75} pose="sit" coat={3} skin={2} hair={1} build="broad" arm="cup" />
+    </>}
+
+    {name === 'oral' && <>
+      {/* 朝の洗面台。アーチの鏡、コップと歯ブラシ、手ぬぐい（人は描かない） */}
+      <path class="hill-far" d="M140 96C160 90 184 92 200 90V108H140Z" />
+      <path class="wall" fill-rule="evenodd" d="M0 0H240V200H0Z M140 44H200V108H140Z" />
+      <path class="frame-in" d="M140 44H200V108H140Z M170 44V108" />
+      <path class="mirror" d="M52 114V72A32 26 0 0 1 116 72V114Z" />
+      <rect class="table" x="24" y="128" width="192" height="7" />
+      <rect class="cabinet" x="34" y="135" width="172" height="58" />
+      <path class="cabinet-line" d="M120 141V187M110 160H114M126 160H130" />
+      <path class="basin" d="M58 128A26 9 0 0 0 110 128Z" />
+      <path class="faucet" d="M84 128V114H95V118" />
+      <path class="brush" d="M156 116L163 94M160 117L154 96" />
+      <rect class="brush-head" x="160.5" y="89" width="5" height="7" rx="1" transform="rotate(18 163 92)" />
+      <rect class="brush-head brush-head--2" x="151.5" y="91" width="5" height="7" rx="1" transform="rotate(-16 154 94)" />
+      <path class="glass" d="M150 108H166L164 128H152Z" />
+      <path class="bar" d="M180 112H210" />
+      <rect class="towel" x="184" y="112" width="20" height="28" rx="1" />
+      <path class="towel-line" d="M184 132H204" />
+    </>}
+
+    {name === 'polypharmacy' && <>
+      {/* 夕方の食卓に薬の袋を並べ、手帳に書き出している人。卓の灯り。錠剤 */}
+      <path class="hill-far" d="M34 110C56 102 84 104 108 102V120H34Z" />
+      <path class="wall" fill-rule="evenodd" d="M0 0H240V200H0Z M34 48H108V120H34Z" />
+      <path class="frame-in" d="M34 48H108V120H34Z M71 48V120" />
+      <circle class="glow" cx="184" cy="114" r="22" />
+      <ScenePerson x={44} y={150} s={1.6} pose="sit" coat={1} skin={3} hair={2} hairStyle="short" arm="write" />
+      <path class="stool" d="M28 152H58M32 152V178M54 152V178" />
+      <path class="bag-paper" d="M96 112H116V138H96Z" />
+      <rect class="label-1" x="99" y="120" width="14" height="5" />
+      <path class="bag-paper" d="M118 118H134V138H118Z" />
+      <rect class="label-2" x="121" y="125" width="10" height="4" />
+      <path class="book" d="M62 133L78 131V138H62Z M78 131L94 133V138H78Z" />
+      <path class="capsule" d="M140 132H147A2.5 2.5 0 0 1 147 137H140A2.5 2.5 0 0 1 140 132Z" />
+      <circle class="pill" cx="153" cy="135" r="2.5" />
+      <circle class="pill" cx="159" cy="135.5" r="2.2" />
+      <path class="lamp-shade" d="M170 94H198L204 110H164Z" />
+      <path class="lamp-stem" d="M184 110V136M176 136H192" />
+      <rect class="table" x="30" y="138" width="180" height="6" />
+      <path class="table-leg" d="M44 144V180M196 144V180" />
+    </>}
+
+    {name === 'delirium' && <>
+      {/* 夜明けの枕もと。めくった掛け布団、小箪笥の上の眼鏡・置き時計・水差し、窓辺の鉢、壁の暦（人は描かないが、暮らしの跡を残す）。窓の外は陽が丘から昇るところ */}
+      <path class="hill-far" d="M118 108C146 102 176 104 200 102V114H118Z" />
+      <path class="wall" fill-rule="evenodd" d="M0 0H240V200H0Z M118 42H200V114H118Z" />
+      <path class="frame-in" d="M118 42H200V114H118Z M159 42V114" />
+      <path class="leaf" d="M190 106C185 100 185 95 189 90C194 95 194 100 190 106Z" />
+      <path class="leaf-2" d="M189 107C183 104 180 100 181 96C186 98 189 102 189 107Z" />
+      <path class="pot" d="M183 105H197L195 114H185Z" />
+      <rect class="calendar" x="34" y="40" width="34" height="40" />
+      <rect class="calendar-top" x="34" y="40" width="34" height="8" />
+      <path class="calendar-line" d="M38 58H64M38 66H64M38 74H64" />
+      <rect class="pillow" x="6" y="122" width="42" height="15" rx="7" />
+      <rect class="mattress" x="0" y="137" width="96" height="22" />
+      <path class="blanket" d="M0 132C30 128 70 130 96 140V159H0Z" />
+      <path class="fold" d="M60 130.4C74 131.4 87 134.6 96 140L79 151Z" />
+      <rect class="table" x="0" y="159" width="98" height="6" />
+      <rect class="table" x="104" y="136" width="68" height="6" />
+      <rect class="chest" x="108" y="142" width="60" height="44" />
+      <path class="chest-line" d="M108 156.5H168M108 171H168M113 186V190M163 186V190" />
+      <circle class="knob" cx="138" cy="149.5" r="1.6" /><circle class="knob" cx="138" cy="164" r="1.6" /><circle class="knob" cx="138" cy="178.5" r="1.6" />
+      <path class="specs" d="M113 130A5 5 0 1 0 123 130A5 5 0 1 0 113 130M127 130A5 5 0 1 0 137 130A5 5 0 1 0 127 130M123 129Q125 127 127 129" />
+      <circle class="clock" cx="145" cy="122" r="10" />
+      <path class="clock-hand" d="M145 122V115M145 122L150 125M139 132L137 136M151 132L153 136" />
+      <path class="glass" d="M156 136V121L159 115H165L168 121V136Z" />
+    </>}
+
+    {name === 'cga' && <>
+      {/* 丸い卓を囲んで話す三人（一人は自分の車いすで）。卓の中央にその人の手帳。卓の縁は四つに分かれた輪 */}
+      <path class="hill-far" d="M40 94C80 86 150 88 200 90V104H40Z" />
+      <path class="wall" fill-rule="evenodd" d="M0 0H240V200H0Z M40 40H200V104H40Z" />
+      <path class="frame-in" d="M40 40H200V104H40Z M93 40V104M147 40V104" />
+      <ScenePerson x={120} y={146} s={1.6} pose="sit" coat={3} skin={2} hair={1} hairStyle="bun" arm="down" />
+      <g class="wheelchair" transform="translate(64 152)">
+        <path d="M-8 0H12M-8 0L-11 -26M12 0L16 16H22" />
+        <circle cx="-2" cy="12" r="13" />
+        <circle cx="18" cy="22" r="3" />
+      </g>
+      <ScenePerson x={64} y={152} s={1.55} pose="sit" coat={2} skin={1} hair={3} arm="reach" />
+      <ScenePerson x={176} y={152} s={1.55} pose="sit" flip coat={1} skin={3} hair={2} hairStyle="short" build="broad" arm="talk" />
+      <path class="stool" d="M162 154H192M166 154V180M188 154V180" />
+      <ellipse class="round-top" cx="120" cy="138" rx="48" ry="12" />
+      <path class="round-rim" d="M167.5 139.7A48 12 0 0 1 126.7 149.9M113.3 149.9A48 12 0 0 1 72.5 139.7M72.5 136.3A48 12 0 0 1 113.3 126.1M126.7 126.1A48 12 0 0 1 167.5 136.3" />
+      <path class="notebook" d="M112 133L126 132L129 139L114 140Z" />
+      <path class="table-leg" d="M120 150V182M104 184H136" />
+    </>}
+  </g>
+  <path class="frame" d="M12 192V100A108 88 0 0 1 228 100V192" />
+  <rect class="sill" x="4" y="190" width="232" height="7" rx="1.5" />
+</svg>
+)}
+<style>
+  .tscene { display: block; width: 100%; height: auto; }
+  .sky { fill: var(--m-sky); }
+  .ring { fill: none; stroke: var(--m-sun-ring); stroke-width: 1.2; opacity: .55; }
+  .sun { fill: var(--m-sun); }
+  .hill-far { fill: var(--m-hill-far); }
+  .hill-near { fill: var(--m-hill-near); }
+  .trunk { fill: var(--m-wood); }
+  .leaf { fill: var(--m-leaf); }
+  .leaf-2 { fill: var(--m-leaf-2); }
+  .leaf-ring { fill: none; stroke: var(--m-leaf-2); stroke-width: 1.2; }
+  .wall { fill: var(--m-wall); }
+  .door, .frame-in, .mirror { fill: none; stroke: var(--m-line); stroke-width: 1.6; stroke-linejoin: round; }
+  .mirror { fill: var(--m-sky); stroke-width: 1.4; }
+  .glow { fill: var(--m-window); opacity: .22; }
+  .lamp, .lamp-shade { fill: var(--m-window); stroke: var(--m-line); stroke-width: 1.2; stroke-linejoin: round; }
+  .lamp-stem { fill: none; stroke: var(--m-line); stroke-width: 1.6; stroke-linecap: round; }
+  .floor-top { fill: var(--m-path); }
+  .floor-edge, .table, .tray, .sill { fill: var(--m-wood); }
+  .doma { fill: var(--m-sky); }
+  .shoe { fill: var(--m-coat-1); }
+  .bench { fill: none; stroke: var(--m-wood); stroke-width: 4; stroke-linecap: round; }
+  .bench--leg { stroke-width: 3; }
+  .stool, .table-leg { fill: none; stroke: var(--m-wood); stroke-width: 2.6; stroke-linecap: round; }
+  .bowl, .cup, .glass, .basin, .bag-paper, .book, .pot, .calendar, .pillow, .mattress, .clock, .round-top { fill: var(--m-wall); stroke: var(--m-line); stroke-width: 1.2; stroke-linejoin: round; }
+  .glass { fill: var(--m-sky); }
+  .pot { fill: var(--m-roof); }
+  .pot-line { fill: none; stroke: var(--m-roof); stroke-width: 2; stroke-linecap: round; }
+  .steam { fill: none; stroke: var(--m-line); stroke-width: 1.1; stroke-linecap: round; opacity: .7; }
+  .dish { fill: var(--m-leaf-2); }
+  .post { fill: none; stroke: var(--m-line); stroke-width: 1; opacity: .5; }
+  .stone { fill: var(--m-path); stroke: var(--m-line); stroke-width: 1.2; }
+  .cabinet { fill: var(--m-path); stroke: var(--m-line); stroke-width: 1.2; }
+  .cabinet-line, .calendar-line, .towel-line { fill: none; stroke: var(--m-line); stroke-width: .9; stroke-linecap: round; opacity: .7; }
+  .faucet, .bar { fill: none; stroke: var(--m-line); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .brush { fill: none; stroke: var(--m-line); stroke-width: 1.6; stroke-linecap: round; }
+  .brush-head { fill: var(--m-wall); stroke: var(--m-line); stroke-width: 1; }
+  .brush-head--2 { fill: var(--m-coat-2); }
+  .towel { fill: var(--m-coat-3); }
+  .label-1 { fill: var(--m-coat-1); }
+  .label-2 { fill: var(--m-coat-2); }
+  .capsule { fill: var(--m-coat-2); stroke: var(--m-line); stroke-width: .8; }
+  .pill { fill: var(--m-wall); stroke: var(--m-line); stroke-width: .8; }
+  .calendar-top { fill: var(--m-coat-2); }
+  .blanket { fill: var(--m-coat-1); }
+  .specs { fill: none; stroke: var(--m-line); stroke-width: 1.4; }
+  .clock-hand { fill: none; stroke: var(--m-line); stroke-width: 1.4; stroke-linecap: round; }
+  .wheelchair { fill: none; stroke: var(--m-line); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .round-top { fill: var(--m-path); stroke: none; }
+  .round-rim { fill: none; stroke: var(--m-wood); stroke-width: 2.6; stroke-linecap: round; }
+  .cane { fill: none; stroke: var(--m-wood); stroke-width: 2.4; stroke-linecap: round; }
+  .fold { fill: var(--m-path); stroke: var(--m-line); stroke-width: 1; stroke-linejoin: round; }
+  .chest { fill: var(--m-wood); stroke: var(--m-line); stroke-width: 1.2; }
+  .chest-line { fill: none; stroke: var(--m-line); stroke-width: 1; stroke-linecap: round; opacity: .6; }
+  .knob { fill: var(--m-wall); }
+  .notebook { fill: var(--m-coat-3); stroke: var(--m-line); stroke-width: .8; stroke-linejoin: round; }
+  .frame { fill: none; stroke: var(--m-line); stroke-width: 2; }
+</style>

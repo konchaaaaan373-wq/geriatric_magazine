@@ -153,6 +153,7 @@ concept_sources[]: concepts と perspectives が引用する原典（source_key�
 perspectives[]: AssetView（asset_kind='perspective'。本文は extra.perspective、ADR-0013）
 AssetView.credits?:   公開中の版だけ。公開表示に同意した人の名前（role：author / co_author / reviewer）
 AssetView.revisions?: 公開中の版だけ。公開の履歴（version_no・published_at）
+EvidenceView.listed_at?: 掲載日。要約・書誌カードの最初の公開日時（ISO）。公開の履歴がなければ null、旧いスナップショットにはない（2026-12-04 追加）
 internal:   preview のみ（レビュー待ち・取込記録・情報源・AI利用）
 ```
 - `public` には、人の承認を経た版、人が照合した項目・数値・訳題だけが入る。訂正・撤回・懸念表明が未裁定または確定の研究（`notice_open`）は入らない。
@@ -202,6 +203,17 @@ internal:   preview のみ（レビュー待ち・取込記録・情報源・AI�
 - `kind`：`established_fact`（確立した事実）/ `study_finding`（研究結果）/ `guideline_statement`（基準・指針の記載）は出典必須。`editorial_interpretation` / `hypothesis` は出典任意。`expert_opinion` は実在の執筆者の版だけ。
 - AI の下書きは `editorial_board` だけ。`named_authors` の版は執筆者本人が人の版として作り、`npm run review -- sign-perspective` で署名する。承認・署名・公開の記録を受け渡しに含めない（含めると取込を拒否）。
 - 引用する原典は `reference_sources` に登録済みで、人の利用判断（利用可）が必要。研究は既存の `evidence_id` だけ（なければ取込時に警告し、関連付けない）。
+
+## 7.3 公開データの書き出し（/data/、2026-12-04 追加）
+
+画面と同じ範囲のデータを、版つきの JSON・CSV で配る（`src/lib/data-export.ts`、`src/pages/data/[file].ts`、[site-definition.md](design/site-definition.md) §7）。
+
+- ファイル：`/data/index.json`（目録）、`/data/evidence.json`、`/data/evidence.csv`（UTF-8・BOM つき・CRLF、配列は「; 」でつなぐ。表計算ソフトが数式として実行しないよう、`=` `+` `-` `@` タブ・CR で始まる値は先頭に `'` を付ける。値をそのまま使うときは JSON を使う）、`/data/topics.json`。
+- どのファイルにも `meta`（`schema: geriatrics-magazine/data@1`、`channel`、`generated_at`、`content_hash`、`license`、`attribution`）を付ける。CSV は `index.json` の `meta` で版を確かめる。
+- 研究の範囲：公開版では、承認済みの要約か書誌カードがあり、撤回されていない研究だけ（`exportableEvidence`）。項目は書誌・研究デザイン・テーマ・掲載日・対象者数と追跡期間（人が照合した値だけ。`*_verified`）。画面に出さない項目は足さない。
+- 利用条件：`data/site/data-policy.json` の `license` が `null` のあいだは、公開版に `/data/` を作らない（試作版だけで形式を確かめる）。決めるのは運営者。
+- 漏えい検査（`scripts/verify-public-build.ts`）：`license` が `null` なのに `/data/` がある、JSON（`index.json` `evidence.json` `topics.json`）の版がスナップショットと違うか `channel` が public でない、未承認の研究・未照合の値が入っている（`evidence.json` `topics.json` `evidence.csv`）、CSV の研究が `evidence.json` と一致しない、のどれでも失敗する。CSV は書き出しの実装とは別の読み取り（`parseCsv`）で確かめる。
+- 項目を足すときは、`EvidenceRecord` と `EVIDENCE_COLUMNS`、この節、漏えい検査を同時に直す。列の削除・改名は `schema` の版を上げる。
 
 ## 8. 操作（CLI）
 ```

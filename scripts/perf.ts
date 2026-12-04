@@ -38,6 +38,8 @@ function synth(n: number): Snapshot {
       topics: [base.topics[i % base.topics.length]!.topic_id],
       summary: null,
       related_articles: [],
+      // 掲載日（模式）：半数に付け、出版日とは別の順に並ぶようにする
+      listed_at: i % 2 ? new Date(Date.UTC(2026, 0, 1) + (i % 330) * 86400000).toISOString() : null,
     });
   }
   // 読みものも件数に比例して増やす（上限60本）。本文は試作の記事の型をそのまま使い、題に「模式」と入れる
@@ -46,7 +48,7 @@ function synth(n: number): Snapshot {
     ...tpl, asset_id: `mock-article-${i + 1}`, slug: `mock-article-${i + 1}`, title: `模式記事${i + 1}：${words[i % words.length]}と暮らし（性能確認用の架空データ）`,
     topic_id: base.topics[i % base.topics.length]!.topic_id, evidence_ids: [],
   })) : [];
-  const topics = base.topics.map((t) => ({ ...t, evidence_ids: evidence.filter((e) => e.topics.includes(t.topic_id)).map((e) => e.evidence_id).slice(0, 50), article_ids: articles.filter((a) => a.topic_id === t.topic_id).map((a) => a.asset_id) }));
+  const topics = base.topics.map((t) => ({ ...t, evidence_ids: evidence.filter((e) => e.topics.includes(t.topic_id)).map((e) => e.evidence_id), article_ids: articles.filter((a) => a.topic_id === t.topic_id).map((a) => a.asset_id) }));
   return { ...base, meta: { ...base.meta, counts: { evidence: n, topics: topics.length, articles: articles.length } }, evidence, topics, articles };
 }
 

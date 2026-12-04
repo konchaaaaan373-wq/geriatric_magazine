@@ -122,6 +122,11 @@ export interface EvidenceView {
    */
   card?: { version_no: number; human_approved: boolean; editorial_status: EditorialStatus } | null;
   related_articles: string[];
+  /**
+   * 掲載日（docs/design/site-definition.md §4）：承認済みの要約または書誌カードが最初に公開された日時（ISO、UTC）。
+   * 公開の履歴がないもの（未承認の試作版の研究）と、旧いスナップショットにはない。
+   */
+  listed_at?: string | null;
   integrity: { kind: string; status: string; detail: string | null; detected_at: string }[];
   retracted: boolean;
   /** 未裁定または確定の訂正・撤回・懸念表明がある（public には出さない） */

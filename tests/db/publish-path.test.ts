@@ -93,6 +93,8 @@ describe('publishing path from a bibliographic card to the public build (regress
     expect(snap.evidence.map((e) => e.evidence_id)).toEqual([ids.a]);
     expect(snap.evidence[0]!.card).toMatchObject({ human_approved: true });
     expect(snap.evidence[0]!.summary).toBeNull();
+    // 掲載日は、書誌カードの公開の記録（publication_events）から付く（site-definition.md §4）
+    expect(snap.evidence[0]!.listed_at).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect(verifyPublicSnapshot(snap)).toEqual([]);
   });
 

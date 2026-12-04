@@ -108,3 +108,30 @@ describe('preview channel labels drafts and excludes excluded', () => {
     expect(pre.internal).not.toBeNull();
   });
 });
+
+describe('listed_at (掲載日、docs/design/site-definition.md §4)', () => {
+  const pubAt = (...ts: string[]) => ts.map((published_at, i) => ({ version_no: i + 1, published_at }));
+  const m: FullModel = {
+    ...model,
+    evidence: [ev('GME-000001'), ev('GME-000002'), ev('GME-000006')],
+    assets: [
+      // 書誌カードが先に公開され、後から要約が公開された研究：最初の公開（カード）の日時
+      asset({ asset_id: 'card1', asset_kind: 'evidence_card', primary_evidence_id: 'GME-000001', editorial_status: 'published', current: v('カード'), live: v('カード'), revisions: pubAt('2026-11-02T01:00:00.000Z') }),
+      asset({ asset_id: 's1', asset_kind: 'evidence_summary', primary_evidence_id: 'GME-000001', editorial_status: 'published', current: v('要約'), live: v('要約'), revisions: pubAt('2026-11-20T01:00:00.000Z', '2026-11-25T01:00:00.000Z') }),
+      // 要約だけ。改訂（第2版）しても掲載日は第1版の公開のまま
+      asset({ asset_id: 's6', asset_kind: 'evidence_summary', primary_evidence_id: 'GME-000006', editorial_status: 'published', current: v('要約6'), live: v('要約6'), revisions: pubAt('2026-11-10T01:00:00.000Z', '2026-11-30T01:00:00.000Z') }),
+      // 下書きだけ：掲載日なし
+      asset({ asset_id: 's2', asset_kind: 'evidence_summary', primary_evidence_id: 'GME-000002', current: v('下書き') }),
+    ],
+  };
+  it('is the first publication of the summary or the card, whichever came first', () => {
+    const pub = selectForChannel(m, 'public', 'T');
+    expect(Object.fromEntries(pub.evidence.map((e) => [e.evidence_id, e.listed_at]))).toEqual({ 'GME-000001': '2026-11-02T01:00:00.000Z', 'GME-000006': '2026-11-10T01:00:00.000Z' });
+  });
+  it('is the same in preview, and absent for studies never published', () => {
+    const pre = selectForChannel(m, 'preview', 'T');
+    const by = Object.fromEntries(pre.evidence.map((e) => [e.evidence_id, e.listed_at]));
+    expect(by['GME-000001']).toBe('2026-11-02T01:00:00.000Z');
+    expect(by['GME-000002']).toBeNull();
+  });
+});

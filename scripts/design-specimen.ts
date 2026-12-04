@@ -1,5 +1,5 @@
 /** 表示試験専用の模式データ。DB・実研究・公開スナップショットには投入しない。 */
-import type { AssetView, EvidenceView, Snapshot, TopicView } from '../pipeline/snapshot-types.ts';
+import type { AssetView, EvidenceView, FieldView, Snapshot, TopicView } from '../pipeline/snapshot-types.ts';
 import type { ConceptContent } from '../pipeline/concept/content.ts';
 import type { ReferenceCriterion } from '../pipeline/reference/types.ts';
 import type { PerspectiveContent } from '../pipeline/perspective/content.ts';
@@ -33,6 +33,8 @@ export function designSpecimen(): Snapshot {
     languages: i % 3 ? ['en'] : ['ja'], publication_types: [], identifiers: [], topics: [topics[i % 3]!.topic_id],
     fields: {}, outcomes: [], assessments: [], summary: i === 0 ? { ...asset, asset_id: 'SPECIMEN-SUMMARY', asset_kind: 'evidence_summary', audience: 'professional', title: '表示確認用の要約', evidence_ids: ['SPECIMEN-001'] } : null,
     related_articles: i === 0 ? [asset.asset_id] : [], integrity: [], retracted: false, notice_open: false,
+    // 掲載日の表示見本（模式の日時）。出版日の順と食い違うように置き、「新しく掲載した研究」の並びを確かめる。後半は掲載の履歴なし
+    listed_at: i < 8 ? `2026-11-${String(20 + ((i * 5) % 8)).padStart(2, '0')}T0${i}:30:00.000Z` : null,
     source_id: 'DESIGN-SPECIMEN-ONLY', retrieved_at: updated, record_version_hash: sha256(`specimen-${i}`),
   }));
   // 数値の可読性を実コンポーネントで確認する。医学データ・人の照合済み表示は作らない。
@@ -45,6 +47,13 @@ export function designSpecimen(): Snapshot {
     population: { value: '模式文：対象集団、年齢、生活機能、併存疾患などの記述を入れたときの折り返しを確かめます。実際の対象者は存在しません。', data_status: 'not_verified', statement_kind: 'fact', derived_from: null, human_verified: false },
     limitations: { value: ['模式文：分かったことの範囲を説明する文章の表示を確かめます。', '模式文：確認できなかった点を説明する文章の表示を確かめます。'], data_status: 'not_verified', statement_kind: 'interpretation', derived_from: null, human_verified: false },
   };
+  // テーマの比較表の表示見本（同じテーマの研究に、模式の対象者数・追跡期間・結果）。値は架空で、人の照合済みにはしない
+  const mock = (value: string): FieldView => ({ value, data_status: 'not_verified', statement_kind: 'fact', derived_from: null, human_verified: false });
+  for (const [i, n, f] of [[0, '模式 1,200（架空）', '模式 2年（架空）'], [3, '模式 86（架空）', null], [6, null, '模式 6か月（架空）']] as const) {
+    const e = evidence[i]!;
+    e.fields = { ...e.fields, ...(n ? { sample_size: mock(n) } : {}), ...(f ? { followup: mock(f) } : {}) };
+  }
+  evidence[3]!.outcomes = [{ ...evidence[0]!.outcomes[0]!, name: '模式値C（実在の研究結果ではありません）', value: 0.9, ci_low: 0.8, ci_high: 1.05 }];
   evidence.sort((a, b) => (b.pub_date?.iso ?? '').localeCompare(a.pub_date?.iso ?? '') || a.evidence_id.localeCompare(b.evidence_id));
   for (const t of topics) t.evidence_ids = evidence.filter((e) => e.topics.includes(t.topic_id)).map((e) => e.evidence_id);
   topics[0]!.article_ids = [asset.asset_id];

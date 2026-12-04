@@ -129,6 +129,11 @@ export function selectForChannel(model: FullModel, channel: Channel, generatedAt
   ]);
   const concept_sources = model.referenceSources.filter((s) => citedKeys.has(s.source_key));
 
+  // 掲載日：要約・書誌カードの最初の公開（publication_events の順）。チャネルによらず、公開の履歴から決める
+  const firstPublished = new Map(model.assets.map((a) => [a.asset_id, a.revisions?.[0]?.published_at ?? null]));
+  const listedAt = (...vs: (AssetView | null)[]): string | null =>
+    vs.map((v) => (v ? firstPublished.get(v.asset_id) ?? null : null)).filter((x): x is string => x !== null).sort()[0] ?? null;
+
   const evidence: EvidenceView[] = [];
   for (const e of model.evidence) {
     const summary = summaries.get(e.evidence_id) ?? null;
@@ -153,6 +158,8 @@ export function selectForChannel(model: FullModel, channel: Channel, generatedAt
       summary,
       card: card ? { version_no: card.version_no, human_approved: card.human_approved, editorial_status: card.editorial_status } : null,
       related_articles: articles.filter((a) => a.evidence_ids.includes(e.evidence_id)).map((a) => a.asset_id),
+      // 書誌カードは、いまの書誌と一致しなくなっていても、最初に載せた日の記録としては数える（掲載は続いているため）
+      listed_at: listedAt(summary, cardView),
     });
   }
   const evidenceIds = new Set(evidence.map((e) => e.evidence_id));

@@ -34,6 +34,8 @@ export interface IndexItem {
   c?: boolean;    // 要約は未承認だが、書誌カードは人の承認済み（ADR-0015）。旧索引では省略
   ai: boolean;    // 訳題がAI下書き
   x: boolean;     // 撤回
+  ld?: string;    // 掲載日時 ISO（docs/design/site-definition.md §4）。掲載の履歴があるものだけ
+  ldl?: string;   // 掲載日の表示（日本時間）
 }
 
 export interface Filters {
@@ -42,7 +44,7 @@ export interface Filters {
   design: string;
   year: string;
   lang: string;
-  sort: 'new' | 'old' | 'title';
+  sort: 'new' | 'old' | 'title' | 'listed';
 }
 
 /** 検索の対象文字列。c は区切りを除いた形（部分一致）、w は区切りを残した形（略語を語として当てる） */
@@ -131,6 +133,8 @@ export function filterAndSort(items: IndexItem[], f: Filters, keys?: Map<string,
     new: (a, b) => b.y.localeCompare(a.y) || a.id.localeCompare(b.id),
     old: (a, b) => a.y.localeCompare(b.y) || a.id.localeCompare(b.id),
     title: (a, b) => a.o.localeCompare(b.o, 'en'),
+    // 掲載が新しい順。掲載日のないものは後ろに、出版日の新しい順で
+    listed: (a, b) => (b.ld ?? '').localeCompare(a.ld ?? '') || b.y.localeCompare(a.y) || a.id.localeCompare(b.id),
   };
   return out.sort(cmp[f.sort]);
 }

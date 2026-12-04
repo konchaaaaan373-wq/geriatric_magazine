@@ -2,7 +2,7 @@
  * トップと横断検索の組み立て（docs/design/home-ia-20261203.md）。純粋な関数だけを置き、画面とビルド時の索引から使う。
  * 入力はスナップショット（public なら人の承認済み・公開中だけ）と目録。ここで「ある」ものは、そのチャネルで表示してよいもの。
  */
-import type { AssetView, TopicView } from '../../pipeline/snapshot-types';
+import type { AssetView, EvidenceView, TopicView } from '../../pipeline/snapshot-types';
 import { pageTypeLabel, type CatalogPage, type ReferenceCluster } from '../../pipeline/reference/catalog';
 import { EDITORIAL_LABEL, editorialTone } from './labels';
 import type { SiteItem } from './site-search';
@@ -28,6 +28,18 @@ export function pickFeaturedReference(entries: RefPageEntry[], limit = 6): (RefP
   const lead = sorted.filter((e) => firstPerCluster.get(e.cluster.id) === e);
   const rest = sorted.filter((e) => firstPerCluster.get(e.cluster.id) !== e);
   return [...lead, ...rest].slice(0, limit);
+}
+
+/**
+ * トップの研究の並び（docs/design/site-definition.md §4）。
+ * 掲載日のある研究が一つでもあれば「新しく掲載した研究」（掲載日の新しい順）、なければ「出版日の新しい研究」。
+ * 掲載日の並びでも、掲載日のないものは出版日の新しい順で後ろに置く。
+ */
+export function latestEvidence(list: EvidenceView[], limit = 5): { by: 'listed' | 'published'; items: EvidenceView[] } {
+  const byPub = (a: EvidenceView, b: EvidenceView) => (b.pub_date?.iso ?? '').localeCompare(a.pub_date?.iso ?? '') || a.evidence_id.localeCompare(b.evidence_id);
+  const by = list.some((e) => e.listed_at) ? 'listed' : 'published';
+  const items = [...list].sort(by === 'listed' ? (a, b) => (b.listed_at ?? '').localeCompare(a.listed_at ?? '') || byPub(a, b) : byPub).slice(0, limit);
+  return { by, items };
 }
 
 export interface TopicRow {
@@ -65,7 +77,7 @@ export function topicCounts(t: TopicView): string {
 /**
  * 「テーマから探す」の導入文。いま実際にあるものだけを書く（公開0件・少数・多数のどれでも言い過ぎない）。
  * 公開されたページ・研究・読みもののどれかがあれば、その種類だけを挙げる。
- * 何もなければテーマの数を示し、基本概念・基準の掲載予定があるテーマのページだけをそう案内する。
+ * 何もなければ空文字（導入文を出さない）。制作の予定やページの説明は書かない（2026-12-04 本人方針・独立レビュー）。
  */
 export function topicIndexLead(rows: TopicRow[]): string {
   if (rows.length === 0) return '';
@@ -75,11 +87,8 @@ export function topicIndexLead(rows: TopicRow[]): string {
     rows.some((r) => r.topic.article_ids.length > 0) ? '読みもの' : '',
   ].filter(Boolean);
   if (kinds.length) return `テーマごとに、${kinds.join('・')}をまとめています。`;
-  const count = (n: number) => (n < 10 ? `${n}つ` : n.toLocaleString('ja-JP'));
-  const referenced = rows.filter((r) => r.referenced).length;
-  const head = `老年医学でよく扱う${count(rows.length)}のテーマです。`;
-  if (referenced === 0) return head;
-  return head + (referenced === rows.length ? '各テーマのページに' : `うち${count(referenced)}のテーマのページに`) + '、基本概念・基準の掲載予定をまとめています。';
+  // 読めるものがないあいだは、ページの説明を書かない（索引そのものを見せる。2026-12-04 独立レビュー）
+  return '';
 }
 
 /** 横断検索の索引（研究以外）。preview のときだけ編集状態を付ける */

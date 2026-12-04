@@ -36,6 +36,9 @@ describe('filterAndSort', () => {
     expect(filterAndSort(items, F).map((i) => i.id)).toEqual(['GME-000002', 'GME-000003', 'GME-000001']);
     expect(filterAndSort(items, { ...F, sort: 'old' }).map((i) => i.id)).toEqual(['GME-000001', 'GME-000003', 'GME-000002']);
     expect(filterAndSort(items, { ...F, sort: 'title' }).map((i) => i.o)).toEqual(['Comprehensive geriatric assessment', 'Deprescribing', 'Exercise in frail']);
+    // 掲載が新しい順：掲載日のないものは後ろ（出版日の新しい順）
+    const withListed = items.map((it, i) => (i === items.length - 1 ? { ...it, ld: '2026-12-01T00:00:00Z' } : it));
+    expect(filterAndSort(withListed, { ...F, sort: 'listed' })[0]!.id).toBe(items[items.length - 1]!.id);
   });
 });
 
