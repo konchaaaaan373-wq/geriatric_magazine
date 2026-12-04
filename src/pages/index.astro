@@ -13,7 +13,7 @@ import Status from '../components/Status.astro';
 import HeroScene from '../components/HeroScene.astro';
 import TopicIndex from '../components/TopicIndex.astro';
 import { evidenceList, articleList, topicList, perspectiveList, isPreview, perspectivesVisible } from '../lib/data';
-import { activeClusters, clusterPages } from '../lib/reference';
+import { activeClusters, clusterPages, plannedClusters } from '../lib/reference';
 import { buildTopicIndex, lastPublished, latestEvidence, pickFeaturedReference } from '../lib/home';
 import { referenceEntries, searchCounts } from '../lib/site-data';
 import { isSearchable, KIND_LABEL } from '../lib/site-search';
@@ -39,7 +39,11 @@ const searchable = isSearchable(counts);
 const active = activeClusters();
 const publishedIn = (c: (typeof active)[number]) => clusterPages(c).filter((p) => p.asset).length;
 const { rows } = buildTopicIndex(topics, active, publishedIn);
-const concepts = active.map((c) => ({ name: c.name, href: publishedIn(c) > 0 ? `/reference/${c.id}/` : `/reference/#${c.id}` }));
+// 目次のまだない領域（認知症・MCI など）も名前で引けるようにし、状態だけを添える（制作の予定は書かない。site-definition.md §5）
+const concepts = [
+  ...active.map((c) => ({ name: c.name, href: publishedIn(c) > 0 ? `/reference/${c.id}/` : `/reference/#${c.id}`, state: null as string | null })),
+  ...plannedClusters().map((c) => ({ name: c.name, href: `/reference/#${c.id}`, state: '目次は準備中' })),
+];
 // 公開0件のあいだは、実際にたどれる索引（テーマ・領域）を研究ページの説明より先に置く
 const indexFirst = featured.length === 0 && total === 0;
 // 検索できるものを種類ごとに示す（0件の種類は書かない）
@@ -86,9 +90,13 @@ const anatomy = [
       行き先は基本概念・基準の領域（公開ページがあれば領域のページ、なければ目次の該当箇所）。テーマの索引とは目的で分ける */}
   {concepts.length > 0 && (
     <nav class="wrap home-concepts" aria-labelledby="h-concepts">
-      <h2 id="h-concepts" class="home-concepts__title">基本概念・基準を引く<span class="home-concepts__sub">定義・診断基準・評価法</span></h2>
+      {/* 副題は見出しの外に置く（ランドマークの名前に続けて読まれないように） */}
+      <div class="home-concepts__head">
+        <h2 id="h-concepts" class="home-concepts__title">基本概念・基準を引く</h2>
+        <p class="home-concepts__sub">定義・診断基準・評価法</p>
+      </div>
       <ul class="plain-list home-concepts__list">
-        {concepts.map((c) => <li><a href={c.href}>{c.name}</a></li>)}
+        {concepts.map((c) => <li><a href={c.href}><span class="home-concepts__name">{c.name}</span>{c.state && <span class="home-concepts__state">{c.state}</span>}</a></li>)}
       </ul>
     </nav>
   )}
@@ -125,7 +133,7 @@ const anatomy = [
         <h2 id="h-evidence">最新研究</h2>
         <p class="home-ev__lead">研究デザイン・対象・効果量・限界まで同じ骨格で整理し、高齢者に当てはめられるかを毎回確かめます。</p>
         {total > 0
-          ? <p class="home-ev__count"><a href="/evidence/">{isPreview ? '試作データ' : '公開中の研究'} {nf(total)}件を、テーマ・研究デザイン・出版年で絞り込む</a></p>
+          ? <p class="home-ev__count"><a href={latest.by === 'listed' ? '/evidence/?sort=listed' : '/evidence/'}>{isPreview ? '試作データ' : '公開中の研究'} {nf(total)}件を、テーマ・研究デザイン・出版年で絞り込む</a></p>
           : <p class="home-ev__state">公開中の研究はまだありません。<a href="/methods/">研究の選び方・確認方法</a></p>}
       </header>
       {total > 0 ? (
@@ -220,10 +228,15 @@ const anatomy = [
   .hero__lead { margin: 0 0 var(--space-5); max-width: 36rem; font-size: var(--fs-md); line-height: 1.9; color: var(--ink-2); word-break: auto-phrase; }
   /* 基本概念・基準を引く：区切り記号を使わず、名前の欄を並べる（名前の中の「・」と紛れないように） */
   .home-concepts { margin-top: var(--space-5); }
-  .home-concepts__title { font-size: var(--fs-md); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
-  .home-concepts__sub { font-size: var(--fs-xs); font-weight: 400; color: var(--ink-2); font-family: var(--font-sans); letter-spacing: 0.02em; }
-  .home-concepts__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0 var(--space-4); margin-top: var(--space-2); border-top: 1px solid var(--rule); padding-top: var(--space-1); }
-  .home-concepts__list a { display: flex; align-items: center; min-height: 44px; font-weight: 700; word-break: auto-phrase; }
+  .home-concepts__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
+  .home-concepts__title { font-size: var(--fs-md); }
+  .home-concepts__sub { margin: 0; font-size: var(--fs-xs); color: var(--ink-2); letter-spacing: 0.02em; }
+  .home-concepts__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: var(--space-1) var(--space-4); margin-top: var(--space-2); border-top: 1px solid var(--rule); padding-top: var(--space-1); }
+  /* 下線は名前だけに付け、状態（目次は準備中）には付けない */
+  .home-concepts__list a { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: 44px; font-weight: 700; word-break: auto-phrase; text-decoration: none; }
+  .home-concepts__name { text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
+  .home-concepts__list a:hover .home-concepts__name { text-decoration-thickness: 2px; }
+  .home-concepts__state { font-size: var(--fs-xs); font-weight: 400; color: var(--ink-2); }
   .hero-search { max-width: 36rem; }
   .hero-search__label { display: block; font-weight: 700; font-size: var(--fs-sm); margin-bottom: var(--space-2); }
   .hero-search__row { display: flex; gap: var(--space-2); }

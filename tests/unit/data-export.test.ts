@@ -1,9 +1,9 @@
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { buildExport, dataExportEnabled, evidenceRecords, toCsv, type DataPolicy } from '../../src/lib/data-export';
-import { verifyPublicBuild } from '../../scripts/verify-public-build.ts';
+import { parseCsv, verifyPublicBuild } from '../../scripts/verify-public-build.ts';
 import { sha256 } from '../../pipeline/hash.ts';
 import type { EvidenceView, Snapshot } from '../../pipeline/snapshot-types';
 
@@ -36,6 +36,8 @@ describe('data export', () => {
     expect(dataExportEnabled(false, noLicense)).toBe(false);
     expect(dataExportEnabled(true, noLicense)).toBe(true);
     expect(dataExportEnabled(false, licensed)).toBe(true);
+    // license の項目が欠けていても「未定」として扱う
+    expect(dataExportEnabled(false, { attribution: 'x' } as unknown as DataPolicy)).toBe(false);
   });
   it('public: only approved, non-retracted studies and only verified values', () => {
     const snap = snapOf([ev('GME-000001'), ev('GME-000002', { card: null }), ev('GME-000003', { retracted: true })]);
@@ -59,11 +61,22 @@ describe('data export', () => {
     const csv = toCsv([{ a: 'x,y', b: 'say "hi"', c: ['p', 'q'], d: null }], ['a', 'b', 'c', 'd']);
     expect(csv).toBe('﻿a,b,c,d\r\n"x,y","say ""hi""",p; q,\r\n');
   });
+  it('keeps spreadsheet software from running a value as a formula', () => {
+    const csv = toCsv([{ a: '=HYPERLINK("x")', b: '+1', c: '-2', d: '@x', e: 'ok' }], ['a', 'b', 'c', 'd', 'e']);
+    expect(csv.split('\r\n')[1]).toBe(`"'=HYPERLINK(""x"")","'+1","'-2","'@x",ok`);
+  });
+  it('reads back what it writes (the leak check parses the CSV on its own)', () => {
+    const rows = [{ a: 'x,y', b: 'line1\nline2', c: 'say "hi"' }, { a: '', b: ' lead', c: 'z' }];
+    expect(parseCsv(toCsv(rows, ['a', 'b', 'c']))).toEqual([['a', 'b', 'c'], ['x,y', 'line1\nline2', 'say "hi"'], ['', ' lead', 'z']]);
+  });
 });
 
 describe('leak check for /data/', () => {
+  const made: string[] = [];
+  afterAll(() => { for (const d of made) rmSync(d, { recursive: true, force: true }); });
   const dist = (files: Record<string, string>) => {
     const d = mkdtempSync(join(tmpdir(), 'gm-data-'));
+    made.push(d);
     for (const [p, c] of Object.entries({ 'robots.txt': 'User-agent: *\nDisallow: /\n', ...files })) {
       mkdirSync(join(d, p, '..'), { recursive: true });
       writeFileSync(join(d, p), c);
@@ -85,5 +98,17 @@ describe('leak check for /data/', () => {
     expect(verifyPublicBuild(dist(files(other, licensed)), snap, false, licensed).map((v) => v.rule)).toContain('data-version');
     const pre = snapOf([ev('GME-000001')], 'preview');
     expect(verifyPublicBuild(dist(files(pre, licensed)), snap, false, licensed).map((v) => v.rule)).toEqual(expect.arrayContaining(['data-channel', 'data-unverified']));
+  });
+  it('checks the CSV and topics.json too, not only evidence.json', () => {
+    const good = files(snap, licensed);
+    const rules = (f: Record<string, string>) => verifyPublicBuild(dist(f), snap, false, licensed).map((v) => `${v.file} ${v.rule}`);
+    // CSV に未承認の研究・未照合の値があり、evidence.json と行が違う
+    const cols = parseCsv(good['data/evidence.csv']!)[0]!;
+    const extra = cols.map((c) => (c === 'evidence_id' ? 'GME-000009' : c.endsWith('_verified') ? 'false' : '')).join(',');
+    const csv = good['data/evidence.csv']! + extra + '\r\n';
+    expect(rules({ ...good, 'data/evidence.csv': csv })).toEqual(expect.arrayContaining(['data/evidence.csv data-unapproved', 'data/evidence.csv data-unverified', 'data/evidence.csv data-version']));
+    // topics.json だけが古い版で、未承認の研究を含む
+    const staleTopics = JSON.stringify({ meta: { channel: 'public', content_hash: 'old' }, items: [{ topic_id: 'frailty', evidence_ids: ['GME-000009'] }] });
+    expect(rules({ ...good, 'data/topics.json': staleTopics })).toEqual(expect.arrayContaining(['data/topics.json data-version', 'data/topics.json data-unapproved']));
   });
 });

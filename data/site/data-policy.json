@@ -1,5 +1,5 @@
 {
-  "$comment": "公開データ（/data/）の利用条件。license は運営者が決める事項（docs/design/site-definition.md §7、docs/data-spec.md §8）。null のあいだは公開版に書き出さない（試作版だけで形式を確かめる）。決めたら { \"id\": \"…\", \"name\": \"…\", \"url\": \"…\" } を入れる。",
+  "$comment": "公開データ（/data/）の利用条件。license は運営者が決める事項（docs/design/site-definition.md §7、docs/data-spec.md §7.3）。null のあいだは公開版に書き出さない（試作版だけで形式を確かめる）。決めたら { \"id\": \"…\", \"name\": \"…\", \"url\": \"…\" } を入れる。",
   "license": null,
   "attribution": "老年医学マガジン編集部"
 }

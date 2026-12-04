@@ -17,7 +17,8 @@ const COLS = ['研究', '研究デザイン', '対象者数', '追跡期間', '�
     {isPreview ? '試作版のため、人が照合していない値も含みます（「未照合」と表示）。' : '人が原文と照合した値だけを並べています。'}
     研究ごとに対象・比較・時点が異なるため、数値をそのまま比べられるとは限りません。詳しくは各研究のページで確かめてください。
   </p>
-  <div class="compare__scroll" tabindex="0" role="region" aria-labelledby={`h-compare-${topicId}`}>
+  {/* 各行の題がリンクなので、キーボードでは行のリンクに移れば横にも送れる。枠そのものは止まる場所にしない（狭い画面ではカード表示で、枠は動かないため） */}
+  <div class="compare__scroll" role="region" aria-labelledby={`h-compare-${topicId}`}>
     <!-- 狭い画面では行ごとのカードにする。表示を変えても表として読み上げられるよう、role を明示する（基準表と同じ方針。ADR-0013） -->
     <table class="compare__table" role="table">
       <thead role="rowgroup">

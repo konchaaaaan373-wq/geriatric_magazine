@@ -18,6 +18,29 @@ export interface DataPolicyLike { license: unknown }
 export const readDataPolicy = (file = 'data/site/data-policy.json'): DataPolicyLike =>
   existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as DataPolicyLike) : { license: null };
 
+/** RFC 4180 の CSV を行・列に分ける（引用符の中の , と改行、"" を扱う）。先頭の BOM は除く。検査対象の書き出しの実装とは独立に読む */
+export function parseCsv(text: string): string[][] {
+  const out: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let quoted = false;
+  const src = text.replace(/^\uFEFF/, '');
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i]!;
+    if (quoted) {
+      if (ch === '"' && src[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\r' && src[i + 1] === '\n') { row.push(cell); out.push(row); row = []; cell = ''; i++; }
+    else if (ch === '\n') { row.push(cell); out.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  if (cell !== '' || row.length) { row.push(cell); out.push(row); }
+  return out;
+}
+
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
@@ -110,19 +133,50 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
       if (!ok) add('search/index.json', 'search-index-unapproved', `${it.k} ${it.h}`);
     }
   }
-  // 公開データ：利用条件が決まるまでは作らない。作ったときは、このスナップショットの版・承認済みの研究・照合済みの値だけ
+  // 公開データ：利用条件が決まるまでは作らない。作ったときは、このスナップショットの版・承認済みの研究・照合済みの値だけ。
+  // JSON は meta（チャネル・版）を、CSV は版を持たないため evidence.json と同じ研究の集合であることを確かめる
   const dataDir = join(dist, 'data');
   if (existsSync(dataDir)) {
     if (dataPolicy.license == null) add('data/', 'data-without-license', 'public data export exists before the license is decided');
-    const exPath = join(dataDir, 'evidence.json');
-    if (existsSync(exPath)) {
-      const ex = JSON.parse(readFileSync(exPath, 'utf8')) as { meta?: { channel?: string; content_hash?: string }; items?: { evidence_id: string; sample_size_verified?: boolean | null; followup_verified?: boolean | null }[] };
-      if (ex.meta?.channel !== 'public') add('data/evidence.json', 'data-channel', String(ex.meta?.channel));
-      if (ex.meta?.content_hash !== snap.meta.content_hash) add('data/evidence.json', 'data-version', 'content_hash differs from the snapshot');
+    type Meta = { meta?: { channel?: string; content_hash?: string } };
+    const readJson = <T,>(name: string): (T & Meta) | null => {
+      const f = join(dataDir, name);
+      return existsSync(f) ? (JSON.parse(readFileSync(f, 'utf8')) as T & Meta) : null;
+    };
+    const checkMeta = (name: string, j: Meta) => {
+      if (j.meta?.channel !== 'public') add(`data/${name}`, 'data-channel', String(j.meta?.channel));
+      if (j.meta?.content_hash !== snap.meta.content_hash) add(`data/${name}`, 'data-version', 'content_hash differs from the snapshot');
+    };
+    const index = readJson<object>('index.json');
+    if (index) checkMeta('index.json', index);
+    const ex = readJson<{ items?: { evidence_id: string; sample_size_verified?: boolean | null; followup_verified?: boolean | null }[] }>('evidence.json');
+    if (ex) {
+      checkMeta('evidence.json', ex);
       for (const it of ex.items ?? []) {
         if (!approvedEvidence.has(it.evidence_id)) add('data/evidence.json', 'data-unapproved', it.evidence_id);
         if (it.sample_size_verified === false || it.followup_verified === false) add('data/evidence.json', 'data-unverified', it.evidence_id);
       }
+    }
+    const tp = readJson<{ items?: { topic_id: string; evidence_ids?: string[] }[] }>('topics.json');
+    if (tp) {
+      checkMeta('topics.json', tp);
+      for (const t of tp.items ?? []) for (const id of t.evidence_ids ?? []) if (!approvedEvidence.has(id)) add('data/topics.json', 'data-unapproved', `${t.topic_id} ${id}`);
+    }
+    const csvPath = join(dataDir, 'evidence.csv');
+    if (existsSync(csvPath)) {
+      const [head = [], ...rows] = parseCsv(readFileSync(csvPath, 'utf8'));
+      const col = (n: string) => head.indexOf(n);
+      const [cId, cN, cF] = [col('evidence_id'), col('sample_size_verified'), col('followup_verified')];
+      if (cId < 0) add('data/evidence.csv', 'data-version', 'evidence_id column is missing');
+      const csvIds = new Set<string>();
+      for (const r of rows) {
+        const id = r[cId] ?? '';
+        csvIds.add(id);
+        if (!approvedEvidence.has(id)) add('data/evidence.csv', 'data-unapproved', id);
+        if ((cN >= 0 && r[cN] === 'false') || (cF >= 0 && r[cF] === 'false')) add('data/evidence.csv', 'data-unverified', id);
+      }
+      const jsonIds = new Set((ex?.items ?? []).map((it) => it.evidence_id));
+      if (csvIds.size !== jsonIds.size || [...csvIds].some((id) => !jsonIds.has(id))) add('data/evidence.csv', 'data-version', 'rows differ from evidence.json');
     }
   }
   const robots = existsSync(join(dist, 'robots.txt')) ? readFileSync(join(dist, 'robots.txt'), 'utf8') : '';

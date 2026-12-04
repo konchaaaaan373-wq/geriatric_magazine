@@ -208,11 +208,11 @@ internal:   preview のみ（レビュー待ち・取込記録・情報源・AI�
 
 画面と同じ範囲のデータを、版つきの JSON・CSV で配る（`src/lib/data-export.ts`、`src/pages/data/[file].ts`、[site-definition.md](design/site-definition.md) §7）。
 
-- ファイル：`/data/index.json`（目録）、`/data/evidence.json`、`/data/evidence.csv`（UTF-8・BOM つき・CRLF、配列は「; 」でつなぐ）、`/data/topics.json`。
+- ファイル：`/data/index.json`（目録）、`/data/evidence.json`、`/data/evidence.csv`（UTF-8・BOM つき・CRLF、配列は「; 」でつなぐ。表計算ソフトが数式として実行しないよう、`=` `+` `-` `@` タブ・CR で始まる値は先頭に `'` を付ける。値をそのまま使うときは JSON を使う）、`/data/topics.json`。
 - どのファイルにも `meta`（`schema: geriatrics-magazine/data@1`、`channel`、`generated_at`、`content_hash`、`license`、`attribution`）を付ける。CSV は `index.json` の `meta` で版を確かめる。
 - 研究の範囲：公開版では、承認済みの要約か書誌カードがあり、撤回されていない研究だけ（`exportableEvidence`）。項目は書誌・研究デザイン・テーマ・掲載日・対象者数と追跡期間（人が照合した値だけ。`*_verified`）。画面に出さない項目は足さない。
 - 利用条件：`data/site/data-policy.json` の `license` が `null` のあいだは、公開版に `/data/` を作らない（試作版だけで形式を確かめる）。決めるのは運営者。
-- 漏えい検査（`scripts/verify-public-build.ts`）：`license` が `null` なのに `/data/` がある、版がスナップショットと違う、`channel` が public でない、未承認の研究・未照合の値が入っている、のどれでも失敗する。
+- 漏えい検査（`scripts/verify-public-build.ts`）：`license` が `null` なのに `/data/` がある、JSON（`index.json` `evidence.json` `topics.json`）の版がスナップショットと違うか `channel` が public でない、未承認の研究・未照合の値が入っている（`evidence.json` `topics.json` `evidence.csv`）、CSV の研究が `evidence.json` と一致しない、のどれでも失敗する。CSV は書き出しの実装とは別の読み取り（`parseCsv`）で確かめる。
 - 項目を足すときは、`EvidenceRecord` と `EVIDENCE_COLUMNS`、この節、漏えい検査を同時に直す。列の削除・改名は `schema` の版を上げる。
 
 ## 8. 操作（CLI）

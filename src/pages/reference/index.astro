@@ -64,12 +64,12 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
       </section>
     ))}
 
+    {/* 目次のない領域は、名前と状態だけを示す（制作の予定・構成の説明は書かない。site-definition.md §5）。トップの「基本概念・基準を引く」から #id で来る */}
     <section class="ref-planned" aria-labelledby="h-planned">
-      <h2 id="h-planned">これから取り上げる領域</h2>
-      <p class="ref-planned__lead">フレイル・サルコペニアと同じ構成（概念・版別の基準・比較・評価方法）で順に展開します。</p>
+      <h2 id="h-planned">目次がまだない領域</h2>
       <ul class="plain-list ref-planned__list">
         {plannedClusters().map((c) => (
-          <li><strong>{c.name}</strong><span>{c.scope}</span></li>
+          <li id={c.id}><strong>{c.name}</strong><span lang="en">{c.name_en}</span></li>
         ))}
       </ul>
     </section>
@@ -110,10 +110,10 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
   .ref-cluster__meta { font-size: var(--fs-xs); color: var(--ink-2); display: flex; gap: var(--space-2); align-items: center; }
   .ref-planned { margin-top: var(--space-7); }
   .ref-planned h2 { font-family: var(--font-serif); font-size: var(--fs-lg); border-top: 1px solid var(--rule); padding-top: var(--space-4); }
-  .ref-planned__lead { color: var(--ink-2); font-size: var(--fs-sm); }
   .ref-planned__list { display: grid; gap: 0; }
   @media (min-width: 48rem) { .ref-planned__list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); } }
-  .ref-planned__list li { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); }
+  .ref-planned__list li { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); scroll-margin-top: var(--space-4); }
+  .ref-planned__list li:target strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
   .ref-planned__list span { font-size: var(--fs-sm); color: var(--ink-2); }
   .ref-index__note { font-size: var(--fs-sm); color: var(--ink-2); margin-top: var(--space-5); }
 </style>

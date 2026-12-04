@@ -12,7 +12,11 @@ const policy = policyJson as unknown as DataPolicy;
 export const getStaticPaths: GetStaticPaths = () =>
   dataExportEnabled(isPreview, policy) ? DATA_FILES.map((file) => ({ params: { file } })) : [];
 
+// 4つのファイルを一度に作り、ファイルごとに作り直さない（1万件で書き出し全体を4回くり返さないため）
+let built: ReturnType<typeof buildExport> | undefined;
+
 export const GET: APIRoute = ({ params }) => {
-  const out = buildExport(snapshot(), policy, absoluteUrl)[params.file as DataFile];
+  built ??= buildExport(snapshot(), policy, absoluteUrl);
+  const out = built[params.file as DataFile];
   return new Response(out.body, { headers: { 'Content-Type': out.type } });
 };

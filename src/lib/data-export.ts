@@ -1,5 +1,5 @@
 /**
- * 公開データの書き出し（docs/design/site-definition.md §7、docs/data-spec.md §8）。
+ * 公開データの書き出し（docs/design/site-definition.md §7、docs/data-spec.md §7.3）。
  * 範囲は画面と同じ：公開版では承認済み（要約か書誌カード）で撤回されていない研究だけ、項目は人が原文と照合したものだけ。
  * どのファイルにも版（スナップショットの content_hash と生成日時）を添え、引用・再現ができるようにする。
  * 利用条件（data/site/data-policy.json の license）が決まるまで、公開版には書き出さない（試作版で形式だけを確かめる）。
@@ -17,7 +17,8 @@ export type DataFile = (typeof DATA_FILES)[number];
 export const DATA_SCHEMA = 'geriatrics-magazine/data@1';
 
 export function dataExportEnabled(preview: boolean, policy: DataPolicy): boolean {
-  return preview || policy.license !== null;
+  // license の項目がない（undefined）ときも「未定」として扱う（漏えい検査の判定と同じ）
+  return preview || policy.license != null;
 }
 
 export interface ExportMeta {
@@ -110,11 +111,16 @@ export function evidenceRecords(snap: Snapshot, absoluteUrl: (path: string) => s
   });
 }
 
-/** RFC 4180 の CSV（CRLF、必要なときだけ引用符）。表計算ソフトで文字化けしないよう UTF-8 の BOM を付ける */
+/**
+ * RFC 4180 の CSV（CRLF、必要なときだけ引用符）。表計算ソフトで文字化けしないよう UTF-8 の BOM を付ける。
+ * 表計算ソフトが数式として実行しないよう、= + - @ タブ CR で始まる値は先頭に ' を付けて引用符で囲む
+ * （題名・著者名は外部の書誌から入るため。値をそのまま使うときは JSON を使う。docs/data-spec.md §7.3）
+ */
 export function toCsv(rows: Record<string, unknown>[], columns: string[]): string {
   const cell = (v: unknown): string => {
-    const s = v == null ? '' : Array.isArray(v) ? v.join('; ') : String(v);
-    return /[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    const raw = v == null ? '' : Array.isArray(v) ? v.join('; ') : String(v);
+    const s = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+    return s !== raw || /[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return '﻿' + [columns.join(','), ...rows.map((r) => columns.map((c) => cell(r[c])).join(','))].join('\r\n') + '\r\n';
 }

@@ -73,6 +73,12 @@ test('public empty screens remove nonfunctional filters and repeated states', as
   await expect(page.getByRole('navigation', { name: /^基本概念・基準を引く/ }).getByRole('link', { name: 'サルコペニア' })).toHaveAttribute('href', '/reference/#sarcopenia');
   await expect(page.getByText(/目次を作ります|掲載予定/)).toHaveCount(0);
   await expect(page.locator('a[href^="/reference/sarcopenia"]')).toHaveCount(0);
+  // 目次のまだない領域（認知症・MCI）も名前で引け、状態だけを添えて目次の該当箇所へ移る（制作の予定は書かない）
+  await expect(page.getByRole('navigation', { name: /^基本概念・基準を引く/ }).getByRole('link', { name: /^認知症・MCI/ })).toHaveAttribute('href', '/reference/#dementia');
+  await page.goto('/reference/#dementia');
+  await expect(page.locator('#dementia')).toContainText('認知症・MCI');
+  await expect(page.getByText(/順に展開|これから取り上げる/)).toHaveCount(0);
+  await page.goto('/');
   // 読みものは予告の1行だけ（空の大きな箱を置かない）
   await expect(page.locator('.home-learn__body')).toHaveCount(0);
   await page.goto('/search/');
@@ -82,7 +88,8 @@ test('public empty screens remove nonfunctional filters and repeated states', as
   await expect(page.locator('#filters')).toBeHidden();
   await expect(page.locator('#pager')).toBeHidden();
   await expect(page.locator('#result-count')).toBeHidden();
-  await expect(page.getByText('研究の公開を準備しています', { exact: true })).toBeVisible();
+  // 準備中の箱ではなく、いまの状態だけを示す（site-definition.md §5）
+  await expect(page.getByText('公開中の研究は、まだありません', { exact: true })).toBeVisible();
   await page.goto('/topics/cga/');
   await expect(page.locator('.publication-empty')).toHaveCount(1);
 });

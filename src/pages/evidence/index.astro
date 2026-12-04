@@ -97,7 +97,7 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: '最新研究', href
     <p class="note" id="search-error" role="status" hidden>検索データを読み込めませんでした。下の一覧から研究を選ぶか、ページを再読み込みしてください。</p>
 
     {all.length === 0 && (
-      <div id="empty-static"><EmptyState title="研究の公開を準備しています" /></div>
+      <div id="empty-static"><EmptyState title="公開中の研究は、まだありません" /></div>
     )}
     <ol class="ev-list" id="ev-list">
       {all.slice(0, PAGE).map((e) => <EvidenceRow e={e} topicNames={topicNames} headingLevel="h2" />)}
