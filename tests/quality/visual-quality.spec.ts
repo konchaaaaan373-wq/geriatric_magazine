@@ -139,7 +139,9 @@ test('record evidence screens for visual review', async ({ page }, info) => {
     await page.setViewportSize({ width, height });
     for (const p of pages) {
       await page.goto(p); await page.evaluate(() => document.fonts.ready);
-      const name = `${specimen ? 'specimen' : 'empty'}-${p === '/' ? 'home' : p.split('/').filter(Boolean).join('-')}-${width}.jpg`;
+      // 成果物のファイル名に ? などは使えない（actions/upload-artifact が拒む）。検索語つきの URL は -query を付けて区別する
+      const [path, query] = p.split('?');
+      const name = `${specimen ? 'specimen' : 'empty'}-${path === '/' ? 'home' : path!.split('/').filter(Boolean).join('-')}${query ? '-query' : ''}-${width}.jpg`;
       await page.screenshot({ path: info.outputPath(name), type: 'jpeg', quality: 85 });
       await info.attach(name, { path: info.outputPath(name), contentType: 'image/jpeg' });
     }
