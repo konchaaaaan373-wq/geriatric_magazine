@@ -14,7 +14,7 @@ import HeroScene from '../components/HeroScene.astro';
 import TopicIndex from '../components/TopicIndex.astro';
 import { evidenceList, articleList, topicList, perspectiveList, isPreview, perspectivesVisible } from '../lib/data';
 import { activeClusters, clusterPages, plannedClusters } from '../lib/reference';
-import { buildTopicIndex, lastPublished, pickFeaturedReference } from '../lib/home';
+import { buildTopicIndex, lastPublished, latestEvidence, pickFeaturedReference } from '../lib/home';
 import { referenceEntries, searchCounts } from '../lib/site-data';
 import { isSearchable, KIND_LABEL } from '../lib/site-search';
 import { websiteJsonLd } from '../lib/seo';
@@ -25,7 +25,8 @@ import { PERSPECTIVE_PLANS } from '../../pipeline/perspective/plan';
 
 const total = evidenceList().length;
 // 出版日の新しい順（スナップショットも同じ順だが、ここでも並べて見出しと一致させる。「加わった日」はデータにないため使わない）
-const latest = [...evidenceList()].sort((a, b) => (b.pub_date?.iso ?? '').localeCompare(a.pub_date?.iso ?? '') || a.evidence_id.localeCompare(b.evidence_id)).slice(0, 5);
+// 掲載日があれば「新しく掲載した研究」、なければ出版日順（site-definition.md §4）
+const latest = latestEvidence(evidenceList(), 5);
 const articles = articleList();
 const [feature, ...more] = articles;
 const topics = topicList();
@@ -116,8 +117,8 @@ const anatomy = [
       </header>
       {total > 0 ? (
         <div class="home-ev__list">
-          <h3 class="home-ev__sub">出版日の新しい研究</h3>
-          <ol class="plain-list">{latest.map((e) => <EvidenceRow e={e} topicNames={topicNames} />)}</ol>
+          <h3 class="home-ev__sub">{latest.by === 'listed' ? '新しく掲載した研究' : '出版日の新しい研究'}</h3>
+          <ol class="plain-list">{latest.items.map((e) => <EvidenceRow e={e} topicNames={topicNames} listed={latest.by === 'listed'} />)}</ol>
         </div>
       ) : (
         <div class="home-ev__anatomy">

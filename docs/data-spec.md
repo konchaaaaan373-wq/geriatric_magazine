@@ -153,6 +153,7 @@ concept_sources[]: concepts と perspectives が引用する原典（source_key�
 perspectives[]: AssetView（asset_kind='perspective'。本文は extra.perspective、ADR-0013）
 AssetView.credits?:   公開中の版だけ。公開表示に同意した人の名前（role：author / co_author / reviewer）
 AssetView.revisions?: 公開中の版だけ。公開の履歴（version_no・published_at）
+EvidenceView.listed_at?: 掲載日。要約・書誌カードの最初の公開日時（ISO）。公開の履歴がなければ null、旧いスナップショットにはない（2026-12-04 追加）
 internal:   preview のみ（レビュー待ち・取込記録・情報源・AI利用）
 ```
 - `public` には、人の承認を経た版、人が照合した項目・数値・訳題だけが入る。訂正・撤回・懸念表明が未裁定または確定の研究（`notice_open`）は入らない。

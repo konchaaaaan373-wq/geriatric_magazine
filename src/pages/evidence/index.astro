@@ -15,6 +15,8 @@ const topicNames = Object.fromEntries(topics.map((t) => [t.topic_id, t.name_ja])
 const designs = [...new Map(all.filter((e) => e.design).map((e) => [e.design!.code, e.design!.label_ja])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'ja'));
 const years = [...new Set(all.map((e) => e.pub_date?.iso.slice(0, 4)).filter(Boolean))].sort().reverse() as string[];
 const langs = [...new Set(all.flatMap((e) => e.languages))];
+// 掲載日のある研究があるときだけ「掲載が新しい順」を出す（site-definition.md §4）
+const hasListed = all.some((e) => e.listed_at);
 // 選択肢が1つ以下の条件（例：原文がすべて英語）は、選んでも結果が変わらないため出さない（UI-03）
 const crumbs = [{ label: 'ホーム', href: '/' }, { label: '最新研究', href: '/evidence/' }];
 ---
@@ -77,6 +79,7 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: '最新研究', href
           <option value="new">出版日が新しい順</option>
           <option value="old">出版日が古い順</option>
           <option value="title">原題のアルファベット順</option>
+          {hasListed && <option value="listed">掲載が新しい順</option>}
         </select>
       </div>
         </div>
@@ -131,6 +134,8 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: '最新研究', href
   let loaded = false;
   // 読み込み前に利用者が入力したら、URL の条件で上書きしない
   let touched = false;
+  // 行に掲載日を出すかは並び順で決める（row が参照する）
+  let currentSort: Filters['sort'] = 'new';
 
   const read = (): Filters => {
     const d = new FormData(form);
@@ -158,7 +163,11 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: '最新研究', href
     li.append(h);
     if (it.t !== it.o) { const o = el('p', 'ev-row__original', it.o); o.lang = 'en'; li.append(o); }
     const meta = el('p', 'ev-row__meta');
-    meta.append(el('span', undefined, it.j), el('span', 'num', it.dl), el('span', undefined, it.lg.map((l) => LANG[l] ?? l).join('・')));
+    // 掲載が新しい順のときだけ掲載日を出し、出版日と語で区別する（site-definition.md §4）
+    const listed = currentSort === 'listed' && !!it.ldl;
+    meta.append(el('span', undefined, it.j), el('span', 'num', listed ? `出版 ${it.dl}` : it.dl));
+    if (listed) meta.append(el('span', 'num', `掲載 ${it.ldl}`));
+    meta.append(el('span', undefined, it.lg.map((l) => LANG[l] ?? l).join('・')));
     for (const t of it.tp) meta.append(el('span', 'ev-row__topic', cfg.topicNames[t] ?? t));
     li.append(meta);
     const st = el('p', 'ev-row__state');
@@ -178,6 +187,7 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: '最新研究', href
   function render(pushUrl: boolean) {
     if (!loaded) return;
     const f = read();
+    currentSort = f.sort;
     const res = filterAndSort(items, f, keys, cfg.synonyms, cfg.topicNames);
     const pages = Math.max(1, Math.ceil(res.length / cfg.page));
     page = Math.min(page, pages - 1);

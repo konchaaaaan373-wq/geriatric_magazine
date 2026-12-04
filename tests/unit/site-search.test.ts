@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { isSearchable, siteSearch, type SiteItem } from '../../src/lib/site-search.ts';
 import type { IndexItem } from '../../src/lib/search.ts';
-import { buildSiteIndex, buildTopicIndex, pickFeaturedReference, topicCounts, topicIndexLead, type RefPageEntry } from '../../src/lib/home.ts';
-import type { AssetView, TopicView } from '../../pipeline/snapshot-types.ts';
+import { buildSiteIndex, buildTopicIndex, latestEvidence, pickFeaturedReference, topicCounts, topicIndexLead, type RefPageEntry } from '../../src/lib/home.ts';
+import type { AssetView, EvidenceView, TopicView } from '../../pipeline/snapshot-types.ts';
 import type { CatalogPage, ReferenceCluster } from '../../pipeline/reference/catalog.ts';
 
 const ev = (o: Partial<IndexItem> & { id: string }): IndexItem => ({
@@ -177,5 +177,19 @@ describe('buildSiteIndex', () => {
   });
   it('marks editorial state only in the preview index', () => {
     expect(buildSiteIndex(input(true)).find((x) => x.k === 'reference')!.st).toEqual({ label: '下書き（未監修）', tone: 'draft' });
+  });
+});
+
+describe('latestEvidence (掲載日と出版日の区別)', () => {
+  const e = (id: string, pub: string, listed?: string) => ({ evidence_id: id, pub_date: { iso: pub, precision: 'day' }, listed_at: listed ?? null }) as unknown as EvidenceView;
+  it('orders by publication date when no study has a listing date', () => {
+    const r = latestEvidence([e('A', '2024-01-01'), e('B', '2025-01-01')]);
+    expect(r.by).toBe('published');
+    expect(r.items.map((x) => x.evidence_id)).toEqual(['B', 'A']);
+  });
+  it('orders by listing date once any study has one, keeping unlisted ones last by publication date', () => {
+    const r = latestEvidence([e('A', '2025-06-01', '2026-11-01T00:00:00Z'), e('B', '2020-01-01', '2026-12-01T00:00:00Z'), e('C', '2026-01-01'), e('D', '2024-01-01')], 3);
+    expect(r.by).toBe('listed');
+    expect(r.items.map((x) => x.evidence_id)).toEqual(['B', 'A', 'C']);
   });
 });
