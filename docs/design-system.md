@@ -20,7 +20,7 @@
 ## トークン
 - 色は役割で命名：`--paper`（生成り）`--paper-sunk` `--paper-raised` `--ink`（焦げ茶）`--ink-2` `--ink-3`（補助文字、どの面でも4.5:1以上）`--rule` `--link`（藍）`--focus` `--accent`、柱の色 `--sage`（Reference・医療者向け＝`--pro`）`--indigo`（Evidence）`--terracotta`（読みもの・一般向け＝`--public`）とその淡い面 `--tint-*`、図像専用 `--m-*`（文字に使わない）、状態色 `--status-{draft,ok,warn,neutral}-{bg,ink}`。
 - 柱の色は `body[data-section]` で `--section` `--section-tint` `--section-line` に入り、小ラベル・節の短い色線・現在地の下線に出る。
-- 寸法：文字の大きさ `--fs-xs` `--fs-sm` `--fs-base` `--fs-md` `--fs-lg` `--fs-xl` `--fs-2xl` `--fs-hero`、余白 `--space-1`〜`--space-9`。図像の色 `--m-*` は空・丘・木・壁・窓・陽・人（上着 `--m-coat-1`〜`-3`、肌 `--m-skin` `-2` `-3`、髪 `--m-hair` `-2` `-3`）に分かれ、挿絵（`HeroScene` `ThemeScene` `ScenePerson`）だけが使う。この節に書いたトークンが `src/styles/global.css` にあることを `tests/unit/design-tokens.test.ts` で確かめる。
+- 寸法：文字の大きさ `--fs-xs` `--fs-sm` `--fs-base` `--fs-md` `--fs-lg` `--fs-xl` `--fs-2xl` `--fs-hero`、余白 `--space-1`〜`--space-9`。図像の色 `--m-*` は空・丘・木・壁・窓・陽・人（上着 `--m-coat-1`〜`-3`、肌 `--m-skin` `-2` `-3`、髪 `--m-hair` `-2` `-3`、脚 `--m-leg`）に分かれ、挿絵（`HeroScene` `ThemeScene` `ScenePerson`）だけが使う。この節に書いたトークンが `src/styles/global.css` にあることを `tests/unit/design-tokens.test.ts` で確かめる。
 - 夜の配色（OS の設定に従う）は焦げ茶の暗がり（`#1d1915`）。冷たい黒は使わない。
 - 書体：Webフォントを読み込まない（外部依存・表示遅延を避ける）。見出しは明朝系、本文はゴシック系のシステムフォント。Android・Linux の実名（`Noto Serif CJK JP` 等）も並べる。
 - 文字：rem 基準（利用者の文字拡大に追従）。本文 1rem・行間 1.85・字間 0.02em、見出しは `palt`、一般向け記事本文は 1.0625rem・行間 1.9、読み幅 38rem（約36〜40字）。

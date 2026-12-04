@@ -52,6 +52,10 @@ const contents = [
   ...(articles.length ? [{ id: 'learn', label: KIND_LABEL.learn, count: `${nf(articles.length)}本` }] : []),
 ];
 const nothing = !page && contents.length === 0;
+// 読めるページが一つもない（公開0件の公開版など）ときは、目次への導線を一行の状態表示にまとめ、「監修中」を重ねない
+const readable = !!page || referenceLinks.length > 0 || evidence.length > 0 || articles.length > 0;
+const tocOnly = !readable && referenceCatalog.length > 0;
+const tocLink = referenceCatalog.length === 1 ? { href: referenceCatalog[0]!.href, label: `${referenceCatalog[0]!.name}の目次` } : { href: '/reference/', label: '基本概念・基準の目次' };
 
 const path = `/topics/${t.topic_id}/`;
 const description = page?.dek ?? `${t.name_ja}に関する老年医学の基本概念・基準、研究、読みもの`;
@@ -62,10 +66,10 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
 <Base title={t.name_ja} section="topics" description={description} canonicalPath={path} jsonLd={jsonLd} ogType={page?.human_approved ? 'article' : 'website'}>
   <div class="wrap">
     <Breadcrumbs items={crumbs} />
-    <header class:list={['page-head topic-head', scene && 'topic-head--scene']}>
+    <header class:list={['page-head topic-head', scene && 'topic-head--scene', !readable && 'topic-head--bare']}>
       <p class="kicker"><a href="/topics/">テーマ</a></p>
-      {/* 挿絵のあるテーマは場面を題の代わりの絵にする。ないテーマは題の前に図像 */}
-      <h1 class="topic-title">{!scene && <ThemeGlyph name={t.topic_id} class="topic-title__glyph" />}{t.name_ja}</h1>
+      {/* 挿絵のあるテーマは、広い画面で場面を題の横に置く。狭い画面と、挿絵のないテーマは題の前に図像（小さな場面では道具が見分けられないため） */}
+      <h1 class="topic-title"><ThemeGlyph name={t.topic_id} class:list={['topic-title__glyph', scene && 'topic-title__glyph--narrow']} />{t.name_ja}</h1>
       {t.name_en && <p class="topic-en" lang="en">{t.name_en}</p>}
       {page?.dek && <p class="page-head__lead">{page.dek}</p>}
       {page && (
@@ -75,10 +79,9 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
           <span class="num">第{page.version_no}版</span>
         </p>
       )}
-      {(scene || contents.length > 0) && (
+      {scene && <ThemeScene name={t.topic_id} class="topic-head__scene" />}
+      {readable && contents.length > 0 && (
         <div class="topic-head__foot">
-          {/* 狭い画面では「このテーマにあるもの」の右に小さく置き（題の幅を削らない）、広い画面では見出しの右の欄に置く */}
-          {scene && <ThemeScene name={t.topic_id} class="topic-head__scene" />}
           {contents.length > 0 && (
             <nav class="topic-contents" aria-label="このテーマにあるもの">
               <span class="topic-contents__label">このテーマにあるもの</span>
@@ -91,7 +94,8 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
       )}
     </header>
 
-    {nothing && <EmptyState title="このテーマで読めるページは、まだありません" description="原典との照合と監修を終えたものから載せます。ほかのテーマは、テーマの一覧から見られます。" />}
+    {tocOnly && <EmptyState compact title={`${t.name_ja}の基本概念・基準は、監修中です`} description="目次で、各ページの題を確かめられます。" link={tocLink} />}
+    {nothing && <EmptyState title="このテーマで読めるページは、まだありません" description="原典との照合と監修が済んだページは、まだありません。" link={{ href: '/topics/', label: 'テーマの一覧へ' }} />}
 
     {page && (
       <section class="topic-explainer" aria-label="このテーマの解説">
@@ -99,16 +103,17 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
       </section>
     )}
 
-    {(referenceLinks.length > 0 || referenceCatalog.length > 0) && (
+    {readable && (referenceLinks.length > 0 || referenceCatalog.length > 0) && (
       <section id="reference" class="topic-section" aria-labelledby="h-reference">
         <div class="section-head section-head--reference">
           <p class="kicker kicker--pro">医療者向け</p>
           <h2 id="h-reference">{KIND_LABEL.reference}</h2>
-          <a class="section-head__more" href="/reference/">目次</a>
+          <a class="section-head__more" href="/reference/">基本概念・基準の目次</a>
         </div>
+        {referenceCatalog.length > 0 && <p class="topic-ref__state">{referenceLinks.length ? '次の領域は、目次だけを公開しています（本文は監修中）。' : '本文は監修中です。領域ごとの目次からページの題を確かめられます。'}</p>}
         <ul class="plain-list topic-ref">
           {referenceLinks.map((x) => <li><a href={x.path}>{x.title}</a>{pageType.get(x.path) && <span class="sub">{pageType.get(x.path)}</span>}</li>)}
-          {referenceCatalog.map((x) => <li><a href={x.href}>{x.name}の目次</a><span class="sub">すべてのページを監修中</span></li>)}
+          {referenceCatalog.map((x) => <li><a href={x.href}>{x.name}の目次</a></li>)}
         </ul>
       </section>
     )}
@@ -145,11 +150,15 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
 <style>
   .topic-title { display: flex; align-items: center; gap: var(--space-3); }
   .topic-head__foot { display: flow-root; margin-top: var(--space-4); padding-top: var(--space-2); border-top: 1px solid var(--rule); }
-  /* 挿絵：狭い画面では一覧の右に回り込ませる。広い画面では見出しの右の欄に置き、窓の下枠を見出し下の線にそろえる */
-  .topic-head__scene { float: right; width: 6.5rem; margin: var(--space-2) 0 var(--space-2) var(--space-3); }
+  /* 挿絵：広い画面だけ、見出しの右の欄に置き、窓の下枠を見出し下の線にそろえる。狭い画面では題の前の図像だけ */
+  .topic-head__scene { display: none; }
+  /* 読めるページがないときは、直後の状態表示の罫線と重ねない */
+  .topic-head--bare { border-bottom: 0; margin-bottom: 0; }
+  .topic-ref__state { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
   @media (min-width: 48rem) {
     .topic-head--scene { padding-right: calc(15rem + var(--space-6)); min-height: calc(12.5rem + var(--space-6) + var(--space-5)); }
-    .topic-head__scene { position: absolute; right: 0; bottom: var(--space-5); float: none; width: 15rem; margin: 0; }
+    .topic-head__scene { display: block; position: absolute; right: 0; bottom: var(--space-5); width: 15rem; }
+    .topic-title__glyph--narrow { display: none; }
   }
   .topic-title__glyph { width: 2.75rem; height: 2.75rem; color: var(--sage); }
   .topic-en { margin: calc(-1 * var(--space-2)) 0 var(--space-3); color: var(--ink-2); font-size: var(--fs-sm); }

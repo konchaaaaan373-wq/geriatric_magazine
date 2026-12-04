@@ -1,12 +1,12 @@
 ---
 /** 公開前と検索の該当なしを混同しない。架空の件数・公開予定日は表示しない。 */
-interface Props { title: string; description?: string; compact?: boolean; }
-const { title, description = '原著との照合と編集・監修を終えたものから掲載します。', compact = false } = Astro.props;
+interface Props { title: string; description?: string; compact?: boolean; link?: { href: string; label: string } }
+const { title, description = '原著との照合と編集・監修を終えたものから掲載します。', compact = false, link = { href: '/methods/', label: '研究の選び方・確認方法を読む' } } = Astro.props;
 ---
 <section class:list={['publication-empty', { 'publication-empty--compact': compact }]} aria-label={title}>
   <p class="publication-empty__title">{title}</p>
   <p>{description}</p>
-  <a href="/methods/">研究の選び方・確認方法を読む</a>
+  <a href={link.href}>{link.label}</a>
 </section>
 <style>
   .publication-empty { border-top: 2px solid var(--section-line); border-bottom: 1px solid var(--rule); padding: var(--space-5) 0; max-width: 46rem; }

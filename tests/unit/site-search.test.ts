@@ -139,11 +139,9 @@ describe('topicIndexLead / topicCounts', () => {
   it('says nothing when there are no topics', () => {
     expect(topicIndexLead([])).toBe('');
   });
-  it('with nothing published, promises reference plans only for topics whose page shows them', () => {
-    expect(topicIndexLead([row('a', { published: 0 }), row('b', { published: 0 })])).toBe('老年医学でよく扱う2つのテーマです。各テーマのページから、関係する基本概念・基準の目次をたどれます。');
-    expect(topicIndexLead([row('a', { published: 0 }), row('b')])).toBe('老年医学でよく扱う2つのテーマです。うち1つのテーマのページから、関係する基本概念・基準の目次をたどれます。');
-    expect(topicIndexLead([row('a'), row('b')])).toBe('老年医学でよく扱う2つのテーマです。');
-    expect(topicIndexLead(Array.from({ length: 12 }, (_, i) => row(`t${i}`, { published: 0 })))).toMatch(/^老年医学でよく扱う12のテーマです。/);
+  it('with nothing published, writes no lead (no plans, no page description)', () => {
+    expect(topicIndexLead([row('a', { published: 0 }), row('b', { published: 0 })])).toBe('');
+    expect(topicIndexLead([row('a'), row('b')])).toBe('');
   });
   it('names only the kinds that exist once something is published', () => {
     expect(topicIndexLead([row('a', { published: 1 }), row('b')])).toBe('テーマごとに、基本概念・基準をまとめています。');

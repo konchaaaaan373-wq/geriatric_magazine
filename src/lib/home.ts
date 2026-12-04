@@ -77,7 +77,7 @@ export function topicCounts(t: TopicView): string {
 /**
  * 「テーマから探す」の導入文。いま実際にあるものだけを書く（公開0件・少数・多数のどれでも言い過ぎない）。
  * 公開されたページ・研究・読みもののどれかがあれば、その種類だけを挙げる。
- * 何もなければテーマの数を示し、基本概念・基準の目次をたどれるテーマのページをそう案内する（制作の予定は書かない。2026-12-04 本人方針）。
+ * 何もなければ空文字（導入文を出さない）。制作の予定やページの説明は書かない（2026-12-04 本人方針・独立レビュー）。
  */
 export function topicIndexLead(rows: TopicRow[]): string {
   if (rows.length === 0) return '';
@@ -87,11 +87,8 @@ export function topicIndexLead(rows: TopicRow[]): string {
     rows.some((r) => r.topic.article_ids.length > 0) ? '読みもの' : '',
   ].filter(Boolean);
   if (kinds.length) return `テーマごとに、${kinds.join('・')}をまとめています。`;
-  const count = (n: number) => (n < 10 ? `${n}つ` : n.toLocaleString('ja-JP'));
-  const referenced = rows.filter((r) => r.referenced).length;
-  const head = `老年医学でよく扱う${count(rows.length)}のテーマです。`;
-  if (referenced === 0) return head;
-  return head + (referenced === rows.length ? '各テーマのページから' : `うち${count(referenced)}のテーマのページから`) + '、関係する基本概念・基準の目次をたどれます。';
+  // 読めるものがないあいだは、ページの説明を書かない（索引そのものを見せる。2026-12-04 独立レビュー）
+  return '';
 }
 
 /** 横断検索の索引（研究以外）。preview のときだけ編集状態を付ける */

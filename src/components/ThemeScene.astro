@@ -44,6 +44,8 @@ const clipId = `ts-clip-${name}`;
       <path class="hill-far" d="M120 140C160 130 200 132 240 128V200H120Z" />
       <path class="wall" fill-rule="evenodd" d="M0 0H240V200H0Z M140 44H200V160H140Z" />
       <rect class="door" x="140" y="44" width="60" height="116" />
+      {/* 戸口の脇に立てかけた杖（生活の道具として） */}
+      <path class="cane" d="M134 159L128 113Q127 107 132 107Q136 107 136 111" />
       <circle class="glow" cx="34" cy="134" r="18" />
       <rect class="lamp" x="28" y="128" width="12" height="9" rx="2" />
       <rect class="floor-top" x="0" y="146" width="132" height="6" />
@@ -79,7 +81,7 @@ const clipId = `ts-clip-${name}`;
       <rect class="floor-top" x="0" y="146" width="240" height="5" />
       <rect class="floor-edge" x="0" y="151" width="240" height="15" />
       <path class="post" d="M30 151V166M200 151V166" />
-      <ellipse class="stone" cx="148" cy="175" rx="17" ry="5" />
+      <path class="stone" d="M124 178L128 171H170L173 178Z" />
       <rect class="tray" x="54" y="142" width="34" height="4" rx="1" />
       <path class="pot" d="M58 142A9 8 0 0 1 76 142Z" />
       <path class="pot-line" d="M76 138L83 133M60 136C56 132 62 128 66 134" />
@@ -112,7 +114,7 @@ const clipId = `ts-clip-${name}`;
       <path class="hill-far" d="M34 110C56 102 84 104 108 102V120H34Z" />
       <path class="wall" fill-rule="evenodd" d="M0 0H240V200H0Z M34 48H108V120H34Z" />
       <path class="frame-in" d="M34 48H108V120H34Z M71 48V120" />
-      <circle class="glow" cx="184" cy="118" r="34" />
+      <circle class="glow" cx="184" cy="114" r="22" />
       <ScenePerson x={44} y={150} s={1.6} pose="sit" coat={1} skin={3} hair={2} hairStyle="short" arm="write" />
       <path class="stool" d="M28 152H58M32 152V178M54 152V178" />
       <path class="bag-paper" d="M96 112H116V138H96Z" />
@@ -130,20 +132,25 @@ const clipId = `ts-clip-${name}`;
     </>}
 
     {name === 'delirium' && <>
-      {/* 夜明けの枕もと。眼鏡・時計・水差し、壁の暦（人は描かない）。窓の外は陽が丘から昇るところ */}
+      {/* 夜明けの枕もと。めくった掛け布団、小箪笥の上の眼鏡・置き時計・水差し、窓辺の鉢、壁の暦（人は描かないが、暮らしの跡を残す）。窓の外は陽が丘から昇るところ */}
       <path class="hill-far" d="M118 108C146 102 176 104 200 102V114H118Z" />
       <path class="wall" fill-rule="evenodd" d="M0 0H240V200H0Z M118 42H200V114H118Z" />
       <path class="frame-in" d="M118 42H200V114H118Z M159 42V114" />
+      <path class="leaf" d="M190 106C185 100 185 95 189 90C194 95 194 100 190 106Z" />
+      <path class="leaf-2" d="M189 107C183 104 180 100 181 96C186 98 189 102 189 107Z" />
+      <path class="pot" d="M183 105H197L195 114H185Z" />
       <rect class="calendar" x="34" y="40" width="34" height="40" />
       <rect class="calendar-top" x="34" y="40" width="34" height="8" />
       <path class="calendar-line" d="M38 58H64M38 66H64M38 74H64" />
       <rect class="pillow" x="6" y="122" width="42" height="15" rx="7" />
       <rect class="mattress" x="0" y="137" width="96" height="22" />
       <path class="blanket" d="M0 132C30 128 70 130 96 140V159H0Z" />
+      <path class="fold" d="M60 130.4C74 131.4 87 134.6 96 140L79 151Z" />
       <rect class="table" x="0" y="159" width="98" height="6" />
       <rect class="table" x="104" y="136" width="68" height="6" />
-      <rect class="cabinet" x="108" y="142" width="60" height="44" />
-      <path class="cabinet-line" d="M112 160H164M134 150H142" />
+      <rect class="chest" x="108" y="142" width="60" height="44" />
+      <path class="chest-line" d="M108 156.5H168M108 171H168M113 186V190M163 186V190" />
+      <circle class="knob" cx="138" cy="149.5" r="1.6" /><circle class="knob" cx="138" cy="164" r="1.6" /><circle class="knob" cx="138" cy="178.5" r="1.6" />
       <path class="specs" d="M113 130A5 5 0 1 0 123 130A5 5 0 1 0 113 130M127 130A5 5 0 1 0 137 130A5 5 0 1 0 127 130M123 129Q125 127 127 129" />
       <circle class="clock" cx="145" cy="122" r="10" />
       <path class="clock-hand" d="M145 122V115M145 122L150 125M139 132L137 136M151 132L153 136" />
@@ -165,7 +172,7 @@ const clipId = `ts-clip-${name}`;
       <ScenePerson x={176} y={152} s={1.55} pose="sit" flip coat={1} skin={3} hair={2} hairStyle="short" build="broad" arm="talk" />
       <path class="stool" d="M162 154H192M166 154V180M188 154V180" />
       <ellipse class="round-top" cx="120" cy="138" rx="48" ry="12" />
-      <ellipse class="round-rim" cx="120" cy="138" rx="48" ry="12" />
+      <path class="round-rim" d="M167.5 139.7A48 12 0 0 1 126.7 149.9M113.3 149.9A48 12 0 0 1 72.5 139.7M72.5 136.3A48 12 0 0 1 113.3 126.1M126.7 126.1A48 12 0 0 1 167.5 136.3" />
       <path class="notebook" d="M112 133L126 132L129 139L114 140Z" />
       <path class="table-leg" d="M120 150V182M104 184H136" />
     </>}
@@ -223,7 +230,12 @@ const clipId = `ts-clip-${name}`;
   .clock-hand { fill: none; stroke: var(--m-line); stroke-width: 1.4; stroke-linecap: round; }
   .wheelchair { fill: none; stroke: var(--m-line); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .round-top { fill: var(--m-path); stroke: none; }
-  .round-rim { fill: none; stroke: var(--m-wood); stroke-width: 2.6; stroke-dasharray: 48 7; stroke-dashoffset: 20; }
+  .round-rim { fill: none; stroke: var(--m-wood); stroke-width: 2.6; stroke-linecap: round; }
+  .cane { fill: none; stroke: var(--m-wood); stroke-width: 2.4; stroke-linecap: round; }
+  .fold { fill: var(--m-path); stroke: var(--m-line); stroke-width: 1; stroke-linejoin: round; }
+  .chest { fill: var(--m-wood); stroke: var(--m-line); stroke-width: 1.2; }
+  .chest-line { fill: none; stroke: var(--m-line); stroke-width: 1; stroke-linecap: round; opacity: .6; }
+  .knob { fill: var(--m-wall); }
   .notebook { fill: var(--m-coat-3); stroke: var(--m-line); stroke-width: .8; stroke-linejoin: round; }
   .frame { fill: none; stroke: var(--m-line); stroke-width: 2; }
 </style>

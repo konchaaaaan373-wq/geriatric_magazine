@@ -19,7 +19,7 @@ const lead = topicIndexLead(rows);
       <h2 id="h-topics">テーマから探す</h2>
       <a class="section-head__more" href="/topics/">テーマ一覧</a>
     </div>
-    <p class="home-topics__lead">{lead}</p>
+    {lead && <p class="home-topics__lead">{lead}</p>}
     <ul class="plain-list topic-index">
       {rows.map(({ topic }) => (
         <li class="topic-index__row">

@@ -50,7 +50,8 @@ const scope = scopeKinds.map(([k, n, unit]) => `${KIND_LABEL[k]} ${nf(n)}${unit}
 // 論説は事業化まで入口に出さない（2026-12-01 の本人の方針。公開版では承認済みの論説があるときだけ）
 const showPerspectives = perspectivesVisible();
 const perspectives = perspectiveList().slice(0, 3);
-const plannedPerspectives = PERSPECTIVE_PLANS.filter((x) => !perspectives.some((p) => p.slug === x.id)).slice(0, 2);
+// 準備中の題は試作版だけ（公開版に制作の予定を出さない。2026-12-04 本人方針）
+const plannedPerspectives = isPreview ? PERSPECTIVE_PLANS.filter((x) => !perspectives.some((p) => p.slug === x.id)).slice(0, 2) : [];
 // 研究ページの骨格（/evidence/[id] の節の順と同じ）。公開0件のあいだだけ「何が読めるか」を示す
 const anatomy = [
   { label: '研究の骨格', body: '問い・研究デザイン・対象集団・比較対照・追跡期間' },
@@ -65,7 +66,7 @@ const anatomy = [
     <div class="wrap hero__inner">
       <div class="hero__text">
         <h1 id="h-hero" class="hero__title">ひらかれた<wbr />老年医学へ。</h1>
-        <p class="hero__lead"><span>診断・評価の基準は版ごとに、世界の研究は原典と照らして、日本語でまとめています。</span><span>医師も、看護・リハビリ・薬剤・栄養・介護の専門職も、同じ情報を使えます。</span></p>
+        <p class="hero__lead"><span>診断基準と評価法は改訂の経緯まで、世界の研究は原典の数値まで、日本語でたどれます。</span><span>医師に限らず、多職種で使えます。</span></p>
         {searchable && (
           <form class="hero-search" action="/search/" method="get" role="search" aria-label="サイト内検索">
             <label for="hero-q" class="hero-search__label">キーワード・識別子で探す</label>
@@ -76,20 +77,21 @@ const anatomy = [
             <p class="hero-search__scope" id="hero-q-scope">検索できるもの：{scope}</p>
           </form>
         )}
-        {/* 次の行動：主な概念を一つずつ見つけられるようにする（テーマの下位に見せない。2026-12-04 本人方針・Project MASTER §22.2）。
-            行き先は基本概念・基準の領域（公開ページがあれば領域のページ、なければ目次の該当箇所） */}
-        {concepts.length > 0 && (
-          <nav class="hero-concepts" aria-labelledby="h-concepts">
-            <h2 id="h-concepts" class="hero-concepts__label">概念・基準から探す</h2>
-            <ul class="plain-list">
-              {concepts.map((c) => <li><a href={c.href}>{c.name}</a></li>)}
-            </ul>
-          </nav>
-        )}
       </div>
       <div class="hero__art"><HeroScene /></div>
     </div>
   </section>
+
+  {/* 次の行動：主な概念を一つずつ引けるようにする（テーマの下位に見せない。2026-12-04 本人方針・Project MASTER §22.2）。
+      行き先は基本概念・基準の領域（公開ページがあれば領域のページ、なければ目次の該当箇所）。テーマの索引とは目的で分ける */}
+  {concepts.length > 0 && (
+    <nav class="wrap home-concepts" aria-labelledby="h-concepts">
+      <h2 id="h-concepts" class="home-concepts__title">基本概念・基準を引く<span class="home-concepts__sub">定義・診断基準・評価法</span></h2>
+      <ul class="plain-list home-concepts__list">
+        {concepts.map((c) => <li><a href={c.href}>{c.name}</a></li>)}
+      </ul>
+    </nav>
+  )}
 
   {indexFirst && <TopicIndex rows={rows} />}
 
@@ -214,14 +216,14 @@ const anatomy = [
   .hero__title { font-family: var(--font-serif); font-size: var(--fs-hero); line-height: 1.35; letter-spacing: 0.06em; margin-bottom: var(--space-4); }
   /* 改行は <wbr> の位置だけ（読み上げの名前に空白を入れないため span で区切らない） */
   .hero__title, .home-policy__statement { word-break: keep-all; overflow-wrap: anywhere; }
-  .hero__lead span { display: inline-block; text-wrap: balance; }
+  .hero__lead > span { display: inline-block; text-wrap: balance; }
   .hero__lead { margin: 0 0 var(--space-5); max-width: 36rem; font-size: var(--fs-md); line-height: 1.9; color: var(--ink-2); word-break: auto-phrase; }
-  .hero-concepts { margin-top: var(--space-4); }
-  .hero-concepts__label { font-size: var(--fs-sm); font-family: inherit; margin-bottom: var(--space-1); }
-  .hero-concepts ul { display: flex; flex-wrap: wrap; column-gap: var(--space-2); font-size: var(--fs-sm); }
-  /* 区切りは行末に置く（折り返した行の頭に「・」が来ないように） */
-  .hero-concepts li:not(:last-child)::after { content: '・'; color: var(--ink-3); margin-left: var(--space-2); }
-  .hero-concepts a { display: inline-flex; align-items: center; min-height: 32px; }
+  /* 基本概念・基準を引く：区切り記号を使わず、名前の欄を並べる（名前の中の「・」と紛れないように） */
+  .home-concepts { margin-top: var(--space-5); }
+  .home-concepts__title { font-size: var(--fs-md); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
+  .home-concepts__sub { font-size: var(--fs-xs); font-weight: 400; color: var(--ink-2); font-family: var(--font-sans); letter-spacing: 0.02em; }
+  .home-concepts__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0 var(--space-4); margin-top: var(--space-2); border-top: 1px solid var(--rule); padding-top: var(--space-1); }
+  .home-concepts__list a { display: flex; align-items: center; min-height: 44px; font-weight: 700; word-break: auto-phrase; }
   .hero-search { max-width: 36rem; }
   .hero-search__label { display: block; font-weight: 700; font-size: var(--fs-sm); margin-bottom: var(--space-2); }
   .hero-search__row { display: flex; gap: var(--space-2); }
@@ -240,8 +242,8 @@ const anatomy = [
        切り出し：図の座標 x 160〜300・y 248〜365（全景と同じ 6:5。幅 480/140、左 -160/140、上 -248/140×400/480）。上端を窓と同じアーチにする */
     .hero__art { aspect-ratio: 6 / 5; overflow: hidden; border-radius: 999px 999px var(--radius) var(--radius); }
     .hero__art :global(.scene) { width: 342.86%; max-width: none; margin: -177.14% 0 0 -114.29%; }
-    .hero__lead { margin: var(--space-3) 0 var(--space-4); font-size: var(--fs-base); line-height: 1.8; }
-    .hero__lead span { display: inline; }
+    .hero__lead { margin: var(--space-3) 0; font-size: var(--fs-base); line-height: 1.8; }
+    .hero__lead > span { display: inline; }
   }
 
   /* 公開中の基本概念・基準 */
