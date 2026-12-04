@@ -143,7 +143,9 @@ export function buildExport(snap: Snapshot, policy: DataPolicy, absoluteUrl: (pa
     url: absoluteUrl(`/topics/${t.topic_id}/`),
     evidence_ids: t.evidence_ids.filter((id) => ids.has(id)),
   }));
+  // 目録は人が読めるよう整形し、件数の多いファイルは詰めて書く（数万件で数十MBにしない）
   const json = (v: unknown) => JSON.stringify(v, null, 2) + '\n';
+  const compact = (v: unknown) => JSON.stringify(v) + '\n';
   const files = [
     { path: '/data/evidence.json', format: 'application/json', rows: evidence.length },
     { path: '/data/evidence.csv', format: 'text/csv', rows: evidence.length },
@@ -151,8 +153,8 @@ export function buildExport(snap: Snapshot, policy: DataPolicy, absoluteUrl: (pa
   ];
   return {
     'index.json': { body: json({ meta, files: files.map((f) => ({ ...f, url: absoluteUrl(f.path) })) }), type: 'application/json' },
-    'evidence.json': { body: json({ meta, items: evidence }), type: 'application/json' },
+    'evidence.json': { body: compact({ meta, items: evidence }), type: 'application/json' },
     'evidence.csv': { body: toCsv(evidence as unknown as Record<string, unknown>[], EVIDENCE_COLUMNS), type: 'text/csv; charset=utf-8' },
-    'topics.json': { body: json({ meta, items: topics }), type: 'application/json' },
+    'topics.json': { body: compact({ meta, items: topics }), type: 'application/json' },
   };
 }
