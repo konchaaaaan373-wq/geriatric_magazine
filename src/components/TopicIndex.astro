@@ -1,14 +1,14 @@
 ---
 /**
- * テーマから探す（トップ）。テーマ＝研究・読みもの・基本概念・基準を束ねるハブ（docs/design/home-ia-20261203.md）。
- * リンクはテーマのページだけ。基本概念の領域名は、一つのテーマに複数の領域があるとき（例：フレイル → サルコペニア・フレイル・身体機能）
- * だけ添える。テーマ名と同じ名前を並べ直さない（2026-12-03 の独立レビュー）。各領域へはテーマのページから進める。
- * 領域へのリンクは、表示できるページがあれば /reference/{id}/、なければ目録の該当箇所（/reference/#{id}）。
+ * テーマから探す（トップ）。テーマ＝研究・読みもの・基本概念・基準を束ねる索引（docs/design/site-definition.md §3）。
+ * リンクはテーマのページだけ。基本概念・基準の領域（サルコペニア・フレイルなど）は、題の下の「概念・基準から探す」で一つずつ示し、
+ * ここでテーマの下位に並べない（2026-12-04 本人方針：サルコペニアがフレイル配下の補助導線に見えないように）。
+ * 制作の予定は書かない。行の罫線を重ねず、名前と図像だけの軽い索引にする。
  */
 import ThemeGlyph from './ThemeGlyph.astro';
 import { topicCounts, topicIndexLead, type TopicRow } from '../lib/home';
-interface Props { rows: TopicRow[]; unmatched: TopicRow['clusters']; planned: string[] }
-const { rows, unmatched, planned } = Astro.props;
+interface Props { rows: TopicRow[] }
+const { rows } = Astro.props;
 // 導入文はいまあるものだけを書く（src/lib/home.ts の topicIndexLead）。テーマが一つもなければこの節を出さない
 const lead = topicIndexLead(rows);
 ---
@@ -21,29 +21,16 @@ const lead = topicIndexLead(rows);
     </div>
     <p class="home-topics__lead">{lead}</p>
     <ul class="plain-list topic-index">
-      {rows.map(({ topic, clusters }) => (
+      {rows.map(({ topic }) => (
         <li class="topic-index__row">
           <ThemeGlyph name={topic.topic_id} class="topic-index__glyph" />
           <div class="topic-index__body">
             <h3 class="topic-index__name"><a href={`/topics/${topic.topic_id}/`}>{topic.name_ja}</a></h3>
             {topicCounts(topic) && <p class="topic-index__count">{topicCounts(topic)}</p>}
-            {clusters.length > 1 && (
-              <p class="topic-index__ref">
-                <span class="topic-index__ref-label">基本概念・基準</span>
-                {clusters.map((c, i) => <>{i > 0 && <span class="topic-index__sep" aria-hidden="true">・</span>}<a class="topic-index__area" href={c.href}>{c.name}</a></>)}
-              </p>
-            )}
           </div>
         </li>
       ))}
     </ul>
-    {(unmatched.length > 0 || planned.length > 0) && (
-      <p class="topic-index__more">
-        {unmatched.length > 0 && <>テーマのページがまだない領域：{unmatched.map((c, i) => <>{i > 0 && '・'}<a class="topic-index__area" href={c.href}>{c.name}</a></>)}。</>}
-        {planned.length > 0 && <>続いて {planned.join('・')} の目次を作ります。</>}
-        <a href="/reference/">基本概念・基準の目次へ</a>
-      </p>
-    )}
   </div>
 </section>
 )}
@@ -51,19 +38,14 @@ const lead = topicIndexLead(rows);
 <style>
   .home-topics { margin-top: var(--space-7); }
   .home-topics__lead { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); max-width: 40rem; }
-  .topic-index { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--space-7); margin-top: var(--space-3); border-top: 1px solid var(--rule); }
+  .topic-index { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--space-6); margin-top: var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--rule); }
   @media (min-width: 40rem) { .topic-index { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .topic-index__row { display: grid; grid-template-columns: 2rem minmax(0, 1fr); column-gap: var(--space-3); align-items: start; padding: var(--space-1) 0 var(--space-2); border-bottom: 1px solid var(--rule); }
+  @media (min-width: 64rem) { .topic-index { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .topic-index__row { display: grid; grid-template-columns: 2rem minmax(0, 1fr); column-gap: var(--space-3); align-items: start; padding: var(--space-1) 0; }
   .topic-index__glyph { width: 1.75rem; height: 1.75rem; color: var(--sage); margin-top: 0.6rem; }
   .topic-index__name { font-family: var(--font-serif); font-size: var(--fs-base); line-height: 1.45; }
   /* テーマ名はこの節で押せる主な場所。見出しに見えないよう、リンクの色と下線を付ける */
   .topic-index__name a { color: var(--link); text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; display: inline-flex; align-items: center; min-height: 44px; }
   .topic-index__name a:hover { text-decoration-thickness: 2px; }
   .topic-index__count { margin: 0; font-size: var(--fs-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-  .topic-index__ref { margin: 0; font-size: var(--fs-sm); line-height: 1.5; display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.25em; }
-  .topic-index__ref-label { font-size: var(--fs-xs); color: var(--ink-2); margin-right: 0.5em; }
-  .topic-index__ref a { display: inline-flex; align-items: center; min-height: 32px; }
-  .topic-index__sep { color: var(--ink-3); }
-  .topic-index__more { margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
-  .topic-index__more > a:last-child { margin-left: 0.5em; }
 </style>

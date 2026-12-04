@@ -6,6 +6,7 @@ import EvidenceRow from '../../components/EvidenceRow.astro';
 import EmptyState from '../../components/EmptyState.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import ThemeGlyph from '../../components/ThemeGlyph.astro';
+import ThemeScene from '../../components/ThemeScene.astro';
 import EvidenceCompare from '../../components/EvidenceCompare.astro';
 import { articleJsonLd, breadcrumbJsonLd } from '../../lib/seo';
 import { topicList, evidenceById, articleById, isPreview } from '../../lib/data';
@@ -15,6 +16,7 @@ import { clusterForTopic, pageTypeLabel, topicReferenceLinks } from '../../../pi
 import { latestEvidence } from '../../lib/home';
 import { compareRows } from '../../lib/evidence-compare';
 import { KIND_LABEL } from '../../lib/site-search';
+import { themeScene } from '../../lib/theme-scene';
 
 export function getStaticPaths() {
   return topicList().map((t) => ({ params: { slug: t.topic_id }, props: { t } }));
@@ -28,6 +30,7 @@ const page = t.page;
 // テーマから Reference へ（このチャネルに版があるページだけ。ADR-0013）
 // 本文がまだ公開されていない領域も、公開の目録（/reference/ の領域）へ戻れるようにする。未承認の本文の URL は出さない（UI-08）
 const clusters = clusterForTopic(t.topic_id);
+const scene = themeScene(t.topic_id);
 const { pages: referenceLinks, catalog: referenceCatalog } = topicReferenceLinks(
   clusters,
   (c) => clusterPages(c).filter((p) => p.asset).map((p) => ({ path: p.path, title: p.page.title })),
@@ -36,7 +39,7 @@ const pageType = new Map(clusters.flatMap((c) => clusterPages(c).map((p) => [p.p
 
 /*
  * テーマ＝基本概念・基準、研究、読みものを束ねる索引（docs/design/site-definition.md §3）。
- * 種類の名前と順は横断検索と同じ（KIND_LABEL）。あるものだけを節にし、ないものは「まだ公開していないもの」の一行にまとめる（§5）。
+ * 種類の名前と順は横断検索と同じ（KIND_LABEL）。あるものだけを節にし、ないものは書かない（§5。制作の予定は書かず、「監修中」などの状態だけを示す）。
  */
 const EVIDENCE_SHOWN = 10;
 const latest = latestEvidence(evidence, EVIDENCE_SHOWN);
@@ -44,11 +47,10 @@ const compare = compareRows(latestEvidence(evidence, evidence.length).items);
 const nf = (n: number) => n.toLocaleString('ja-JP');
 const contents = [
   ...(referenceLinks.length ? [{ id: 'reference', label: KIND_LABEL.reference, count: `${nf(referenceLinks.length)}ページ` }]
-    : referenceCatalog.length ? [{ id: 'reference', label: KIND_LABEL.reference, count: '掲載予定' }] : []),
+    : referenceCatalog.length ? [{ id: 'reference', label: KIND_LABEL.reference, count: '監修中' }] : []),
   ...(evidence.length ? [{ id: 'evidence', label: KIND_LABEL.evidence, count: `${nf(evidence.length)}件` }] : []),
   ...(articles.length ? [{ id: 'learn', label: KIND_LABEL.learn, count: `${nf(articles.length)}本` }] : []),
 ];
-const notYet = [!page && 'テーマの解説', !referenceLinks.length && !referenceCatalog.length && KIND_LABEL.reference, !evidence.length && KIND_LABEL.evidence, !articles.length && KIND_LABEL.learn].filter(Boolean) as string[];
 const nothing = !page && contents.length === 0;
 
 const path = `/topics/${t.topic_id}/`;
@@ -60,9 +62,10 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
 <Base title={t.name_ja} section="topics" description={description} canonicalPath={path} jsonLd={jsonLd} ogType={page?.human_approved ? 'article' : 'website'}>
   <div class="wrap">
     <Breadcrumbs items={crumbs} />
-    <header class="page-head topic-head">
+    <header class:list={['page-head topic-head', scene && 'topic-head--scene']}>
       <p class="kicker"><a href="/topics/">テーマ</a></p>
-      <h1 class="topic-title"><ThemeGlyph name={t.topic_id} class="topic-title__glyph" />{t.name_ja}</h1>
+      {/* 挿絵のあるテーマは場面を題の代わりの絵にする。ないテーマは題の前に図像 */}
+      <h1 class="topic-title">{!scene && <ThemeGlyph name={t.topic_id} class="topic-title__glyph" />}{t.name_ja}</h1>
       {t.name_en && <p class="topic-en" lang="en">{t.name_en}</p>}
       {page?.dek && <p class="page-head__lead">{page.dek}</p>}
       {page && (
@@ -72,18 +75,23 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
           <span class="num">第{page.version_no}版</span>
         </p>
       )}
-      {contents.length > 0 && (
-        <nav class="topic-contents" aria-label="このテーマにあるもの">
-          <span class="topic-contents__label">このテーマにあるもの</span>
-          <ul class="plain-list">
-            {contents.map((c) => <li><a href={`#${c.id}`}>{c.label}<span class="num">{c.count}</span></a></li>)}
-          </ul>
-        </nav>
+      {(scene || contents.length > 0) && (
+        <div class="topic-head__foot">
+          {/* 狭い画面では「このテーマにあるもの」の右に小さく置き（題の幅を削らない）、広い画面では見出しの右の欄に置く */}
+          {scene && <ThemeScene name={t.topic_id} class="topic-head__scene" />}
+          {contents.length > 0 && (
+            <nav class="topic-contents" aria-label="このテーマにあるもの">
+              <span class="topic-contents__label">このテーマにあるもの</span>
+              <ul class="plain-list">
+                {contents.map((c) => <li><a href={`#${c.id}`}>{c.label}<span class="num">{c.count}</span></a></li>)}
+              </ul>
+            </nav>
+          )}
+        </div>
       )}
-      {!nothing && notYet.length > 0 && <p class="topic-notyet">まだ公開していないもの：{notYet.join('・')}</p>}
     </header>
 
-    {nothing && <EmptyState title="このテーマの記事を準備しています" description="解説・基本概念・研究・読みものを、原典との照合と監修を終えたものから掲載します。" />}
+    {nothing && <EmptyState title="このテーマで読めるページは、まだありません" description="原典との照合と監修を終えたものから載せます。ほかのテーマは、テーマの一覧から見られます。" />}
 
     {page && (
       <section class="topic-explainer" aria-label="このテーマの解説">
@@ -100,7 +108,7 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
         </div>
         <ul class="plain-list topic-ref">
           {referenceLinks.map((x) => <li><a href={x.path}>{x.title}</a>{pageType.get(x.path) && <span class="sub">{pageType.get(x.path)}</span>}</li>)}
-          {referenceCatalog.map((x) => <li><a href={x.href}>{x.name}の掲載予定ページ</a><span class="sub">本文は監修中</span></li>)}
+          {referenceCatalog.map((x) => <li><a href={x.href}>{x.name}の目次</a><span class="sub">すべてのページを監修中</span></li>)}
         </ul>
       </section>
     )}
@@ -136,15 +144,21 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
 </Base>
 <style>
   .topic-title { display: flex; align-items: center; gap: var(--space-3); }
+  .topic-head__foot { display: flow-root; margin-top: var(--space-4); padding-top: var(--space-2); border-top: 1px solid var(--rule); }
+  /* 挿絵：狭い画面では一覧の右に回り込ませる。広い画面では見出しの右の欄に置き、窓の下枠を見出し下の線にそろえる */
+  .topic-head__scene { float: right; width: 6.5rem; margin: var(--space-2) 0 var(--space-2) var(--space-3); }
+  @media (min-width: 48rem) {
+    .topic-head--scene { padding-right: calc(15rem + var(--space-6)); min-height: calc(12.5rem + var(--space-6) + var(--space-5)); }
+    .topic-head__scene { position: absolute; right: 0; bottom: var(--space-5); float: none; width: 15rem; margin: 0; }
+  }
   .topic-title__glyph { width: 2.75rem; height: 2.75rem; color: var(--sage); }
   .topic-en { margin: calc(-1 * var(--space-2)) 0 var(--space-3); color: var(--ink-2); font-size: var(--fs-sm); }
   /* このテーマにあるもの：種類と件数。押すとその節へ */
-  .topic-contents { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); margin-top: var(--space-4); padding-top: var(--space-2); border-top: 1px solid var(--rule); font-size: var(--fs-sm); }
+  .topic-contents { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); font-size: var(--fs-sm); }
   .topic-contents__label { color: var(--ink-2); font-size: var(--fs-xs); }
   .topic-contents ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); }
   .topic-contents a { display: inline-flex; align-items: center; gap: 0.4em; min-height: 44px; }
   .topic-contents .num { color: var(--ink-2); }
-  .topic-notyet { margin: var(--space-1) 0 0; font-size: var(--fs-xs); color: var(--ink-2); }
   .topic-explainer { margin-top: var(--space-5); border-top: 2px solid var(--section-line); padding-top: var(--space-4); max-width: 46rem; }
   .topic-explainer :global(h2:first-child) { margin-top: 0; }
   .topic-section { margin-top: var(--space-7); scroll-margin-top: var(--space-4); }

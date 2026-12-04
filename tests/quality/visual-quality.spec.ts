@@ -65,12 +65,13 @@ test('public empty screens remove nonfunctional filters and repeated states', as
   await page.goto('/');
   await expect(page.getByRole('search')).toHaveCount(0);
   await expect(page.getByText('公開中の研究はまだありません。')).toBeVisible();
-  // ヒーローは題と説明だけ（ナビと同じ行き先のリンクを重ねない。公開方針は理念の節で一度だけ）
-  await expect(page.locator('.hero a')).toHaveCount(0);
+  // ヒーローの次の行動は主な概念だけ（ナビと同じ行き先のリンクを重ねない。公開方針は理念の節で一度だけ）
+  for (const href of await page.locator('.hero a').evaluateAll((els) => els.map((e) => e.getAttribute('href')))) expect(href).toMatch(/^\/reference\/#[a-z-]+$/);
   await expect(page.getByText('監修者が原典と照合して承認したものだけを公開します。')).toHaveCount(1);
-  // 公開0件：検索欄・検索への導線は出さない。テーマの索引から基準の領域（目録の該当箇所）へたどれる。未承認ページへのリンクはない
+  // 公開0件：検索欄・検索への導線は出さない。題の下の「概念・基準から探す」から基準の領域（目次の該当箇所）へたどれる。未承認ページへのリンクはない。制作の予定は書かない
   await expect(page.locator('.header-search')).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'テーマから探す' }).getByRole('link', { name: 'サルコペニア' })).toHaveAttribute('href', '/reference/#sarcopenia');
+  await expect(page.getByRole('navigation', { name: '概念・基準から探す' }).getByRole('link', { name: 'サルコペニア' })).toHaveAttribute('href', '/reference/#sarcopenia');
+  await expect(page.getByText(/目次を作ります|掲載予定/)).toHaveCount(0);
   await expect(page.locator('a[href^="/reference/sarcopenia"]')).toHaveCount(0);
   // 読みものは予告の1行だけ（空の大きな箱を置かない）
   await expect(page.locator('.home-learn__body')).toHaveCount(0);

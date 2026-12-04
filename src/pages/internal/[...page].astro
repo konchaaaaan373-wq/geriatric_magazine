@@ -7,6 +7,8 @@ import Base from '../../layouts/Base.astro';
 import Status from '../../components/Status.astro';
 import { snapshot, isPreview } from '../../lib/data';
 import { formatUpdated } from '../../lib/labels';
+import ThemeScene from '../../components/ThemeScene.astro';
+import ThemeGlyph from '../../components/ThemeGlyph.astro';
 
 export function getStaticPaths() {
   if (!isPreview) return [];
@@ -199,6 +201,11 @@ const PERM_LABEL: Record<string, string> = { allowed: '可', conditional: '条�
         <ul class="swatches plain-list">
           {['--paper', '--paper-sunk', '--ink', '--ink-2', '--rule', '--link', '--focus', '--accent', '--pro', '--public'].map((c) => <li><span class="sw" style={`background: var(${c})`}></span><code>{c}</code></li>)}
         </ul>
+        <h3>テーマの挿絵（docs/design/site-definition.md §6）</h3>
+        <p>図像の文法：アーチの窓・陽と年輪・テーマの道具・自分で動作している人。左上の小さな図像（ThemeGlyph）と同じ道具が場面の中にある。</p>
+        <ul class="scenes plain-list">
+          {snap.topics.map((t) => <li><ThemeScene name={t.topic_id} class="scenes__art" /><span class="scenes__name"><ThemeGlyph name={t.topic_id} class="scenes__glyph" />{t.name_ja}</span></li>)}
+        </ul>
         <h3>操作</h3>
         <p class="byline"><button class="button" type="button">主ボタン</button><button class="button button--ghost" type="button">副ボタン</button></p>
         <p class="note">更新：{formatUpdated(snap.meta.generated_at)}</p>
@@ -207,6 +214,10 @@ const PERM_LABEL: Record<string, string> = { allowed: '可', conditional: '条�
   </div>
 </Base>
 <style>
+  .scenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--space-5) var(--space-4); margin: var(--space-3) 0 var(--space-5); }
+  .scenes__art { width: 100%; }
+  .scenes__name { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); font-size: var(--fs-sm); }
+  .scenes__glyph { width: 1.5rem; height: 1.5rem; color: var(--sage); }
   .tabs { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); border-top: 2px solid var(--section-line); border-bottom: 1px solid var(--rule); }
   .tabs a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; font-size: var(--fs-sm); color: var(--ink); text-decoration: none; border-bottom: 2px solid transparent; }
   .tabs a[aria-current='page'] { border-bottom-color: var(--ink); }
