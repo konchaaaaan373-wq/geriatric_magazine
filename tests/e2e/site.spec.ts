@@ -314,9 +314,12 @@ test('a draft concept page states it is unreviewed and keeps criteria tables key
 // UI-08・UI-09・UI-07（2026-12-02）：テーマから公開の目録へ戻れること、領域の数が目録と一致すること、基準の用途を区別すること
 test('topics lead to the Reference catalog, the home counts the domains it lists, and criteria show their use', async ({ page }) => {
   await page.goto('/topics/frailty/');
-  const nav = page.getByRole('navigation', { name: 'このテーマの基本概念・基準' });
-  await expect(nav.getByRole('link', { name: 'フレイルの掲載予定ページ' })).toHaveAttribute('href', '/reference/#frailty');
-  await expect(nav).toContainText('本文は監修中');
+  // テーマのページは種類ごとの節（横断検索と同じ種類名）。冒頭の「このテーマにあるもの」から各節へ移れる
+  const ref = page.getByRole('region', { name: '基本概念・基準' });
+  await expect(ref.getByRole('link', { name: 'フレイルの掲載予定ページ' })).toHaveAttribute('href', '/reference/#frailty');
+  await expect(ref).toContainText('本文は監修中');
+  const contents = page.getByRole('navigation', { name: 'このテーマにあるもの' });
+  await expect(contents.getByRole('link', { name: /^基本概念・基準/ })).toHaveAttribute('href', '#reference');
   // トップの索引：リンクの主役はテーマのページ。領域名は一つのテーマに複数の領域があるときだけ添え、目録の該当箇所へ結ぶ。数の主張はしない
   await page.goto('/');
   const index = page.getByRole('region', { name: 'テーマから探す' });

@@ -1,5 +1,5 @@
 /** 表示試験専用の模式データ。DB・実研究・公開スナップショットには投入しない。 */
-import type { AssetView, EvidenceView, Snapshot, TopicView } from '../pipeline/snapshot-types.ts';
+import type { AssetView, EvidenceView, FieldView, Snapshot, TopicView } from '../pipeline/snapshot-types.ts';
 import type { ConceptContent } from '../pipeline/concept/content.ts';
 import type { ReferenceCriterion } from '../pipeline/reference/types.ts';
 import type { PerspectiveContent } from '../pipeline/perspective/content.ts';
@@ -47,6 +47,13 @@ export function designSpecimen(): Snapshot {
     population: { value: '模式文：対象集団、年齢、生活機能、併存疾患などの記述を入れたときの折り返しを確かめます。実際の対象者は存在しません。', data_status: 'not_verified', statement_kind: 'fact', derived_from: null, human_verified: false },
     limitations: { value: ['模式文：分かったことの範囲を説明する文章の表示を確かめます。', '模式文：確認できなかった点を説明する文章の表示を確かめます。'], data_status: 'not_verified', statement_kind: 'interpretation', derived_from: null, human_verified: false },
   };
+  // テーマの比較表の表示見本（同じテーマの研究に、模式の対象者数・追跡期間・結果）。値は架空で、人の照合済みにはしない
+  const mock = (value: string): FieldView => ({ value, data_status: 'not_verified', statement_kind: 'fact', derived_from: null, human_verified: false });
+  for (const [i, n, f] of [[0, '模式 1,200（架空）', '模式 2年（架空）'], [3, '模式 86（架空）', null], [6, null, '模式 6か月（架空）']] as const) {
+    const e = evidence[i]!;
+    e.fields = { ...e.fields, ...(n ? { sample_size: mock(n) } : {}), ...(f ? { followup: mock(f) } : {}) };
+  }
+  evidence[3]!.outcomes = [{ ...evidence[0]!.outcomes[0]!, name: '模式値C（実在の研究結果ではありません）', value: 0.9, ci_low: 0.8, ci_high: 1.05 }];
   evidence.sort((a, b) => (b.pub_date?.iso ?? '').localeCompare(a.pub_date?.iso ?? '') || a.evidence_id.localeCompare(b.evidence_id));
   for (const t of topics) t.evidence_ids = evidence.filter((e) => e.topics.includes(t.topic_id)).map((e) => e.evidence_id);
   topics[0]!.article_ids = [asset.asset_id];

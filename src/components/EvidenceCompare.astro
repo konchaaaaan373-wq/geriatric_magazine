@@ -1,0 +1,76 @@
+---
+/**
+ * テーマの研究を並べる比較表（src/lib/evidence-compare.ts、docs/design/site-definition.md §3）。
+ * 値はスナップショットにあるものだけ。公開版は人が原文と照合した値だけで、試作版で未照合の値には「未照合」と添える。
+ * 研究ごとに対象・比較・時点が違うため、数値をそのまま比べられるとは限らないことを表の前に書く。順位づけ・色分けはしない。
+ */
+import type { CompareRow } from '../lib/evidence-compare';
+import { isPreview } from '../lib/data';
+import { pubYear } from '../lib/labels';
+interface Props { rows: CompareRow[]; total: number; topicId: string }
+const { rows, total, topicId } = Astro.props;
+const COLS = ['研究', '研究デザイン', '対象者数', '追跡期間', '主な結果'] as const;
+---
+<div class="compare">
+  <h3 class="compare__title" id={`h-compare-${topicId}`}>研究を並べて見る</h3>
+  <p class="compare__note">
+    {isPreview ? '試作版のため、人が照合していない値も含みます（「未照合」と表示）。' : '人が原文と照合した値だけを並べています。'}
+    研究ごとに対象・比較・時点が異なるため、数値をそのまま比べられるとは限りません。詳しくは各研究のページで確かめてください。
+  </p>
+  <div class="compare__scroll" tabindex="0" role="region" aria-labelledby={`h-compare-${topicId}`}>
+    <!-- 狭い画面では行ごとのカードにする。表示を変えても表として読み上げられるよう、role を明示する（基準表と同じ方針。ADR-0013） -->
+    <table class="compare__table" role="table">
+      <thead role="rowgroup">
+        <tr role="row">
+          {COLS.map((c) => <th scope="col" role="columnheader">{c}</th>)}
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        {rows.map((r) => (
+          <tr role="row">
+            <th scope="row" role="rowheader">
+              <a href={`/evidence/${r.e.evidence_id}/`}>{r.e.title_ja?.text ?? r.e.title_original}</a>
+              <span class="compare__sub num">{[r.e.journal_abbr ?? r.e.journal, pubYear(r.e.pub_date)].filter(Boolean).join('・')}</span>
+            </th>
+            <td role="cell" data-label={COLS[1]}><span class="compare__val">{r.e.design?.label_ja ?? '—'}</span></td>
+            <td role="cell" data-label={COLS[2]}><span class="compare__val">{r.n ? <>{r.n.text}{!r.n.verified && <span class="compare__flag">未照合</span>}</> : '—'}</span></td>
+            <td role="cell" data-label={COLS[3]}><span class="compare__val">{r.followup ? <>{r.followup.text}{!r.followup.verified && <span class="compare__flag">未照合</span>}</> : '—'}</span></td>
+            <td role="cell" data-label={COLS[4]}><span class="compare__val">
+              {r.result ? <>
+                <span class="compare__outcome">{r.result.name}</span>
+                <span class="num">{r.result.text}</span>
+                {!r.result.verified && <span class="compare__flag">未照合</span>}
+                {r.result.more > 0 && <span class="compare__sub">ほか{r.result.more}項目</span>}
+              </> : '—'}
+            </span></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  {total > rows.length && <p class="compare__more">並べられる値のある {total.toLocaleString('ja-JP')}件のうち、新しい{rows.length}件を表示しています。</p>}
+</div>
+<style>
+  .compare { margin-top: var(--space-4); }
+  .compare__title { font-size: var(--fs-sm); color: var(--ink-2); }
+  .compare__note { margin: var(--space-1) 0 var(--space-3); font-size: var(--fs-xs); color: var(--ink-2); max-width: 46rem; }
+  .compare__scroll { overflow-x: auto; border-top: 1px solid var(--rule-strong); }
+  .compare__table { width: 100%; min-width: 44rem; font-size: var(--fs-sm); }
+  .compare__table th, .compare__table td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3) var(--space-2) 0; border-bottom: 1px solid var(--rule); }
+  .compare__table thead th { font-size: var(--fs-xs); color: var(--ink-2); font-weight: 700; background: var(--paper-sunk); padding-left: var(--space-2); }
+  .compare__table tbody th { font-weight: 400; width: 34%; padding-left: var(--space-2); }
+  .compare__table tbody th a { font-family: var(--font-serif); font-weight: 700; }
+  .compare__sub { display: block; font-size: var(--fs-xs); color: var(--ink-2); }
+  .compare__outcome { display: block; }
+  .compare__flag { display: inline-block; margin-left: 0.4em; font-size: var(--fs-xs); color: var(--ink-2); border: 1px solid var(--rule-strong); border-radius: 2px; padding: 0 0.3em; }
+  .compare__more { margin: var(--space-2) 0 0; font-size: var(--fs-xs); color: var(--ink-2); }
+  @media (max-width: 39.99rem) {
+    .compare__scroll { overflow: visible; }
+    .compare__table { min-width: 0; }
+    .compare__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .compare__table tr { display: block; padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); }
+    .compare__table tbody th, .compare__table td { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: var(--space-2); width: auto; padding: var(--space-1) 0; border: 0; }
+    .compare__table tbody th { display: block; padding-bottom: var(--space-2); }
+    .compare__table td::before { content: attr(data-label); font-size: var(--fs-xs); color: var(--ink-2); }
+  }
+</style>

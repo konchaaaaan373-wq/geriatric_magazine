@@ -6,11 +6,15 @@ import EvidenceRow from '../../components/EvidenceRow.astro';
 import EmptyState from '../../components/EmptyState.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import ThemeGlyph from '../../components/ThemeGlyph.astro';
+import EvidenceCompare from '../../components/EvidenceCompare.astro';
 import { articleJsonLd, breadcrumbJsonLd } from '../../lib/seo';
 import { topicList, evidenceById, articleById, isPreview } from '../../lib/data';
 import type { TopicView } from '../../../pipeline/snapshot-types';
 import { clusterPages } from '../../lib/reference';
-import { clusterForTopic, topicReferenceLinks } from '../../../pipeline/reference/catalog';
+import { clusterForTopic, pageTypeLabel, topicReferenceLinks } from '../../../pipeline/reference/catalog';
+import { latestEvidence } from '../../lib/home';
+import { compareRows } from '../../lib/evidence-compare';
+import { KIND_LABEL } from '../../lib/site-search';
 
 export function getStaticPaths() {
   return topicList().map((t) => ({ params: { slug: t.topic_id }, props: { t } }));
@@ -21,15 +25,34 @@ const topicNames = Object.fromEntries(topicList().map((x) => [x.topic_id, x.name
 const evidence = t.evidence_ids.map(evidenceById).filter((e) => e !== undefined);
 const articles = t.article_ids.map(articleById).filter((a) => a !== undefined);
 const page = t.page;
-const hasContent = page || evidence.length || articles.length;
 // テーマから Reference へ（このチャネルに版があるページだけ。ADR-0013）
 // 本文がまだ公開されていない領域も、公開の目録（/reference/ の領域）へ戻れるようにする。未承認の本文の URL は出さない（UI-08）
+const clusters = clusterForTopic(t.topic_id);
 const { pages: referenceLinks, catalog: referenceCatalog } = topicReferenceLinks(
-  clusterForTopic(t.topic_id),
+  clusters,
   (c) => clusterPages(c).filter((p) => p.asset).map((p) => ({ path: p.path, title: p.page.title })),
 );
+const pageType = new Map(clusters.flatMap((c) => clusterPages(c).map((p) => [p.path, pageTypeLabel(p.page)] as const)));
+
+/*
+ * テーマ＝基本概念・基準、研究、読みものを束ねる索引（docs/design/site-definition.md §3）。
+ * 種類の名前と順は横断検索と同じ（KIND_LABEL）。あるものだけを節にし、ないものは「まだ公開していないもの」の一行にまとめる（§5）。
+ */
+const EVIDENCE_SHOWN = 10;
+const latest = latestEvidence(evidence, EVIDENCE_SHOWN);
+const compare = compareRows(latestEvidence(evidence, evidence.length).items);
+const nf = (n: number) => n.toLocaleString('ja-JP');
+const contents = [
+  ...(referenceLinks.length ? [{ id: 'reference', label: KIND_LABEL.reference, count: `${nf(referenceLinks.length)}ページ` }]
+    : referenceCatalog.length ? [{ id: 'reference', label: KIND_LABEL.reference, count: '掲載予定' }] : []),
+  ...(evidence.length ? [{ id: 'evidence', label: KIND_LABEL.evidence, count: `${nf(evidence.length)}件` }] : []),
+  ...(articles.length ? [{ id: 'learn', label: KIND_LABEL.learn, count: `${nf(articles.length)}本` }] : []),
+];
+const notYet = [!page && 'テーマの解説', !referenceLinks.length && !referenceCatalog.length && KIND_LABEL.reference, !evidence.length && KIND_LABEL.evidence, !articles.length && KIND_LABEL.learn].filter(Boolean) as string[];
+const nothing = !page && contents.length === 0;
+
 const path = `/topics/${t.topic_id}/`;
-const description = page?.dek ?? `${t.name_ja}に関する老年医学の研究と読みもの`;
+const description = page?.dek ?? `${t.name_ja}に関する老年医学の基本概念・基準、研究、読みもの`;
 const crumbs = [{ label: 'ホーム', href: '/' }, { label: 'テーマ', href: '/topics/' }, { label: t.name_ja, href: path }];
 // 解説ページの Article は人の承認済みの版だけ（articleJsonLd が確かめる）
 const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, path, description }) : null];
@@ -37,7 +60,7 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
 <Base title={t.name_ja} section="topics" description={description} canonicalPath={path} jsonLd={jsonLd} ogType={page?.human_approved ? 'article' : 'website'}>
   <div class="wrap">
     <Breadcrumbs items={crumbs} />
-    <header class="page-head">
+    <header class="page-head topic-head">
       <p class="kicker"><a href="/topics/">テーマ</a></p>
       <h1 class="topic-title"><ThemeGlyph name={t.topic_id} class="topic-title__glyph" />{t.name_ja}</h1>
       {t.name_en && <p class="topic-en" lang="en">{t.name_en}</p>}
@@ -49,65 +72,88 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
           <span class="num">第{page.version_no}版</span>
         </p>
       )}
+      {contents.length > 0 && (
+        <nav class="topic-contents" aria-label="このテーマにあるもの">
+          <span class="topic-contents__label">このテーマにあるもの</span>
+          <ul class="plain-list">
+            {contents.map((c) => <li><a href={`#${c.id}`}>{c.label}<span class="num">{c.count}</span></a></li>)}
+          </ul>
+        </nav>
+      )}
+      {!nothing && notYet.length > 0 && <p class="topic-notyet">まだ公開していないもの：{notYet.join('・')}</p>}
     </header>
 
-    {(referenceLinks.length > 0 || referenceCatalog.length > 0) && (
-      <nav class="topic-reference" aria-label="このテーマの基本概念・基準">
-        <p class="kicker kicker--pro">基本概念・基準</p>
-        <ul class="plain-list">
-          {referenceLinks.map((x) => <li><a href={x.path}>{x.title}</a></li>)}
-          {referenceCatalog.map((x) => <li><a href={x.href}>{x.name}の掲載予定ページ</a><span class="sub">本文は監修中</span></li>)}
-        </ul>
-      </nav>
+    {nothing && <EmptyState title="このテーマの記事を準備しています" description="解説・基本概念・研究・読みものを、原典との照合と監修を終えたものから掲載します。" />}
+
+    {page && (
+      <section class="topic-explainer" aria-label="このテーマの解説">
+        <div class="prose"><Body sections={page.sections} /></div>
+      </section>
     )}
 
-    {!hasContent ? <EmptyState title="このテーマの記事を準備しています" description="解説・研究・読みものを、原著との照合と監修を終えたものから掲載します。" /> : <>
-    <div class="topic-grid">
-      <div class="prose topic-body">
-        {page ? <Body sections={page.sections} /> : (
-          <p class="empty">このテーマの解説は、人の監修を受けた後に掲載します。</p>
-        )}
-      </div>
-      <aside class="topic-aside" aria-labelledby="h-learn">
-        <div class="section-head">
-          <p class="kicker kicker--public">一般向け</p>
-          <h2 id="h-learn">読みもの</h2>
+    {(referenceLinks.length > 0 || referenceCatalog.length > 0) && (
+      <section id="reference" class="topic-section" aria-labelledby="h-reference">
+        <div class="section-head section-head--reference">
+          <p class="kicker kicker--pro">医療者向け</p>
+          <h2 id="h-reference">{KIND_LABEL.reference}</h2>
+          <a class="section-head__more" href="/reference/">目次</a>
         </div>
-        {articles.length > 0 ? (
-          <ul class="plain-list aside-list">
-            {articles.map((a) => (
-              <li><a href={`/learn/${a.slug}/`}>{a.title}</a>{isPreview && <Status status={a.editorial_status} />}</li>
-            ))}
-          </ul>
-        ) : <p class="empty">このテーマの読みものは、まだありません。</p>}
-      </aside>
-    </div>
+        <ul class="plain-list topic-ref">
+          {referenceLinks.map((x) => <li><a href={x.path}>{x.title}</a>{pageType.get(x.path) && <span class="sub">{pageType.get(x.path)}</span>}</li>)}
+          {referenceCatalog.map((x) => <li><a href={x.href}>{x.name}の掲載予定ページ</a><span class="sub">本文は監修中</span></li>)}
+        </ul>
+      </section>
+    )}
 
-    <section class="topic-evidence" aria-labelledby="h-ev">
-      <div class="section-head">
-        <p class="kicker kicker--pro">医療者向け</p>
-        <h2 id="h-ev">このテーマの研究</h2>
-        <a class="section-head__more" href={`/evidence/?topic=${t.topic_id}`}>一覧で絞り込む</a>
-      </div>
-      {evidence.length > 0 ? (
-        <ol class="plain-list">{evidence.map((e) => <EvidenceRow e={e} topicNames={topicNames} headingLevel="h3" />)}</ol>
-      ) : <p class="empty">人の承認を受けて公開された研究は、まだありません。</p>}
-    </section>
-    </>}
+    {evidence.length > 0 && (
+      <section id="evidence" class="topic-section" aria-labelledby="h-evidence">
+        <div class="section-head section-head--evidence">
+          <p class="kicker kicker--evidence">医療者向け</p>
+          <h2 id="h-evidence">{KIND_LABEL.evidence}</h2>
+          <a class="section-head__more" href={`/evidence/?topic=${t.topic_id}`}>{nf(evidence.length)}件を一覧で絞り込む</a>
+        </div>
+        {compare.rows.length > 0 && <EvidenceCompare rows={compare.rows} total={compare.total} topicId={t.topic_id} />}
+        <h3 class="topic-sub">{latest.by === 'listed' ? '新しく掲載した研究' : '出版日の新しい研究'}{evidence.length > EVIDENCE_SHOWN && <span class="num">（{nf(evidence.length)}件のうち{EVIDENCE_SHOWN}件）</span>}</h3>
+        <ol class="plain-list">{latest.items.map((e) => <EvidenceRow e={e} topicNames={topicNames} headingLevel="h3" listed={latest.by === 'listed'} />)}</ol>
+        {evidence.length > EVIDENCE_SHOWN && <p class="topic-more"><a href={`/evidence/?topic=${t.topic_id}`}>このテーマの研究 {nf(evidence.length)}件をすべて見る</a></p>}
+      </section>
+    )}
+
+    {articles.length > 0 && (
+      <section id="learn" class="topic-section" aria-labelledby="h-learn">
+        <div class="section-head section-head--public">
+          <p class="kicker kicker--public">一般向け</p>
+          <h2 id="h-learn">{KIND_LABEL.learn}</h2>
+        </div>
+        <ul class="plain-list topic-learn">
+          {articles.map((a) => (
+            <li><a href={`/learn/${a.slug}/`}>{a.title}</a>{a.dek && <span class="sub">{a.dek}</span>}{isPreview && <Status status={a.editorial_status} />}</li>
+          ))}
+        </ul>
+      </section>
+    )}
   </div>
 </Base>
 <style>
   .topic-title { display: flex; align-items: center; gap: var(--space-3); }
   .topic-title__glyph { width: 2.75rem; height: 2.75rem; color: var(--sage); }
-  .topic-reference { margin-top: var(--space-4); border-top: 1px solid var(--rule); padding-top: var(--space-2); }
-  .topic-reference ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); }
-  .topic-reference a { display: inline-flex; min-height: 44px; align-items: center; }
-  .topic-reference .sub { margin-left: var(--space-2); color: var(--ink-2); font-size: var(--fs-xs); }
   .topic-en { margin: calc(-1 * var(--space-2)) 0 var(--space-3); color: var(--ink-2); font-size: var(--fs-sm); }
-  .topic-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); border-top: 2px solid var(--section-line); padding-top: var(--space-4); }
-  @media (min-width: 60rem) { .topic-grid { grid-template-columns: minmax(0, 1fr) 20rem; gap: var(--space-7); } }
-  .topic-body :global(h2:first-child) { margin-top: 0; }
-  .aside-list li { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); justify-items: start; }
-  .aside-list a { font-weight: 700; }
-  .topic-evidence { margin-top: var(--space-7); }
+  /* このテーマにあるもの：種類と件数。押すとその節へ */
+  .topic-contents { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); margin-top: var(--space-4); padding-top: var(--space-2); border-top: 1px solid var(--rule); font-size: var(--fs-sm); }
+  .topic-contents__label { color: var(--ink-2); font-size: var(--fs-xs); }
+  .topic-contents ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); }
+  .topic-contents a { display: inline-flex; align-items: center; gap: 0.4em; min-height: 44px; }
+  .topic-contents .num { color: var(--ink-2); }
+  .topic-notyet { margin: var(--space-1) 0 0; font-size: var(--fs-xs); color: var(--ink-2); }
+  .topic-explainer { margin-top: var(--space-5); border-top: 2px solid var(--section-line); padding-top: var(--space-4); max-width: 46rem; }
+  .topic-explainer :global(h2:first-child) { margin-top: 0; }
+  .topic-section { margin-top: var(--space-7); scroll-margin-top: var(--space-4); }
+  .topic-ref, .topic-learn { margin-top: var(--space-2); }
+  .topic-ref li, .topic-learn li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); }
+  .topic-ref a, .topic-learn a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+  .topic-learn li { flex-direction: column; align-items: flex-start; }
+  .sub { color: var(--ink-2); font-size: var(--fs-xs); }
+  .topic-sub { margin: var(--space-5) 0 0; font-size: var(--fs-sm); color: var(--ink-2); font-weight: 700; }
+  .topic-sub .num { font-weight: 400; margin-left: 0.25em; }
+  .topic-more { margin: var(--space-3) 0 0; }
 </style>
