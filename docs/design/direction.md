@@ -70,7 +70,7 @@
 |---|---|---|
 | Header / Global nav | `Base.astro` | 誌名の印（年輪）＋誌名＋英語名。現在地は柱の色の下線。狭い画面は5項目以下なら1行、6項目以上は3列。検索できるページがあるときだけ「検索」 |
 | Hero | `index.astro` `.hero` ＋ `HeroScene.astro` | 題「ひらかれた老年医学へ。」と説明。検索できるときは横断検索の入力欄（0件のときは出さない）。48rem 未満は図を題の横に置き、人物の周りだけを切り出す。直後に「基本概念・基準を引く」（`.home-concepts`、領域の名前の欄。公開ページがあれば領域のページ、なければ目次の該当箇所。区切り記号は使わない） |
-| テーマの索引 | `TopicIndex.astro`（`src/lib/home.ts` の `buildTopicIndex`） | リンクはテーマのページだけ（領域はヒーローの「概念・基準から探す」）。行の罫線を重ねない。40rem 以上は2列、64rem 以上は4列 |
+| テーマの索引 | `TopicIndex.astro`（`src/lib/home.ts` の `buildTopicIndex`） | リンクはテーマのページだけ（領域はヒーローの直後の「基本概念・基準を引く」）。行の罫線を重ねない。40rem 以上は2列、64rem 以上は4列 |
 | 横断検索 | `src/pages/search/index.astro`（`src/lib/site-search.ts`） | 種類（基本概念・基準／研究／読みもの／テーマ）ごとに結果を分ける。noindex |
 | 小見出しラベル | `.kicker`（`--pro` `--public` `--evidence`）＋ `.kicker__en` | 先頭に柱の色の短い線 |
 | 節の見出し | `.section-head`（`--reference` `--evidence` `--public`）、詳細ページの h2（`.ref h2` `.ev__main h2`）も同じ形 | 細い罫線＋柱の色の短い線 |
