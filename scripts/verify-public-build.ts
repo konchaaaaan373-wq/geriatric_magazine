@@ -1,7 +1,7 @@
 /**
  * 公開ビルドの漏えい検査。public ビルドの後に必ず実行し、1件でも違反があれば失敗させる。
  * 検査内容：内部画面・プレビュー表示の混入、未承認の研究・記事、検索索引とサイトマップ、
- * noindex/robots、接続文字列や鍵らしき文字列。
+ * noindex/robots、接続文字列や鍵らしき文字列、公開データ（/data/。利用条件が決まるまでは作らない）。
  * 使い方：tsx scripts/verify-public-build.ts <distDir> [snapshot.json]（既定は SNAPSHOT_FILE、なければ data/published/public/snapshot.json）
  */
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
@@ -12,6 +12,11 @@ import { REFERENCE_CLUSTERS, pathForSlug } from '../pipeline/reference/catalog.t
 import { isMainModule } from '../pipeline/is-main.ts';
 
 export interface Violation { file: string; rule: string; detail: string; }
+
+/** 公開データの利用条件（data/site/data-policy.json）。license が null のあいだは /data/ を作らない */
+export interface DataPolicyLike { license: unknown }
+export const readDataPolicy = (file = 'data/site/data-policy.json'): DataPolicyLike =>
+  existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as DataPolicyLike) : { license: null };
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
@@ -30,7 +35,7 @@ const SECRET_PATTERNS: [string, RegExp][] = [
 /** 状態凡例として draft/warn 表示を含めてよいページ */
 const LEGEND_PAGES = new Set(['about/index.html']);
 
-export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: boolean): Violation[] {
+export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: boolean, dataPolicy: DataPolicyLike = readDataPolicy()): Violation[] {
   const v: Violation[] = [];
   const add = (file: string, rule: string, detail: string) => v.push({ file, rule, detail });
   for (const p of verifyPublicSnapshot(snap)) add('-', p.rule, p.detail);
@@ -103,6 +108,21 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
         : it.k === 'learn' ? approvedSlugs.has(it.h.replace(/^\/learn\/([^/]+)\/$/, '$1'))
           : it.k === 'topic' ? topicPaths.has(it.h) : false;
       if (!ok) add('search/index.json', 'search-index-unapproved', `${it.k} ${it.h}`);
+    }
+  }
+  // 公開データ：利用条件が決まるまでは作らない。作ったときは、このスナップショットの版・承認済みの研究・照合済みの値だけ
+  const dataDir = join(dist, 'data');
+  if (existsSync(dataDir)) {
+    if (dataPolicy.license == null) add('data/', 'data-without-license', 'public data export exists before the license is decided');
+    const exPath = join(dataDir, 'evidence.json');
+    if (existsSync(exPath)) {
+      const ex = JSON.parse(readFileSync(exPath, 'utf8')) as { meta?: { channel?: string; content_hash?: string }; items?: { evidence_id: string; sample_size_verified?: boolean | null; followup_verified?: boolean | null }[] };
+      if (ex.meta?.channel !== 'public') add('data/evidence.json', 'data-channel', String(ex.meta?.channel));
+      if (ex.meta?.content_hash !== snap.meta.content_hash) add('data/evidence.json', 'data-version', 'content_hash differs from the snapshot');
+      for (const it of ex.items ?? []) {
+        if (!approvedEvidence.has(it.evidence_id)) add('data/evidence.json', 'data-unapproved', it.evidence_id);
+        if (it.sample_size_verified === false || it.followup_verified === false) add('data/evidence.json', 'data-unverified', it.evidence_id);
+      }
     }
   }
   const robots = existsSync(join(dist, 'robots.txt')) ? readFileSync(join(dist, 'robots.txt'), 'utf8') : '';
