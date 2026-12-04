@@ -197,6 +197,9 @@ a:hover { text-decoration-thickness: 2px; }
 
 /* 見出しは文字詰め（palt）と少しの字間で、明朝の「格」とやわらかさを両立する */
 h1, h2, h3, h4 { line-height: 1.45; margin: 0; font-weight: 700; text-wrap: balance; font-feature-settings: "palt" 1; letter-spacing: 0.04em; }
+/* 日本語の見出しは文節で折り返す（「暮ら／し」「見／出し」のような語の途中の改行を減らす）。対応ブラウザだけ。
+   文節が一行に収まらないときは、本文と同じく overflow-wrap で折り返すため、はみ出さない（320px・文字200%の品質試験で確認） */
+@supports (word-break: auto-phrase) { h1, h2, h3, h4 { word-break: auto-phrase; } }
 
 .wrap { max-width: var(--page); margin: 0 auto; padding: 0 var(--space-4); }
 @media (min-width: 48rem) { .wrap { padding: 0 var(--space-6); } }
