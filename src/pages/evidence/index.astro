@@ -6,6 +6,7 @@ import { evidenceList, topicList, isPreview, isDesignSpecimen } from '../../lib/
 import { LANG_LABEL } from '../../lib/labels';
 import { SYNONYM_GROUPS } from '../../lib/search-vocab';
 import { breadcrumbJsonLd } from '../../lib/seo';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
 
 const PAGE = 50;
 const all = evidenceList();
@@ -15,12 +16,14 @@ const designs = [...new Map(all.filter((e) => e.design).map((e) => [e.design!.co
 const years = [...new Set(all.map((e) => e.pub_date?.iso.slice(0, 4)).filter(Boolean))].sort().reverse() as string[];
 const langs = [...new Set(all.flatMap((e) => e.languages))];
 // 選択肢が1つ以下の条件（例：原文がすべて英語）は、選んでも結果が変わらないため出さない（UI-03）
+const crumbs = [{ label: 'ホーム', href: '/' }, { label: '最新研究', href: '/evidence/' }];
 ---
-<Base title="最新エビデンス" section="evidence" description="老年医学の研究・レビュー・ガイドラインを、研究デザイン、テーマ、出版年で絞り込めます。" jsonLd={[breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '最新エビデンス', href: '/evidence/' }])]}>
+<Base title="最新研究" section="evidence" description="老年医学の研究・レビュー・ガイドラインを、研究デザイン、テーマ、出版年で絞り込めます。" jsonLd={[breadcrumbJsonLd(crumbs)]}>
   <div class="wrap">
+    <Breadcrumbs items={crumbs} />
     <header class="page-head">
       <p class="kicker">医療者向け<span class="kicker__en" lang="en">Evidence</span></p>
-      <h1>最新エビデンス</h1>
+      <h1>最新研究</h1>
       <p class="page-head__lead">
         {all.length ? '老年医学の研究を、テーマや研究デザインから探せます。原著へのリンクと、確認できた範囲を各研究に示します。' : '老年医学の研究を、原著へのリンクとともに紹介するページです。'}
       </p>
@@ -189,7 +192,9 @@ const langs = [...new Set(all.flatMap((e) => e.languages))];
     if (pushUrl) {
       const p = new URLSearchParams();
       for (const [k, v] of Object.entries(f)) if (v && !(k === 'sort' && v === 'new')) p.set(k, v);
-      history.replaceState(null, '', p.size ? `?${p}` : location.pathname);
+      // URLSearchParams.size は Safari 17 未満にないため、文字列の有無で判断する
+      const qs = p.toString();
+      history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
     }
   }
 

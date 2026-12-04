@@ -1,0 +1,215 @@
+---
+/**
+ * サイト内の横断検索（src/lib/site-search.ts）。基本概念・基準／研究／読みもの／テーマを、種類ごとに分けて示す。
+ * 検索の対象は、このチャネルのスナップショットにあるページだけ（公開版は人の承認済みだけ）。
+ * 公開中のページが1件もないあいだは検索欄を出さず、目次への道を示す（機能しない検索欄を置かない）。
+ * 検索結果のページは索引に載せない（noindex。サイトマップにも入れない）。
+ */
+import Base from '../../layouts/Base.astro';
+import { isPreview, isDesignSpecimen, topicList } from '../../lib/data';
+import { searchCounts } from '../../lib/site-data';
+import { isSearchable, KIND_LABEL, KIND_ORDER } from '../../lib/site-search';
+import { SYNONYM_GROUPS } from '../../lib/search-vocab';
+
+const counts = searchCounts();
+const searchable = isSearchable(counts);
+const topicNames = Object.fromEntries(topicList().map((t) => [t.topic_id, t.name_ja]));
+const countOf = { reference: counts.reference, evidence: counts.evidence, learn: counts.learn, topic: counts.topic } as const;
+const kinds = KIND_ORDER.filter((k) => countOf[k] > 0);
+---
+<Base title="サイト内検索" section="search" noindex description="基本概念・基準、研究、読みもの、テーマを横断して探せます。">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>サイト内検索</h1>
+      {searchable
+        ? <p class="page-head__lead">基本概念・基準、研究、読みもの、テーマを、種類ごとに分けて示します。</p>
+        : <p class="page-head__lead">公開中のページができてから、ここで横断して探せるようになります。いまは<a href="/reference/">基本概念・基準の目次</a>と<a href="/topics/">テーマ</a>からたどれます。</p>}
+      {isPreview && searchable && <p class="page-head__caution">{isDesignSpecimen ? '模式データを検索します。実在の研究ではありません。' : '試作版は、人の監修前の下書きも検索します。公開版で検索できるのは人の承認済みのページだけです。'}</p>}
+    </header>
+
+    {searchable && (
+      <>
+        <form class="site-search" id="site-search" role="search" aria-label="サイト内検索" action="/search/" method="get">
+          <div class="site-search__q">
+            <label for="s-q">キーワード・識別子</label>
+            <div class="site-search__row">
+              <input id="s-q" name="q" type="search" placeholder="例：フレイル、AWGS、減処方、PMID" autocomplete="off" aria-describedby="s-q-hint" />
+              <button class="button" type="submit">検索</button>
+            </div>
+            <p class="site-search__hint" id="s-q-hint">空白で区切ると、すべての語を含むものに絞ります。「多剤併用」と「ポリファーマシー」のような言い換えも探します。</p>
+          </div>
+          <fieldset class="site-search__kinds">
+            <legend>探す対象</legend>
+            <label><input type="radio" name="kind" value="" checked />すべて</label>
+            {kinds.map((k) => <label><input type="radio" name="kind" value={k} />{KIND_LABEL[k]}<span class="site-search__n num">{countOf[k].toLocaleString('ja-JP')}</span></label>)}
+          </fieldset>
+        </form>
+
+        <p class="site-search__status" id="s-status" role="status" aria-live="polite"></p>
+        <noscript><p class="note">検索には JavaScript が必要です。<a href="/reference/">基本概念・基準</a>・<a href="/evidence/">最新研究</a>・<a href="/learn/">読みもの</a>・<a href="/topics/">テーマ</a>の一覧からたどれます。</p></noscript>
+        <p class="note" id="s-error" role="alert" hidden>検索データを読み込めませんでした。ページを再読み込みするか、各一覧からたどってください。</p>
+        <div id="s-results" class="site-results"></div>
+        <script type="application/json" id="s-config" set:html={JSON.stringify({ topicNames, synonyms: SYNONYM_GROUPS, evidence: counts.evidence > 0, labels: KIND_LABEL })} />
+      </>
+    )}
+  </div>
+</Base>
+
+<script>
+  import { siteSearch, siteKey, KIND_LABEL, type SiteGroup, type SiteItem, type SiteKind } from '../../lib/site-search';
+  import { searchKey, type IndexItem, type SearchKeys } from '../../lib/search';
+
+  const form = document.getElementById('site-search') as HTMLFormElement | null;
+  if (form) {
+    const fm: HTMLFormElement = form;
+    const cfg = JSON.parse(document.getElementById('s-config')!.textContent!) as { topicNames: Record<string, string>; synonyms: string[][]; evidence: boolean };
+    const out = document.getElementById('s-results')!;
+    const status = document.getElementById('s-status')!;
+    const input = document.getElementById('s-q') as HTMLInputElement;
+    let site: SiteItem[] = [];
+    let evidence: IndexItem[] = [];
+    const siteKeys = new Map<SiteItem, SearchKeys>();
+    const evidenceKeys = new Map<string, SearchKeys>();
+    let loaded = false;
+    // 読み込み前に検索を求められたら、読み込み後にその検索を行う（黙って捨てない）
+    let wanted = false;
+    // 読み込み前に語や種類を変えたら、URL の値で上書きしない
+    let touched = false;
+    status.textContent = '検索データを読み込んでいます…';
+
+    const el = (tag: string, cls?: string, text?: string) => {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null) n.textContent = text;
+      return n;
+    };
+    const link = (href: string, text: string) => { const a = el('a', undefined, text) as HTMLAnchorElement; a.href = href; return a; };
+    const nf = (n: number) => n.toLocaleString('ja-JP');
+    const read = () => { const d = new FormData(fm); return { q: String(d.get('q') ?? '').trim(), kind: String(d.get('kind') ?? '') as SiteKind | '' }; };
+
+    function siteRow(it: SiteItem): HTMLElement {
+      const li = el('li', 'site-hit');
+      li.append(el('p', 'site-hit__meta', it.m));
+      const h = el('h3', 'site-hit__title'); h.append(link(it.h, it.t)); li.append(h);
+      if (it.st) { const st = el('p', 'site-hit__state'); st.append(el('span', `status status--${it.st.tone}`, it.st.label)); li.append(st); }
+      return li;
+    }
+    function evidenceRow(it: IndexItem): HTMLElement {
+      const li = el('li', 'site-hit');
+      li.append(el('p', 'site-hit__meta', [it.d, it.j, it.dl].filter(Boolean).join('・')));
+      const h = el('h3', 'site-hit__title'); h.append(link(`/evidence/${it.id}/`, it.t)); li.append(h);
+      if (it.t !== it.o) { const o = el('p', 'site-hit__original', it.o); o.lang = 'en'; li.append(o); }
+      const st = el('p', 'site-hit__state');
+      st.append(it.r ? el('span', 'status status--ok', '編集要約あり・人の承認済み') : it.c ? el('span', 'status status--ok', '書誌は照合済み・要約は準備中') : el('span', 'status status--draft', '人による原文照合・監修前'));
+      if (it.ai) st.append(el('span', 'status', '訳題はAI下書き'));
+      if (it.x) st.append(el('span', 'status status--warn', '撤回'));
+      li.append(st);
+      return li;
+    }
+    function group(g: SiteGroup, q: string, all: boolean): HTMLElement {
+      const sec = el('section', 'site-group');
+      sec.setAttribute('aria-labelledby', `g-${g.kind}`);
+      const head = el('div', 'site-group__head');
+      const h2 = el('h2', undefined, `${KIND_LABEL[g.kind]}`); h2.id = `g-${g.kind}`;
+      head.append(h2, el('span', 'site-group__count num', `${nf(g.total)}件`));
+      sec.append(head);
+      if (g.total === 0) { sec.append(el('p', 'site-group__none', '該当するものはありません。')); return sec; }
+      const ol = el('ol', 'plain-list site-group__list');
+      for (const it of g.items) ol.append(g.kind === 'evidence' ? evidenceRow(it as IndexItem) : siteRow(it as SiteItem));
+      sec.append(ol);
+      if (g.kind === 'evidence') {
+        const more = el('p', 'site-group__more');
+        more.append(link(`/evidence/?q=${encodeURIComponent(q)}`, g.total > g.items.length ? `研究一覧で${nf(g.total)}件すべてを見る・条件で絞り込む` : '研究一覧で条件を加えて絞り込む'));
+        sec.append(more);
+      } else if (all && g.total > g.items.length) {
+        const b = el('button', 'button button--ghost site-group__expand', `${KIND_LABEL[g.kind]}の${nf(g.total)}件をすべて表示`) as HTMLButtonElement;
+        b.type = 'button';
+        b.addEventListener('click', () => { (fm.querySelector(`input[name="kind"][value="${g.kind}"]`) as HTMLInputElement).checked = true; render(true); document.getElementById(`g-${g.kind}`)?.focus(); });
+        sec.append(b);
+      } else if (!all && g.total > g.items.length) {
+        // 一つの種類に絞ったときの上限（siteSearch の limitOne）を黙って切らない
+        sec.append(el('p', 'site-group__more', `上位${nf(g.items.length)}件を表示しています。語を加えると絞り込めます。`));
+      }
+      return sec;
+    }
+
+    function render(push: boolean) {
+      if (!loaded) { if (push) wanted = true; return; }
+      const { q, kind } = read();
+      if (push) {
+        const p = new URLSearchParams();
+        if (q) p.set('q', q);
+        if (kind) p.set('kind', kind);
+        // URLSearchParams.size は Safari 17 未満にないため、文字列の有無で判断する
+        const qs = p.toString();
+        history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
+      }
+      if (!q) { out.replaceChildren(); status.textContent = '探したい語を入力してください。'; return; }
+      const groups = siteSearch(q, { site, evidence, kind, siteKeys, evidenceKeys, groups: cfg.synonyms, topicNames: cfg.topicNames })
+        .filter((g) => kind || g.total > 0 || site.some((s) => s.k === g.kind) || (g.kind === 'evidence' && evidence.length > 0));
+      const hits = groups.reduce((n, g) => n + g.total, 0);
+      status.textContent = hits === 0
+        ? `「${q}」に該当するものはありません。語を短くするか、別の言い方（略語・英語）で試してください。`
+        : `「${q}」：${groups.filter((g) => g.total > 0).map((g) => `${KIND_LABEL[g.kind]} ${nf(g.total)}件`).join('・')}`;
+      // すべてを探したときは、該当のある種類を先に（種類の順は保つ）。0件の種類は一行にまとめる
+      const shown = kind ? groups : groups.filter((g) => g.total > 0);
+      const none = kind ? [] : groups.filter((g) => g.total === 0);
+      const nodes: HTMLElement[] = shown.map((g) => group(g, q, !kind));
+      if (none.length > 0 && hits > 0) nodes.push(el('p', 'site-none', `該当なし：${none.map((g) => KIND_LABEL[g.kind]).join('・')}`));
+      out.replaceChildren(...nodes);
+      for (const h of out.querySelectorAll('h2')) h.setAttribute('tabindex', '-1');
+    }
+
+    async function init() {
+      const [s, e] = await Promise.all([
+        fetch('/search/index.json').then((r) => { if (!r.ok) throw new Error('site index'); return r.json() as Promise<SiteItem[]>; }),
+        cfg.evidence ? fetch('/evidence/index.json').then((r) => { if (!r.ok) throw new Error('evidence index'); return r.json() as Promise<IndexItem[]>; }) : Promise.resolve([] as IndexItem[]),
+      ]);
+      site = s; evidence = e;
+      for (const it of site) siteKeys.set(it, siteKey(it));
+      for (const it of evidence) evidenceKeys.set(it.id, searchKey(it, cfg.topicNames));
+      loaded = true;
+      if (!touched) {
+        const params = new URLSearchParams(location.search);
+        if (!input.value) input.value = params.get('q') ?? '';
+        const k = params.get('kind');
+        if (k) { const r = fm.querySelector(`input[name="kind"][value="${CSS.escape(k)}"]`) as HTMLInputElement | null; if (r) r.checked = true; }
+      }
+      render(wanted);
+    }
+
+    fm.addEventListener('submit', (ev) => { ev.preventDefault(); render(true); });
+    fm.addEventListener('input', () => { if (!loaded) touched = true; });
+    fm.addEventListener('change', (ev) => { if (!loaded) touched = true; if ((ev.target as HTMLInputElement).name === 'kind') render(true); });
+    init().catch(() => { document.getElementById('s-error')!.hidden = false; status.textContent = ''; });
+  }
+</script>
+
+<style>
+  .site-search { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin-top: var(--space-4); padding: var(--space-4); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--radius); }
+  .site-search__q label { display: block; font-weight: 700; font-size: var(--fs-sm); margin-bottom: var(--space-2); }
+  .site-search__row { display: flex; gap: var(--space-2); max-width: 40rem; }
+  .site-search__row input { flex: 1; width: 100%; min-width: 0; min-height: 48px; }
+  .site-search__hint { margin: var(--space-2) 0 0; font-size: var(--fs-xs); color: var(--ink-2); }
+  .site-search__kinds { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+  .site-search__kinds legend { font-weight: 700; font-size: var(--fs-sm); margin-bottom: var(--space-2); padding: 0; }
+  .site-search__kinds label { display: inline-flex; align-items: center; gap: 0.4em; min-height: 44px; font-size: var(--fs-sm); }
+  .site-search__kinds input { width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--rule-strong); }
+  .site-search__n { font-size: var(--fs-xs); color: var(--ink-2); }
+  .site-search__status { margin: var(--space-5) 0 0; font-size: var(--fs-sm); color: var(--ink-2); min-height: 1.5em; }
+  .site-results { display: grid; gap: var(--space-6); margin-top: var(--space-4); }
+  .site-results :global(.site-group__head) { display: flex; align-items: baseline; gap: var(--space-3); border-top: 1px solid var(--rule); padding-top: var(--space-3); }
+  .site-results :global(.site-group__head h2) { font-family: var(--font-serif); font-size: var(--fs-lg); }
+  .site-results :global(.site-group__head h2:focus) { outline: none; }
+  .site-results :global(.site-group__count) { font-size: var(--fs-sm); color: var(--ink-2); }
+  .site-results :global(.site-group__none) { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  .site-results :global(.site-hit) { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); }
+  .site-results :global(.site-hit__meta) { margin: 0; font-size: var(--fs-xs); color: var(--ink-2); }
+  .site-results :global(.site-hit__title) { font-family: var(--font-serif); font-size: var(--fs-md); line-height: 1.5; margin: var(--space-1) 0 0; }
+  .site-results :global(.site-hit__original) { margin: var(--space-1) 0 0; font-size: var(--fs-xs); color: var(--ink-2); }
+  .site-results :global(.site-hit__state) { margin: var(--space-1) 0 0; display: flex; flex-wrap: wrap; gap: var(--space-1); }
+  .site-results :global(.site-group__more) { margin: var(--space-3) 0 0; font-size: var(--fs-sm); }
+  .site-results :global(.site-group__more a), .site-results :global(.site-group__expand) { display: inline-flex; align-items: center; min-height: 44px; }
+  .site-results :global(.site-group__expand) { margin-top: var(--space-3); }
+  .site-results :global(.site-none) { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: var(--space-3); }
+</style>

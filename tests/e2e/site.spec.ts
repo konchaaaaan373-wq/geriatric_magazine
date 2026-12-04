@@ -156,12 +156,44 @@ test('search: conditions with only one possible value are not offered (UI-03)', 
   await expect(page.locator('#f-year')).toBeVisible();
 });
 
-test('search from the home page carries the query', async ({ page }) => {
+test('search from the home page searches every kind and hands studies over to the study list', async ({ page }) => {
   await page.goto('/');
-  await page.fill('#home-q', 'PMID 35521829'.replace('PMID ', ''));
+  await page.fill('#hero-q', '35521829');
   await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/search\/\?q=35521829/);
+  const studies = page.getByRole('region', { name: '研究' });
+  await expect(studies.locator('.site-hit')).toHaveCount(1);
+  await studies.getByRole('link', { name: /研究一覧で/ }).click();
   await expect(page).toHaveURL(/\/evidence\/\?q=35521829/);
   await expect(page.locator('#ev-list > li')).toHaveCount(1);
+});
+
+test('search narrows to one kind, keeps it in the URL, and says when nothing matches', async ({ page }) => {
+  await page.goto('/search/?q=%E3%83%95%E3%83%AC%E3%82%A4%E3%83%AB');
+  await expect(page.getByRole('region', { name: 'テーマ' }).locator('.site-hit').first()).toBeVisible();
+  await page.getByRole('radio', { name: /^テーマ/ }).check();
+  await expect(page).toHaveURL(/kind=topic/);
+  await expect(page.getByRole('region', { name: '研究' })).toHaveCount(0);
+  await page.fill('#s-q', 'zzzzqqq');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#s-status')).toContainText('該当するものはありません');
+});
+
+test('a search asked for before the search data arrives runs once it arrives, with the words and kind chosen meanwhile', async ({ page }) => {
+  // 索引の到着を止めておき、その間に語と種類を変えて検索する（URL の値で上書きしない・検索を黙って捨てない）
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/search/index.json', async (route) => { await held; await route.continue(); });
+  await page.goto('/search/?q=zzzzqqq&kind=topic');
+  await expect(page.locator('#s-status')).toHaveText('検索データを読み込んでいます…');
+  await page.getByRole('radio', { name: /^すべて/ }).check();
+  await page.fill('#s-q', 'フレイル');
+  await page.keyboard.press('Enter');
+  release();
+  await expect(page.getByRole('region', { name: 'テーマ' }).locator('.site-hit').first()).toBeVisible();
+  await expect(page.locator('#s-q')).toHaveValue('フレイル');
+  await expect(page.getByRole('radio', { name: /^すべて/ })).toBeChecked();
+  await expect(page).toHaveURL(/\?q=%E3%83%95%E3%83%AC%E3%82%A4%E3%83%AB$/);
 });
 
 test('preview labels unreviewed material on every evidence row', async ({ page }) => {
@@ -214,12 +246,15 @@ test('a known original-source discrepancy remains visible beside draft results',
 
 test('home and navigation lead to the three pillars (Reference / Evidence / Perspective)', async ({ page }) => {
   await page.goto('/');
-  const reference = page.getByRole('region', { name: '基本概念・基準' });
-  await expect(reference.getByRole('heading', { name: 'サルコペニア' })).toBeVisible();
-  await expect(reference.getByText('AWGS 2025診断基準')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'ひらかれた老年医学へ。' })).toBeVisible();
+  const topics = page.getByRole('region', { name: 'テーマから探す' });
+  await expect(topics.getByRole('link', { name: 'サルコペニア' })).toHaveAttribute('href', /^\/reference\/(#sarcopenia|sarcopenia\/)$/);
   await expect(page.getByRole('region', { name: '最新研究' })).toBeVisible();
   await expect(page.getByRole('region', { name: '論説' })).toBeVisible();
-  await reference.getByRole('link', { name: '基本概念・基準' }).click();
+  // 標語は理念の節に1回だけ（題・フッターでは繰り返さない）
+  await expect(page.getByText('老年医学は、専門医だけでは完結しない。')).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: '老年医学は、専門医だけでは完結しない。' })).toHaveCount(1);
+  await page.getByRole('navigation', { name: '主要' }).getByRole('link', { name: '基本概念・基準' }).click();
   await expect(page).toHaveURL(/\/reference\/$/);
   await expect(page.getByRole('heading', { level: 1, name: '基本概念・基準' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: '主要' }).getByRole('link', { name: '基本概念・基準' })).toHaveAttribute('aria-current', 'page');
@@ -258,7 +293,7 @@ test('a research page carries breadcrumb structured data ending in its title', a
   await page.goto(`/evidence/${id}/`);
   const ld = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((j) => JSON.parse(j) as { '@type': string; itemListElement?: { name: string }[] });
   const crumbs = ld.find((x) => x['@type'] === 'BreadcrumbList')!.itemListElement!.map((x) => x.name);
-  expect(crumbs.slice(0, 2)).toEqual(['ホーム', '最新エビデンス']);
+  expect(crumbs.slice(0, 2)).toEqual(['ホーム', '最新研究']);
   expect(crumbs[2]).toBe((await page.getByRole('heading', { level: 1 }).textContent())!.trim());
 });
 
@@ -282,9 +317,12 @@ test('topics lead to the Reference catalog, the home counts the domains it lists
   const nav = page.getByRole('navigation', { name: 'このテーマの基本概念・基準' });
   await expect(nav.getByRole('link', { name: 'フレイルの掲載予定ページ' })).toHaveAttribute('href', '/reference/#frailty');
   await expect(nav).toContainText('本文は監修中');
+  // トップの索引：リンクの主役はテーマのページ。領域名は一つのテーマに複数の領域があるときだけ添え、目録の該当箇所へ結ぶ。数の主張はしない
   await page.goto('/');
-  const domains = await page.locator('.home-ref .theme').count();
-  await expect(page.locator('.home-ref .kicker')).toContainText(`基本概念の${domains}領域`);
+  const index = page.getByRole('region', { name: 'テーマから探す' });
+  await expect(index.getByRole('link', { name: 'フレイルと生活機能' })).toHaveAttribute('href', '/topics/frailty/');
+  for (const href of await index.locator('.topic-index__area').evaluateAll((els) => els.map((e) => e.getAttribute('href')))) expect(href).toMatch(/^\/reference\/(#[a-z-]+|[a-z-]+\/)$/);
+  await expect(index.locator('.home-topics__lead')).not.toContainText('領域');
   await page.goto('/reference/');
   const row = (title: string) => page.locator('.ref-cluster__pages li').filter({ has: page.getByText(title, { exact: true }) }).locator('.ref-cluster__type');
   await expect(row('嚥下調整食分類2021（学会分類2021）')).toHaveText('食形態分類');

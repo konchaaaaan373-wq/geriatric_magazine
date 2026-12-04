@@ -44,8 +44,13 @@
   --m-line: #4a3f35;
   --m-coat-1: #3f5a7a;
   --m-coat-2: #b9643c;
-  --m-hair: #d8d0c4;
+  --m-coat-3: #b5873c;      /* 黄土 */
+  --m-hair: #d8d0c4;        /* 白髪 */
+  --m-hair-2: #8c847a;      /* 灰 */
+  --m-hair-3: #4b4039;      /* 黒に近い */
   --m-skin: #d9a77f;
+  --m-skin-2: #a8714f;
+  --m-skin-3: #ecc6a2;
 
   --status-draft-bg: #fbecc8;
   --status-draft-ink: #6b4a00;
@@ -128,8 +133,13 @@
     --m-line: #e3d6c3;
     --m-coat-1: #7d9cc4;
     --m-coat-2: #d98a5f;
+    --m-coat-3: #d2a95e;
     --m-hair: #e8e0d4;
+    --m-hair-2: #aaa196;
+    --m-hair-3: #5f544b;
     --m-skin: #c99670;
+    --m-skin-2: #9a6849;
+    --m-skin-3: #dcb692;
     --status-draft-bg: #3a2f10;
     --status-draft-ink: #ffd88a;
     --status-ok-bg: #173224;
