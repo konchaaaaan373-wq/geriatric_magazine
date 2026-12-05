@@ -41,7 +41,7 @@ import { parsePermissionArgs, recordSourcePermission } from './permissions.ts';
 import { backup, restore, tableCounts } from './backup.ts';
 import { emergencyUnpublish, publish, recordReview, submitForReview } from './editorial.ts';
 import { importWorkReview } from './import/work-review.ts';
-import { checkReferenceFile, importReferenceFile } from './import/reference.ts';
+import { checkReferenceFile, importReferenceFile, parseReferenceArgs } from './import/reference.ts';
 import { importPerspectiveFile, signPerspective } from './import/perspective.ts';
 import { importWorkClinical, isSpecimenTarget, loadWorkImport, PRIVATE_WORK_DIR, SPECIMEN_WORK_DIR, validateWorkImport } from './import/work-clinical.ts';
 
@@ -178,14 +178,14 @@ try {
       break;
     }
     case 'import-reference': {
-      if (!sub) throw new Error('import-reference <非公開の reference.json> [--check]');
-      if (rest.includes('--check')) {
-        const r = await checkReferenceFile(db, sub);
+      const a = parseReferenceArgs([sub, ...rest]);
+      if (a.check) {
+        const r = await checkReferenceFile(db, a.file);
         console.log(JSON.stringify(r, null, 1));
         if (r.errors.length) process.exitCode = 1;
         break;
       }
-      console.log(JSON.stringify(await importReferenceFile(db, sub, 'cli'), null, 1));
+      console.log(JSON.stringify(await importReferenceFile(db, a.file, 'cli'), null, 1));
       break;
     }
     case 'import-perspective': {

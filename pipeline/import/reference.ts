@@ -33,6 +33,19 @@ export const conceptAssetId = (pageId: string) => `concept-${pageId}`;
 
 export interface ReferenceImportResult { sources: number; sourcesUpdated: number; concepts: number; versions: number; skippedHuman: string[]; issues: number }
 
+/**
+ * import-reference の引数。`--check` はどの位置でもよい。それ以外のオプション・余分な引数は、DB に触れる前に拒む
+ * （`--chek` などの打ち間違いで、確認のつもりが本当の取込になるのを防ぐ）。
+ */
+export function parseReferenceArgs(args: readonly (string | undefined)[]): { file: string; check: boolean } {
+  const given = args.filter((x): x is string => !!x);
+  const unknown = given.filter((x) => x.startsWith('-') && x !== '--check');
+  if (unknown.length) throw new Error(`unknown option ${unknown.join(' ')} (only --check is accepted; nothing was imported)`);
+  const files = given.filter((x) => !x.startsWith('-'));
+  if (files.length !== 1) throw new Error('import-reference <非公開の reference.json> [--check]（ファイルは1つ。何も取り込んでいません）');
+  return { file: files[0]!, check: given.includes('--check') };
+}
+
 /** 公開されるディレクトリ（Git 管理下の入力・公開用ファイル）からの取込を拒む */
 export function assertPrivateInput(path: string, repoRoot = process.cwd()): void {
   const rel = relative(resolve(repoRoot), resolve(path)).split(sep);
@@ -235,11 +248,13 @@ export async function checkReferenceBundle(db: Db, raw: unknown): Promise<Refere
                FROM editorial_assets a JOIN asset_versions v ON v.version_id = a.current_version_id, concept_items(v.body) i
               WHERE a.asset_kind = 'concept' AND $1 = ANY(concept_item_source_keys(i.item))
            ), latest AS (
-             SELECT DISTINCT ON (k.version_id, k.item_id) k.version_id, k.item_id, k.action, k.item_hash
+             SELECT DISTINCT ON (k.version_id, k.item_id) k.version_id, k.item_id, k.action, k.item_hash, k.reviewer_id
                FROM concept_item_checks k JOIN items USING (version_id, item_id) ORDER BY k.version_id, k.item_id, k.check_id DESC
            )
            SELECT items.asset_id, count(*) AS n FROM items JOIN latest USING (version_id, item_id)
-            WHERE latest.action = 'verify' AND latest.item_hash = concept_item_hash(items.item) GROUP BY items.asset_id ORDER BY 1`, [s.id]);
+            WHERE latest.action = 'verify' AND latest.item_hash = concept_item_hash(items.item)
+              AND EXISTS (SELECT 1 FROM reviewers r WHERE r.reviewer_id = latest.reviewer_id AND r.active)
+            GROUP BY items.asset_id ORDER BY 1`, [s.id]);
         for (const x of r.rows) expiring[x.asset_id] = Number(x.n);
       }
       sources.push({
@@ -252,7 +267,8 @@ export async function checkReferenceBundle(db: Db, raw: unknown): Promise<Refere
     }
     const pages: ReferenceCheckPage[] = [];
     for (const p of b.pages) {
-      const v = conceptVersion(p, sourceEvidence, 0);
+      let v: VersionInput;
+      try { v = conceptVersion(p, sourceEvidence, 0); } catch (e) { errors.push((e as Error).message); continue; }
       const cur = (await tx.query<{ asset_kind: string; editorial_status: string; version_no: number | null; created_by_kind: string | null; content_hash: string | null; body: { extra?: { concept?: ConceptContent } } | null }>(
         `SELECT a.asset_kind, a.editorial_status, v.version_no, v.created_by_kind, v.content_hash, v.body
            FROM editorial_assets a LEFT JOIN asset_versions v ON v.version_id = a.current_version_id WHERE a.asset_id=$1`, [v.assetId])).rows[0];

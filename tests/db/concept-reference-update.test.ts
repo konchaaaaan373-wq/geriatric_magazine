@@ -146,6 +146,27 @@ describe('updating an existing concept from a private bundle (L1-001 shape)', ()
     expect(after.header).toMatchObject({ version_no: 3, created_by_kind: 'human', content_hash: human.header.content_hash, editorial_status: 'needs_recheck' });
   });
 
+  it('reports a page whose generated timeline id collides, and still reports the sources', async () => {
+    const b = bundleV2();
+    b.pages[0]!.sections[0]!.paragraphs.push(para('specimen-update-a-timeline-1', 'specimen-abstract'));
+    const r = await checkReferenceBundle(db, b);
+    expect(r.errors).toEqual([expect.stringMatching(/item ids are not unique/)]);
+    expect(r.pages).toEqual([]);
+    expect(r.sources.map((s) => s.source_key)).toEqual(['specimen-shared', 'specimen-abstract']);
+    await expect(importReferenceBundle(db, b, 'test')).rejects.toThrow(/item ids are not unique/);
+  });
+
+  it('does not count checks by an inactive reviewer as expiring (they no longer count for approval)', async () => {
+    await addHumanReviewer(db, 'rev-gone', ['verifier']);
+    const d = (await conceptDetail(db, B))!;
+    for (const i of d.items) await checkConceptItem(db, { reviewerId: 'rev-gone', assetId: B, expectedVersionNo: d.header.version_no, itemId: i.id, action: 'verify', locator: '模式位置' });
+    const v = bundleV2();
+    v.sources.find((s) => s.id === 'specimen-shared')!.edition = '模式版 第3版';
+    expect((await checkReferenceBundle(db, v)).sources[0]!.expiring_checks).toEqual({ [B]: 1 });
+    await db.query(`UPDATE reviewers SET active=false WHERE reviewer_id='rev-gone'`);
+    expect((await checkReferenceBundle(db, v)).sources[0]!.expiring_checks).toEqual({});
+  });
+
   it('reports identifier conflicts instead of failing, while the import refuses them', async () => {
     await db.query(`INSERT INTO records (evidence_id, document_type, title_original) VALUES ('GME-999911','journal_article','identifier conflict fixture')`);
     await db.query(`INSERT INTO identifiers (evidence_id, id_type, value_normalized, value_raw) VALUES
