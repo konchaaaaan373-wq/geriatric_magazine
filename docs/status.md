@@ -1,6 +1,6 @@
 # 状態・担当・未実装の一覧（共有ファイル）
 
-最終更新：2026-12-03（Claude、トップ・横断検索を実装し PR へ）。作業を始める人・AIは、まず「担当」に自分の範囲を書いてからコミットしてください。
+最終更新：2026-12-05（Claude、本人の同意を反映：挿絵の採用・公開データの利用条件 CC BY 4.0・認知症・MCI の目次）。作業を始める人・AIは、まず「担当」に自分の範囲を書いてからコミットしてください。
 
 ## 本人の方針（優先順位）
 
@@ -42,6 +42,7 @@
 | UI・デザイン・世界観の再構築（`src/styles/global.css` `src/layouts/Base.astro` `src/pages/index.astro` `src/components/{Mark,HeroScene,ThemeGlyph}.astro` `public/favicon.svg` `docs/design/`、各ページの見出し・色） | Claude（session hopeful-curie、ブランチ `claude/hopeful-curie-1aw142`） | 実装（2026-12-01） | 方針 `docs/design/direction.md`、監査と before/after `docs/design/review-20261201.md`。医学的内容・承認・公開方針（noindex）は変更なし。狭い画面のトップは、題・説明・目的別の近道3つが最初の画面に収まる（Reference の節の見出しは近道の下へ移動）。Mac・iPhone の実機は未確認 |
 | トップ・ヒーロー・ナビの再設計と横断検索（`src/pages/index.astro` `src/layouts/Base.astro` `src/pages/search/` `src/lib/{home,site-search,search}.ts` `src/pages/evidence/index.astro` の名称と URL の更新、`src/pages/reference/[...path].astro` の版の日付、`src/components/{TopicIndex,HeroScene}.astro`、`scripts/verify-public-build.ts` の検索索引の検査、対応する試験、`docs/design/`） | Claude（session focused-meitner、ブランチ `claude/focused-meitner-yb8i0w`） | 統合済み（PR #50、2026-12-04 本人の指示でマージ）。コードレビューの指摘8件は修正済み | ブランド表現「ひらかれた老年医学へ。」を最大の見出しに、標語は理念の節へ。件数（0・少数・多数）でトップの並びを変え、テーマの索引で領域の重複をなくした（トップの領域数の表示はやめた）。公開データだけの横断検索 `/search/`（noindex・サイトマップ外・漏えい検査つき）。柱の名前を「最新研究」に統一、挿絵に車いすの人と肌・髪の多様性。評価・測定・課題は `docs/design/home-ia-20261203.md`。医学的内容・承認・公開方針（noindex）は変更しない |
 | サイトの定義と、その続き（`docs/design/site-definition.md`、研究の掲載日 `listed_at`（`pipeline/snapshot{,-types}.ts` の追加のみ・`docs/data-spec.md`）、テーマのページの一体表示と研究の比較表（`src/pages/topics/{[slug],index}.astro` `src/components/{EvidenceCompare,EvidenceRow,EmptyState}.astro` `src/lib/{evidence-compare,evidence-index,search}.ts` `src/pages/evidence/`）、テーマの挿絵 `src/components/{ThemeScene,ScenePerson,ThemeGlyph,HeroScene}.astro` `src/lib/theme-scene.ts` とデザイン見本の一覧 `src/pages/internal/[...page].astro`、トップの「基本概念・基準を引く」とテーマの索引（`src/pages/index.astro` `src/components/TopicIndex.astro` `src/lib/home.ts`）、制作予定の文言の整理（`src/pages/reference/index.astro` の目次のない領域、`src/pages/{learn,evidence}/index.astro` の空の表示ほか）、公開データの書き出し（`src/pages/data/` `src/lib/data-export.ts` `data/site/data-policy.json`）、`scripts/{perf,design-specimen,verify-public-build}.ts` の対応箇所、見出しの改行と配色（`src/styles/global.css`）、`docs/design/{direction,home-ia-20261203}.md` `docs/design-system.md` とトークンの照合試験、対応する試験） | Claude（session focused-meitner、ブランチ `claude/focused-meitner-yb8i0w`） | レビュー待ち（PR #51） | PR #50 の残課題（`docs/design/home-ia-20261203.md` §7 の 3〜9）と、2026-12-04 の本人方針（Project MASTER §22）との差分。テーマの挿絵は【提案】で、採否は本人が比較して決める。公開データの利用条件は未定のため、公開版には `/data/` を作らない。Safari・VoiceOver・配信版での確認は未実施（§7 の 1・2）。医学的内容・承認・公開方針（noindex）は変更しない。スナップショットは追加のみ（schema_version 1 のまま） |
+| 本人の同意（2026-12-05）の反映：テーマの挿絵の採用、公開データの利用条件、認知症・MCI の目次（`pipeline/reference/catalog.ts` の `DEMENTIA`、`src/components/ThemeGlyph.astro`、`src/pages/about.astro`、`data/site/data-policy.json`、`src/pages/index.astro` のコメント、`tests/quality/visual-quality.spec.ts`、`docs/design/{site-definition,direction,home-ia-20261203}.md`、`docs/data-spec.md` §7.3） | Claude（session focused-meitner、ブランチ `claude/focused-meitner-yb8i0w`） | 実装（2026-12-05）。レビュー待ち（PR #55） | 挿絵の【提案】を【本人決定 2026-12-05：採用】に改めた（変更・追加は比較画像と本人の判断を経る）。利用条件は CC BY 4.0（本人が選択）。公開版にも `/data/` を作り、`/about/#data` に利用条件と範囲を示す（漏えい検査は従来どおり）。認知症・MCI を目次のみから制作対象へ：15ページ（概念2・診断基準7・比較2・病型1・評価尺度2・変遷1）、基準セット7件（DSM-5・DSM-5-TR・NINCDS-ADRDA 1984・NIA-AA 2011 の認知症と MCI・アルツハイマー病協会 2024・MCI 国際ワーキンググループ 2004）。目次と書誌だけで、医学本文・基準の値は入れていない（非公開の受け渡しで作る）。認知機能の尺度は CGA のページと重ねない。図像は印をつけた壁の暦。Project MASTER への同期は本人（Drive の編集権限がないため、同期文を PR に記載） |
 | 公開画面の課題台帳（`docs/work/public-site-issues-20261130.md`） | Work（記録）／Claude（サイト統合） | 課題記録済み（2026-11-30）。PR #9（統合）・PR #11（三本柱）を main に統合済み。UI-01・UI-02・UI-04 はコードで対応。手元の公開ビルド（Netlify と同じ入力）で再測定：幅390でヘッダー145px（記録時178px）・ナビ2段で孤立なし・「基本概念・診断基準」の見出しは上端から456px（記録時のテーマ入口は約1,103px）、幅320も145px。配信中のサイトはこの開発環境から接続できず未測定。UI-03 のトップ・テーマ一覧・基本概念の一覧は、1ページも公開されていないあいだ状態表示を1回にまとめた（トップ・テーマ一覧で「監修中」「公開準備中」の繰り返し 7回・3回→0回） | UI-01〜06。実画面の観察とPR内の実装を区別し、既存機能・医学データを重複導入しない |
 
 ## 本人の承認待ち
@@ -64,7 +65,7 @@
 - （済み 2026-12-01）作業台での記事の構造の編集（段落・節の追加・削除・並べ替え、見出し・題・リード）。記事・基本概念の版の差分は `/asset/<id>/diff` で見られる
 - 作業台での基本概念の項目の追加・削除・並べ替え、節見出しの編集（現在は既存項目の修正だけ。追加は受け渡しファイルの再取込で）
 - 作業台からの公開スナップショットの作り直し・ビルド・コミット（基本概念の公開と緊急停止は作業台の画面でできる。公開版のサイトへの反映は端末の `snapshot:publish -- --source db` → `build` → コミット）
-- Reference の目録（`pipeline/reference/catalog.ts`）はサルコペニア11ページ・フレイル8ページ・低栄養・嚥下・口腔機能・CGA・せん妄（7ページ）・身体機能（5ページ）・薬剤（10ページ）・転倒（4ページ。いずれも 2026-12-01 追加）を制作対象、認知症・骨粗鬆症・褥瘡は目次のみ。追加するページは受け渡しと目録の両方に足す（目録にない概念は試作版の一覧で警告）
+- Reference の目録（`pipeline/reference/catalog.ts`）はサルコペニア11ページ・フレイル8ページ・低栄養・嚥下・口腔機能・CGA・せん妄（7ページ）・身体機能（5ページ）・薬剤（10ページ）・転倒（4ページ。いずれも 2026-12-01 追加）・認知症・MCI（15ページ。2026-12-05 追加）を制作対象、骨粗鬆症・褥瘡は目次のみ。追加するページは受け渡しと目録の両方に足す（目録にない概念は試作版の一覧で警告）
 - AWGS 2025 の批判的レビュー（論説）の本文。企画と論点は `pipeline/perspective/plan.ts`。原著本文（購読壁）の確認が前提。下書きは非公開の `perspective-draft/1` で
 - 作業台での論説の照合・署名・承認の画面（現在は CLI `npm run review -- sign-perspective` と `approve`）。論説の文ごとの原典照合
 - 基準ページの `criteria_coverage: 'complete'` の確認（監修者）。未確認のあいだ、比較表は「追加・削除」を出さない
@@ -79,6 +80,7 @@
 
 ## 未検証（「合格」と書いていないもの）
 
+- 認知症・MCI の基準セットの書誌（2026-12-05）：DSM-5 の刊行年（2013）は出版社の書誌で確かめていない（この開発環境から米国精神医学会のサイトに接続できない）。ほかの6件は PubMed の書誌・抄録で確認。基準の用途（すべて「診断基準」）は表題から判断したもので、原典での確認は未検証
 - 誤りのご指摘のフォーム（2026-12-02）：Netlify が配信時にフォームを検出して送信を受け付けること、通知が届くことは未確認（この開発環境からは配信中のサイトに送信できず、Netlify のフォーム検出の設定も見られない）。画面・HTML の属性・e2e（ラベル・必須・axe）は確認済み
 - 基準ページの用途の表示（UI-07、2026-12-02）：診断基準・食形態分類・処方適正化基準・リスク層別化・診療ガイドライン・評価ツールの割当は基準名から判断した。各原典（学会分類2021・IDDSI・AGS Beers・STOPP/START・世界転倒ガイドライン・AGS/BGS 2010・CAM など）の表題・説明での確認は未実施
 - 実際の配信先でのアクセス制限（未認証で拒否されること）
