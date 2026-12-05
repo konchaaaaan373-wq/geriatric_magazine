@@ -18,6 +18,17 @@ npm run import:reference -- private-reference/Reference_Cluster_Bundle_20261130.
 - サルコペニア11ページのうち9・フレイル8ページが AI の下書き（第1版）として入る。受け渡しの未確認事項（境界の欠けなど）は未確認事項として起票される。
 - 同じファイルを取り込み直しても版は増えない。人が直した版は上書きしない。
 
+### 既にあるページを更新する受け渡しのとき（例：L1-001「フレイルとは」）
+原典は全ページで共有され、取込は人の版を飛ばす判定より**先に**原典を更新する。原典の識別子・版・確認範囲（scope）が変わると、DB はその原典を引用するすべてのページを保留（要再確認）にし、人の利用判断を「判断待ち」に戻し、照合を失効させる（公開中のページも公開版から外れる）。取り込む前に、読み取り専用の確認を行う：
+```sh
+npm run import:reference -- private-reference/<受け渡し>.json --check
+```
+- 何も書かない（読み取り専用のトランザクション）。出力は ID・列名・件数だけで、本文は出さない。
+- `sources[]`：原典ごとの `status`（new / unchanged / update）、変わる列 `changed`、同一性の変更 `identity_change`、戻される利用判断 `rights_reset`、保留になるページ `holds`、失効する照合の件数 `expiring_checks`。
+- `pages[]`：`action`（create / new_version / unchanged / skip_human）と、**現在のDBの現行版との差分** `diff_vs_current`（受け渡しに付いている旧稿との差分とは別）。`skip_human` のときは取り込んでも候補はDBに入らない（人の版はそのまま、原典の更新だけが起きる）。
+- `errors`：PMID・DOI が既存の研究と食い違うなど、取込が拒否される理由。1件でもあれば終了コードは 1。
+- `holds` に他のページ、`rights_reset` が true、`skip_human` のどれかがあれば、取り込む前に扱いを決める（受け渡し側に原典の修正の分離を頼む、人の版に手で反映する、など）。
+
 ## 2. 作業台で照合する
 ```sh
 npm run review:serve -- --reviewer <自分のID>     # http://127.0.0.1:4330/（手元専用）
