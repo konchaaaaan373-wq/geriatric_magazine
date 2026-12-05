@@ -148,7 +148,7 @@ function itemRow(ctx: PageContext, d: ConceptDetail, i: ConceptItemView, sources
   return `<section class="row3" id="item-${esc(i.id)}" aria-labelledby="h-${esc(i.id)}">
     <div><div class="lbl">原典の該当箇所</div>${locs.map((l) => {
       const s = sources.get(l.source);
-      return `<p><strong>${esc(l.locator)}</strong><br>${s ? `<a href="${esc(s.url)}" rel="noreferrer noopener" target="_blank">${esc(s.title)}</a><br><span class="note">${esc(SOURCE_KIND_LABEL[s.kind as keyof typeof SOURCE_KIND_LABEL] ?? s.kind)}・${esc(s.edition)}・AI の確認範囲：${esc(SCOPE_LABEL[s.scope as keyof typeof SCOPE_LABEL] ?? s.scope)}</span><br>${rightsBadge(s)}` : `<span class="badge b-bad">未登録の原典 ${esc(l.source)}</span>`}</p>`;
+      return `<p><strong>${esc(l.locator)}</strong><br>${s ? `<a href="${esc(s.url)}" rel="noreferrer noopener" target="_blank">${esc(s.title)}</a><br><span class="note">${esc(SOURCE_KIND_LABEL[s.kind as keyof typeof SOURCE_KIND_LABEL] ?? s.kind)}・${esc(s.edition)}・AI の確認範囲：${esc(SCOPE_LABEL[s.scope as keyof typeof SCOPE_LABEL] ?? s.scope)}・確認日 ${esc(s.checked_on)}</span><br>${rightsBadge(s)}` : `<span class="badge b-bad">未登録の原典 ${esc(l.source)}</span>`}</p>`;
     }).join('')}</div>
     <div><div class="lbl">${esc(KIND_LABEL[i.kind])}（${esc(i.heading)}）${changed}</div><h3 id="h-${esc(i.id)}" class="note">${esc(i.id)}</h3>${main}
       ${prev ? `<details open><summary>前の版の内容</summary><p class="para note">${esc(itemText(prev))}</p></details>` : ''}

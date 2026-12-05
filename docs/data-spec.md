@@ -174,6 +174,9 @@ internal:   preview のみ（レビュー待ち・取込記録・情報源・AI�
 | `align_key` | `criteria[]` | 版をまたいで同じ測定項目の行を比較表で横に並べる鍵（英小文字とハイフン。例 `grip-strength`、`asm-height-dxa`）。表記が違う行を人が対応付けるときだけ。基準行の内容なので人の項目照合の対象 |
 | `criteria_coverage` | `pages[]` | `complete`：その版の基準の構成要素をすべて掲載していると監修者が確かめた。`partial`（既定）。比較表は両方の版が complete のときだけ「追加・削除」を出す |
 
+### 取込の記録（AI 実行の入力の種類）
+取込は AI 実行の記録（`ai_runs.input_source_kinds`、`source_permissions` の data_kind）に、受け渡しの原典の確認範囲（`sources[].scope`）から導いた種類を残す：`metadata_only`→`metadata`、`abstract`・`official_summary`→`abstract`、`selected_full_text`・`official_document`→`fulltext`（`metadata` は常に含む）。2026-12-05 までは固定値 `["metadata","abstract"]` だったため、それ以前に取り込んだ受け渡しの記録は実際の範囲と食い違うことがある（同じファイルを取り込み直しても既存の記録を使い、書き換えない）。
+
 ### 1概念のページを目録のページへ分ける
 `npm run reference:split -- <入力.json> <割付.json> <出力.json>`（すべて非公開の場所）。割付の形：
 ```json
@@ -223,6 +226,7 @@ npm run snapshot -- public|preview
 npm run validate:work                               # work-clinical/1 の検証のみ
 npm run import:work                                 # 非公開の private-work-import/ の下書きを取込（未照合・AI下書き。模式データは -- --specimen）
 npm run import:reference -- <非公開ファイル>        # 基本概念（work-reference/1）を AI の版として取込。リポジトリ外のファイルのみ（ADR-0012）
+npm run import:reference -- <非公開ファイル> --check  # 取込前の確認（読み取り専用）：共有原典の変更・保留されるページ・失効する照合・現行版との差分（docs/runbook-reference.md）
 npm run reference:split -- <入力> <割付> <出力>     # 1概念のページを目録（クラスタ）のページへ分ける。すべて非公開ファイル（ADR-0013）
 npm run import:perspective -- <非公開ファイル>      # 論説の下書き（perspective-draft/1）を編集部署名の AI の版として取込（ADR-0013）
 npm run review -- sign-perspective <asset_id> <reviewer_id> <文言>   # 実在の執筆者本人が現行版に署名（公開表示の同意が前提）
