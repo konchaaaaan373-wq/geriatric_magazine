@@ -39,7 +39,7 @@ const searchable = isSearchable(counts);
 const active = activeClusters();
 const publishedIn = (c: (typeof active)[number]) => clusterPages(c).filter((p) => p.asset).length;
 const { rows } = buildTopicIndex(topics, active, publishedIn);
-// 目次のまだない領域（認知症・MCI など）も名前で引けるようにし、状態だけを添える（制作の予定は書かない。site-definition.md §5）
+// 目次のまだない領域（骨粗鬆症・褥瘡）も名前で引けるようにし、状態だけを添える（制作の予定は書かない。site-definition.md §5）
 const concepts = [
   ...active.map((c) => ({ name: c.name, href: publishedIn(c) > 0 ? `/reference/${c.id}/` : `/reference/#${c.id}`, state: null as string | null })),
   ...plannedClusters().map((c) => ({ name: c.name, href: `/reference/#${c.id}`, state: '目次は準備中' })),

@@ -335,6 +335,21 @@ test('topics lead to the Reference catalog, the home counts the domains it lists
   await expect(row('AWGS 2025診断基準')).toHaveText('診断基準');
 });
 
+// 2026-12-05：公開データの利用条件は CC BY 4.0（本人決定）。公開版にも /data/ があり、版と利用条件を添え、理念と編集方針のページで案内する
+test('the public data carries its version and license, and the about page explains it', async ({ page, request }) => {
+  const res = await request.get('/data/index.json');
+  expect(res.ok()).toBe(true);
+  const meta = (await res.json()).meta;
+  // e2e は試作版のビルド。公開版の channel・範囲は漏えい検査（scripts/verify-public-build.ts）が確かめる
+  expect(meta).toMatchObject({ license: { id: 'CC-BY-4.0' }, attribution: '老年医学マガジン編集部' });
+  expect(meta.content_hash).toMatch(/^[0-9a-f]{64}$/);
+  await page.goto('/about/');
+  const data = page.locator('#data');
+  await expect(data.getByRole('link', { name: /CC BY 4\.0/ })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/deed.ja');
+  await expect(data.getByRole('link', { name: /evidence\.csv/ })).toHaveAttribute('href', '/data/evidence.csv');
+  await expect(page.getByRole('navigation', { name: 'このページの目次' }).getByRole('link', { name: '公開データ' })).toHaveAttribute('href', '#data');
+});
+
 // 2026-12-02：誤りのご指摘はサイト内のフォーム（Netlify のフォーム機能）。運営者は編集部名
 test('readers can report an error through the site form, reached from the about page and the footer', async ({ page }) => {
   await page.goto('/about/');

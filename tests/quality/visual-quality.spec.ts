@@ -73,10 +73,18 @@ test('public empty screens remove nonfunctional filters and repeated states', as
   await expect(page.getByRole('navigation', { name: /^基本概念・基準を引く/ }).getByRole('link', { name: 'サルコペニア' })).toHaveAttribute('href', '/reference/#sarcopenia');
   await expect(page.getByText(/目次を作ります|掲載予定/)).toHaveCount(0);
   await expect(page.locator('a[href^="/reference/sarcopenia"]')).toHaveCount(0);
-  // 目次のまだない領域（認知症・MCI）も名前で引け、状態だけを添えて目次の該当箇所へ移る（制作の予定は書かない）
-  await expect(page.getByRole('navigation', { name: /^基本概念・基準を引く/ }).getByRole('link', { name: /^認知症・MCI/ })).toHaveAttribute('href', '/reference/#dementia');
+  // 認知症・MCI は目次がある（2026-12-05）。本文は未公開なので、目次の該当箇所へ移り、ページの見出しはリンクにしない
+  const concepts = page.getByRole('navigation', { name: /^基本概念・基準を引く/ });
+  await expect(concepts.getByRole('link', { name: '認知症・MCI', exact: true })).toHaveAttribute('href', '/reference/#dementia');
+  // 目次のまだない領域（骨粗鬆症）も名前で引け、状態だけを添えて目次の該当箇所へ移る（制作の予定は書かない）
+  await expect(concepts.getByRole('link', { name: /^骨粗鬆症/ })).toHaveAttribute('href', '/reference/#osteoporosis');
+  await expect(concepts.getByRole('link', { name: /^骨粗鬆症/ })).toContainText('目次は準備中');
   await page.goto('/reference/#dementia');
-  await expect(page.locator('#dementia')).toContainText('認知症・MCI');
+  const dementia = page.locator('#dementia');
+  await expect(dementia).toContainText('認知症・MCI');
+  await expect(dementia.getByText('軽度認知障害（MCI）とは', { exact: true })).toBeVisible();
+  await expect(dementia.locator('a[href^="/reference/dementia"]')).toHaveCount(0);
+  await expect(page.locator('#osteoporosis')).toContainText('骨粗鬆症');
   await expect(page.getByText(/順に展開|これから取り上げる/)).toHaveCount(0);
   await page.goto('/');
   // 読みものは予告の1行だけ（空の大きな箱を置かない）
