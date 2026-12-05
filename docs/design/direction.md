@@ -45,7 +45,7 @@
 
 ## 4. 図像の方針（イラストのガイド）
 
-**描くもの**：暮らしの場面（歩く・並んで話す・木陰で読む・家・窓辺の本と湯呑み・鉢植え）、テーマの考え方を表す道具（茶碗・湯呑み・歯・足あと・靴・置き時計・重なる三つの輪・四つに分かれた輪・錠剤）。テーマの挿絵の文法（アーチの窓・陽と年輪・テーマの道具・自分で動作する人）と各テーマの場面は [site-definition.md](site-definition.md) §6。
+**描くもの**：暮らしの場面（歩く・並んで話す・木陰で読む・家・窓辺の本と湯呑み・鉢植え）、テーマの考え方を表す道具（茶碗・湯呑み・歯・足あと・靴・置き時計・重なる三つの輪・四つに分かれた輪・錠剤・印をつけた壁の暦）。テーマの挿絵の文法（アーチの窓・陽と年輪・テーマの道具・自分で動作する人）と各テーマの場面は [site-definition.md](site-definition.md) §6。
 
 **描き方**
 - 平面の形と細い輪郭線（1.2〜2px、焦げ茶）。限られた色（生成り・セージ・くすみオレンジ・藍・黄土 `--m-coat-3`）。グラデーション・影・質感の加工はしない。
@@ -69,14 +69,14 @@
 | 部品 | 実装 | 備考 |
 |---|---|---|
 | Header / Global nav | `Base.astro` | 誌名の印（年輪）＋誌名＋英語名。現在地は柱の色の下線。狭い画面は5項目以下なら1行、6項目以上は3列。検索できるページがあるときだけ「検索」 |
-| Hero | `index.astro` `.hero` ＋ `HeroScene.astro` | 題「ひらかれた老年医学へ。」と説明。検索できるときは横断検索の入力欄（0件のときは出さない）。48rem 未満は図を題の横に置き、人物の周りだけを切り出す。直後に「基本概念・基準を引く」（`.home-concepts`、領域の名前の欄。公開ページがあれば領域のページ、なければ目次の該当箇所。目次のまだない領域（認知症・MCI など）も名前を出し、「目次は準備中」とだけ添えて `/reference/` の該当箇所へ。区切り記号は使わない） |
+| Hero | `index.astro` `.hero` ＋ `HeroScene.astro` | 題「ひらかれた老年医学へ。」と説明。検索できるときは横断検索の入力欄（0件のときは出さない）。48rem 未満は図を題の横に置き、人物の周りだけを切り出す。直後に「基本概念・基準を引く」（`.home-concepts`、領域の名前の欄。公開ページがあれば領域のページ、なければ目次の該当箇所。目次のまだない領域（骨粗鬆症・褥瘡）も名前を出し、「目次は準備中」とだけ添えて `/reference/` の該当箇所へ。区切り記号は使わない） |
 | テーマの索引 | `TopicIndex.astro`（`src/lib/home.ts` の `buildTopicIndex`） | リンクはテーマのページだけ（領域はヒーローの直後の「基本概念・基準を引く」）。行の罫線を重ねない。40rem 以上は2列、64rem 以上は4列 |
 | 横断検索 | `src/pages/search/index.astro`（`src/lib/site-search.ts`） | 種類（基本概念・基準／研究／読みもの／テーマ）ごとに結果を分ける。noindex |
 | 小見出しラベル | `.kicker`（`--pro` `--public` `--evidence`）＋ `.kicker__en` | 先頭に柱の色の短い線 |
 | 節の見出し | `.section-head`（`--reference` `--evidence` `--public`）、詳細ページの h2（`.ref h2` `.ev__main h2`）も同じ形 | 細い罫線＋柱の色の短い線 |
 | ページ冒頭 | `.page-head` `.page-head__lead` | |
 | テーマの図像 | `ThemeGlyph.astro`（frailty, sarcopenia, malnutrition, dysphagia, oral-function, cga, polypharmacy, falls, delirium。nutrition・oral は別名）| 図像のないテーマは年輪の輪 |
-| テーマの挿絵 | `ThemeScene.astro`（場面の有無と陽の位置は `src/lib/theme-scene.ts`）＋人物 `ScenePerson.astro` | テーマのページの見出しの右（48rem 以上）。狭い画面と、場面のないテーマは題の前に図像。一覧はデザイン見本（`/internal/design/`）。【提案・本人の判断待ち】 |
+| テーマの挿絵 | `ThemeScene.astro`（場面の有無と陽の位置は `src/lib/theme-scene.ts`）＋人物 `ScenePerson.astro` | テーマのページの見出しの右（48rem 以上）。狭い画面と、場面のないテーマは題の前に図像。一覧はデザイン見本（`/internal/design/`）。【本人決定 2026-12-05：採用】 |
 | 誌名の印 | `Mark.astro`、`public/favicon.svg` | |
 | 研究の行 | `.ev-row` | 研究デザインは藍、題は明朝 |
 | 注記 | `.note` `.note--info` `.note--update` `.page-head__caution` | 左の色線と淡い面。見出し語を必ず置く |
