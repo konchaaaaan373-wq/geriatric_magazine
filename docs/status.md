@@ -1,6 +1,6 @@
 # 状態・担当・未実装の一覧（共有ファイル）
 
-最終更新：2026-12-05（Work、配信版c94a402の確認・課題台帳と内容充実ラダー。既存の本人方針を維持）。作業を始める人・AIは、まず「担当」に自分の範囲を書いてからコミットしてください。
+最終更新：2026-12-05（Work、配信版c94a402の確認・課題台帳・内容充実ラダーと、L1-001の私的な制作パケット/逐次引渡し。既存の本人方針を維持）。作業を始める人・AIは、まず「担当」に自分の範囲を書いてからコミットしてください。
 
 ## 本人の方針（優先順位）
 
@@ -12,6 +12,7 @@
 
 | 範囲 | 担当 | 状態 | 備考 |
 |---|---|---|---|
+| L1-001の文献調査・既存Reference更新候補（非公開）、`docs/work/claude-{content-queue,task-l1-001}.md` | Work（調査・制作・自己検証）／Claude（既存仕様への統合） | `frailty` 1ページの更新候補を非公開Driveへ保存、パケット検証12件に合格。第1実装指示 [#53](https://github.com/konchaaaaan373-wq/geriatric_magazine/issues/53) を登録済み。Claude受領/着手・現在DB/実画面確認は未確認 | [逐次引渡し](work/claude-content-queue.md)。医学本文はrepoに入れず、既存ID/スキーマ/監修作業台を再利用。共有原典6件の更新影響を事前確認。本人の医学監修・利用判断・公開は未実施。既存20研究/6記事は変更なし |
 | 基本概念リファレンス制作支援（`pipeline/reference/` `scripts/build-reference-review.ts` `tests/unit/reference-*` `tests/e2e/reference.spec.ts` `docs/work/reference-*`、既存CIの模式JPEG保存step） | Work | 統合済み（PR #8 を統合PRに取込） | 医学本文/診断値は非公開受渡し、公開repoは汎用コードと模式fixtureのみ |
 | 基本概念の取込・監修・公開（`db/migrations/20261130000200` `pipeline/concept/` `pipeline/import/reference.ts` `pipeline/review/render-concept.ts`） | Claude | 試作完了（ADR-0012） | 項目ごとの原典照合・原典の利用判断・版と差分・承認を作業台に統合。公開は承認済みのみ。公開URLは ADR-0013 で `/reference/` に移行 |
 | 三本柱とReferenceクラスタ（`pipeline/reference/catalog.ts` `figure-table.ts` `svg.ts` `split.ts` `src/pages/reference/` `src/pages/figures/` `src/lib/reference.ts` `src/lib/figures.ts` `src/lib/seo.ts` `src/components/FigureTableView.astro` `Breadcrumbs.astro`、トップ・ナビ） | Claude（session「老年医学マガジン開発戦略」） | 試作完了（ADR-0013） | 目録＝恒久URLの正本（医学的内容なし）。基準の値は基準ページにだけ置き、比較表・SVG図は公開中の基準ページから導出 |
