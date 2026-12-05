@@ -9,6 +9,7 @@ import type { Db, Tx } from '../db.ts';
 import { audit, withTx } from '../db.ts';
 import { createVersion, recordReview, submitForReview, VersionConflict } from '../editorial.ts';
 import { sha256 } from '../hash.ts';
+import { sqlDateOnly } from '../dates.ts';
 import type { ReferenceCriterion } from '../reference/types.ts';
 import { ROLE_LABEL, SEX_LABEL, conceptItems, conceptSourceKeys, diffConcept, itemSourceKeys, type ConceptContent, type ConceptItemRef } from './content.ts';
 import type { IssueRow } from '../review/model.ts';
@@ -118,7 +119,7 @@ export async function conceptDetail(db: Db, assetId: string): Promise<ConceptDet
   const items: ConceptItemView[] = conceptItems(concept).map((i) => ({ ...i, check: byItem.get(i.id) ?? null, verified: !unverified.has(i.id), sources: itemSourceKeys(i.item) }));
   const keys = conceptSourceKeys(concept);
   const sources = (await db.query(`SELECT * FROM reference_sources WHERE source_key = ANY($1) ORDER BY source_key`, [keys])).rows.map((s) => ({
-    ...s, checked_on: iso(s.checked_on)!.slice(0, 10), rights_decided_at: iso(s.rights_decided_at),
+    ...s, checked_on: sqlDateOnly(s.checked_on)!, rights_decided_at: iso(s.rights_decided_at),
   })) as ConceptSourceRow[];
   sources.sort((x, y) => keys.indexOf(x.source_key) - keys.indexOf(y.source_key));
   const issues = (await db.query(`SELECT * FROM review_issues WHERE asset_id=$1 ORDER BY status='open' DESC, severity, issue_id`, [assetId])).rows.map((r) => ({

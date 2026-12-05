@@ -14,6 +14,15 @@ const MONTHS: Record<string, number> = {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/**
+ * PostgreSQL の date 列の値を YYYY-MM-DD にする。node-pg は date を「その日のローカル時刻0時」の Date で返すため、
+ * toISOString() を使うと UTC より東（日本時間など）で前日になる。ローカルの年・月・日で組み立てる。
+ */
+export function sqlDateOnly(d: unknown): string | null {
+  if (d instanceof Date) return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return d == null ? null : String(d).slice(0, 10);
+}
+
 /** PubMed の pubdate（例："2022 May 6", "2025 Apr-Jun 01", "2024 Nov", "2021"）を解釈する */
 export function parsePubmedDate(text: string | null | undefined): PartialDate | null {
   if (!text) return null;

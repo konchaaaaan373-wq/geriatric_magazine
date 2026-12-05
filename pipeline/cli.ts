@@ -5,6 +5,7 @@
  *                                           既定は Git 管理外の private-work-import/。--specimen は模式データ（試験・CI 用。試験・開発用の名前の DB 以外は拒否）
  *   validate-work [dir|--specimen]        … 取り込まずに検証だけ行う
  *   import-reference <file>               … 基本概念の受け渡し（work-reference/1、非公開ファイル）を AI の版として取り込む（ADR-0012）
+ *   import-reference <file> --check       … 取り込む前の確認（読み取り専用）：原典の変更・保留される概念・失効する照合・現在の版との差分
  *   import-perspective <file>             … 論説の下書き（perspective-draft/1、非公開ファイル）を編集部署名の AI の版として取り込む（ADR-0013）
  *   review sign-perspective <asset_id> <reviewer_id> <署名の文言>  … 実在の執筆者本人が現行版に署名する（ADR-0013）
  *   review add-reviewer <id> <表示名> [役割,…] … 実在の人だけを登録する（役割は ADR-0014。既定は役割なし）
@@ -40,7 +41,7 @@ import { parsePermissionArgs, recordSourcePermission } from './permissions.ts';
 import { backup, restore, tableCounts } from './backup.ts';
 import { emergencyUnpublish, publish, recordReview, submitForReview } from './editorial.ts';
 import { importWorkReview } from './import/work-review.ts';
-import { importReferenceFile } from './import/reference.ts';
+import { checkReferenceFile, importReferenceFile, parseReferenceArgs } from './import/reference.ts';
 import { importPerspectiveFile, signPerspective } from './import/perspective.ts';
 import { importWorkClinical, isSpecimenTarget, loadWorkImport, PRIVATE_WORK_DIR, SPECIMEN_WORK_DIR, validateWorkImport } from './import/work-clinical.ts';
 
@@ -177,8 +178,14 @@ try {
       break;
     }
     case 'import-reference': {
-      if (!sub) throw new Error('import-reference <非公開の reference.json>');
-      console.log(JSON.stringify(await importReferenceFile(db, sub, 'cli'), null, 1));
+      const a = parseReferenceArgs([sub, ...rest]);
+      if (a.check) {
+        const r = await checkReferenceFile(db, a.file);
+        console.log(JSON.stringify(r, null, 1));
+        if (r.errors.length) process.exitCode = 1;
+        break;
+      }
+      console.log(JSON.stringify(await importReferenceFile(db, a.file, 'cli'), null, 1));
       break;
     }
     case 'import-perspective': {
