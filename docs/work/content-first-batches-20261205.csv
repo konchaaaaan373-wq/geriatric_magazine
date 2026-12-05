@@ -1,0 +1,15 @@
+batch_id,level,priority,deliverable,existing_backlog_refs,existing_ids_or_selection,owner,acceptance,status
+Q01,L0,P1,訂正受付の稼働確認,REV-02;O01,corrections,Claude＋本人,Netlify設定・次回の承認済み配信・許可された合成試験。今回未送信,proposal_not_approval_registry
+Q02,L0,P1,現状に合うトップの説明,REV-01;U01;R24,home,Claude,公開0・書誌のみ・詳解ありの3状態で提供範囲とコピーを一致,proposal_not_approval_registry
+Q03,L1,P1,既存原稿と原典の突合,K01;R02;R04,canonical_db_selection,Work,既存20研究・6記事・ReferenceのID/版/hashを突合。新しい承認記録を作らない,proposal_not_approval_registry
+Q04,L1,P1,フレイルとは,R02;R05,frailty,Work＋本人,定義・評価法との関係・限界・原典位置・利用条件,proposal_not_approval_registry
+Q05,L1,P1,J-CHS 2020,R02;R05,frailty-j-chs-2020,Work＋本人,版・測定条件・単位・不等号・網羅・権利,proposal_not_approval_registry
+Q06,L1,P1,評価法の比較,R02;R03;R05,frailty-assessment-comparison,Work＋本人,目的・適用集団・必要情報・限界と比較元の照合,proposal_not_approval_registry
+Q07,L1,P1,関連研究5件・詳解2件,E01;E06;R05,canonical_db_selection,Work＋本人,既存候補から選定し原典・権利・高齢者への適用を確認,proposal_not_approval_registry
+Q08,L1,P1,一般向け1記事,R26,canonical_db_selection,Work＋本人,既存6記事から選び生活の問い・不確かさ・相談先を独立編集,proposal_not_approval_registry
+Q09,L2,P1,サルコペニアの一式,R06;R02,sarcopenia,Work＋本人,AWGS 2025の原著・版・数値の不一致を裁定。未確認を最新基準として公開しない,proposal_not_approval_registry
+Q10,L2,P1,CGAとADL/IADLの一式,R12;K02;K03,cga,Work＋本人,目的・場・構成・尺度の利用条件を確認,proposal_not_approval_registry
+Q11,L2,P1,薬剤・減処方の一式,R16;K05,medication;polypharmacy,Work＋本人,処方適正化基準と介入研究を分け、版と例外を原典照合,proposal_not_approval_registry
+Q12,L3,P1,認知症/MCIの目次と原典,R14;K06,dementia,Work＋Claude＋本人,既存planned目録との整合・ID/URL提案。質問票転載・翻訳権を分ける,proposal_not_approval_registry
+Q13,L3,P1,既存領域の実用化,R07;R09;R11;R13;R15,malnutrition;dysphagia;oral-function;physical-function;delirium;falls,Work＋本人,既存の私的草稿を優先し、初回セットと同じ公開品質を再現,proposal_not_approval_registry
+Q14,L4,P2,機能・本人の目標・包括的ケア,R26,new_topic_proposal_required,Work＋Claude＋本人,ICOPE等の既存の強い資料を補完。新規共通ID/URLは事前提案,proposal_not_approval_registry
