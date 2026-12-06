@@ -302,6 +302,9 @@ input[type="search"], select {
 .ev-row__original { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.55; letter-spacing: 0; }
 .ev-row__meta { margin: 0; display: flex; flex-wrap: wrap; gap: 0 var(--space-3); font-size: var(--fs-sm); color: var(--ink-2); }
 .ev-row__topic::before { content: '#'; }
+/* 掲載日：日付は一続きのまま、「掲載」と日付の間だけ折り返せる（文字200%・幅320pxで一覧の幅を超えないため。通常の文字では一行） */
+.ev-row__listed { white-space: normal; }
+.ev-row__listed time { white-space: nowrap; }
 .ev-row__state { margin: var(--space-1) 0 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .ev-row__source { margin: 0; font-size: var(--fs-sm); }
 .ev-row__source a { display: inline-flex; align-items: center; min-height: 44px; }
