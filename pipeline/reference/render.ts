@@ -189,7 +189,7 @@ article{break-after:page}details>*{display:block}}
 <ol>${b.sources.map((s) => `<li id="source-${esc(s.id)}" tabindex="-1">
 <a href="${esc(s.url)}" rel="noopener noreferrer">${esc(s.title)}</a>
 <p class="source-meta">${esc(s.edition)}／${esc(s.scope)}／${esc(s.checked_on)}確認${s.doi ? '／DOI '+esc(s.doi):''}${s.pmid ? '／PMID '+esc(s.pmid):''}</p>
-<p>${esc(s.rights.note)} <a href="${esc(s.rights.basis_url)}">利用条件の根拠</a>
+<p class="text-links">${esc(s.rights.note)} <a href="${esc(s.rights.basis_url)}">利用条件の根拠</a>
 </p>
 </li>`).join('')}</ol>
 </section>

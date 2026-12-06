@@ -100,6 +100,22 @@ test('home concept names stay on one line, in document order, inside the list', 
   }
 });
 
+// 下線つきの文字リンクは UI に使わない（2026-12-06 本人決定。docs/design/direction.md「リンクの見せ方」）。
+// 下線が残ってよいのは本文の文中のリンク（.prose・.text-links・.page-head__lead・.note の中）だけ。挿絵リンク・矢印の印はそこでも下線なし
+test(`underlined links appear only in running text (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
+  for (const p of [...pages, '/about/', '/corrections/', '/methods/']) {
+    await page.goto(p);
+    const bad = await page.evaluate(() => {
+      const underlined = (el: Element) => getComputedStyle(el).textDecorationLine.includes('underline');
+      return [...document.querySelectorAll('a[href]')]
+        .filter((a) => a.getClientRects().length > 0 && (underlined(a) || [...a.querySelectorAll('*')].some(underlined)))
+        .filter((a) => !a.closest('.prose, .text-links, .page-head__lead, .note') || a.matches('.glyph-link, .arrow-link'))
+        .map((a) => `${(a.textContent ?? '').trim().slice(0, 24)} (${a.parentElement?.className || a.parentElement?.tagName})`);
+    });
+    expect(bad, p).toEqual([]);
+  }
+});
+
 // 夜の配色（prefers-color-scheme: dark）も同じ WCAG 規則で確かめる（docs/design/direction.md：暖色の暗色）
 for (const width of [390, 1440]) {
   test(`${width}px dark scheme: WCAG rules (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {

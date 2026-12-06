@@ -8,6 +8,9 @@ import Base from '../../layouts/Base.astro';
       <h1>ご指摘を受け付けました</h1>
       <p class="page-head__lead">ありがとうございます。編集部が原典と照合して確認します。訂正した場合は、訂正した版を人が確認してから公開し、過去の版と訂正の理由を記録に残します。</p>
     </header>
-    <p><a href="/corrections/">続けて別のご指摘を送る</a>／<a href="/">ホームへ戻る</a></p>
+    <p class="thanks__links"><a class="arrow-link" href="/corrections/">続けて別のご指摘を送る</a><a class="arrow-link" href="/">ホームへ戻る</a></p>
   </div>
 </Base>
+<style>
+  .thanks__links { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
+</style>

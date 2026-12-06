@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Body from '../../components/Body.astro';
 import Status from '../../components/Status.astro';
+import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import { evidenceList, topicList, articleList, isPreview, isDesignSpecimen } from '../../lib/data';
 import { fieldText } from '../../lib/evidence-compare';
 import { DATA_STATUS_LABEL, FIELD_LABEL, LANG_LABEL, TRANSLATION_LABEL, formatEstimate, formatPartialDateJa, verifiedLabel } from '../../lib/labels';
@@ -173,12 +174,12 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
         </section>
         <section>
           <h2>テーマ</h2>
-          <ul class="plain">{topics.map((t) => <li><a href={`/topics/${t.topic_id}/`}>{t.name_ja}</a></li>)}</ul>
+          <ul class="plain glyph-links">{topics.map((t) => <li><a class="glyph-link" href={`/topics/${t.topic_id}/`}><ThemeGlyph name={t.topic_id} /><span>{t.name_ja}</span></a></li>)}</ul>
         </section>
         {referenceLinks.length > 0 && (
           <section>
             <h2>関連する基本概念・基準</h2>
-            <ul class="plain">{referenceLinks.map((x) => <li><a href={x.path}>{x.title}</a></li>)}</ul>
+            <ul class="plain glyph-links">{referenceLinks.map((x) => <li><a class="glyph-link" href={x.path}><ThemeGlyph name={x.path.split('/')[2] ?? ''} /><span>{x.title}</span></a></li>)}</ul>
           </section>
         )}
         <section>
@@ -213,6 +214,7 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
 
 <style>
   .crumbs { font-size: var(--fs-sm); padding-top: var(--space-4); color: var(--ink-2); }
+  .crumbs a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
   .ev__head { padding: var(--space-4) 0 var(--space-5); border-bottom: 2px solid var(--section-line); }
   .ev__title { font-size: var(--fs-xl); line-height: 1.5; max-width: 52rem; margin-bottom: var(--space-2); }
   .ev__original { margin: 0 0 var(--space-3); color: var(--ink-2); max-width: 52rem; line-height: 1.55; }
@@ -252,6 +254,9 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
   .meta dd { margin: 0; }
   .ids, .plain { list-style: none; margin: 0; padding: 0; }
   .ids li, .plain li { padding: var(--space-1) 0; }
+  /* 挿絵リンク（テーマ・基本概念の領域）は札を縦に並べる */
+  .glyph-links { display: grid; gap: var(--space-2); justify-items: start; }
+  .glyph-links li { padding: 0; }
   .ids__type { display: inline-block; min-width: 3.5em; font-size: var(--fs-xs); font-weight: 700; color: var(--ink-2); }
   .small { font-size: var(--fs-sm); }
   .tnum { font-variant-numeric: tabular-nums; }
