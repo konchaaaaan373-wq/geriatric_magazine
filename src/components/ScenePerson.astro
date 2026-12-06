@@ -12,7 +12,7 @@ interface Props {
   coat?: 1 | 2 | 3; skin?: 1 | 2 | 3; hair?: 1 | 2 | 3;
   build?: 'slim' | 'broad';
   hairStyle?: 'cap' | 'bun' | 'short';
-  /** down：下ろす／talk：話しながら前へ／reach：卓の上へ／cup：胸の前で湯呑みを持つ／write：卓で書く／shoe：かがんで靴に手をのばす／bag：手提げを持つ */
+  /** down：下ろす／talk：話しながら前へ／reach：卓の上へ／cup：湯呑みを口もとへ運んで飲む／write：卓で書く／shoe：かがんで靴に手をのばす／bag：手提げを持つ */
   arm?: 'down' | 'talk' | 'reach' | 'cup' | 'write' | 'shoe' | 'bag';
 }
 const { x, y, s = 1, pose = 'stand', flip = false, coat = 1, skin = 1, hair = 1, build = 'slim', hairStyle = 'cap', arm = 'down' } = Astro.props;
@@ -48,7 +48,7 @@ const hr = sit ? 6.5 : 7;
       {arm === 'down' && <path class={k(coat, 'p-arm')} d="M4 -20L7 -7" />}
       {arm === 'talk' && <path class={k(coat, 'p-arm')} d="M4 -20L12 -12L18 -15" />}
       {arm === 'reach' && <path class={k(coat, 'p-arm')} d="M4 -20L18 -14" />}
-      {arm === 'cup' && <><path class={k(coat, 'p-arm')} d="M4 -20L10 -11L13 -18" /><path class="p-cup" d="M11 -26H18L17 -19H12Z" /></>}
+      {arm === 'cup' && <><path class={k(coat, 'p-arm')} d="M4 -20L11.5 -17L9.5 -27" /><path class="p-cup" d="M5 -33.5H11L10.3 -27.5H5.7Z" transform="rotate(-18 8 -30.5)" /></>}
       {arm === 'write' && <path class={k(coat, 'p-arm')} d="M4 -20L19 -9" />}
       {arm === 'shoe' && <path class={k(coat, 'p-arm')} d="M4 -20L12 6" />}
     </> : <>

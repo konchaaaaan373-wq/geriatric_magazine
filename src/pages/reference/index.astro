@@ -33,7 +33,7 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
 
     <nav class="ref-jump" aria-label="領域へ移動">
       <ul class="plain-list">
-        {active.map(({ cluster }) => <li><a href={`#${cluster.id}`}><ThemeGlyph name={cluster.id} />{cluster.name}</a></li>)}
+        {active.map(({ cluster }) => <li><a href={`#${cluster.id}`}><ThemeGlyph name={cluster.id} /><span class="ref-jump__name">{cluster.name}</span></a></li>)}
       </ul>
     </nav>
 
@@ -88,10 +88,14 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
   .ref-jump { margin-top: var(--space-5); }
   .ref-jump ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
   @media (min-width: 48rem) { .ref-jump ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (min-width: 72rem) { .ref-jump ul { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  /* 6列では「高齢者総合機能評価」が一つの欄に収まらず語の途中で切れるため、広い画面でも4列まで */
+  @media (min-width: 72rem) { .ref-jump ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .ref-jump a { display: flex; align-items: center; gap: var(--space-2); min-height: 52px; padding: var(--space-2) var(--space-3); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--radius); color: var(--ink); text-decoration: none; font-weight: 700; font-size: var(--fs-sm); line-height: 1.4; }
   .ref-jump a:hover { border-color: var(--sage); }
-  .ref-jump .glyph { width: 1.75rem; height: 1.75rem; }
+  .ref-jump .glyph { flex: none; width: 1.75rem; height: 1.75rem; }
+  /* 名前が2行になるとき、語の途中で切らない */
+  .ref-jump__name { text-wrap: balance; }
+  @supports (word-break: auto-phrase) { .ref-jump__name { word-break: auto-phrase; } }
   .ref-cluster { margin-top: var(--space-7); border-top: 1px solid var(--rule); padding-top: var(--space-4); display: grid; gap: var(--space-3); position: relative; scroll-margin-top: var(--space-4); }
   .ref-cluster::before { content: ''; position: absolute; top: -2px; left: 0; width: 3rem; height: 3px; background: var(--sage); }
   @media (min-width: 60rem) { .ref-cluster { grid-template-columns: 20rem 1fr; column-gap: var(--space-7); } }
