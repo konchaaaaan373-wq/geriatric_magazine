@@ -104,10 +104,17 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
   .ref-cluster h2 a { color: var(--ink); }
   .ref-cluster__en { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
   .ref-cluster__scope { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  /* 一覧の幅で並べ方を決める（container query の rem は拡大後の文字の大きさで測る）。通常の文字では一覧は幅320pxでも 18rem あるので、
+     種類の欄（6.5rem）と題の2欄のまま。文字200%などで一覧が 15rem（種類の欄＋間＋題の約8字）より狭いときは、種類を題の上に置く */
+  .ref-cluster__pages { container-type: inline-size; }
   .ref-cluster__pages li { display: grid; grid-template-columns: 6.5rem 1fr; column-gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
   .ref-cluster__pages li:first-child { border-top: 1px solid var(--rule); }
   @media (min-width: 60rem) { .ref-cluster__pages li:first-child { border-top: 0; } }
   .ref-cluster__type { font-size: var(--fs-xs); color: var(--ink-2); grid-row: span 2; }
+  @container (max-width: 15rem) {
+    .ref-cluster__pages li { grid-template-columns: minmax(0, 1fr); }
+    .ref-cluster__type { grid-row: auto; }
+  }
   .ref-cluster__all { margin: var(--space-2) 0 0; font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); }
   .ref-cluster__pages a, .ref-cluster__pending { font-weight: 700; display: inline-flex; min-height: 44px; align-items: center; }
   .ref-cluster__pending { color: var(--ink-2); font-weight: 400; }

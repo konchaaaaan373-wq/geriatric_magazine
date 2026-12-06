@@ -37,15 +37,28 @@ for (const width of [320, 390]) {
   });
 }
 
-// 文字の拡大（ブラウザの文字サイズ200%相当）でも横にはみ出さず、題と入口が読める
-test('text enlarged to 200% keeps the home and search readable without horizontal scroll', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  for (const p of ['/', '/search/', '/reference/']) {
-    await page.goto(p);
-    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), p).toBeLessThanOrEqual(0);
-  }
-});
+// 文字の拡大（ブラウザの文字サイズ200%相当）でも横にはみ出さず、題と入口が読める。
+// 幅は 320・360・390px（2026-12-06：表示見本の版で、基本概念・基準の目次の行が 320px で約50px・360px で約10px、
+// トップの研究の行が 320px で約5px はみ出していた。390px だけでは見逃した）
+for (const width of [320, 360, 390]) {
+  test(`${width}px, text enlarged to 200%: home, search and reference stay readable without horizontal scroll (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    for (const p of ['/', '/search/', '/reference/']) {
+      await page.goto(p);
+      await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+      const r = await page.evaluate(() => {
+        const vw = document.documentElement.clientWidth;
+        // はみ出した要素を失敗の説明に出す（最も外側の数件。祖先で切り取られる挿絵などは除く）
+        const clipped = (e: Element) => { for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowX !== 'visible') return true; return false; };
+        const over = [...document.querySelectorAll('main *')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > vw + 0.5 && !clipped(e))
+          .filter((e, _, all) => !all.includes(e.parentElement!)).slice(0, 3)
+          .map((e) => `${e.tagName.toLowerCase()}${e.className && typeof e.className === 'string' ? `.${e.className.trim().split(/\s+/).join('.')}` : ''}`);
+        return { overflow: document.documentElement.scrollWidth - innerWidth, over };
+      });
+      expect(r.overflow, `${p} at ${width}px: ${r.over.join(', ')}`).toBeLessThanOrEqual(0);
+    }
+  });
+}
 
 // トップの「基本概念・基準を引く」（2026-12-06）：名前は一行（一覧の幅より長い名前だけが欄の中で折り返す）。
 // 並びは文書の順のまま（見た目・キーボード・読み上げで同じ）。欄は一覧から、札（このサイトの重点）は画面からはみ出さない。
