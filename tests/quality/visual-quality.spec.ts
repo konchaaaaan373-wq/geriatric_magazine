@@ -17,13 +17,6 @@ for (const width of [320, 390, 720, 1440]) {
       expect(r.violations.map((v) => `${p}: ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
     }
     await page.goto('/');
-    // トップの「基本概念・基準を引く」：領域の名前を折り返さない（長い名前は2欄を使う。2026-12-06）
-    // 名前は flex の子（ブロック）なので、文字の範囲（Range）の行の数で数える
-    const wrapped = await page.locator('.home-concepts__name').evaluateAll((els) => els.filter((e) => {
-      const r = document.createRange(); r.selectNodeContents(e);
-      return new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size > 1;
-    }).map((e) => e.textContent));
-    expect(wrapped, 'concept names on one line').toEqual([]);
     await page.keyboard.press('Tab');
     await expect(page.locator(':focus')).toHaveText('本文へ移動');
     await page.keyboard.press('Enter');
@@ -51,6 +44,46 @@ test('text enlarged to 200% keeps the home and search readable without horizonta
     await page.goto(p);
     await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), p).toBeLessThanOrEqual(0);
+  }
+});
+
+// トップの「基本概念・基準を引く」（2026-12-06）：名前は一行（一覧の幅より長い名前だけが欄の中で折り返す）。
+// 並びは文書の順のまま（見た目・キーボード・読み上げで同じ）。欄は一覧から、札（このサイトの重点）は画面からはみ出さない。
+// 幅は 320〜1440px を 4px ごとに見る（主な幅の4つだけでは、欄の数が変わる境目の 360px 前後の折り返しを見逃した）
+test('home concept names stay on one line, in document order, inside the list', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const inspect = () => page.locator('.home-concepts__list').evaluate((list) => {
+    const lr = list.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const items = [...list.children].map((li, i) => {
+      const name = li.querySelector('.home-concepts__name')!;
+      // 名前は flex の子（ブロック）なので、文字の範囲（Range）の行の数で数える
+      const r = document.createRange(); r.selectNodeContents(name);
+      const lines = new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size;
+      const b = li.getBoundingClientRect();
+      return { i, name: name.textContent ?? '', lines, top: Math.round(b.top), left: b.left, right: b.right };
+    });
+    const visual = [...items].sort((a, b) => a.top - b.top || a.left - b.left).map((x) => x.i);
+    const badges = [...document.querySelectorAll('.anatomy__badge')].map((e) => e.getBoundingClientRect().right);
+    return {
+      wrapped: items.filter((x) => x.lines > 1).map((x) => x.name),
+      outOfOrder: visual.some((v, k) => v !== k),
+      overflow: items.filter((x) => x.right > lr.right + 0.5 || x.left < lr.left - 0.5).map((x) => x.name),
+      badgeOverflow: badges.some((r) => r > vw + 0.5),
+    };
+  });
+  for (let width = 320; width <= 1440; width += 4) {
+    await page.setViewportSize({ width, height: 844 });
+    const r = await inspect();
+    expect(r, `${width}px`).toEqual({ wrapped: [], outOfOrder: false, overflow: [], badgeOverflow: false });
+  }
+  // 文字を200%に拡大：一覧の幅より長い名前は折り返してよいが、順と、はみ出さないことは同じ
+  await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+  for (const width of [320, 360, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const r = await inspect();
+    expect({ outOfOrder: r.outOfOrder, overflow: r.overflow, badgeOverflow: r.badgeOverflow }, `${width}px, text 200%`).toEqual({ outOfOrder: false, overflow: [], badgeOverflow: false });
   }
 });
 
