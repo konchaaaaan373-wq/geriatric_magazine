@@ -44,7 +44,7 @@ function coverageSection(ctx: PageContext, d: ConceptDetail): string {
 }
 
 /** 端末で行う残りの手順（公開版のサイトはスナップショットから作るため、DB の公開だけでは配信に出ない） */
-const SNAPSHOT_STEPS = `<ol class="note"><li><code>npm run snapshot:publish -- --source db</code>（承認済みだけを選び、公開ゲートを検査して公開用スナップショットを作り直す）</li><li><code>npm run build</code>（公開ビルドと漏えい検査）</li><li><code>data/published/public/snapshot.json</code> をコミットし、PR を経て main へ（Netlify が再ビルド）</li></ol>`;
+const SNAPSHOT_STEPS = `<p class="note"><a href="/publish">公開版のデータを更新</a>で、承認済みの内容をまとめて公開処理し、公開用 PR の作成まで進めます。ページごとの公開操作や端末操作を繰り返す必要はありません。</p><details><summary>端末で反映する場合</summary><p class="note">公開の記録済みなら <code>npm run publish:pr</code>。個別には <code>npm run snapshot:publish -- --source db</code> と <code>npm run build</code> で検査し、スナップショットだけの PR を作成します。</p></details>`;
 
 /** 公開（ADR-0012・0013）。承認済みの現行版だけを公開できる。役割・承認・照合・利用判断は DB が再確認する */
 function publishSection(ctx: PageContext, d: ConceptDetail): string {
@@ -62,12 +62,12 @@ function publishSection(ctx: PageContext, d: ConceptDetail): string {
         : `<form method="post" action="/action">${hidden(ctx, { op: 'concept_publish', asset_id: h.asset_id, version_no: h.version_no, back })}
     <label><input type="checkbox" name="confirm" value="1" required> 第${h.version_no}版を公開版（${esc(cat.path)}）に出すことを確認した</label>
     <button>第${h.version_no}版を公開する</button>
-    <p class="note">公開担当の役割・有効な承認・項目の照合・原典の利用判断は DB が再確認し、満たさなければ拒否します。公開の記録の後、端末で次の手順を行うと公開版のサイトに出ます。</p></form>${SNAPSHOT_STEPS}`;
+    <p class="note">公開担当の役割・有効な承認・項目の照合・原典の利用判断は DB が再確認します。複数のページは「公開版のデータを更新」でまとめて処理できます。</p></form>${SNAPSHOT_STEPS}`;
   // 止める方向は役割のある人なら誰でも（DB：trg_publication_event_role）
   const stopForm = live == null ? '' : !canAny(ctx, []) ? lacks([]) : `<details><summary>緊急に公開を止める</summary><form method="post" action="/action">${hidden(ctx, { op: 'concept_unpublish', asset_id: h.asset_id, back })}
     <label>理由（必須。原典の訂正・撤回、誤りの発見など）<textarea name="reason" required></textarea></label><button class="danger">公開を止める</button>
     <p class="note">止めた後に公開し直すには、新たに承認が必要です。公開版のサイトから外すには、上と同じく端末でスナップショットを作り直してビルドします。</p></form></details>`;
-  return `<h2 id="publish">公開</h2><p>${state}</p>${h.editorial_status === 'published' && live === h.version_no ? `<p class="note">公開の記録は済んでいます。まだ公開版のサイトに出ていなければ、端末で次の手順を行います。</p>${SNAPSHOT_STEPS}` : ''}${publishForm}${stopForm}`;
+  return `<h2 id="publish">公開</h2><p>${state}</p>${h.editorial_status === 'published' && live === h.version_no ? `<p class="note">公開の記録は済んでいます。サイトへの反映状況は「公開版のデータを更新」で確認できます。</p>${SNAPSHOT_STEPS}` : ''}${publishForm}${stopForm}`;
 }
 
 /** ページ全体の照合フォーム。項目ごとのチェックと位置は form 属性でこのフォームに属する（入れ子のフォームを作らない） */
@@ -193,7 +193,7 @@ export function renderConcept(ctx: PageContext, d: ConceptDetail): string {
   ${h.editorial_status === 'in_review' && can(ctx, 'medical_reviewer') ? `<form method="post" action="/action">${hidden(ctx, { op: 'concept_approve', asset_id: h.asset_id, version_no: h.version_no, back })}
     <fieldset><legend>承認のチェックリスト（第${h.version_no}版）</legend>${CONCEPT_CHECKLIST.map(([k, label]) => `<label><input type="checkbox" name="${k}" value="1"> ${esc(label)}</label>`).join('')}</fieldset>
     <label>メモ<input type="text" name="note"></label><button>この版を承認する</button>
-    <p class="note">項目の照合・原典の利用判断・重大な未確認事項は DB でも確認し、満たさなければ承認を拒否します。公開は承認の後、下の「公開」で別に行います。</p></form>
+    <p class="note">項目の照合・原典の利用判断・重大な未確認事項は DB でも確認します。承認後は「公開版のデータを更新」で他の承認済みの内容とまとめて公開処理できます。</p></form>
     <details><summary>差し戻す</summary><form method="post" action="/action">${hidden(ctx, { op: 'concept_request_changes', asset_id: h.asset_id, back })}<label>理由（必須）<textarea name="note" required></textarea></label><button class="danger">差し戻す</button></form></details>` : ''}`;
   const reviews = d.reviews.map((r) => `<tr><td>${esc(r.created_at.slice(0, 16).replace('T', ' '))}</td><td>第${r.version_no}版${r.current ? '' : '（旧版）'}</td><td>${esc(r.reviewer_id)}</td><td>${esc(r.action)}</td><td>${esc(r.note ?? '')}</td></tr>`).join('');
   const versions = d.versions.map((v) => `<tr><td>第${v.version_no}版${v.version_no === h.version_no ? '（現行）' : ''}</td><td>${v.created_by_kind === 'ai' ? 'AI' : '人'}</td><td>${esc(v.created_at.slice(0, 16).replace('T', ' '))}</td>

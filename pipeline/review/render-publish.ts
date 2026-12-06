@@ -16,9 +16,11 @@ export function renderPublish(ctx: PageContext, d: { live: { asset_kind: string;
   ${steps.map((s) => `<h3>${s.ok ? '✓' : '✗'} ${esc(s.name)}（${Math.round(s.ms / 1000)}秒）</h3><p class="note"><code>${esc(s.command)}</code></p><pre class="note">${esc(s.tail)}</pre>`).join('')}` : '<p class="note">まだ実行していません。</p>';
   return layout(ctx, '公開版のデータを更新', `<p><a href="/">← 一覧</a></p><h1>公開版のデータを更新</h1>
 <p>公開中（人の承認を経て公開を記録したもの）：${live}。承認済み・公開待ち ${d.waiting} 件。</p>
-<p class="note">公開を記録しただけでは公開版のサイトに出ません。ここで、①前提の確認（未コミットの変更がない・main が最新）、②公開用スナップショットを正本DBから作り直し（承認・公開済みだけを選び、公開ゲートを検査）、③公開ビルドと漏えい検査、④変更があれば publish/&lt;日時&gt; ブランチにコミットして push し、PR を作る、までを順に行います（main へは push しません）。数十秒かかります。PR の CI が合格してからマージするのは本人です。</p>
+<p class="note">承認済み・公開待ちの内容をまとめて公開処理し、公開用データの作成、ビルドと漏えい検査、変更がある場合の PR 作成まで進めます。個々のページで公開操作を繰り返す必要はありません。未承認の内容は対象にせず、公開できないものは理由を表示します。</p>
+<p class="note">main が最新で、未コミットの変更がない作業フォルダで実行します。CI 合格後のマージと通常の配信反映も、本人の継続許可の範囲で担当エージェントが進められます。新しい変更がなければ PR は作りません。</p>
 ${d.running ? '<p class="flash">実行中です。終わるまでお待ちください。</p>'
     : !can(ctx, 'publisher') ? lacks('publisher')
-      : `<form method="post" action="/action">${hidden(ctx, { op: 'publish_snapshot', back: '/publish' })}<button>承認済みデータから公開用 PR を作る</button></form>`}
+      : `<form method="post" action="/action">${hidden(ctx, { op: 'publish_approved_snapshot', back: '/publish' })}<button>承認済みをまとめて公開し、公開用 PR を作る</button></form>
+<details><summary>公開記録済みのデータだけを反映する</summary><form method="post" action="/action">${hidden(ctx, { op: 'publish_snapshot', back: '/publish' })}<button>公開記録済みデータから公開用 PR を作る</button></form></details>`}
 ${last}`);
 }
