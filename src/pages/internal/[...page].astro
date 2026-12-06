@@ -204,7 +204,7 @@ const PERM_LABEL: Record<string, string> = { allowed: '可', conditional: '条�
         <h3>テーマの挿絵（docs/design/site-definition.md §6）</h3>
         <p>図像の文法：アーチの窓・陽と年輪・テーマの道具・自分で動作している人。左上の小さな図像（ThemeGlyph）と同じ道具が場面の中にある。</p>
         <ul class="scenes plain-list">
-          {snap.topics.map((t) => <li><ThemeScene name={t.topic_id} class="scenes__art" /><span class="scenes__name"><ThemeGlyph name={t.topic_id} class="scenes__glyph" />{t.name_ja}</span></li>)}
+          {snap.topics.map((t) => <li><ThemeScene name={t.topic_id} class="scenes__art" /><span class="scenes__name"><ThemeGlyph name={t.topic_id} class="scenes__glyph" /><span class="scenes__label">{t.name_ja}</span></span></li>)}
         </ul>
         <h3>操作</h3>
         <p class="byline"><button class="button" type="button">主ボタン</button><button class="button button--ghost" type="button">副ボタン</button></p>
@@ -216,8 +216,11 @@ const PERM_LABEL: Record<string, string> = { allowed: '可', conditional: '条�
 <style>
   .scenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--space-5) var(--space-4); margin: var(--space-3) 0 var(--space-5); }
   .scenes__art { width: 100%; }
-  .scenes__name { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); font-size: var(--fs-sm); }
-  .scenes__glyph { width: 1.5rem; height: 1.5rem; color: var(--sage); }
+  /* 名前が2行になっても、図像は1行目にそろえ、語の途中で切らない（「減処方」の「方」だけが残らない） */
+  .scenes__name { display: flex; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-1); font-size: var(--fs-sm); }
+  .scenes__glyph { flex: none; width: 1.5rem; height: 1.5rem; margin-top: calc((1lh - 1.5rem) / 2); color: var(--sage); }
+  .scenes__label { text-wrap: balance; }
+  @supports (word-break: auto-phrase) { .scenes__label { word-break: auto-phrase; } }
   .tabs { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); border-top: 2px solid var(--section-line); border-bottom: 1px solid var(--rule); }
   .tabs a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; font-size: var(--fs-sm); color: var(--ink); text-decoration: none; border-bottom: 2px solid transparent; }
   .tabs a[aria-current='page'] { border-bottom-color: var(--ink); }

@@ -153,7 +153,7 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
   </div>
 </Base>
 <style>
-  .topic-title { display: flex; align-items: center; gap: var(--space-3); }
+  .topic-title { display: flex; align-items: flex-start; gap: var(--space-3); }
   .topic-head__foot { display: flow-root; margin-top: var(--space-4); padding-top: var(--space-2); border-top: 1px solid var(--rule); }
   /* 挿絵：広い画面だけ、見出しの右の欄に置き、窓の下枠を見出し下の線にそろえる。狭い画面では題の前の図像だけ */
   /* 挿絵の部品（ThemeScene）の .tscene と同じ詳細度にしない（CSS の読み込み順に左右されないよう、親の class を重ねる） */
@@ -166,7 +166,10 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
     .topic-head .topic-head__scene { display: block; position: absolute; right: 0; bottom: var(--space-5); width: 15rem; }
     .topic-title__glyph--narrow { display: none; }
   }
-  .topic-title__glyph { width: 2.75rem; height: 2.75rem; color: var(--sage); }
+  /* 題が2行になっても図像は1行目にそろえる */
+  .topic-title__glyph { flex: none; width: 2.75rem; height: 2.75rem; margin-top: calc((1lh - 2.75rem) / 2); color: var(--sage); }
+  /* 24rem 未満では図像を題の上に置く（横に並べると「ポリファーマシーと」が一行に収まらず、語の途中で切れる） */
+  @media (max-width: 23.99rem) { .topic-title { flex-direction: column; gap: var(--space-2); } .topic-title__glyph { margin-top: 0; } }
   .topic-en { margin: calc(-1 * var(--space-2)) 0 var(--space-3); color: var(--ink-2); font-size: var(--fs-sm); }
   /* このテーマにあるもの：種類と件数。押すとその節へ */
   .topic-contents { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); font-size: var(--fs-sm); }
