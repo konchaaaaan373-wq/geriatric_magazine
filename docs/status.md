@@ -12,6 +12,7 @@
 
 | 範囲 | 担当 | 状態 | 備考 |
 |---|---|---|---|
+| 承認済みの内容の一括公開と公開用PR作成（`pipeline/review/{publish-pr,render-publish,render-concept}.ts`、`scripts/{review-server,publish-pr}.ts`、対応試験・運用文書） | Work | 実装（2026-12-06、`fix/autonomous-reference-publish-20261206`）。単体295件・型検査・公開ビルド/漏えい検査に合格。DB/e2eはCIで確認する | 本人の「許可は一切不要。この段階でなぜ許可を求める」という指示を反映。既存の医学監修・利用判断・公開ゲートを再利用し、個別の公開操作とPR作成を一度に実行。接続不足と許可不足は分ける。Work実装の自己検証。正本DBの承認状態・取込・実医学データの公開は未確認。ローカルにはPostgreSQLとChromium実体がなく、DB/e2eは未実施（CI待ち）。`brief` はgh未認証でJSONを読めず、GitHub接続でmain/PRを確認 |
 | 基本概念リファレンス制作支援（`pipeline/reference/` `scripts/build-reference-review.ts` `tests/unit/reference-*` `tests/e2e/reference.spec.ts` `docs/work/reference-*`、既存CIの模式JPEG保存step） | Work | 統合済み（PR #8 を統合PRに取込） | 医学本文/診断値は非公開受渡し、公開repoは汎用コードと模式fixtureのみ |
 | 基本概念の取込・監修・公開（`db/migrations/20261130000200` `pipeline/concept/` `pipeline/import/reference.ts` `pipeline/review/render-concept.ts`） | Claude | 試作完了（ADR-0012） | 項目ごとの原典照合・原典の利用判断・版と差分・承認を作業台に統合。公開は承認済みのみ。公開URLは ADR-0013 で `/reference/` に移行 |
 | 三本柱とReferenceクラスタ（`pipeline/reference/catalog.ts` `figure-table.ts` `svg.ts` `split.ts` `src/pages/reference/` `src/pages/figures/` `src/lib/reference.ts` `src/lib/figures.ts` `src/lib/seo.ts` `src/components/FigureTableView.astro` `Breadcrumbs.astro`、トップ・ナビ） | Claude（session「老年医学マガジン開発戦略」） | 試作完了（ADR-0013） | 目録＝恒久URLの正本（医学的内容なし）。基準の値は基準ページにだけ置き、比較表・SVG図は公開中の基準ページから導出 |

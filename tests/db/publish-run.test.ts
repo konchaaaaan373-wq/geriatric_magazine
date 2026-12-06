@@ -10,6 +10,9 @@ import { setPassphrase } from '../../pipeline/auth.ts';
 import { runPublishSteps, tailOf, type Runner } from '../../pipeline/review/publish-run.ts';
 import { branchName, githubRepo, publishToPr } from '../../pipeline/review/publish-pr.ts';
 import { startReviewServer } from '../../scripts/review-server.ts';
+import { importReferenceBundle } from '../../pipeline/import/reference.ts';
+import { approveConcept, checkConceptItem, conceptDetail, decideSourceRights, submitConcept } from '../../pipeline/concept/review.ts';
+import { referenceFixture } from '../unit/reference-fixture.ts';
 import { addHumanReviewer, freshDb, TEST_PASSPHRASE } from './helpers.ts';
 
 describe('publish steps', () => {
@@ -113,6 +116,7 @@ describe('/publish in the workbench', () => {
   it('shows the button to a publisher, runs both steps, and shows the commit commands', async () => {
     const page = await http('GET', '/publish');
     expect(page.body).toContain('value="publish_snapshot"');
+    expect(page.body).toContain('value="publish_approved_snapshot"');
     expect(page.body).toContain('まだ実行していません');
     const r = await http('POST', '/action', { csrf, op: 'publish_snapshot', back: '/publish' });
     expect(decodeURIComponent(r.location!)).toMatch(/^\/publish\?ok=/);
@@ -123,12 +127,46 @@ describe('/publish in the workbench', () => {
     expect(repo.calls.filter((c) => c.startsWith('git push')).every((c) => !/\bmain\b/.test(c))).toBe(true); // main へ push しない（AGENTS.md・本人の決定）
   });
 
+  it('publishes approved concepts and makes their PR in one operation, without approving drafts', async () => {
+    const b = referenceFixture(); b.pages[0]!.id = 'frailty';
+    await importReferenceBundle(db, b, 'test');
+    const draft = referenceFixture(); draft.pages[0]!.id = 'frailty-j-chs-2020';
+    await importReferenceBundle(db, draft, 'test');
+    const asset = 'concept-frailty';
+    const d = (await conceptDetail(db, asset))!;
+    for (const i of d.items) await checkConceptItem(db, { reviewerId: 'rev-test', assetId: asset, expectedVersionNo: 1, itemId: i.id, action: 'verify', locator: '模式位置' });
+    for (const s of d.sources) await decideSourceRights(db, { reviewerId: 'rev-test', sourceKey: s.source_key, decision: 'approved_for_summary', note: '模式の確認' });
+    await submitConcept(db, { actorId: 'rev-test', assetId: asset });
+    await approveConcept(db, { reviewerId: 'rev-test', assetId: asset, expectedVersionNo: 1, checklist: { items_checked: true, editions_checked: true, rights_checked: true, wording_checked: true } });
+
+    const noCsrf = await http('POST', '/action', { csrf: 'invalid', op: 'publish_approved_snapshot', back: '/publish' });
+    expect(noCsrf.status).toBe(403);
+    expect((await conceptDetail(db, asset))!.header.editorial_status).toBe('approved');
+
+    repo = fakeRepo({ dirty: true, gh: true });
+    const blocked = await http('POST', '/action', { csrf, op: 'publish_approved_snapshot', back: '/publish' });
+    expect(decodeURIComponent(blocked.location!)).toMatch(/err=.*コミットしていない変更/);
+    expect((await conceptDetail(db, asset))!.header.editorial_status).toBe('approved');
+    expect(runs).toBe(2);
+
+    repo = fakeRepo({ gh: true });
+    const r = await http('POST', '/action', { csrf, op: 'publish_approved_snapshot', back: '/publish' });
+    expect(decodeURIComponent(r.location!)).toMatch(/ok=.*公開処理 1 件・未処理 0 件/);
+    expect((await conceptDetail(db, asset))!.header).toMatchObject({ editorial_status: 'published', live_version_no: 1 });
+    expect((await conceptDetail(db, 'concept-frailty-j-chs-2020'))!.header.editorial_status).toBe('draft');
+    expect(runs).toBe(4);
+    expect((await http('GET', '/publish')).body).toContain('https://github.com/owner/repo/pull/99');
+  });
+
   it('refuses without the publisher role (roles are re-read on every request)', async () => {
     await db.query(`UPDATE reviewers SET roles = ARRAY['verifier'] WHERE reviewer_id='rev-test'`);
     const page = await http('GET', '/publish');
     expect(page.body).not.toContain('value="publish_snapshot"');
+    expect(page.body).not.toContain('value="publish_approved_snapshot"');
     const r = await http('POST', '/action', { csrf, op: 'publish_snapshot', back: '/publish' });
     expect(decodeURIComponent(r.location!)).toMatch(/err=.*公開担当/);
-    expect(runs).toBe(2);
+    const batch = await http('POST', '/action', { csrf, op: 'publish_approved_snapshot', back: '/publish' });
+    expect(decodeURIComponent(batch.location!)).toMatch(/err=.*公開担当/);
+    expect(runs).toBe(4);
   });
 });
