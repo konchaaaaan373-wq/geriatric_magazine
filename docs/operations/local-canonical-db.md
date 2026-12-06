@@ -63,6 +63,7 @@ npm run review:serve -- --reviewer owner      # パスフレーズを入力し�
 - **要約・記事**：一覧から開き、数値を原著で照合 → 未確認事項を解決 → 提出 → チェックリストを確認して承認 → 公開（`npm run review -- publish <asset_id> owner`、またはまとめて `npm run review -- publish-approved owner`）。
 
 作業台はこの PC の中だけで動き、インターネットには出ません。
+公開の前に `npm run doctor -- --asset <asset_id>` で、作業台が起動しているか・公開用 PR の前提・承認済みで公開待ちの内容・ページごとの状態を確かめられます（`docs/review-workbench.md` の「公開の前の点検」）。
 
 ## 5.1 重要な研究を追加する
 候補を探すときは、テーマの検索式で PubMed の新しいガイドライン・系統的レビュー・メタ解析・ランダム化比較試験を一覧にします（PMID と書誌だけで、抄録は取りません。正本DBにある研究は除きます。DB は書き換えません）。
