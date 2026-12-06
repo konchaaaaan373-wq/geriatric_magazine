@@ -96,7 +96,7 @@ const anatomy = [
         <p class="home-concepts__sub">定義・診断基準・評価法</p>
       </div>
       <ul class="plain-list home-concepts__list">
-        {concepts.map((c) => <li><a href={c.href}><span class="home-concepts__name">{c.name}</span>{c.state && <span class="home-concepts__state">{c.state}</span>}</a></li>)}
+        {concepts.map((c) => <li class:list={[{ 'home-concepts__item--wide': c.name.length >= 10 }]}><a href={c.href}><span class="home-concepts__name">{c.name}</span>{c.state && <span class="home-concepts__state">{c.state}</span>}</a></li>)}
       </ul>
     </nav>
   )}
@@ -231,7 +231,11 @@ const anatomy = [
   .home-concepts__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
   .home-concepts__title { font-size: var(--fs-md); }
   .home-concepts__sub { margin: 0; font-size: var(--fs-xs); color: var(--ink-2); letter-spacing: 0.02em; }
-  .home-concepts__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: var(--space-1) var(--space-4); margin-top: var(--space-2); border-top: 1px solid var(--rule); padding-top: var(--space-1); }
+  .home-concepts__list { container: concepts / inline-size; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); grid-auto-flow: row dense; gap: var(--space-1) var(--space-4); margin-top: var(--space-2); border-top: 1px solid var(--rule); padding-top: var(--space-1); }
+  /* 長い名前（高齢者総合機能評価（CGA）・薬剤・ポリファーマシー）は一つの欄に収まらず語の途中や「・」で折り返すため、2欄を使う。
+     空いた欄は後ろの短い名前で埋める（dense）。欄が2つ以上ある幅（9.5rem×2＋間隔）のときだけ広げる。
+     画面幅の媒体条件ではなく一覧の幅で判定する（文字を200%に拡大すると1列になるため。媒体条件の rem は拡大に追従しない） */
+  @container concepts (min-width: 21rem) { .home-concepts__item--wide { grid-column: span 2; } }
   /* 下線は名前だけに付け、状態（目次は準備中）には付けない */
   .home-concepts__list a { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: 44px; font-weight: 700; word-break: auto-phrase; text-decoration: none; }
   .home-concepts__name { text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }

@@ -17,6 +17,13 @@ for (const width of [320, 390, 720, 1440]) {
       expect(r.violations.map((v) => `${p}: ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
     }
     await page.goto('/');
+    // トップの「基本概念・基準を引く」：領域の名前を折り返さない（長い名前は2欄を使う。2026-12-06）
+    // 名前は flex の子（ブロック）なので、文字の範囲（Range）の行の数で数える
+    const wrapped = await page.locator('.home-concepts__name').evaluateAll((els) => els.filter((e) => {
+      const r = document.createRange(); r.selectNodeContents(e);
+      return new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size > 1;
+    }).map((e) => e.textContent));
+    expect(wrapped, 'concept names on one line').toEqual([]);
     await page.keyboard.press('Tab');
     await expect(page.locator(':focus')).toHaveText('本文へ移動');
     await page.keyboard.press('Enter');
