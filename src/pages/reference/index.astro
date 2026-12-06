@@ -41,7 +41,7 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
       <section class="ref-cluster" id={cluster.id} aria-labelledby={`h-${cluster.id}`}>
         <div class="ref-cluster__head">
           <ThemeGlyph name={cluster.id} class="ref-cluster__glyph" />
-          <h2 id={`h-${cluster.id}`}>{pages.some((p) => p.asset) ? <a href={`/reference/${cluster.id}/`}>{cluster.name}</a> : cluster.name}</h2>
+          <h2 id={`h-${cluster.id}`}>{pages.some((p) => p.asset) ? <a class="arrow-link" href={`/reference/${cluster.id}/`}>{cluster.name}</a> : cluster.name}</h2>
           <p lang="en" class="ref-cluster__en">{cluster.name_en}</p>
           <p class="ref-cluster__scope">{cluster.scope}</p>
           {!pages.some((p) => p.asset) && <p class="ref-cluster__all">すべてのページを監修中</p>}
@@ -80,7 +80,7 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
         <ul>{uncatalogued.map((p) => <li><a href={p.path}>{p.asset.title}</a>（{p.asset.slug}）</li>)}</ul>
       </section>
     )}
-    <p class="ref-index__note">このサイトの解説は、個々の患者さんの診療判断の代わりにはなりません。基準をどう当てはめるかは、原典と診療の状況に基づいて判断してください。<a href="/methods/">確認方法を読む</a></p>
+    <p class="ref-index__note text-links">このサイトの解説は、個々の患者さんの診療判断の代わりにはなりません。基準をどう当てはめるかは、原典と診療の状況に基づいて判断してください。<a href="/methods/">確認方法を読む</a></p>
   </div>
 </Base>
 <style>
@@ -117,7 +117,8 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
   .ref-planned__list { display: grid; gap: 0; }
   @media (min-width: 48rem) { .ref-planned__list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); } }
   .ref-planned__list li { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); scroll-margin-top: var(--space-4); }
-  .ref-planned__list li:target strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+  /* トップから #id で来た領域：下線ではなく、柱の色の縦線と面で示す（下線はリンクと紛れる） */
+  .ref-planned__list li:target { background: var(--paper-raised); box-shadow: inset 3px 0 var(--sage); padding-left: var(--space-3); }
   .ref-planned__list span { font-size: var(--fs-sm); color: var(--ink-2); }
   .ref-index__note { font-size: var(--fs-sm); color: var(--ink-2); margin-top: var(--space-5); }
 </style>
