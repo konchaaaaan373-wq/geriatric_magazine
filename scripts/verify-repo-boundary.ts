@@ -8,7 +8,7 @@
  * - 研究の下書き（work-clinical/1）・自己検証（work-quality/1）・記事の下書き（article-manifest.json、articles/ の Markdown、受け渡しの front matter を持つ Markdown）・
  *   drafts:prepare の抄録（abstracts.json）、訳題・テーマ解説・記事の AI 下書き（topic_pages・title_translations）は非公開の受け渡し（ADR-0015・0016）。
  *   模式データ（data/specimen/ と tests/）だけを許し、そこでは実在の PMID・DOI を拒否する（架空の PMID は 99,000,000 以上、DOI は試験用の接頭辞 10.5555）
- * - 私的な出力先（private-reference/ reference-review-output/ review-output/ specimen-out/ dist-specimen*）・DB のダンプ・.env を管理しない
+ * - 私的な出力先（private-note-drafts/ private-reference/ reference-review-output/ review-output/ specimen-out/ dist-specimen*）・DB のダンプ・.env を管理しない
  * - 接続文字列・API キーらしき文字列を入れない（.env.example の書式例は許す）
  */
 import { execFileSync } from 'node:child_process';
@@ -21,7 +21,7 @@ export { SPECIMEN_PMID_MIN };
 
 export interface BoundaryViolation { file: string; rule: string; detail: string }
 
-const PRIVATE_PATHS = [/^private-reference\//, /^private-work-import\//, /^data\/work-import\//, /^reference-review-output\//, /^review-output\//, /^specimen-out\//, /^dist-specimen/, /^backups\//, /^data\/snapshots\//];
+const PRIVATE_PATHS = [/^private-note-drafts\//, /^private-reference\//, /^private-work-import\//, /^data\/work-import\//, /^reference-review-output\//, /^review-output\//, /^specimen-out\//, /^dist-specimen/, /^backups\//, /^data\/snapshots\//];
 const DUMP = /\.(dump|backup|sql\.gz|pgdump)$/i;
 const SECRETS: [string, RegExp][] = [
   // 試験用のローカル DB（127.0.0.1 / localhost、CI のサービスコンテナ）は除く
@@ -83,6 +83,8 @@ export function checkFile(file: string, text: string | null): BoundaryViolation[
     add('unreviewed-editorial-draft', 'AI drafts of translations, topic pages and articles belong in the private handoff (private-work-import/editorial-drafts.json), not the public repository');
   }
   // drafts:prepare が下書きの隣に書く PubMed の抄録（内部利用だけの許可。ADR-0015）
+  // note への投稿前の下書き（npm run note -- draft の管理用の情報。ADR-0018）は置き場の名前に頼らず形式で判定する
+  if (/"schema"\s*:\s*"note-draft\/1"/.test(text) && !file.startsWith('tests/') && file !== 'pipeline/note.ts') add('note-draft-tracked', 'note drafts (npm run note -- draft) stay out of the public repository until posted; record posts in data/note/ledger.json');
   if (/(^|\/)abstracts\.json$/.test(file) && !file.startsWith('tests/')) add('abstracts-tracked', 'PubMed abstracts (drafts:prepare output) are for internal use only and must not be committed');
   // 模式データ：data/specimen/ の全ファイルと、tests/ にある下書きの形式のファイルは、架空の識別子だけを使う
   if (file.startsWith('data/specimen/') || (specimen && (DRAFT_SCHEMA.test(text) || articleDraft))) {

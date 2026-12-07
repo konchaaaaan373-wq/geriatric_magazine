@@ -5,6 +5,8 @@ node_modules/
 /private-work-import/
 /data/work-import/
 /reference-review-output/
+# note への投稿前の下書き（npm run note -- draft の出力）。投稿前の文章は公開リポジトリに入れない（ADR-0018）
+/private-note-drafts/
 dist/
 .astro/
 perf-out/
