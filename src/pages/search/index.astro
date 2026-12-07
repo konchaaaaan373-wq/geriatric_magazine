@@ -119,7 +119,9 @@ const kinds = KIND_ORDER.filter((k) => countOf[k] > 0);
       sec.append(ol);
       if (g.kind === 'evidence') {
         const more = el('p', 'site-group__more');
-        more.append(link(`/evidence/?q=${encodeURIComponent(q)}`, g.total > g.items.length ? `研究一覧で${nf(g.total)}件すべてを見る・条件で絞り込む` : '研究一覧で条件を加えて絞り込む'));
+        const toList = link(`/evidence/?q=${encodeURIComponent(q)}`, g.total > g.items.length ? `研究一覧で${nf(g.total)}件すべてを見る・条件で絞り込む` : '研究一覧で条件を加えて絞り込む');
+        toList.className = 'arrow-link'; // 一覧へ送るリンクは矢印の印（下線の文字リンクは使わない）
+        more.append(toList);
         sec.append(more);
       } else if (all && g.total > g.items.length) {
         const b = el('button', 'button button--ghost site-group__expand', `${KIND_LABEL[g.kind]}の${nf(g.total)}件をすべて表示`) as HTMLButtonElement;

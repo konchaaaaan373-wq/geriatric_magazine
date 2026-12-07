@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Body from '../../components/Body.astro';
 import Status from '../../components/Status.astro';
+import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import { evidenceList, topicList, articleList, isPreview, isDesignSpecimen } from '../../lib/data';
 import { fieldText } from '../../lib/evidence-compare';
 import { DATA_STATUS_LABEL, FIELD_LABEL, LANG_LABEL, TRANSLATION_LABEL, formatEstimate, formatPartialDateJa, verifiedLabel } from '../../lib/labels';
@@ -20,7 +21,7 @@ const topics = topicList().filter((t) => e.topics.includes(t.topic_id));
 const articles = articleList().filter((a) => e.related_articles.includes(a.asset_id));
 const sameTopic = evidenceList().filter((x) => x.evidence_id !== e.evidence_id && x.topics.some((t) => e.topics.includes(t))).slice(0, 5);
 // 研究と Reference を相互に接続する：研究のテーマに対応するクラスタの、このチャネルにあるページ（ADR-0013）
-const referenceLinks = clusterForTopicIds(e.topics).flatMap((c) => clusterPages(c).filter((p) => p.asset).map((p) => ({ path: p.path, title: p.page.title }))).slice(0, 6);
+const referenceLinks = clusterForTopicIds(e.topics).flatMap((c) => clusterPages(c).filter((p) => p.asset).map((p) => ({ path: p.path, title: p.page.title, cluster: c.id }))).slice(0, 6);
 const ids = Object.fromEntries(e.identifiers.map((i) => [i.type, i]));
 const primaryLink = ids['doi']?.url ?? ids['pmid']?.url ?? null;
 
@@ -116,7 +117,7 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
               <strong>{o.name}</strong>
               {locatorText(o, 'note') && <p>{locatorText(o, 'note')}</p>}
               {locatorText(o, 'section') && <p>原文位置：{locatorText(o, 'section')}</p>}
-              {/^https:\/\//.test(locatorText(o, 'source_url')) && <a href={locatorText(o, 'source_url')}>この数値の出典</a>}
+              {/^https:\/\//.test(locatorText(o, 'source_url')) && <a class="arrow-link" href={locatorText(o, 'source_url')}>この数値の出典</a>}
             </li>)}</ul>
           </div>}
         </section>
@@ -165,7 +166,7 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
         </section>
         <section>
           <h2>識別子と原文</h2>
-          <ul class="ids">
+          <ul class="ids title-list">
             {e.identifiers.map((i) => (
               <li><span class="ids__type">{i.type.toUpperCase()}</span> {i.url ? <a href={i.url} rel="noopener">{i.value}</a> : i.value}</li>
             ))}
@@ -173,12 +174,12 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
         </section>
         <section>
           <h2>テーマ</h2>
-          <ul class="plain">{topics.map((t) => <li><a href={`/topics/${t.topic_id}/`}>{t.name_ja}</a></li>)}</ul>
+          <ul class="plain glyph-links">{topics.map((t) => <li><a class="glyph-link" href={`/topics/${t.topic_id}/`}><ThemeGlyph name={t.topic_id} /><span>{t.name_ja}</span></a></li>)}</ul>
         </section>
         {referenceLinks.length > 0 && (
           <section>
             <h2>関連する基本概念・基準</h2>
-            <ul class="plain">{referenceLinks.map((x) => <li><a href={x.path}>{x.title}</a></li>)}</ul>
+            <ul class="plain glyph-links">{referenceLinks.map((x) => <li><a class="glyph-link" href={x.path}><ThemeGlyph name={x.cluster} /><span>{x.title}</span></a></li>)}</ul>
           </section>
         )}
         <section>
@@ -199,13 +200,13 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
     {articles.length > 0 && (
       <section class="related" aria-labelledby="h-articles">
         <h2 id="h-articles"><span class="kicker kicker--public kicker--inline">一般向け</span>この研究に関連する読みもの</h2>
-        <ul class="plain">{articles.map((a) => <li><a href={`/learn/${a.slug}/`}>{a.title}</a> <Status status={a.editorial_status} /></li>)}</ul>
+        <ul class="plain title-list">{articles.map((a) => <li><a href={`/learn/${a.slug}/`}>{a.title}</a> <Status status={a.editorial_status} /></li>)}</ul>
       </section>
     )}
     {sameTopic.length > 0 && (
       <section class="related" aria-labelledby="h-same">
         <h2 id="h-same">同じテーマの研究</h2>
-        <ul class="plain">{sameTopic.map((x) => <li><a href={`/evidence/${x.evidence_id}/`}>{x.title_ja?.text ?? x.title_original}</a> <span class="small muted">{x.design?.label_ja}</span></li>)}</ul>
+        <ul class="plain title-list">{sameTopic.map((x) => <li><a href={`/evidence/${x.evidence_id}/`}>{x.title_ja?.text ?? x.title_original}</a> <span class="small muted">{x.design?.label_ja}</span></li>)}</ul>
       </section>
     )}
   </article>
@@ -213,6 +214,7 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
 
 <style>
   .crumbs { font-size: var(--fs-sm); padding-top: var(--space-4); color: var(--ink-2); }
+  .crumbs a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
   .ev__head { padding: var(--space-4) 0 var(--space-5); border-bottom: 2px solid var(--section-line); }
   .ev__title { font-size: var(--fs-xl); line-height: 1.5; max-width: 52rem; margin-bottom: var(--space-2); }
   .ev__original { margin: 0 0 var(--space-3); color: var(--ink-2); max-width: 52rem; line-height: 1.55; }
@@ -252,6 +254,11 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
   .meta dd { margin: 0; }
   .ids, .plain { list-style: none; margin: 0; padding: 0; }
   .ids li, .plain li { padding: var(--space-1) 0; }
+  /* 挿絵リンク（テーマ・基本概念の領域）は札を縦に並べる */
+  .glyph-links { display: grid; gap: var(--space-2); justify-items: start; }
+  .glyph-links li { padding: 0; }
+  /* 識別子（DOI など）は長い英数字の続きなので、狭い画面では途中で折り返す */
+  .ids a { overflow-wrap: anywhere; }
   .ids__type { display: inline-block; min-width: 3.5em; font-size: var(--fs-xs); font-weight: 700; color: var(--ink-2); }
   .small { font-size: var(--fs-sm); }
   .tnum { font-variant-numeric: tabular-nums; }

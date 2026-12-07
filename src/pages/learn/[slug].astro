@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import Body from '../../components/Body.astro';
 import Status from '../../components/Status.astro';
 import { articleList, evidenceById, topicById, isPreview, isDesignSpecimen } from '../../lib/data';
@@ -27,10 +28,10 @@ const jsonLd = [breadcrumbJsonLd(crumbs), articleJsonLd({ asset: a, path, descri
   <article class="wrap article">
     <Breadcrumbs items={crumbs} />
     <header class="article__head">
-      <p class="kicker kicker--public">一般向け{topic && <> ・<a href={`/topics/${topic.topic_id}/`}>{topic.name_ja}</a></>}</p>
+      <p class="kicker kicker--public">一般向け{topic && <> ・<a class="kicker__topic" href={`/topics/${topic.topic_id}/`}><ThemeGlyph name={topic.topic_id} /><span>{topic.name_ja}</span></a></>}</p>
       <h1>{a.title}</h1>
       {a.dek && <p class="article__dek">{a.dek}</p>}
-      {evidence.length > 0 && <p class="article__source-link"><a href="#h-basis">参照した研究・原著へのリンク</a></p>}
+      {evidence.length > 0 && <p class="article__source-link"><a class="arrow-link" href="#h-basis">参照した研究・原著へのリンク</a></p>}
       <p class="byline">
         <Status status={a.editorial_status} />
         {a.created_by_kind === 'ai' && <span class="status">{a.human_approved ? 'AIの下書きを人が確認・承認' : 'AIによる下書き'}</span>}
@@ -57,14 +58,14 @@ const jsonLd = [breadcrumbJsonLd(crumbs), articleJsonLd({ asset: a, path, descri
         <h2 id="h-basis">この記事が参照した研究</h2>
       </div>
       {evidence.length > 0 ? (
-        <ul class="plain-list basis-list">
+        <ul class="plain-list basis-list title-list">
           {evidence.map((e) => {
             const source = primarySource(e.identifiers);
             return (
             <li>
               <a href={`/evidence/${e.evidence_id}/`}>{e.title_ja?.text ?? e.title_original}</a>
               <span class="basis-list__meta">{e.design?.label_ja ?? '研究デザイン未分類'}・{e.journal_abbr ?? e.journal}</span>
-              {source && <a class="basis-list__source" href={source.href}>{source.label}</a>}
+              {source && <a class="basis-list__source arrow-link" href={source.href}>{source.label}</a>}
             </li>
           ); })}
         </ul>
@@ -73,6 +74,9 @@ const jsonLd = [breadcrumbJsonLd(crumbs), articleJsonLd({ asset: a, path, descri
   </article>
 </Base>
 <style>
+  /* テーマへの挿絵リンク（図像＋名前。下線は付けない） */
+  .kicker__topic { display: inline-flex; align-items: center; gap: 0.25em; min-height: 24px; }
+  .kicker__topic .glyph { flex: none; width: 1.3em; height: 1.3em; color: var(--sage); }
   .article__head { padding: var(--space-6) 0 var(--space-5); max-width: var(--measure); }
   .article h1 { font-family: var(--font-serif); font-size: var(--fs-2xl); line-height: 1.4; }
   .article__dek { font-size: var(--fs-md); color: var(--ink-2); margin: var(--space-3) 0 0; }

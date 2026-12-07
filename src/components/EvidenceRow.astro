@@ -34,5 +34,5 @@ const source = primarySource(e.identifiers);
     {e.title_ja && e.title_ja.status === 'ai_draft' && <span class="status">訳題はAI下書き</span>}
     {e.retracted && <span class="status status--warn">撤回</span>}
   </p>
-  {source && <p class="ev-row__source"><a href={source.href}>{source.label}</a></p>}
+  {source && <p class="ev-row__source"><a class="arrow-link" href={source.href}>{source.label}</a></p>}
 </li>

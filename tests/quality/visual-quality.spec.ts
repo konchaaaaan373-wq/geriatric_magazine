@@ -47,6 +47,75 @@ test('text enlarged to 200% keeps the home and search readable without horizonta
   }
 });
 
+// トップの「基本概念・基準を引く」（2026-12-06）：名前は一行（一覧の幅より長い名前だけが欄の中で折り返す）。
+// 並びは文書の順のまま（見た目・キーボード・読み上げで同じ）。欄は一覧から、札（このサイトの重点）は画面からはみ出さない。
+// 幅は 320〜1440px を 4px ごとに見る（主な幅の4つだけでは、欄の数が変わる境目の 360px 前後の折り返しを見逃した）
+test('home concept names stay on one line, in document order, inside the list', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const inspect = () => page.locator('.home-concepts__list').evaluate((list) => {
+    const lr = list.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const items = [...list.children].map((li, i) => {
+      const name = li.querySelector('.home-concepts__name')!;
+      // 名前は flex の子（ブロック）なので、文字の範囲（Range）の行の数で数える
+      const r = document.createRange(); r.selectNodeContents(name);
+      const lines = new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size;
+      const b = li.getBoundingClientRect();
+      return { i, name: name.textContent ?? '', lines, top: Math.round(b.top), left: b.left, right: b.right };
+    });
+    const visual = [...items].sort((a, b) => a.top - b.top || a.left - b.left).map((x) => x.i);
+    const badges = [...document.querySelectorAll('.anatomy__badge')].map((e) => e.getBoundingClientRect().right);
+    return {
+      wrapped: items.filter((x) => x.lines > 1).map((x) => x.name),
+      outOfOrder: visual.some((v, k) => v !== k),
+      overflow: items.filter((x) => x.right > lr.right + 0.5 || x.left < lr.left - 0.5).map((x) => x.name),
+      badgeOverflow: badges.some((r) => r > vw + 0.5),
+    };
+  });
+  for (let width = 320; width <= 1440; width += 4) {
+    await page.setViewportSize({ width, height: 844 });
+    const r = await inspect();
+    expect(r, `${width}px`).toEqual({ wrapped: [], outOfOrder: false, overflow: [], badgeOverflow: false });
+  }
+  // 文字を200%に拡大：一覧の幅より長い名前は折り返してよいが、順と、はみ出さないことは同じ
+  await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+  for (const width of [320, 360, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const r = await inspect();
+    expect({ outOfOrder: r.outOfOrder, overflow: r.overflow, badgeOverflow: r.badgeOverflow }, `${width}px, text 200%`).toEqual({ outOfOrder: false, overflow: [], badgeOverflow: false });
+  }
+});
+
+// 下線つきの文字リンクは UI に使わない（2026-12-06 本人決定。docs/design/direction.md §5 の6「リンクの見せ方」）。
+// 下線が残ってよいのは本文の文中のリンク（.prose・.text-links・.page-head__lead・.note の中）だけ。挿絵リンク・矢印の印はそこでも下線なし。
+// 下線を外したまま目印のないリンク（色だけの文字）も失敗にする：挿絵リンク・矢印の印・太字・見出し・ナビ・パンくず・原典の番号（.cite）のどれか
+test(`links are glyph links, arrows or bold, and underlined only in running text (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
+  for (const p of [...pages, '/about/', '/corrections/', '/methods/', '/issues/', ...(specimen ? ['/issues/2026-11/'] : [])]) {
+    await page.goto(p);
+    // 検索結果は読み込み後に JS が描く。結果（または該当なし）が出てから調べる
+    if (p.includes('?q=')) await page.waitForFunction(() => /「/.test(document.getElementById('s-status')?.textContent ?? ''));
+    const bad = await page.evaluate(() => {
+      const runningText = '.prose, .text-links, .page-head__lead, .note';
+      const underlined = (el: Element) => getComputedStyle(el).textDecorationLine.includes('underline');
+      const label = (a: Element) => `${(a.textContent ?? '').trim().slice(0, 24)} (${a.parentElement?.className || a.parentElement?.tagName})`;
+      const links = [...document.querySelectorAll('a[href]')].filter((a) => a.getClientRects().length > 0);
+      const stray = links
+        .filter((a) => underlined(a) || [...a.querySelectorAll('*')].some(underlined))
+        .filter((a) => !a.closest(runningText) || a.matches('.glyph-link, .arrow-link'))
+        .map((a) => `下線：${label(a)}`);
+      const unmarked = links
+        .filter((a) => (a.textContent ?? '').trim() !== '' && !a.closest(runningText))
+        .filter((a) => !a.matches('.glyph-link, .arrow-link, .button, .section-head__more, .cite, .skip-link, .masthead'))
+        .filter((a) => !a.closest('h1, h2, h3, h4, nav, .crumbs'))
+        .filter((a) => Number(getComputedStyle(a).fontWeight) < 700)
+        .map((a) => `目印なし：${label(a)}`);
+      return [...stray, ...unmarked];
+    });
+    expect(bad, p).toEqual([]);
+  }
+});
+
 // 夜の配色（prefers-color-scheme: dark）も同じ WCAG 規則で確かめる（docs/design/direction.md：暖色の暗色）
 for (const width of [390, 1440]) {
   test(`${width}px dark scheme: WCAG rules (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {

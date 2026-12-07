@@ -531,13 +531,13 @@ export function clusterForTopic(topicId: string): ReferenceCluster[] {
 export function topicReferenceLinks(
   clusters: ReferenceCluster[],
   published: (c: ReferenceCluster) => { path: string; title: string }[],
-): { pages: { path: string; title: string }[]; catalog: { href: string; name: string }[] } {
+): { pages: { path: string; title: string }[]; catalog: { id: string; href: string; name: string }[] } {
   const pages: { path: string; title: string }[] = [];
-  const catalog: { href: string; name: string }[] = [];
+  const catalog: { id: string; href: string; name: string }[] = [];
   for (const c of clusters) {
     const p = published(c);
     if (p.length) pages.push(...p);
-    else if (c.stage === 'active') catalog.push({ href: `/reference/#${c.id}`, name: c.name });
+    else if (c.stage === 'active') catalog.push({ id: c.id, href: `/reference/#${c.id}`, name: c.name });
   }
   return { pages, catalog };
 }

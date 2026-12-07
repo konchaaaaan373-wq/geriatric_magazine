@@ -69,7 +69,7 @@ const showData = dataExportEnabled(isPreview, policy);
         <section id="operator">
           <h2>運営者と監修体制</h2>
           <dl class="org-profile">
-            {rows.map((r) => (<><dt>{r.label}</dt><dd>{r.value == null ? <span class="pending">未定（決まり次第、このページに掲載します）</span> : r.href ? <a href={r.href} {...(r.href.startsWith('https://') ? { rel: 'noopener' } : {})}>{r.value}</a> : r.value}</dd></>))}
+            {rows.map((r) => (<><dt>{r.label}</dt><dd>{r.value == null ? <span class="pending">未定（決まり次第、このページに掲載します）</span> : r.href ? <a class="arrow-link" href={r.href} {...(r.href.startsWith('https://') ? { rel: 'noopener' } : {})}>{r.value}</a> : r.value}</dd></>))}
           </dl>
           <p class="note">{org.medical_review.public_reviewers_note} 医学的内容は、人の監修と承認を経たものだけを公開します。</p>
         </section>
