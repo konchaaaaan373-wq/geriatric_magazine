@@ -1,5 +1,5 @@
 /**
- * Work の記事下書き（data/work-import/articles）と自己検証記録（data/work-import/quality-review.json）を、
+ * Work の記事下書き（受け渡しフォルダの articles/）と自己検証記録（quality-review.json）を、
  * 監修作業台で扱える形で共通DBに入れる。
  *
  * - 記事は AI 下書きの article 資産として入れる（created_by_kind='ai'、未承認）。人が作った現行版は上書きしない。
@@ -13,11 +13,12 @@ import type { Db, Tx } from '../db.ts';
 import { audit, withTx } from '../db.ts';
 import { createVersion, versionHash, type BodySection, type VersionInput } from '../editorial.ts';
 import { sha256 } from '../hash.ts';
-import { WORK_IMPORT_DIR } from './work-clinical.ts';
+import { ensureWorkAiRun, SPECIMEN_WORK_DIR } from './work-clinical.ts';
+import { aiRunNote, loadImportManifest, manifestInputKinds, type ImportManifest } from './work-manifest.ts';
 
 export const ARTICLE_TAG = 'work-articles/1';
 
-interface ManifestEntry { asset_id: string; audience: 'clinician' | 'public'; path: string; evidence_ids: string[] }
+export interface ManifestEntry { asset_id: string; audience: 'clinician' | 'public'; path: string; evidence_ids: string[] }
 interface Finding { id: string; pmid?: string; severity: string; source_urls?: string[]; locator?: string; observation: string; action: string }
 interface QualityReview {
   schema_version: string;
@@ -69,63 +70,96 @@ export function parseWorkArticle(md: string): ParsedArticle {
   return { title, sections: out, paragraphs, references };
 }
 
-async function pmidMap(db: Db | Tx): Promise<Map<string, string>> {
+export async function pmidMap(db: Db | Tx): Promise<Map<string, string>> {
   const r = await db.query<{ value_normalized: string; evidence_id: string }>(`SELECT value_normalized, evidence_id FROM identifiers WHERE id_type='pmid'`);
   return new Map(r.rows.map((x) => [x.value_normalized, x.evidence_id]));
 }
 
-async function ensureArticleAiRun(tx: Tx, hash: string): Promise<number> {
-  const note = `${ARTICLE_TAG} import (article drafts by the Work collaborator; model id not recorded)`;
-  const found = await tx.query<{ ai_run_id: string }>(`SELECT ai_run_id FROM ai_runs WHERE input_hash=$1 AND note=$2`, [hash, note]);
-  if (found.rows[0]) return Number(found.rows[0].ai_run_id);
-  const r = await tx.query<{ ai_run_id: string }>(
-    `INSERT INTO ai_runs (provider, model, purpose, input_hash, input_source_kinds, status, note)
-     VALUES ('work-session', 'not_recorded', 'draft_article', $1, $2, 'manual_session', $3) RETURNING ai_run_id`,
-    [hash, ['metadata', 'abstract'], note]);
-  return Number(r.rows[0]!.ai_run_id);
+/**
+ * 記事の AI 実行の記録の入力。入力の種類は同じフォルダの import-manifest.json から（以前は metadata/abstract の固定値で、
+ * 本文の指定箇所を読んだ原稿も「書誌・抄録だけ」と記録されていた）。manifest がなければ従来どおり書誌・抄録。
+ */
+export function articleAiRunInput(mds: string[], manifest: ImportManifest | undefined) {
+  return {
+    provider: manifest?.producer ?? 'work-session',
+    purpose: 'draft_article' as const,
+    hash: sha256(mds),
+    note: aiRunNote(ARTICLE_TAG, 'article drafts by the Work collaborator', manifest),
+    kinds: manifestInputKinds(manifest),
+  };
 }
 
-export interface WorkReviewImportResult { articles: number; articleVersions: number; issues: number; issuesSkippedClosed: number }
+/** 記事の根拠の研究（PMID → GME）。1件でも DB にない研究があれば例外（取込も --check も同じ） */
+export function articleEvidenceIds(m: ManifestEntry, pmids: Map<string, string>): string[] {
+  const ids = m.evidence_ids.map((e) => pmids.get(e.replace(/^ev-/, '')));
+  if (ids.some((x) => !x)) throw new Error(`${m.asset_id}: evidence ${m.evidence_ids.join(',')} not all imported`);
+  return ids as string[];
+}
 
-export async function importWorkArticles(db: Db, dir = WORK_IMPORT_DIR, actor = 'pipeline'): Promise<{ articles: number; articleVersions: number }> {
+/** 記事の AI 下書きの版の入力（取込と --check で同じものを使う） */
+export function articleVersion(m: ManifestEntry, md: string, evidenceIds: string[], aiRunId: number | null): VersionInput {
+  const a = parseWorkArticle(md);
+  return {
+    assetId: m.asset_id,
+    title: a.title,
+    dek: null,
+    body: a.sections,
+    extra: { origin: ARTICLE_TAG },
+    evidence: [...new Set(evidenceIds)].map((evidenceId) => ({ evidenceId, role: 'supports' as const })),
+    createdByKind: 'ai',
+    ...(aiRunId === null ? {} : { aiRunId }),
+  };
+}
+
+export interface WorkReviewImportResult extends WorkArticlesImportResult { issues: number; issuesSkippedClosed: number }
+export interface WorkArticlesImportResult {
+  articles: number;
+  articleVersions: number;
+  /** 記事の AI 実行の記録に残した入力の種類 */
+  inputSourceKinds: string[];
+  /**
+   * 本文は現行版と同じで、入力の種類だけが現行版の AI 実行と違う記事。版は作らない（承認や監修の状態を動かさない）。
+   * 過去の版の記録は書き換えない。作業台・監修では入力の種類の違いとして確かめる
+   */
+  inputHistoryOnly: string[];
+}
+
+export async function importWorkArticles(db: Db, dir = SPECIMEN_WORK_DIR, actor = 'pipeline'): Promise<WorkArticlesImportResult> {
   const manifest = JSON.parse(await readFile(join(dir, 'article-manifest.json'), 'utf8')) as ManifestEntry[];
+  const importManifest = await loadImportManifest(dir);
   const parsed = await Promise.all(manifest.map(async (m) => ({ m, md: await readFile(join(dir, m.path), 'utf8') })));
+  const run = articleAiRunInput(parsed.map((p) => p.md), importManifest);
   return withTx(db, async (tx) => {
-    const aiRunId = await ensureArticleAiRun(tx, sha256(parsed.map((p) => p.md)));
+    const { aiRunId } = await ensureWorkAiRun(tx, run);
     const pmids = await pmidMap(tx);
     let versions = 0;
+    const inputHistoryOnly: string[] = [];
     for (const { m, md } of parsed) {
-      const a = parseWorkArticle(md);
-      const evidenceIds = m.evidence_ids.map((e) => pmids.get(e.replace(/^ev-/, '')));
-      if (evidenceIds.some((x) => !x)) throw new Error(`${m.asset_id}: evidence ${m.evidence_ids.join(',')} not all imported`);
+      const evidenceIds = articleEvidenceIds(m, pmids);
       const topic = (await tx.query<{ topic_id: string }>(`SELECT topic_id FROM record_topics WHERE evidence_id=$1 ORDER BY topic_id LIMIT 1`, [evidenceIds[0]])).rows[0]?.topic_id ?? null;
-      const v: VersionInput = {
-        assetId: m.asset_id,
-        title: a.title,
-        dek: null,
-        body: a.sections,
-        extra: { origin: ARTICLE_TAG },
-        evidence: [...new Set(evidenceIds as string[])].map((evidenceId) => ({ evidenceId, role: 'supports' as const })),
-        createdByKind: 'ai',
-        aiRunId,
-      };
-      const cur = await tx.query<{ created_by_kind: string | null; content_hash: string | null }>(
-        `SELECT v.created_by_kind, v.content_hash FROM editorial_assets a LEFT JOIN asset_versions v ON v.version_id = a.current_version_id WHERE a.asset_id=$1`, [m.asset_id]);
+      const v = articleVersion(m, md, evidenceIds, aiRunId);
+      const cur = await tx.query<{ created_by_kind: string | null; content_hash: string | null; kinds: string[] | null }>(
+        `SELECT v.created_by_kind, v.content_hash, r.input_source_kinds AS kinds FROM editorial_assets a
+           LEFT JOIN asset_versions v ON v.version_id = a.current_version_id LEFT JOIN ai_runs r ON r.ai_run_id = v.ai_run_id
+          WHERE a.asset_id=$1`, [m.asset_id]);
       if (cur.rowCount === 0) {
         await tx.query(`INSERT INTO editorial_assets (asset_id, asset_kind, audience, slug, topic_id) VALUES ($1,'article',$2,$3,$4)`,
           [m.asset_id, m.audience === 'clinician' ? 'professional' : 'public', basename(m.path, '.md'), topic]);
-      } else if (cur.rows[0]!.created_by_kind === 'human' || cur.rows[0]!.content_hash === versionHash(v)) {
+      } else if (cur.rows[0]!.created_by_kind === 'human') {
+        continue;
+      } else if (cur.rows[0]!.content_hash === versionHash(v)) {
+        if (cur.rows[0]!.kinds && cur.rows[0]!.kinds.join() !== run.kinds.join()) inputHistoryOnly.push(m.asset_id);
         continue;
       }
       await createVersion(tx, v);
       versions++;
     }
-    await audit(tx, actor, 'work_articles_import', null, { articles: manifest.length, versions });
-    return { articles: manifest.length, articleVersions: versions };
+    await audit(tx, actor, 'work_articles_import', null, { articles: manifest.length, versions, input_source_kinds: run.kinds, input_history_only: inputHistoryOnly });
+    return { articles: manifest.length, articleVersions: versions, inputSourceKinds: run.kinds, inputHistoryOnly };
   });
 }
 
-export async function importWorkQualityReview(db: Db, dir = WORK_IMPORT_DIR, actor = 'pipeline'): Promise<{ issues: number; issuesSkippedClosed: number }> {
+export async function importWorkQualityReview(db: Db, dir = SPECIMEN_WORK_DIR, actor = 'pipeline'): Promise<{ issues: number; issuesSkippedClosed: number }> {
   const q = JSON.parse(await readFile(join(dir, 'quality-review.json'), 'utf8')) as QualityReview;
   if (q.schema_version !== 'work-quality/1') throw new Error(`unsupported quality review schema ${q.schema_version}`);
   if (q.not_human_medical_approval !== true) throw new Error('Work quality review must declare not_human_medical_approval: true');
@@ -153,7 +187,7 @@ export async function importWorkQualityReview(db: Db, dir = WORK_IMPORT_DIR, act
   });
 }
 
-export async function importWorkReview(db: Db, dir = WORK_IMPORT_DIR, actor = 'pipeline'): Promise<WorkReviewImportResult> {
+export async function importWorkReview(db: Db, dir = SPECIMEN_WORK_DIR, actor = 'pipeline'): Promise<WorkReviewImportResult> {
   const a = await importWorkArticles(db, dir, actor);
   const q = await importWorkQualityReview(db, dir, actor);
   return { ...a, ...q };

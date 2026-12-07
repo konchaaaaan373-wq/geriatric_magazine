@@ -98,3 +98,7 @@ GERIATRICS-BACKLOG-001 v1.1.0（2026-11-30、全86項目：第3節60項目と第
 | C12 | 正本DBから作った公開スナップショット（`meta.source=database`）を、セッション側で作り直せない。古い形式を読めることの試験がない | `publish-snapshot.ts`、ADR-0012 | Claude「開発戦略」 | 試験を追加（`tests/db/publish-path.test.ts`：後から足した項目のない古い形式でも公開ビルドが通る） |
 
 次の照合：大きな PR がまとまった時、または月に1回（O07）。
+
+## 追記（2026-12-01）：CI の不安定
+
+- CI の Node 24 の job で、V8 の異常終了（`Check failed: jit_page.has_value()`）が2回起きた（PR #34 の snapshot:publish、PR #42 の試作スナップショットの作成）。試験の失敗ではなく、再実行で合格した。`fail-fast: false` にして、片方の版の異常終了でもう片方の job が取り消されないようにした。続くようなら、actions/setup-node の Node 24 の版を固定するか、異常終了した手順だけを1回やり直す方法を検討する（試験は飛ばさない）

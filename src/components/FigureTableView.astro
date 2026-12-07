@@ -36,7 +36,7 @@ const capId = `cap-${t.id}`;
                   {c.lines.map((l, i) => (c.emphasis && (t.kind === 'comparison' || i === 0))
                     ? <strong class="ftable__value">{l}</strong>
                     : i === 0 && c.sourceKey && sourceNumber(c.sourceKey)
-                      ? <span><a href={`#src-${c.sourceKey}`}>[{sourceNumber(c.sourceKey)}]</a> {l}</span>
+                      ? <span><a class="ftable__cite" href={`#src-${c.sourceKey}`}>[{sourceNumber(c.sourceKey)}]</a> {l}</span>
                       : <span class:list={[i > 0 && 'sub']}>{l}</span>)}
                 </td>
               ))}
@@ -58,6 +58,8 @@ const capId = `cap-${t.id}`;
 </figure>
 
 <style>
+  /* 原典の番号へのリンク：下線の代わりに太字で、周りの文字と見分ける */
+  .ftable__cite { font-weight: 700; }
   .ftable { margin: var(--space-5) 0 0; }
   .ftable__cap { display: grid; gap: var(--space-1); margin-bottom: var(--space-2); }
   .ftable__title { font-weight: 700; font-size: var(--fs-md); }
@@ -87,7 +89,7 @@ const capId = `cap-${t.id}`;
     table, tbody, tr, th, td { display: block; width: 100%; }
     thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     tbody + tbody { margin-top: var(--space-3); }
-    .ftable__group th { padding: var(--space-2) 0 var(--space-1); border-bottom: 2px solid var(--rule-strong); background: transparent; }
+    .ftable__group th { padding: var(--space-2) 0 var(--space-1); border-bottom: 2px solid var(--section-line); background: transparent; }
     tr:not(.ftable__group) { border: 1px solid var(--rule); border-top: 0; padding: var(--space-2) var(--space-3); }
     tr:not(.ftable__group) > th { border-bottom: 1px solid var(--rule); padding: var(--space-1) 0 var(--space-2); }
     td { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); column-gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px dashed var(--rule); }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  REFERENCE_CLUSTERS, SPECIMEN_CLUSTER, breadcrumbs, catalogProblems, clusterById, comparisonsFor, editionNeighbours, findPage, pagePath, pageForSet, setForEdition,
+  PAGE_TYPE_LABEL, REFERENCE_CLUSTERS, SPECIMEN_CLUSTER, pageTypeLabel, topicReferenceLinks, breadcrumbs, catalogProblems, clusterById, comparisonsFor, editionNeighbours, findPage, pagePath, pageForSet, setForEdition,
   type ReferenceCluster,
 } from '../../pipeline/reference/catalog.ts';
 import { alignKey, comparisonFigure, criteriaFigure, figureTexts } from '../../pipeline/reference/figure-table.ts';
@@ -190,5 +190,49 @@ describe('svg text wrapping', () => {
     for (const l of lines) expect(textWidth(l, 15)).toBeLessThanOrEqual(200 + 15);
     expect(lines.join('')).toContain('Handgrip');
     expect(escapeXml('<a & "b">')).toBe('&lt;a &amp; &quot;b&quot;&gt;');
+  });
+});
+
+// UI-07（2026-12-02）：食形態分類・処方適正化基準・リスク層別化まで一律「診断基準」と表示していた
+describe('the use of each criteria page is shown, not a blanket "diagnostic criteria" label', () => {
+  const all = REFERENCE_CLUSTERS.flatMap((c) => c.pages);
+  const label = (id: string) => pageTypeLabel(all.find((p) => p.id === id)!);
+  it('every criteria page declares its use', () => {
+    const missing = all.filter((p) => p.type === 'criteria' && !p.criteria_kind).map((p) => p.id);
+    expect(missing).toEqual([]);
+    expect(all.filter((p) => p.type !== 'criteria' && p.criteria_kind)).toEqual([]);
+  });
+  it('diet texture classifications, prescribing criteria, risk stratification, guidelines and assessment methods are not called diagnostic criteria', () => {
+    expect(label('dysphagia-diet-2021')).toBe('食形態分類');
+    expect(label('dysphagia-iddsi')).toBe('食形態分類');
+    expect(label('medication-beers-2023')).toBe('処方適正化基準');
+    expect(label('medication-stopp-start-v3')).toBe('処方適正化基準');
+    expect(label('falls-risk-stratification')).toBe('リスク層別化');
+    expect(label('falls-ags-bgs-2010')).toBe('診療ガイドライン');
+    expect(label('delirium-cam')).toBe('評価ツール');
+    expect(label('sarcopenia-awgs-2025')).toBe('診断基準');
+    expect(label('malnutrition-glim')).toBe('診断基準');
+    expect(label('sarcopenia')).toBe(PAGE_TYPE_LABEL.overview);
+    expect(PAGE_TYPE_LABEL.criteria).toBe('基準・分類');
+  });
+});
+
+// UI-08：ある領域のページが公開されても、ほかの未公開の領域への案内（公開の目録）は消さない
+describe('topic links to Reference', () => {
+  const byId = (id: string) => REFERENCE_CLUSTERS.find((c) => c.id === id)!;
+  it('links published pages directly and still points unpublished domains to the public catalog', () => {
+    const clusters = [byId('sarcopenia'), byId('frailty'), byId('physical-function')];
+    const none = topicReferenceLinks(clusters, () => []);
+    expect(none.pages).toEqual([]);
+    expect(none.catalog.map((c) => c.href)).toEqual(['/reference/#sarcopenia', '/reference/#frailty', '/reference/#physical-function']);
+    // 挿絵リンクの図像（ThemeGlyph）を選ぶための領域ID
+    expect(none.catalog.map((c) => c.id)).toEqual(['sarcopenia', 'frailty', 'physical-function']);
+    const one = topicReferenceLinks(clusters, (c) => (c.id === 'sarcopenia' ? [{ path: '/reference/sarcopenia/awgs-2025/', title: 'AWGS 2025診断基準' }] : []));
+    expect(one.pages.map((p) => p.path)).toEqual(['/reference/sarcopenia/awgs-2025/']);
+    expect(one.catalog.map((c) => c.href)).toEqual(['/reference/#frailty', '/reference/#physical-function']);
+  });
+  it('never sends readers to the catalog of a domain that is only planned (no anchor on /reference/)', () => {
+    const planned = REFERENCE_CLUSTERS.find((c) => c.stage === 'planned')!;
+    expect(topicReferenceLinks([planned], () => []).catalog).toEqual([]);
   });
 });

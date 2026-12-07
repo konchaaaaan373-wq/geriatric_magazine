@@ -12,6 +12,9 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     strategy:
+      # Node 24 の V8 が稀に異常終了する（Check failed: jit_page.has_value()、2026-12-01 に2回）。片方の版の異常終了で
+      # もう片方を取り消さず、それぞれの結果を残す（試験は飛ばさない）
+      fail-fast: false
       matrix:
         node: ['22', '24']
     services:
@@ -46,8 +49,8 @@ jobs:
           npm run build
       - run: npm run test:db
       # DB から作ったスナップショットでも型検査・ビルドする（test:db の後は gm_test に種データが入っている）
-      # 最後に走る DB 試験のファイルは実行順で変わるため、e2e が前提にする Work の取込を明示的に入れる（冪等）
-      - run: npx tsx pipeline/cli.ts import-work && npx tsx pipeline/cli.ts snapshot public && npx tsx pipeline/cli.ts snapshot preview
+      # 最後に走る DB 試験のファイルは実行順で変わり、種データのない DB で終わることがあるため、移行・種データ・e2e が前提にする模式データの取込を明示的に入れる（いずれも冪等）
+      - run: npx tsx pipeline/cli.ts migrate && npx tsx pipeline/cli.ts seed && npx tsx pipeline/cli.ts import-work --specimen && npx tsx pipeline/cli.ts snapshot public && npx tsx pipeline/cli.ts snapshot preview
       - run: npm run check
       - run: SNAPSHOT_FILE=data/snapshots/public/snapshot.json npm run build
       - run: npm run build:preview

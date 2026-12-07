@@ -34,6 +34,8 @@ export interface IndexItem {
   c?: boolean;    // 要約は未承認だが、書誌カードは人の承認済み（ADR-0015）。旧索引では省略
   ai: boolean;    // 訳題がAI下書き
   x: boolean;     // 撤回
+  ld?: string;    // 掲載日時 ISO（docs/design/site-definition.md §4）。掲載の履歴があるものだけ
+  ldl?: string;   // 掲載日の表示（日本時間）
 }
 
 export interface Filters {
@@ -42,16 +44,20 @@ export interface Filters {
   design: string;
   year: string;
   lang: string;
-  sort: 'new' | 'old' | 'title';
+  sort: 'new' | 'old' | 'title' | 'listed';
 }
 
 /** 検索の対象文字列。c は区切りを除いた形（部分一致）、w は区切りを残した形（略語を語として当てる） */
 export interface SearchKeys { c: string; w: string }
 
+/** 任意の文字列から検索の対象文字列を作る（研究以外の索引：基本概念・読みもの・テーマでも使う） */
+export function textKeys(text: string): SearchKeys {
+  return { c: normalizeForSearch(text), w: text.normalize('NFKC').toLowerCase() };
+}
+
 /** 検索の対象文字列（正規化済み）。テーマ名を含める */
 export function searchKey(it: IndexItem, topicNames: Record<string, string> = {}): SearchKeys {
-  const text = [it.t, it.o, it.j, it.d, it.id, ...it.ids, ...it.tp.map((t) => topicNames[t] ?? '')].join(' ');
-  return { c: normalizeForSearch(text), w: text.normalize('NFKC').toLowerCase() };
+  return textKeys([it.t, it.o, it.j, it.d, it.id, ...it.ids, ...it.tp.map((t) => topicNames[t] ?? '')].join(' '));
 }
 
 /**
@@ -107,6 +113,9 @@ export function expandQuery(q: string, groups: SynonymGroups = SYNONYM_GROUPS): 
 
 const matches = (k: SearchKeys, t: Term) => (t.re ? t.re.test(k.w) : k.c.includes(t.s));
 
+/** 語ごとの候補（expandQuery の結果）をすべて満たすか。語と語は AND、候補どうしは OR */
+export const matchesTerms = (k: SearchKeys, terms: Term[][]): boolean => terms.every((alts) => alts.some((a) => matches(k, a)));
+
 export function filterAndSort(items: IndexItem[], f: Filters, keys?: Map<string, SearchKeys>, groups: SynonymGroups = SYNONYM_GROUPS, topicNames: Record<string, string> = {}): IndexItem[] {
   const terms = expandQuery(f.q, groups);
   const out = items.filter((it) => {
@@ -116,7 +125,7 @@ export function filterAndSort(items: IndexItem[], f: Filters, keys?: Map<string,
     if (f.lang && !it.lg.includes(f.lang)) return false;
     if (terms.length) {
       const key = keys?.get(it.id) ?? searchKey(it, topicNames);
-      if (!terms.every((alts) => alts.some((a) => matches(key, a)))) return false;
+      if (!matchesTerms(key, terms)) return false;
     }
     return true;
   });
@@ -124,6 +133,8 @@ export function filterAndSort(items: IndexItem[], f: Filters, keys?: Map<string,
     new: (a, b) => b.y.localeCompare(a.y) || a.id.localeCompare(b.id),
     old: (a, b) => a.y.localeCompare(b.y) || a.id.localeCompare(b.id),
     title: (a, b) => a.o.localeCompare(b.o, 'en'),
+    // 掲載が新しい順。掲載日のないものは後ろに、出版日の新しい順で
+    listed: (a, b) => (b.ld ?? '').localeCompare(a.ld ?? '') || b.y.localeCompare(a.y) || a.id.localeCompare(b.id),
   };
   return out.sort(cmp[f.sort]);
 }

@@ -4,6 +4,12 @@ const org = loadOrganization();
 const rows = profileRows(org);
 const correctionsRow = rows.find((r) => r.key === 'corrections')!;
 import Base from '../layouts/Base.astro';
+import policyJson from '../../data/site/data-policy.json';
+import { dataExportEnabled, type DataPolicy } from '../lib/data-export';
+import { isPreview } from '../lib/data';
+// 公開データ（/data/）は、作られるとき（利用条件が決まっている公開版か、試作版）だけ案内する
+const policy = policyJson as unknown as DataPolicy;
+const showData = dataExportEnabled(isPreview, policy);
 ---
 <Base title="理念と編集方針" section="about" description="老年医学マガジンの理念、編集方針、運営と監修の体制、訂正の方針。">
   <div class="wrap">
@@ -19,6 +25,7 @@ import Base from '../layouts/Base.astro';
           <li><a href="#status">表示する状態の意味</a></li>
           <li><a href="#operator">運営者と監修体制</a></li>
           <li><a href="#corrections">訂正と撤回の方針</a></li>
+          {showData && <li><a href="#data">公開データ</a></li>}
         </ol>
       </nav>
       <div class="prose">
@@ -32,7 +39,7 @@ import Base from '../layouts/Base.astro';
           <h2>誰に向けて書くか</h2>
           <p>読者を二つに分け、書き方を変えています。</p>
           <ul>
-            <li><strong>医療者向け（最新エビデンス）</strong>：医師、看護師などの医療職。研究デザイン、対象集団、結果と信頼区間、限界、高齢者への適用可能性を、原文に沿って示します。</li>
+            <li><strong>医療者向け（基本概念・基準、最新研究）</strong>：医師、看護師などの医療職。研究デザイン、対象集団、結果と信頼区間、限界、高齢者への適用可能性を、原文に沿って示します。</li>
             <li><strong>一般向け（読みもの）</strong>：高齢の家族がいる方、ご自身の健康が気になる方。専門用語を避け、研究で分かっていることと分かっていないことを区別して説明します。</li>
           </ul>
         </section>
@@ -62,7 +69,7 @@ import Base from '../layouts/Base.astro';
         <section id="operator">
           <h2>運営者と監修体制</h2>
           <dl class="org-profile">
-            {rows.map((r) => (<><dt>{r.label}</dt><dd>{r.value == null ? <span class="pending">未定（決まり次第、このページに掲載します）</span> : r.href ? <a href={r.href} rel="noopener">{r.value}</a> : r.value}</dd></>))}
+            {rows.map((r) => (<><dt>{r.label}</dt><dd>{r.value == null ? <span class="pending">未定（決まり次第、このページに掲載します）</span> : r.href ? <a class="arrow-link" href={r.href} {...(r.href.startsWith('https://') ? { rel: 'noopener' } : {})}>{r.value}</a> : r.value}</dd></>))}
           </dl>
           <p class="note">{org.medical_review.public_reviewers_note} 医学的内容は、人の監修と承認を経たものだけを公開します。</p>
         </section>
@@ -75,6 +82,21 @@ import Base from '../layouts/Base.astro';
             <li>{correctionsRow.value == null ? '誤りのご指摘の受付窓口は、運営体制とあわせて設置します。' : <>誤りのご指摘は、{correctionsRow.href ? <a href={correctionsRow.href} rel="noopener">{correctionsRow.value}</a> : correctionsRow.value}で受け付けます。</>}</li>
           </ul>
         </section>
+        {showData && (
+          <section id="data">
+            <h2>公開データ</h2>
+            <p>画面に出している研究の書誌と、人が原典と照合した項目を、版つきの JSON と CSV で配っています。画面に出していないものは含めません。</p>
+            <ul>
+              <li><a href="/data/index.json">目録（index.json）</a>：ファイルの一覧と版</li>
+              <li><a href="/data/evidence.json">研究（evidence.json）</a>・<a href="/data/evidence.csv">同じ内容の CSV（evidence.csv）</a></li>
+              <li><a href="/data/topics.json">テーマ（topics.json）</a></li>
+            </ul>
+            <p>どのファイルにも、版（生成日時と内容のハッシュ）を添えています。引用するときは、版と取得日を書いてください。</p>
+            <p>{policy.license
+              ? <>利用条件：<a href={policy.license.url} rel="license noopener">{policy.license.name}</a>。表示する名義は「{policy.attribution}」です。論文の題・著者名・雑誌名などの書誌は原著のものです。原著の本文や図表の権利は、それぞれの権利者にあります。</>
+              : <span class="pending">利用条件は未定です（試作版だけで形式を確かめています）。</span>}</p>
+          </section>
+        )}
       </div>
     </div>
   </div>
@@ -84,7 +106,7 @@ import Base from '../layouts/Base.astro';
   .org-profile dt { font-weight: 700; }
   .org-profile dd { margin: 0; }
   @media (max-width: 40rem) { .org-profile { grid-template-columns: 1fr; } .org-profile dd { margin-bottom: var(--space-2); } }
-  .about-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); border-top: 2px solid var(--rule-strong); padding-top: var(--space-4); }
+  .about-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); border-top: 2px solid var(--section-line); padding-top: var(--space-4); }
   @media (min-width: 60rem) { .about-grid { grid-template-columns: 14rem minmax(0, 1fr); gap: var(--space-7); } .toc { position: sticky; top: var(--space-4); align-self: start; } }
   .toc ol { margin: 0; padding-left: 1.4em; font-size: var(--fs-sm); }
   .toc li { padding: 0.2rem 0; }

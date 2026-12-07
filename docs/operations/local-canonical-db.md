@@ -39,7 +39,7 @@ DATABASE_URL=postgres://postgres:<パスワード>@127.0.0.1:5432/gm_canonical  
 ```sh
 npm run setup:local
 ```
-DB がなければ作り、移行・種データ・Work の研究と記事の取込・書誌カードの作成を行い、次にすることを表示します。
+DB がなければ作り、移行・種データ（書誌）・書誌カードの作成を行い、次にすることを表示します。研究の要約・記事の下書きは、Git 管理外の `private-work-import/` に置いてあるときだけ取り込みます（§8。試験用の模式データは正本DBに入れません）。
 
 ## 4. 自分を登録する（最初の1回）
 当面は自分ひとりが全役割を持ちます（2026-12-01 の決定。体制が増えたら役割を分けられます。ADR-0014）。ID は英数字の短い名前にします（例：`owner`）。氏名はリポジトリに入りません。
@@ -63,8 +63,16 @@ npm run review:serve -- --reviewer owner      # パスフレーズを入力し�
 - **要約・記事**：一覧から開き、数値を原著で照合 → 未確認事項を解決 → 提出 → チェックリストを確認して承認 → 公開（`npm run review -- publish <asset_id> owner`、またはまとめて `npm run review -- publish-approved owner`）。
 
 作業台はこの PC の中だけで動き、インターネットには出ません。
+公開の前に `npm run doctor -- --asset <asset_id>` で、作業台が起動しているか・公開用 PR の前提・承認済みで公開待ちの内容・ページごとの状態を確かめられます（`docs/review-workbench.md` の「公開の前の点検」）。
 
 ## 5.1 重要な研究を追加する
+候補を探すときは、テーマの検索式で PubMed の新しいガイドライン・系統的レビュー・メタ解析・ランダム化比較試験を一覧にします（PMID と書誌だけで、抄録は取りません。正本DBにある研究は除きます。DB は書き換えません）。
+
+```sh
+npm run find:pmid -- --topic frailty --topic cga --days 90 --limit 20 --live
+```
+順位は研究デザインと新しさだけで、重要性の判断ではありません。読む・載せる研究を選び、次の `add:pmid` で取り込みます。
+
 読みたい・載せたい研究の PMID がわかっていれば、その場で追加できます（定期実行ではありません）。抄録の取得許可（4.）の記録が必要です。
 
 ```sh
@@ -112,12 +120,29 @@ npm run backup                                # backups/ に保存（Git 管理�
 
 ## 8. AI の下書きを受け取る
 新しい研究の下書きを作るときは、`npm run drafts:prepare -- <非公開フォルダ> --live` で抄録と書誌を集め、[drafting-brief.md](drafting-brief.md) の規則で下書きします。
-要約・項目・結果の AI 下書きは、非公開の Google Drive で受け渡します（公開リポジトリに入れない）。リポジトリの外のフォルダに置いて取り込みます。
+要約・項目・結果の AI 下書きは、非公開の Google Drive で受け渡します（公開リポジトリに入れない。ADR-0016）。リポジトリの外のフォルダか、Git 管理外の `private-work-import/` に置いて取り込みます。
+`private-work-import/` に置いた下書きは、引数なしの `npm run import:work` と `npm run setup:local` が読みます（ないときは取り込みを飛ばします。試験用の模式データは正本DBに入れません）。
+
+以前リポジトリにあった Work の研究20件・記事6本（2026-12-02 に公開リポジトリから外した）を新しい PC で使うときは、履歴から `private-work-import/` に取り出せます。履歴を書き換える（公開リポジトリから消す）場合は、**その前に**このフォルダを非公開の Drive に写しておいてください。書き換えた後はこのコマンドが使えません。
+
+```sh
+mkdir -p private-work-import && git archive 80f4350 data/work-import | tar -x --strip-components=2 -C private-work-import
+```
+訳題・テーマ解説・記事の AI 下書き（以前の `data/seed/editorial.json`）も同じフォルダに取り出します。`npm run setup:local` と `npm run seed` は、このファイルがあるときだけ登録します。
+
+```sh
+git show 74d9140:data/seed/editorial.json > private-work-import/editorial-drafts.json
+```
+
+```sh
+npm run import:work -- ~/private/work-import-YYYYMMDD/ --check
+```
+まず `--check` で、DB に何も書かずに取込の結果を確かめます（研究ごとの追加・更新・人の照合済みで飛ばす件数、取込元から消えた未照合の結果＝削除候補、要約・記事の版の扱い、AI 実行の入力の種類）。削除候補があるときは、名前を確かめて残す（`--keep-stale`）か消す（`--remove-stale`）かを付けないと取り込みません。
 
 ```sh
 npm run import:work -- ~/private/work-import-YYYYMMDD/
 ```
-取り込んだ下書きは「下書き（未監修）」として作業台に並びます。公開には人の照合と承認が必要です。
+取り込んだ下書きは「下書き（未監修）」として作業台に並びます。公開には人の照合と承認が必要です。同じフォルダをもう一度取り込んでも変わりません（`--check` がすべて「変更なし」になります）。
 
 ## 9. 困ったとき
 - **PostgreSQL に接続できない**：PostgreSQL が起動しているか（macOS：`brew services list`）、`.env` のユーザー・パスワード・ポートを確かめる。

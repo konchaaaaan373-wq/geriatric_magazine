@@ -12,7 +12,7 @@
 **現状**：非公開の試作。人の監修者が未定のため、公開版（public）の研究・記事は0件。試作版（preview）は PubMed の書誌21件と、AIによる下書き（未監修）を表示する。
 
 ## 役割分担
-サイト本体・共通データ仕様・技術基盤の統合は Claude Code が担当します。Work の収集コネクター（`pipeline/collect/`）、検証データ（`data/work-import/`）、テスト等への修正は独立ブランチの PR で提案し、統合前に確認します（ADR-0009）。
+サイト本体・共通データ仕様・技術基盤の統合は Claude Code が担当します。Work の収集コネクター（`pipeline/collect/`）、検証データ（模式データ `data/specimen/work-import/`。実研究の下書きは非公開の受け渡し：ADR-0016）、テスト等への修正は独立ブランチの PR で提案し、統合前に確認します（ADR-0009）。
 
 現在は開発段階です。本番公開、ドメイン購入、有料契約、定期ジョブの本稼働は別途承認が必要です。患者情報、秘密情報、個人用の運用文書をこのリポジトリに含めません。
 
@@ -41,6 +41,9 @@ npm run dev                   # http://localhost:4321（preview チャネル）
 
 ## ビルドと検査
 ```sh
+npm run gate                  # 完了の定義（境界検査・型・単体・DB・公開ビルド）を1段1行で。--e2e で画面も。ログは .cache/gate/
+npm run brief                 # 作業開始時の確認：main との差・開いている PR と同じファイルの変更・CI
+npm run ci:status             # いまのコミットの CI の結果を1件1行で。失敗した job は失敗した段の原因の行だけ
 npm run check                 # Astro + TypeScript の型検査
 npm run build                 # 公開版を dist/ に生成し、漏えい検査まで実行
 npm run build:preview         # 試作版を dist-preview/ に生成（アクセス制限のある場所にだけ置く）

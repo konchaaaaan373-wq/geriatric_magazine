@@ -1,0 +1,99 @@
+{
+  "schema_version": "work-quality/1",
+  "checked_on": "2026-12-02",
+  "review_kind": "self_verification",
+  "specimen": true,
+  "not_human_medical_approval": true,
+  "evidence": [
+    {
+      "evidence_id": "ev-99900001",
+      "pmid": "99900001",
+      "findings": [
+        {
+          "id": "Q-SPEC-REGISTER",
+          "pmid": "99900001",
+          "severity": "registration",
+          "source_urls": [
+            "https://example.org/specimen/99900001"
+          ],
+          "locator": "模式 Methods",
+          "observation": "【模式】架空の指摘（試験用）",
+          "action": "【模式】公開前に原典で確認する（試験用）"
+        }
+      ]
+    },
+    {
+      "evidence_id": "ev-99900002",
+      "pmid": "99900002",
+      "findings": [
+        {
+          "id": "Q-SPEC-CI",
+          "pmid": "99900002",
+          "severity": "interval",
+          "source_urls": [
+            "https://example.org/specimen/99900002"
+          ],
+          "locator": "模式 Methods",
+          "observation": "【模式】架空の指摘（試験用）",
+          "action": "【模式】公開前に原典で確認する（試験用）"
+        }
+      ]
+    },
+    {
+      "evidence_id": "ev-99900003",
+      "pmid": "99900003",
+      "findings": [
+        {
+          "id": "Q-SPEC-NOTICE-3",
+          "pmid": "99900003",
+          "severity": "integrity",
+          "source_urls": [
+            "https://example.org/specimen/99900003"
+          ],
+          "locator": "模式 Methods",
+          "observation": "【模式】架空の指摘（試験用）",
+          "action": "【模式】公開前に原典で確認する（試験用）"
+        }
+      ]
+    },
+    {
+      "evidence_id": "ev-99900004",
+      "pmid": "99900004",
+      "findings": [
+        {
+          "id": "Q-SPEC-NOTICE-4",
+          "pmid": "99900004",
+          "severity": "integrity",
+          "source_urls": [
+            "https://example.org/specimen/99900004"
+          ],
+          "locator": "模式 Methods",
+          "observation": "【模式】架空の指摘（試験用）",
+          "action": "【模式】公開前に原典で確認する（試験用）"
+        }
+      ]
+    },
+    {
+      "evidence_id": "ev-99900005",
+      "pmid": "99900005",
+      "findings": [
+        {
+          "id": "Q-SPEC-ANALYSIS",
+          "pmid": "99900005",
+          "severity": "analysis_population",
+          "source_urls": [
+            "https://example.org/specimen/99900005"
+          ],
+          "locator": "模式 Methods",
+          "observation": "【模式】架空の指摘（試験用）",
+          "action": "【模式】公開前に原典で確認する（試験用）"
+        }
+      ]
+    }
+  ],
+  "articles": [],
+  "known_unresolved_source_conflicts": [
+    "Q-SPEC-CI"
+  ],
+  "source_policy_urls": []
+}

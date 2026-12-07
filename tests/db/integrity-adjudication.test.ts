@@ -16,8 +16,8 @@ import { addHumanReviewer, freshDb } from './helpers.ts';
 let db: Db;
 let work: WorkImportResult;
 let rev: string;
-const OPERAM = '34257088';
-const SENATOR = '32484850';
+const OPERAM = '99900003'; // 模式データ（架空の研究。ADR-0016）：訂正の候補あり
+const SENATOR = '99900004'; // 模式データ：訂正の候補あり
 const ev = (pmid: string) => work.evidence[pmid]!;
 const noticeOf = async (id: string) =>
   Number((await db.query(`SELECT integrity_id FROM integrity_events WHERE evidence_id=$1 AND kind='correction' ORDER BY integrity_id LIMIT 1`, [id])).rows[0].integrity_id);
@@ -149,7 +149,7 @@ describe('reopening a notice', () => {
 
 describe('retractions', () => {
   it('a resolved retraction keeps the study out of the public channel', async () => {
-    const id = ev('28898390');
+    const id = ev('99900001');
     const a = `summary-${id}`;
     const iid = await recordIntegrityCandidate(db, id, 'retraction', 'test', '合成の撤回通知');
     await resolveIntegrity(db, iid, rev, '合成：撤回を確認し、要約を取り下げる');

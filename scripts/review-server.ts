@@ -9,7 +9,8 @@
  * - 変更の操作は POST だけ。起動ごとの CSRF トークンと Origin を確かめる。
  * - 正本DB（DATABASE_URL）に直接書く。承認・公開の最終的な強制は DB トリガが行う。
  */
-import { spawnRunner, type Runner } from '../pipeline/review/publish-run.ts';
+import { parseSetQuery, renderReviewSet, reviewSet } from '../pipeline/review/review-set.ts';
+import { spawnRunner, tailOf, type Runner } from '../pipeline/review/publish-run.ts';
 import { publishToPr, type PublishPrResult } from '../pipeline/review/publish-pr.ts';
 import { renderPublish } from '../pipeline/review/render-publish.ts';
 import { renderMetrics } from '../pipeline/review/render-metrics.ts';
@@ -115,6 +116,7 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
           return send(res, 200, renderQueue(ctx, { ...(await reviewQueue(db)), concepts: await conceptQueue(db), cardsWaiting }));
         }
         if (url.pathname === '/cards') return send(res, 200, renderCards(ctx, await cardQueue(db)));
+        if (url.pathname === '/set') return send(res, 200, renderReviewSet(ctx, await reviewSet(db, parseSetQuery(url))));
         if (url.pathname === '/metrics') return send(res, 200, renderMetrics(ctx, await reviewMetrics(db)));
         if (url.pathname === '/integrity') {
           const all = url.searchParams.get('all') === '1';
@@ -384,7 +386,7 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
             case 'concept_approve': {
               const checklist = Object.fromEntries(CONCEPT_CHECKLIST.map(([k]) => [k, f.get(k) === '1']));
               await approveConcept(db, { reviewerId, assetId: f.get('asset_id') ?? '', expectedVersionNo: Number(f.get('version_no')), checklist, note: textOrNull(f.get('note')) });
-              return go('ok', '承認しました。公開は別の操作です。');
+              return go('ok', '承認しました。「公開版のデータを更新」で、他の承認済みの内容とまとめて公開できます。');
             }
             case 'concept_publish': {
               if (f.get('confirm') !== '1') throw new Error('公開する版と公開先を確認し、チェックを入れてください。');
@@ -394,6 +396,7 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
             case 'concept_unpublish':
               await emergencyUnpublishConcept(db, { reviewerId, assetId: f.get('asset_id') ?? '', reason: f.get('reason') ?? '' });
               return go('ok', '公開を止めました。公開版のサイトから外すには、端末で npm run snapshot:publish -- --source db → npm run build を行い、スナップショットをコミットしてください。');
+            case 'publish_approved_snapshot':
             case 'publish_snapshot': {
               // 公開担当だけ。DB の役割は要求ごとに読み直している（ctx.roles）
               if (!ctx.roles?.includes('publisher')) throw new Error('公開担当の役割が必要です。');
@@ -401,7 +404,18 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
               publishRunning = true;
               try {
                 const run = opts.publishRunner ?? spawnRunner(process.cwd());
-                lastPublishRun = await publishToPr(run, { ghAvailable: (await run('gh', ['auth', 'status'])).code === 0 });
+                let batch: Awaited<ReturnType<typeof publishApproved>> | undefined;
+                lastPublishRun = await publishToPr(run, {
+                  ghAvailable: (await run('gh', ['auth', 'status'])).code === 0,
+                  ...(f.get('op') === 'publish_approved_snapshot' ? { prepare: async () => {
+                    // 既存の一括公開を再利用。未承認の版は選ばず、各版の承認・照合・利用判断を DB が再確認する。
+                    batch = await publishApproved(db, reviewerId);
+                  } } : {}),
+                });
+                if (batch) {
+                  const failures = batch.failed.map((x) => `${x.asset_id}: ${tailOf(x.error, 1).slice(0, 200)}`).join('、');
+                  lastPublishRun.message = `公開処理 ${batch.ok.length} 件・未処理 ${batch.failed.length} 件。${failures ? `未処理：${failures}。` : ''}${lastPublishRun.message}`;
+                }
               } finally {
                 publishRunning = false;
               }

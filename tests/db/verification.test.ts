@@ -15,9 +15,9 @@ import { addHumanReviewer, freshDb } from './helpers.ts';
 let db: Db;
 let work: WorkImportResult;
 let rev: string;
-const OPTIMISE = '32453368';
-const SPRINTT = '35545258';
-const SRC = 'https://pubmed.ncbi.nlm.nih.gov/32453368/';
+const OPTIMISE = '99900002'; // 模式データ（架空の研究。ADR-0016）：97.5% 片側の区間
+const SPRINTT = '99900005'; // 模式データ：効果量2つ（MD・sHR）
+const SRC = 'https://example.org/specimen/99900002';
 const ev = (pmid: string) => work.evidence[pmid]!;
 const field = async (id: string, key: string) =>
   (await db.query(`SELECT * FROM study_fields WHERE evidence_id=$1 AND field_key=$2`, [id, key])).rows[0];

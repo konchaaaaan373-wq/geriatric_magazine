@@ -1,0 +1,9 @@
+{
+  "$comment": "公開データ（/data/）の利用条件。license は運営者が決める事項（docs/design/site-definition.md §7、docs/data-spec.md §7.3）。2026-12-05 に本人が CC BY 4.0 に決定。null に戻すと公開版には書き出さない（試作版だけで形式を確かめる）。",
+  "license": {
+    "id": "CC-BY-4.0",
+    "name": "クリエイティブ・コモンズ 表示 4.0 国際（CC BY 4.0）",
+    "url": "https://creativecommons.org/licenses/by/4.0/deed.ja"
+  },
+  "attribution": "老年医学マガジン編集部"
+}

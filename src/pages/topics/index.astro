@@ -2,8 +2,10 @@
 import Base from '../../layouts/Base.astro';
 import Status from '../../components/Status.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import { topicList, isPreview } from '../../lib/data';
 import { breadcrumbJsonLd } from '../../lib/seo';
+import { topicCounts } from '../../lib/home';
 const topics = topicList();
 const hasContent = topics.some((t) => t.page || t.evidence_ids.length || t.article_ids.length);
 const crumbs = [{ label: 'ホーム', href: '/' }, { label: 'テーマ', href: '/topics/' }];
@@ -12,17 +14,19 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: 'テーマ', href: '
   <div class="wrap">
     <Breadcrumbs items={crumbs} />
     <header class="page-head">
+      <p class="kicker">研究・読みもの・基準をテーマごとに</p>
       <h1>テーマ</h1>
-      <p class="page-head__lead">高齢者の診療とケアで繰り返し問われるテーマから、研究と読みものを{hasContent ? '探せます。' : '取り上げます。現在、解説と記事の公開を準備しています。'}</p>
+      <p class="page-head__lead">{hasContent ? '高齢者の診療とケアで繰り返し問われるテーマから、研究と読みものを探せます。' : '高齢者の診療とケアで繰り返し問われるテーマです。'}</p>
     </header>
     <ol class="plain-list topic-list">
       {topics.map((t) => (
         <li class="topic-item">
-          <h2><a href={`/topics/${t.topic_id}/`}>{t.name_ja}</a></h2>
+          <h2><ThemeGlyph name={t.topic_id} class="topic-item__glyph" /><a href={`/topics/${t.topic_id}/`}>{t.name_ja}</a></h2>
           {t.name_en && <p class="topic-item__en" lang="en">{t.name_en}</p>}
           {t.page?.dek && <p class="topic-item__dek">{t.page.dek}</p>}
           <p class="topic-item__meta">
-            {t.evidence_ids.length || t.article_ids.length ? <><span class="num">研究 {t.evidence_ids.length}件</span><span class="num">読みもの {t.article_ids.length}本</span></> : hasContent && <span>公開準備中</span>}
+            {/* 件数は 0 の種類を書かない（トップの索引と同じ topicCounts）。制作の予定は書かない */}
+            {topicCounts(t) && <span class="num">{topicCounts(t)}</span>}
             {isPreview && t.page && <Status status={t.page.editorial_status} />}
           </p>
         </li>
@@ -31,12 +35,14 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: 'テーマ', href: '
   </div>
 </Base>
 <style>
-  .topic-list { border-top: 2px solid var(--rule-strong); }
+  .topic-list { border-top: 2px solid var(--section-line); }
   .topic-item { padding: var(--space-5) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); }
   @media (min-width: 60rem) { .topic-item { grid-template-columns: 22rem 1fr; column-gap: var(--space-6); } .topic-item > :not(h2, .topic-item__en) { grid-column: 2; } .topic-item h2, .topic-item__en { grid-column: 1; } }
-  .topic-item h2 { font-family: var(--font-serif); font-size: var(--fs-lg); }
+  .topic-item h2 { font-family: var(--font-serif); font-size: var(--fs-lg); display: flex; align-items: flex-start; gap: var(--space-3); }
+  /* 題が2行になっても図像は1行目にそろえる */
+  .topic-item__glyph { flex: none; width: 2.25rem; height: 2.25rem; margin-top: calc((1lh - 2.25rem) / 2); color: var(--sage); }
   .topic-item h2 a { color: var(--ink); text-decoration: none; }
-  .topic-item h2 a:hover { text-decoration: underline; }
+  .topic-item h2 a:hover { color: var(--link); }
   .topic-item__en { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
   .topic-item__dek { margin: 0; }
   .topic-item__meta { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; font-size: var(--fs-sm); color: var(--ink-2); }

@@ -6,34 +6,42 @@
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import Status from '../../components/Status.astro';
+import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import { isPreview } from '../../lib/data';
 import { activeClusters, clusterPages, plannedClusters, resolvedPages } from '../../lib/reference';
 import { breadcrumbJsonLd } from '../../lib/seo';
-import { PAGE_TYPE_LABEL, findPage } from '../../../pipeline/reference/catalog';
+import { findPage, pageTypeLabel } from '../../../pipeline/reference/catalog';
 
-const crumbs = [{ label: 'ホーム', href: '/' }, { label: '基本概念・診断基準', href: '/reference/' }];
+const crumbs = [{ label: 'ホーム', href: '/' }, { label: '基本概念・基準', href: '/reference/' }];
 const active = activeClusters().map((c) => ({ cluster: c, pages: clusterPages(c) }));
 const published = resolvedPages().filter((p) => p.asset.human_approved).length;
 // 目録にない概念ページ（登録漏れ）。試作版でだけ一覧に出して気づけるようにする
 const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset.slug)) : [];
 ---
-<Base title="基本概念・診断基準" section="reference" description="老年医学の基本概念・診断基準・評価方法を、版ごと・原典ごとに確かめられるリファレンス。新旧の基準の比較と、原典への近道。" jsonLd={[breadcrumbJsonLd(crumbs)]}>
+<Base title="基本概念・基準" section="reference" description="老年医学の基本概念・基準・評価方法を、版ごと・原典ごとに確かめられるリファレンス。新旧の基準の比較と、原典への近道。" jsonLd={[breadcrumbJsonLd(crumbs)]}>
   <div class="wrap">
     <Breadcrumbs items={crumbs} />
     <header class="page-head">
-      <p class="kicker kicker--pro" lang="en">Reference</p>
-      <h1>基本概念・診断基準</h1>
+      <p class="kicker kicker--pro">定義・基準・評価方法<span class="kicker__en" lang="en">Reference</span></p>
+      <h1>基本概念・基準</h1>
       <p class="page-head__lead">
-        定義、診断基準、評価方法を、検索するときの問いごとに独立したページにまとめます。基準は版ごとにページを分け、新しい版と旧版を相互にリンクします。
-        旧版は過去の研究を読むために残します。値は原典の該当箇所とあわせて示し、図はページの表と同じデータから作ります。
+        定義、基準（診断基準・分類など）、評価方法を、一つの問いごとに一ページで扱います。基準は版ごとにページを分け、新しい版と旧版を行き来できるようにします。
+        旧版は、過去の研究を読むときのために残します。値は原典の該当箇所とあわせて示し、図はページの表と同じデータから作ります。
       </p>
       {published === 0 && <p class="ref-index__state">医学的な内容は、監修者が項目ごとに原典と照合し、原典の利用条件を確認してから公開します。現在は公開に向けて監修中です。</p>}
     </header>
 
+    <nav class="ref-jump" aria-label="領域へ移動">
+      <ul class="plain-list">
+        {active.map(({ cluster }) => <li><a href={`#${cluster.id}`}><ThemeGlyph name={cluster.id} /><span class="ref-jump__name">{cluster.name}</span></a></li>)}
+      </ul>
+    </nav>
+
     {active.map(({ cluster, pages }) => (
-      <section class="ref-cluster" aria-labelledby={`h-${cluster.id}`}>
+      <section class="ref-cluster" id={cluster.id} aria-labelledby={`h-${cluster.id}`}>
         <div class="ref-cluster__head">
-          <h2 id={`h-${cluster.id}`}>{pages.some((p) => p.asset) ? <a href={`/reference/${cluster.id}/`}>{cluster.name}</a> : cluster.name}</h2>
+          <ThemeGlyph name={cluster.id} class="ref-cluster__glyph" />
+          <h2 id={`h-${cluster.id}`}>{pages.some((p) => p.asset) ? <a class="arrow-link" href={`/reference/${cluster.id}/`}>{cluster.name}</a> : cluster.name}</h2>
           <p lang="en" class="ref-cluster__en">{cluster.name_en}</p>
           <p class="ref-cluster__scope">{cluster.scope}</p>
           {!pages.some((p) => p.asset) && <p class="ref-cluster__all">すべてのページを監修中</p>}
@@ -41,7 +49,7 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
         <ol class="plain-list ref-cluster__pages">
           {pages.map((p) => (
             <li>
-              <span class="ref-cluster__type">{PAGE_TYPE_LABEL[p.page.type]}</span>
+              <span class="ref-cluster__type">{pageTypeLabel(p.page)}</span>
               {p.asset ? <a href={p.path}>{p.page.title}</a> : <span class="ref-cluster__pending">{p.page.title}</span>}
               {pages.some((x) => x.asset) && (
                 <span class="ref-cluster__meta">
@@ -56,12 +64,12 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
       </section>
     ))}
 
+    {/* 目次のない領域は、名前と状態だけを示す（制作の予定・構成の説明は書かない。site-definition.md §5）。トップの「基本概念・基準を引く」から #id で来る */}
     <section class="ref-planned" aria-labelledby="h-planned">
-      <h2 id="h-planned">これから取り上げる領域</h2>
-      <p class="ref-planned__lead">フレイル・サルコペニアと同じ構成（概念・版別の基準・比較・評価方法）で順に展開します。</p>
+      <h2 id="h-planned">目次がまだない領域</h2>
       <ul class="plain-list ref-planned__list">
         {plannedClusters().map((c) => (
-          <li><strong>{c.name}</strong><span>{c.scope}</span></li>
+          <li id={c.id}><strong>{c.name}</strong><span lang="en">{c.name_en}</span></li>
         ))}
       </ul>
     </section>
@@ -69,34 +77,55 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
     {uncatalogued.length > 0 && (
       <section class="ref-planned" aria-labelledby="h-uncat">
         <h2 id="h-uncat">目録に登録されていないページ（試作版のみ表示）</h2>
-        <ul>{uncatalogued.map((p) => <li><a href={p.path}>{p.asset.title}</a>（{p.asset.slug}）</li>)}</ul>
+        <ul class="title-list">{uncatalogued.map((p) => <li><a href={p.path}>{p.asset.title}</a>（{p.asset.slug}）</li>)}</ul>
       </section>
     )}
-    <p class="ref-index__note">基準は個人の診断・治療の判断に使うものではありません。<a href="/methods/">確認方法を読む</a></p>
+    <p class="ref-index__note text-links">このサイトの解説は、個々の患者さんの診療判断の代わりにはなりません。基準をどう当てはめるかは、原典と診療の状況に基づいて判断してください。<a href="/methods/">確認方法を読む</a></p>
   </div>
 </Base>
 <style>
   .ref-index__state { margin: var(--space-3) 0 0; color: var(--ink-2); font-size: var(--fs-sm); max-width: 46rem; }
-  .ref-cluster { margin-top: var(--space-6); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); display: grid; gap: var(--space-3); }
-  @media (min-width: 60rem) { .ref-cluster { grid-template-columns: 20rem 1fr; column-gap: var(--space-6); } }
-  .ref-cluster h2 { font-family: var(--font-serif); font-size: var(--fs-lg); }
+  .ref-jump { margin-top: var(--space-5); }
+  .ref-jump ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  @media (min-width: 48rem) { .ref-jump ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  /* 6列では「高齢者総合機能評価」が一つの欄に収まらず語の途中で切れるため、広い画面でも4列まで */
+  @media (min-width: 72rem) { .ref-jump ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .ref-jump a { display: flex; align-items: center; gap: var(--space-2); min-height: 52px; padding: var(--space-2) var(--space-3); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--radius); color: var(--ink); text-decoration: none; font-weight: 700; font-size: var(--fs-sm); line-height: 1.4; }
+  .ref-jump a:hover { border-color: var(--sage); }
+  .ref-jump .glyph { flex: none; width: 1.75rem; height: 1.75rem; }
+  /* 名前が2行になるとき、語の途中で切らない */
+  .ref-jump__name { text-wrap: balance; }
+  @supports (word-break: auto-phrase) { .ref-jump__name { word-break: auto-phrase; } }
+  .ref-cluster { margin-top: var(--space-7); border-top: 1px solid var(--rule); padding-top: var(--space-4); display: grid; gap: var(--space-3); position: relative; scroll-margin-top: var(--space-4); }
+  .ref-cluster::before { content: ''; position: absolute; top: -2px; left: 0; width: 3rem; height: 3px; background: var(--sage); }
+  @media (min-width: 60rem) { .ref-cluster { grid-template-columns: 20rem 1fr; column-gap: var(--space-7); } }
+  .ref-cluster__glyph { width: 2.5rem; height: 2.5rem; margin-bottom: var(--space-2); }
+  .ref-cluster h2 { font-family: var(--font-serif); font-size: var(--fs-xl); }
   .ref-cluster h2 a { color: var(--ink); }
   .ref-cluster__en { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
   .ref-cluster__scope { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  /* 一覧の幅で並べ方を決める（container query の rem は拡大後の文字の大きさで測る）。通常の文字では一覧は幅320pxでも 18rem あるので、
+     種類の欄（6.5rem）と題の2欄のまま。文字200%などで一覧が 15rem（種類の欄＋間＋題の約8字）より狭いときは、種類を題の上に置く */
+  .ref-cluster__pages { container-type: inline-size; }
   .ref-cluster__pages li { display: grid; grid-template-columns: 6.5rem 1fr; column-gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
   .ref-cluster__pages li:first-child { border-top: 1px solid var(--rule); }
   @media (min-width: 60rem) { .ref-cluster__pages li:first-child { border-top: 0; } }
   .ref-cluster__type { font-size: var(--fs-xs); color: var(--ink-2); grid-row: span 2; }
+  @container (max-width: 15rem) {
+    .ref-cluster__pages li { grid-template-columns: minmax(0, 1fr); }
+    .ref-cluster__type { grid-row: auto; }
+  }
   .ref-cluster__all { margin: var(--space-2) 0 0; font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); }
   .ref-cluster__pages a, .ref-cluster__pending { font-weight: 700; display: inline-flex; min-height: 44px; align-items: center; }
   .ref-cluster__pending { color: var(--ink-2); font-weight: 400; }
   .ref-cluster__meta { font-size: var(--fs-xs); color: var(--ink-2); display: flex; gap: var(--space-2); align-items: center; }
   .ref-planned { margin-top: var(--space-7); }
-  .ref-planned h2 { font-size: var(--fs-lg); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); }
-  .ref-planned__lead { color: var(--ink-2); font-size: var(--fs-sm); }
+  .ref-planned h2 { font-family: var(--font-serif); font-size: var(--fs-lg); border-top: 1px solid var(--rule); padding-top: var(--space-4); }
   .ref-planned__list { display: grid; gap: 0; }
   @media (min-width: 48rem) { .ref-planned__list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); } }
-  .ref-planned__list li { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); }
+  .ref-planned__list li { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); scroll-margin-top: var(--space-4); }
+  /* トップから #id で来た領域：下線ではなく、柱の色の縦線と面で示す（下線はリンクと紛れる） */
+  .ref-planned__list li:target { background: var(--paper-raised); box-shadow: inset 3px 0 var(--sage); padding-left: var(--space-3); }
   .ref-planned__list span { font-size: var(--fs-sm); color: var(--ink-2); }
   .ref-index__note { font-size: var(--fs-sm); color: var(--ink-2); margin-top: var(--space-5); }
 </style>

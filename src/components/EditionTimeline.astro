@@ -14,7 +14,7 @@ const figure = `/figures/${t.cluster}-editions.svg`;
     {t.families.map((f) => (
       <li class="tl__family">
         <p class="tl__name">{f.label}<span class="sub">{f.issuer}</span></p>
-        <ol class="tl__editions">
+        <ol class="tl__editions title-list">
           {f.editions.map((e) => (
             <li class:list={['tl__edition', e.latest && 'is-latest']}>
               <span class="tl__year num">{e.year}年</span>
@@ -38,7 +38,7 @@ const figure = `/figures/${t.cluster}-editions.svg`;
   @media (min-width: 48rem) { .tl__families { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); } }
   .tl__name { font-weight: 700; margin: 0 0 var(--space-2); }
   .sub { display: block; color: var(--ink-2); font-size: var(--fs-xs); font-weight: 400; }
-  .tl__editions { list-style: none; margin: 0; padding: 0 0 0 var(--space-4); border-left: 2px solid var(--rule-strong); }
+  .tl__editions { list-style: none; margin: 0; padding: 0 0 0 var(--space-4); border-left: 2px solid var(--section-line); }
   .tl__edition { position: relative; padding: var(--space-1) 0 var(--space-2); display: flex; flex-wrap: wrap; gap: 0 var(--space-2); align-items: baseline; }
   .tl__edition::before { content: ''; position: absolute; left: calc(-1 * var(--space-4) - 7px); top: 0.7em; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--pro); background: var(--paper); }
   .tl__edition.is-latest::before { background: var(--pro); }

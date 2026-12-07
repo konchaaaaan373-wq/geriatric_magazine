@@ -93,6 +93,8 @@ describe('publishing path from a bibliographic card to the public build (regress
     expect(snap.evidence.map((e) => e.evidence_id)).toEqual([ids.a]);
     expect(snap.evidence[0]!.card).toMatchObject({ human_approved: true });
     expect(snap.evidence[0]!.summary).toBeNull();
+    // 掲載日は、書誌カードの公開の記録（publication_events）から付く（site-definition.md §4）
+    expect(snap.evidence[0]!.listed_at).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect(verifyPublicSnapshot(snap)).toEqual([]);
   });
 
@@ -116,7 +118,7 @@ describe('publishing path from a bibliographic card to the public build (regress
     expect(html).toMatch(/<meta name="robots" content="noindex/);
     const lds = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((m) => JSON.parse(m[1]!) as { '@type': string; itemListElement?: { name: string }[] });
     const crumbs = lds.find((x) => x['@type'] === 'BreadcrumbList')!.itemListElement!.map((x) => x.name);
-    expect(crumbs).toEqual(['ホーム', '最新エビデンス', snap.evidence[0]!.title_original]);
+    expect(crumbs).toEqual(['ホーム', '最新研究', snap.evidence[0]!.title_original]);
     for (const id of [ids.b, ids.c]) expect(existsSync(join(dist, 'evidence', id))).toBe(false);
   });
 

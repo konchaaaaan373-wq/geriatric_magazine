@@ -1,0 +1,50 @@
+---
+/**
+ * テーマから探す（トップ）。テーマ＝研究・読みもの・基本概念・基準を束ねる索引（docs/design/site-definition.md §3）。
+ * リンクはテーマのページだけ。基本概念・基準の領域（サルコペニア・フレイルなど）は、ヒーローの直後の「基本概念・基準を引く」で一つずつ示し、
+ * ここでテーマの下位に並べない（2026-12-04 本人方針：サルコペニアがフレイル配下の補助導線に見えないように）。
+ * 制作の予定は書かない。行の罫線を重ねず、名前と図像だけの軽い索引にする。
+ */
+import ThemeGlyph from './ThemeGlyph.astro';
+import { topicCounts, topicIndexLead, type TopicRow } from '../lib/home';
+interface Props { rows: TopicRow[] }
+const { rows } = Astro.props;
+// 導入文はいまあるものだけを書く（src/lib/home.ts の topicIndexLead）。テーマが一つもなければこの節を出さない
+const lead = topicIndexLead(rows);
+---
+{rows.length > 0 && (
+<section class="home-topics" aria-labelledby="h-topics">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="h-topics">テーマから探す</h2>
+      <a class="section-head__more" href="/topics/">テーマ一覧</a>
+    </div>
+    {lead && <p class="home-topics__lead">{lead}</p>}
+    <ul class="plain-list topic-index">
+      {rows.map(({ topic }) => (
+        <li class="topic-index__row">
+          <h3 class="topic-index__name"><a href={`/topics/${topic.topic_id}/`}><ThemeGlyph name={topic.topic_id} class="topic-index__glyph" /><span>{topic.name_ja}</span></a></h3>
+          {topicCounts(topic) && <p class="topic-index__count">{topicCounts(topic)}</p>}
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+)}
+
+<style>
+  .home-topics { margin-top: var(--space-7); }
+  .home-topics__lead { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); max-width: 40rem; }
+  .topic-index { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--space-6); margin-top: var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--rule); }
+  @media (min-width: 40rem) { .topic-index { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 64rem) { .topic-index { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .topic-index__row { padding: var(--space-1) 0; }
+  .topic-index__name { font-family: var(--font-serif); font-size: var(--fs-base); line-height: 1.45; }
+  /* 挿絵リンク：図像と名前をひとつのリンクにする（下線は付けない。2026-12-06 本人決定）。名前はリンクの色で、見出しと見分ける */
+  /* 名前が2行に折れても、図像は1行目にそろえる（中央に寄せると、どの行の図像か分かりにくい）。1行のときは上下の余白で 44px の中央に置く */
+  .topic-index__name a { display: flex; align-items: flex-start; gap: var(--space-3); min-height: 44px; padding-block: calc((44px - 1lh) / 2); color: var(--link); }
+  .topic-index__name a:hover { color: var(--ink); }
+  .topic-index__name a > span { word-break: auto-phrase; }
+  .topic-index__glyph { flex: none; width: 1.75rem; height: 1.75rem; margin-top: calc((1lh - 1.75rem) / 2); color: var(--sage); }
+  .topic-index__count { margin: 0 0 0 calc(1.75rem + var(--space-3)); font-size: var(--fs-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+</style>

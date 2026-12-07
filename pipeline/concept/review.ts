@@ -9,10 +9,11 @@ import type { Db, Tx } from '../db.ts';
 import { audit, withTx } from '../db.ts';
 import { createVersion, recordReview, submitForReview, VersionConflict } from '../editorial.ts';
 import { sha256 } from '../hash.ts';
+import { sqlDateOnly } from '../dates.ts';
 import type { ReferenceCriterion } from '../reference/types.ts';
 import { ROLE_LABEL, SEX_LABEL, conceptItems, conceptSourceKeys, diffConcept, itemSourceKeys, type ConceptContent, type ConceptItemRef } from './content.ts';
 import type { IssueRow } from '../review/model.ts';
-import { PAGE_TYPE_LABEL, REFERENCE_CLUSTERS, criteriaSet, findPage, pagePath } from '../reference/catalog.ts';
+import { REFERENCE_CLUSTERS, pageTypeLabel, criteriaSet, findPage, pagePath } from '../reference/catalog.ts';
 
 export class ConceptConflict extends Error {}
 
@@ -65,7 +66,7 @@ export function catalogInfo(slug: string): ConceptQueueRow['catalog'] {
   const ci = REFERENCE_CLUSTERS.indexOf(ref.cluster);
   const pi = ref.cluster.pages.indexOf(ref.page);
   const set = ref.page.criteria_set ? criteriaSet(ref.cluster, ref.page.criteria_set) : undefined;
-  return { cluster: ref.cluster.id, cluster_name: ref.cluster.name, page_type: PAGE_TYPE_LABEL[ref.page.type], priority: ref.page.priority, path: pagePath(ref), criteria_set: set?.label ?? null, order: ci * 1000 + pi };
+  return { cluster: ref.cluster.id, cluster_name: ref.cluster.name, page_type: pageTypeLabel(ref.page), priority: ref.page.priority, path: pagePath(ref), criteria_set: set?.label ?? null, order: ci * 1000 + pi };
 }
 
 const iso = (d: unknown) => (d instanceof Date ? d.toISOString() : d == null ? null : String(d));
@@ -118,7 +119,7 @@ export async function conceptDetail(db: Db, assetId: string): Promise<ConceptDet
   const items: ConceptItemView[] = conceptItems(concept).map((i) => ({ ...i, check: byItem.get(i.id) ?? null, verified: !unverified.has(i.id), sources: itemSourceKeys(i.item) }));
   const keys = conceptSourceKeys(concept);
   const sources = (await db.query(`SELECT * FROM reference_sources WHERE source_key = ANY($1) ORDER BY source_key`, [keys])).rows.map((s) => ({
-    ...s, checked_on: iso(s.checked_on)!.slice(0, 10), rights_decided_at: iso(s.rights_decided_at),
+    ...s, checked_on: sqlDateOnly(s.checked_on)!, rights_decided_at: iso(s.rights_decided_at),
   })) as ConceptSourceRow[];
   sources.sort((x, y) => keys.indexOf(x.source_key) - keys.indexOf(y.source_key));
   const issues = (await db.query(`SELECT * FROM review_issues WHERE asset_id=$1 ORDER BY status='open' DESC, severity, issue_id`, [assetId])).rows.map((r) => ({

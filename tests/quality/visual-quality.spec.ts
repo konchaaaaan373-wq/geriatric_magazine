@@ -2,7 +2,8 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const specimen = process.env['QUALITY_BUILD'] === 'specimen';
-const pages = ['/', '/reference/', '/perspectives/', '/evidence/', '/learn/', '/topics/', '/topics/cga/', ...(specimen ? [
+const pages = ['/', '/search/', '/reference/', '/perspectives/', '/evidence/', '/learn/', '/topics/', '/topics/cga/', ...(specimen ? [
+  '/search/?q=%E8%A1%A8%E7%A4%BA',
   '/evidence/SPECIMEN-001/', '/learn/layout-reading/',
   '/reference/specimen/', '/reference/specimen/criteria-2/', '/reference/specimen/criteria-1/', '/reference/specimen/comparison/', '/perspectives/specimen-review/',
 ] : [])];
@@ -23,19 +24,162 @@ for (const width of [320, 390, 720, 1440]) {
   });
 }
 
+// P0（2026-12-03）：スマートフォンでヒーローが高くなりすぎない。題・説明・入口のあとに、次の節の見出しが最初の画面に入る
+for (const width of [320, 390]) {
+  test(`${width}px: the hero stays short and the next section starts on the first screen (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    const hero = await page.locator('.hero').boundingBox();
+    expect(hero!.height).toBeLessThanOrEqual(400);
+    const next = await page.locator('main h2').first().boundingBox();
+    expect(next!.y + next!.height, 'first section heading').toBeLessThanOrEqual(844);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('ひらかれた老年医学へ。');
+  });
+}
+
+// 文字の拡大（ブラウザの文字サイズ200%相当）でも横にはみ出さず、題と入口が読める。
+// 幅は 320・360・390px（2026-12-06：表示見本の版で、基本概念・基準の目次の行が 320px で約50px・360px で約10px、
+// トップの研究の行が 320px で約5px はみ出していた。390px だけでは見逃した）
+for (const width of [320, 360, 390]) {
+  test(`${width}px, text enlarged to 200%: home, search and reference stay readable without horizontal scroll (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    for (const p of ['/', '/search/', '/reference/']) {
+      await page.goto(p);
+      await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+      const r = await page.evaluate(() => {
+        const vw = document.documentElement.clientWidth;
+        // はみ出した要素を失敗の説明に出す（最も外側の数件。祖先で切り取られる挿絵などは除く）
+        const clipped = (e: Element) => { for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowX !== 'visible') return true; return false; };
+        const over = [...document.querySelectorAll('main *')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > vw + 0.5 && !clipped(e))
+          .filter((e, _, all) => !all.includes(e.parentElement!)).slice(0, 3)
+          .map((e) => `${e.tagName.toLowerCase()}${e.className && typeof e.className === 'string' ? `.${e.className.trim().split(/\s+/).join('.')}` : ''}`);
+        return { overflow: document.documentElement.scrollWidth - innerWidth, over };
+      });
+      expect(r.overflow, `${p} at ${width}px: ${r.over.join(', ')}`).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
+// トップの「基本概念・基準を引く」（2026-12-06）：名前は一行（一覧の幅より長い名前だけが欄の中で折り返す）。
+// 並びは文書の順のまま（見た目・キーボード・読み上げで同じ）。欄は一覧から、札（このサイトの重点）は画面からはみ出さない。
+// 幅は 320〜1440px を 4px ごとに見る（主な幅の4つだけでは、欄の数が変わる境目の 360px 前後の折り返しを見逃した）
+test('home concept names stay on one line, in document order, inside the list', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const inspect = () => page.locator('.home-concepts__list').evaluate((list) => {
+    const lr = list.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const items = [...list.children].map((li, i) => {
+      const name = li.querySelector('.home-concepts__name')!;
+      // 名前は flex の子（ブロック）なので、文字の範囲（Range）の行の数で数える
+      const r = document.createRange(); r.selectNodeContents(name);
+      const lines = new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size;
+      const b = li.getBoundingClientRect();
+      return { i, name: name.textContent ?? '', lines, top: Math.round(b.top), left: b.left, right: b.right };
+    });
+    const visual = [...items].sort((a, b) => a.top - b.top || a.left - b.left).map((x) => x.i);
+    const badges = [...document.querySelectorAll('.anatomy__badge')].map((e) => e.getBoundingClientRect().right);
+    return {
+      wrapped: items.filter((x) => x.lines > 1).map((x) => x.name),
+      outOfOrder: visual.some((v, k) => v !== k),
+      overflow: items.filter((x) => x.right > lr.right + 0.5 || x.left < lr.left - 0.5).map((x) => x.name),
+      badgeOverflow: badges.some((r) => r > vw + 0.5),
+    };
+  });
+  for (let width = 320; width <= 1440; width += 4) {
+    await page.setViewportSize({ width, height: 844 });
+    const r = await inspect();
+    expect(r, `${width}px`).toEqual({ wrapped: [], outOfOrder: false, overflow: [], badgeOverflow: false });
+  }
+  // 文字を200%に拡大：一覧の幅より長い名前は折り返してよいが、順と、はみ出さないことは同じ
+  await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+  for (const width of [320, 360, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const r = await inspect();
+    expect({ outOfOrder: r.outOfOrder, overflow: r.overflow, badgeOverflow: r.badgeOverflow }, `${width}px, text 200%`).toEqual({ outOfOrder: false, overflow: [], badgeOverflow: false });
+  }
+});
+
+// 下線つきの文字リンクは UI に使わない（2026-12-06 本人決定。docs/design/direction.md §5 の6「リンクの見せ方」）。
+// 下線が残ってよいのは本文の文中のリンク（.prose・.text-links・.page-head__lead・.note の中）だけ。挿絵リンク・矢印の印はそこでも下線なし。
+// 下線を外したまま目印のないリンク（色だけの文字）も失敗にする：挿絵リンク・矢印の印・太字・見出し・ナビ・パンくず・原典の番号（.cite）のどれか
+test(`links are glyph links, arrows or bold, and underlined only in running text (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
+  for (const p of [...pages, '/about/', '/corrections/', '/methods/', '/issues/', ...(specimen ? ['/issues/2026-11/'] : [])]) {
+    await page.goto(p);
+    // 検索結果は読み込み後に JS が描く。結果（または該当なし）が出てから調べる
+    if (p.includes('?q=')) await page.waitForFunction(() => /「/.test(document.getElementById('s-status')?.textContent ?? ''));
+    const bad = await page.evaluate(() => {
+      const runningText = '.prose, .text-links, .page-head__lead, .note';
+      const underlined = (el: Element) => getComputedStyle(el).textDecorationLine.includes('underline');
+      const label = (a: Element) => `${(a.textContent ?? '').trim().slice(0, 24)} (${a.parentElement?.className || a.parentElement?.tagName})`;
+      const links = [...document.querySelectorAll('a[href]')].filter((a) => a.getClientRects().length > 0);
+      const stray = links
+        .filter((a) => underlined(a) || [...a.querySelectorAll('*')].some(underlined))
+        .filter((a) => !a.closest(runningText) || a.matches('.glyph-link, .arrow-link'))
+        .map((a) => `下線：${label(a)}`);
+      const unmarked = links
+        .filter((a) => (a.textContent ?? '').trim() !== '' && !a.closest(runningText))
+        .filter((a) => !a.matches('.glyph-link, .arrow-link, .button, .section-head__more, .cite, .skip-link, .masthead'))
+        .filter((a) => !a.closest('h1, h2, h3, h4, nav, .crumbs'))
+        .filter((a) => Number(getComputedStyle(a).fontWeight) < 700)
+        .map((a) => `目印なし：${label(a)}`);
+      return [...stray, ...unmarked];
+    });
+    expect(bad, p).toEqual([]);
+  }
+});
+
+// 夜の配色（prefers-color-scheme: dark）も同じ WCAG 規則で確かめる（docs/design/direction.md：暖色の暗色）
+for (const width of [390, 1440]) {
+  test(`${width}px dark scheme: WCAG rules (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
+    for (const p of pages) {
+      await page.goto(p);
+      const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(r.violations.map((v) => `${p}: ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
+    }
+  });
+}
+
 test('public empty screens remove nonfunctional filters and repeated states', async ({ page }) => {
   test.skip(specimen);
   await page.goto('/');
   await expect(page.getByRole('search')).toHaveCount(0);
-  await expect(page.getByText('原著との照合と監修を終えた研究から掲載します。')).toBeVisible();
-  // 公開0件でも、三本柱の入口と準備中のページ名は見える。未承認ページへのリンクはない
-  await expect(page.getByRole('region', { name: '基本概念・診断基準' }).getByText('AWGS 2025診断基準')).toBeVisible();
+  await expect(page.getByText('公開中の研究はまだありません。')).toBeVisible();
+  // ヒーローは題と説明だけ（ナビと同じ行き先のリンクを重ねない。次の行動は直後の「基本概念・基準を引く」。公開方針は理念の節で一度だけ）
+  await expect(page.locator('.hero a')).toHaveCount(0);
+  await expect(page.getByText('監修者が原典と照合して承認したものだけを公開します。')).toHaveCount(1);
+  // 公開0件：検索欄・検索への導線は出さない。題の直後の「基本概念・基準を引く」から基準の領域（目次の該当箇所）へたどれる。未承認ページへのリンクはない。制作の予定は書かない
+  await expect(page.locator('.header-search')).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: /^基本概念・基準を引く/ }).getByRole('link', { name: 'サルコペニア' })).toHaveAttribute('href', '/reference/#sarcopenia');
+  await expect(page.getByText(/目次を作ります|掲載予定/)).toHaveCount(0);
   await expect(page.locator('a[href^="/reference/sarcopenia"]')).toHaveCount(0);
+  // 認知症・MCI は目次がある（2026-12-05）。本文は未公開なので、目次の該当箇所へ移り、ページの見出しはリンクにしない
+  const concepts = page.getByRole('navigation', { name: /^基本概念・基準を引く/ });
+  await expect(concepts.getByRole('link', { name: '認知症・MCI', exact: true })).toHaveAttribute('href', '/reference/#dementia');
+  // 目次のまだない領域（骨粗鬆症）も名前で引け、状態だけを添えて目次の該当箇所へ移る（制作の予定は書かない）
+  await expect(concepts.getByRole('link', { name: /^骨粗鬆症/ })).toHaveAttribute('href', '/reference/#osteoporosis');
+  await expect(concepts.getByRole('link', { name: /^骨粗鬆症/ })).toContainText('目次は準備中');
+  await page.goto('/reference/#dementia');
+  const dementia = page.locator('#dementia');
+  await expect(dementia).toContainText('認知症・MCI');
+  await expect(dementia.getByText('軽度認知障害（MCI）とは', { exact: true })).toBeVisible();
+  await expect(dementia.locator('a[href^="/reference/dementia"]')).toHaveCount(0);
+  await expect(page.locator('#osteoporosis')).toContainText('骨粗鬆症');
+  await expect(page.getByText(/順に展開|これから取り上げる/)).toHaveCount(0);
+  await page.goto('/');
+  // 読みものは予告の1行だけ（空の大きな箱を置かない）
+  await expect(page.locator('.home-learn__body')).toHaveCount(0);
+  await page.goto('/search/');
+  await expect(page.getByRole('search')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: '基本概念・基準の目次' })).toBeVisible();
   await page.goto('/evidence/');
   await expect(page.locator('#filters')).toBeHidden();
   await expect(page.locator('#pager')).toBeHidden();
   await expect(page.locator('#result-count')).toBeHidden();
-  await expect(page.getByText('研究の公開を準備しています', { exact: true })).toBeVisible();
+  // 準備中の箱ではなく、いまの状態だけを示す（site-definition.md §5）
+  await expect(page.getByText('公開中の研究は、まだありません', { exact: true })).toBeVisible();
   await page.goto('/topics/cga/');
   await expect(page.locator('.publication-empty')).toHaveCount(1);
 });
@@ -71,6 +215,14 @@ test('failed search fetch preserves readable rows and explains the problem', asy
   await expect(page.locator('#f-q')).toBeDisabled();
 });
 
+test('failed site search fetch keeps the form and explains the problem', async ({ page }) => {
+  test.skip(!specimen);
+  await page.route('**/search/index.json', (route) => route.abort());
+  await page.goto('/search/?q=%E8%A1%A8%E7%A4%BA');
+  await expect(page.locator('#s-error')).toBeVisible();
+  await expect(page.locator('#s-q')).toBeVisible();
+});
+
 test('synthetic results keep exact intervals and never pretend human verification', async ({ page }) => {
   test.skip(!specimen);
   await page.goto('/evidence/SPECIMEN-001/');
@@ -85,7 +237,9 @@ test('record evidence screens for visual review', async ({ page }, info) => {
     await page.setViewportSize({ width, height });
     for (const p of pages) {
       await page.goto(p); await page.evaluate(() => document.fonts.ready);
-      const name = `${specimen ? 'specimen' : 'empty'}-${p === '/' ? 'home' : p.split('/').filter(Boolean).join('-')}-${width}.jpg`;
+      // 成果物のファイル名に ? などは使えない（actions/upload-artifact が拒む）。検索語つきの URL は -query を付けて区別する
+      const [path, query] = p.split('?');
+      const name = `${specimen ? 'specimen' : 'empty'}-${path === '/' ? 'home' : path!.split('/').filter(Boolean).join('-')}${query ? '-query' : ''}-${width}.jpg`;
       await page.screenshot({ path: info.outputPath(name), type: 'jpeg', quality: 85 });
       await info.attach(name, { path: info.outputPath(name), contentType: 'image/jpeg' });
     }

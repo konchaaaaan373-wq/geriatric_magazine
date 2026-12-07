@@ -5,6 +5,7 @@
  * 執筆者名は、本人が公開表示に同意し、その版に署名した場合だけ（DB の規則とスナップショットの選別）。
  */
 import Base from '../../layouts/Base.astro';
+import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import Status from '../../components/Status.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { perspectiveList, conceptSources, evidenceById, isPreview } from '../../lib/data';
@@ -63,7 +64,7 @@ const jsonLd = [breadcrumbJsonLd(crumbs), articleJsonLd({ asset: p, path, descri
     </section>
 
     {subjects.length > 0 && (
-      <p class="pv__subjects">論じる対象：{subjects.map((s, i) => <>{i > 0 && '・'}{s.href ? <a href={s.href}>{s.label}</a> : <>{s.label}</>}</>)}</p>
+      <p class="pv__subjects"><span>論じる対象</span>{subjects.map((s) => s.href ? <a class="glyph-link glyph-link--sm" href={s.href}><ThemeGlyph name={s.cluster ?? ''} /><span>{s.label}</span></a> : <span class="pv__subject">{s.label}</span>)}</p>
     )}
 
     {c.questions.length > 0 && (
@@ -88,7 +89,7 @@ const jsonLd = [breadcrumbJsonLd(crumbs), articleJsonLd({ asset: p, path, descri
 
     <section class="pv__refs" aria-labelledby="h-refs">
       <h2 id="h-refs">出典</h2>
-      <ol>
+      <ol class="title-list">
         {order.map((x, i) => {
           if (x.kind === 'reference_source') {
             const s = sourceMap.get(x.ref);
@@ -111,7 +112,7 @@ const jsonLd = [breadcrumbJsonLd(crumbs), articleJsonLd({ asset: p, path, descri
         <ol>{(p.revisions ?? []).map((v) => <li>第{v.version_no}版を公開：<time datetime={v.published_at}>{v.published_at.slice(0, 10)}</time></li>)}</ol>
       </section>
     )}
-    <p class="pv__back"><a href="/perspectives/">論説の一覧へ</a></p>
+    <p class="pv__back"><a class="arrow-link arrow-link--back" href="/perspectives/">論説の一覧へ</a></p>
   </article>
 </Base>
 <style>
@@ -128,9 +129,9 @@ const jsonLd = [breadcrumbJsonLd(crumbs), articleJsonLd({ asset: p, path, descri
   .pv__tag--editorial_interpretation { color: var(--ink-2); }
   .pv__tag--hypothesis { color: var(--status-draft-ink); }
   .pv__tag--expert_opinion { color: var(--accent); }
-  .pv__subjects { font-size: var(--fs-sm); margin: var(--space-4) 0 0; }
+  .pv__subjects { font-size: var(--fs-sm); margin: var(--space-4) 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
   .pv section:not(.pv__legend) { margin-top: var(--space-6); }
-  .pv h2:not(.pv__legend-title) { font-family: var(--font-serif); font-size: var(--fs-lg); border-top: 2px solid var(--rule-strong); padding-top: var(--space-3); margin-bottom: var(--space-3); }
+  .pv h2:not(.pv__legend-title) { font-family: var(--font-serif); font-size: var(--fs-lg); border-top: 2px solid var(--section-line); padding-top: var(--space-3); margin-bottom: var(--space-3); }
   .pv__counter-label { display: inline-block; margin-left: var(--space-2); font-family: var(--font-sans); font-size: var(--fs-xs); font-weight: 700; color: var(--accent); }
   .pv__st { line-height: 1.9; }
   .cite { font-size: 0.8em; margin-left: 0.15em; vertical-align: super; text-decoration: none; }

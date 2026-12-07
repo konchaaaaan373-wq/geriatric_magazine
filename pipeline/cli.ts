@@ -1,9 +1,13 @@
 /**
  * 運用コマンド。
  *   migrate | seed | snapshot <public|preview> | daily [--dry-run] | backup <file> | restore <file>
- *   import-work [dir]                     … work-clinical/1 の臨床データ下書き、記事下書き、自己検証の指摘を取り込む（未照合・AI下書き）
- *   validate-work [dir]                   … 取り込まずに検証だけ行う
+ *   import-work [dir|--specimen] [--check] [--keep-stale|--remove-stale] … work-clinical/1 の臨床データ下書き、記事下書き、自己検証の指摘を
+ *                                           取り込む（未照合・AI下書き）。--check は読み取り専用の確認。取込元から消えた未照合の結果があれば、
+ *                                           残す（--keep-stale）か消す（--remove-stale）かを指定するまで取り込まない。
+ *                                           既定は Git 管理外の private-work-import/。--specimen は模式データ（試験・CI 用。試験・開発用の名前の DB 以外は拒否）
+ *   validate-work [dir|--specimen]        … 取り込まずに検証だけ行う
  *   import-reference <file>               … 基本概念の受け渡し（work-reference/1、非公開ファイル）を AI の版として取り込む（ADR-0012）
+ *   import-reference <file> --check       … 取り込む前の確認（読み取り専用）：原典の変更・保留される概念・失効する照合・現在の版との差分
  *   import-perspective <file>             … 論説の下書き（perspective-draft/1、非公開ファイル）を編集部署名の AI の版として取り込む（ADR-0013）
  *   review sign-perspective <asset_id> <reviewer_id> <署名の文言>  … 実在の執筆者本人が現行版に署名する（ADR-0013）
  *   review add-reviewer <id> <表示名> [役割,…] … 実在の人だけを登録する（役割は ADR-0014。既定は役割なし）
@@ -27,10 +31,11 @@ import { dirname } from 'node:path';
 import { config } from './config.ts';
 import { createPool } from './db.ts';
 import { migrate } from './migrate.ts';
-import { seedAll } from './seed.ts';
+import { EDITORIAL_DRAFTS_FILE, seedAll } from './seed.ts';
 import { writeSnapshot } from './snapshot.ts';
 import { runDaily } from './daily.ts';
 import { addByPmid } from './collect-add.ts';
+import { getTopic } from './collect/queries.ts';
 import { prepareDrafts } from './drafts-prepare.ts';
 import { articleCandidates, formatCandidates } from './article-candidates.ts';
 import { cardQueue, publishApproved, syncEvidenceCards } from './evidence-card.ts';
@@ -38,10 +43,21 @@ import { parsePermissionArgs, recordSourcePermission } from './permissions.ts';
 import { backup, restore, tableCounts } from './backup.ts';
 import { emergencyUnpublish, publish, recordReview, submitForReview } from './editorial.ts';
 import { importWorkReview } from './import/work-review.ts';
-import { importReferenceFile } from './import/reference.ts';
+import { checkWorkImport, parseWorkArgs, staleDecisionNeeded } from './import/work-check.ts';
+import { checkReferenceFile, importReferenceFile, parseReferenceArgs } from './import/reference.ts';
 import { importPerspectiveFile, signPerspective } from './import/perspective.ts';
-import { importWorkClinical, loadWorkImport, validateWorkImport } from './import/work-clinical.ts';
-import { isUserError, runIntegrityCommand, runVerifyCommand } from './cli-review.ts';
+import { importWorkClinical, isSpecimenTarget, loadWorkImport, PRIVATE_WORK_DIR, SPECIMEN_WORK_DIR, validateWorkImport } from './import/work-clinical.ts';
+
+/** import-work / validate-work の対象フォルダ。既定は Git 管理外の private-work-import/（ADR-0016） */
+function workDir(arg: string | undefined): string {
+  if (arg === '--specimen') return SPECIMEN_WORK_DIR;
+  const dir = arg ? (arg.endsWith('/') ? arg : arg + '/') : PRIVATE_WORK_DIR;
+  if (!existsSync(dir + 'clinical-evidence.json')) {
+    throw new UsageError(`clinical-evidence.json がありません：${dir}\n実研究の下書きは Git 管理外の private-work-import/ に置くか、フォルダを指定してください（docs/operations/local-canonical-db.md）。試験用の模式データは --specimen。`);
+  }
+  return dir;
+}
+import { isUserError, runIntegrityCommand, runVerifyCommand, UsageError } from './cli-review.ts';
 import { addReviewer, AuthError, authenticate, grantRoles, readPassphrase, revokeRoles, setPassphrase } from './auth.ts';
 
 const [cmd, sub, ...rest] = process.argv.slice(2);
@@ -60,7 +76,8 @@ try {
       console.log('applied:', await migrate(db));
       break;
     case 'seed':
-      await seedAll(db, { log: console.log });
+      // AI 下書き（訳題・テーマ解説・記事）は非公開の private-work-import/editorial-drafts.json があるときだけ（ADR-0016）
+      await seedAll(db, { log: console.log, ...(existsSync(EDITORIAL_DRAFTS_FILE) ? { drafts: EDITORIAL_DRAFTS_FILE } : {}) });
       break;
     case 'snapshot': {
       const ch = sub === 'preview' ? 'preview' : 'public';
@@ -92,6 +109,39 @@ try {
       if (r.ingestion.status !== 'succeeded') process.exitCode = 1;
       break;
     }
+    case 'find-pmid': {
+      // npm run find:pmid -- --topic frailty [--topic cga] [--days 90] [--limit 20] --live（一覧だけ。取り込みは add:pmid）
+      const args = [sub, ...rest].filter((x): x is string => !!x);
+      const val = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
+      const topics = args.flatMap((a, i) => (args[i - 1] === '--topic' ? [getTopic(a)] : []));
+      const { findCandidates, formatFindResult } = await import('./collect/find-candidates.ts');
+      const { MetadataHttp } = await import('./collect/http.ts');
+      const http = new MetadataHttp({ live: args.includes('--live'), allowedSources: ['pubmed'] });
+      console.log(formatFindResult(await findCandidates(db, http, { topics, days: val('--days') ? Number(val('--days')) : undefined, limit: val('--limit') ? Number(val('--limit')) : undefined })));
+      break;
+    }
+    case 'article-prepare': {
+      // npm run article:prepare -- <出力フォルダ> --topic frailty [--audience clinician|public] [--limit 3] [GME-… …]
+      const args = [sub, ...rest].filter((x): x is string => !!x);
+      const out = args[0];
+      if (!out || out.startsWith('--')) throw new Error('出力フォルダを指定してください（リポジトリの外か private-reference/ の下）');
+      const val = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
+      const flags = new Set(['--topic', '--audience', '--limit']);
+      const evidenceIds = args.slice(1).filter((a, i, xs) => !a.startsWith('--') && !flags.has(xs[i - 1] ?? ''));
+      const { prepareArticleInput, writeArticleInput } = await import('./article-prepare.ts');
+      const audience = val('--audience');
+      if (audience !== undefined && audience !== 'clinician' && audience !== 'public') throw new Error('--audience は clinician か public です');
+      const input = await prepareArticleInput(db, { topic: val('--topic') ?? '', ...(audience ? { audience } : {}), evidenceIds, ...(val('--limit') ? { limit: Number(val('--limit')) } : {}) });
+      const w = await writeArticleInput(input, out);
+      console.log(JSON.stringify({ dir: w.dir, files: w.files, evidence: input.evidence.map((e) => ({ evidence_id: e.evidence_id, pmid: e.pmid, outcomes: e.outcomes.length })) }, null, 1));
+      break;
+    }
+    case 'import-articles': {
+      if (!sub) throw new Error('取り込むフォルダを指定してください');
+      const { importArticleFolder } = await import('./import/articles.ts');
+      console.log(JSON.stringify(await importArticleFolder(db, sub, 'cli'), null, 1));
+      break;
+    }
     case 'candidates': {
       const i = [sub, ...rest].indexOf('--limit');
       console.log(formatCandidates(await articleCandidates(db, i >= 0 ? Number([sub, ...rest][i + 1]) || 10 : 10)));
@@ -120,16 +170,36 @@ try {
       break;
     }
     case 'import-work': {
-      const dir = sub ? (sub.endsWith('/') ? sub : sub + '/') : undefined;
-      const r = await importWorkClinical(db, dir ? await loadWorkImport(dir) : undefined, 'cli');
+      const a = parseWorkArgs([sub, ...rest]);
+      const dir = workDir(a.specimen ? '--specimen' : a.dir);
+      if (a.check) {
+        // 取込前の読み取り専用の確認。DB に何も書かない
+        const r = await checkWorkImport(db, await loadWorkImport(dir), dir);
+        console.log(JSON.stringify(r, null, 1));
+        if (!r.valid) process.exitCode = 1;
+        break;
+      }
+      if (dir === SPECIMEN_WORK_DIR && !(await isSpecimenTarget(db))) {
+        throw new UsageError('模式データ（--specimen）は試験・開発・試作用の DB（名前に test・dev・ci・preview を含むもの）にだけ取り込めます。正本DBには入れません（ADR-0016）。');
+      }
+      const files = await loadWorkImport(dir);
+      const stop = staleDecisionNeeded(await checkWorkImport(db, files, dir), a.stale);
+      if (stop) throw new UsageError(stop);
+      const r = await importWorkClinical(db, files, 'cli', { removeStale: a.stale !== 'keep' });
       // 下書きだけの受け渡し（記事の受け渡し article-manifest.json がないフォルダ）では、記事・自己検証の取込を飛ばす
-      const review = !dir || existsSync(dir + 'article-manifest.json') ? await importWorkReview(db, dir, 'cli') : 'skipped (no article-manifest.json in the folder)';
+      const review = existsSync(dir + 'article-manifest.json') ? await importWorkReview(db, dir, 'cli') : 'skipped (no article-manifest.json in the folder)';
       console.log(JSON.stringify({ ...r, review }, null, 1));
       break;
     }
     case 'import-reference': {
-      if (!sub) throw new Error('import-reference <非公開の reference.json>');
-      console.log(JSON.stringify(await importReferenceFile(db, sub, 'cli'), null, 1));
+      const a = parseReferenceArgs([sub, ...rest]);
+      if (a.check) {
+        const r = await checkReferenceFile(db, a.file);
+        console.log(JSON.stringify(r, null, 1));
+        if (r.errors.length) process.exitCode = 1;
+        break;
+      }
+      console.log(JSON.stringify(await importReferenceFile(db, a.file, 'cli'), null, 1));
       break;
     }
     case 'import-perspective': {
@@ -138,7 +208,7 @@ try {
       break;
     }
     case 'validate-work': {
-      const f = await loadWorkImport(sub ? (sub.endsWith('/') ? sub : sub + '/') : undefined);
+      const f = await loadWorkImport(workDir(sub));
       const errors = validateWorkImport(f);
       console.log(JSON.stringify({ records: f.clinical.length, metadata: f.metadata.length, valid: errors.length === 0, errors }, null, 1));
       if (errors.length) process.exitCode = 1;

@@ -2,25 +2,30 @@
 import '../styles/global.css';
 import { isPreview, isDesignSpecimen, allowIndexing, snapshot, absoluteUrl, perspectivesVisible } from '../lib/data';
 import { serializeJsonLd, type JsonLd } from '../lib/seo';
+import Mark from '../components/Mark.astro';
+import { siteSearchable } from '../lib/site-data';
+import { loadOrganization } from '../lib/organization';
 
 interface Props {
   title: string;
   description?: string;
-  section?: 'home' | 'reference' | 'evidence' | 'perspectives' | 'topics' | 'learn' | 'about' | 'internal';
+  section?: 'home' | 'reference' | 'evidence' | 'perspectives' | 'topics' | 'learn' | 'about' | 'internal' | 'search' | 'issues';
   /** canonical に使うパス（既定は現在のパス） */
   canonicalPath?: string;
   /** 構造化データ（公開中の版だけを渡す） */
   jsonLd?: (JsonLd | null)[];
   ogType?: 'website' | 'article';
+  /** 検索結果のように、索引に載せないページ（公開の承認後も noindex） */
+  noindex?: boolean;
 }
 const showPerspectives = perspectivesVisible();
-const { title, description = showPerspectives ? '老年医学の基本概念・診断基準、世界の最新研究、専門的な論説を、原典に戻れる形で。' : '老年医学の基本概念・診断基準と世界の最新研究を、原典に戻れる形で。', section, canonicalPath, jsonLd = [], ogType = 'website' } = Astro.props;
+const { title, description = '基本概念や診断・評価基準、世界の最新研究を、原典とともに。専門や職種を越えて、老年医学の知識を届けます。', section, canonicalPath, jsonLd = [], ogType = 'website', noindex = false } = Astro.props;
 const meta = snapshot().meta;
 const fullTitle = section === 'home' ? '老年医学マガジン' : `${title}｜老年医学マガジン`;
 const canonical = absoluteUrl(canonicalPath ?? Astro.url.pathname);
-// 三本柱（Reference / Evidence / Perspective）を先頭に置く。狭い画面では短い名前で3列×2段にする
+// 三本柱（Reference / Evidence / Perspective）を先頭に置く。狭い画面では短い名前にし、5項目までは1段、6項目以上は3列で折り返す
 const nav = [
-  { href: '/reference/', label: '基本概念・診断基準', short: '診断基準', key: 'reference', hint: 'Reference' },
+  { href: '/reference/', label: '基本概念・基準', short: '基準', key: 'reference', hint: 'Reference' },
   { href: '/evidence/', label: '最新研究', short: '最新研究', key: 'evidence', hint: 'Evidence' },
   { href: '/perspectives/', label: '論説', short: '論説', key: 'perspectives', hint: 'Perspective' },
   { href: '/learn/', label: '読みもの', short: '読みもの', key: 'learn', hint: '一般向け' },
@@ -28,6 +33,11 @@ const nav = [
   { href: '/about/', label: '理念と方法', short: '理念', key: 'about', hint: '' },
 ].filter((n) => n.key !== 'perspectives' || showPerspectives); // 論説は事業化まで入口に出さない（perspectivesVisible）
 const ld = jsonLd.filter((x): x is JsonLd => !!x);
+// 公開中のページが1件もないあいだは検索への導線を出さない（機能しない検索欄を置かない）
+// トップはヒーローに検索欄があるため、ヘッダーの「検索」は出さない（同じ入口を二つ並べない）
+const searchable = siteSearchable() && section !== 'home';
+const navCount = nav.length + (isPreview ? 1 : 0);
+const operator = loadOrganization().operator.name;
 ---
 <!doctype html>
 <html lang="ja">
@@ -36,8 +46,10 @@ const ld = jsonLd.filter((x): x is JsonLd => !!x);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    {!allowIndexing && <meta name="robots" content="noindex, nofollow, noarchive" />}
+    {!allowIndexing ? <meta name="robots" content="noindex, nofollow, noarchive" /> : noindex && <meta name="robots" content="noindex, follow" />}
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f8f3ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1d1915" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="canonical" href={canonical} />
     <meta property="og:title" content={fullTitle} />
@@ -48,7 +60,7 @@ const ld = jsonLd.filter((x): x is JsonLd => !!x);
     <meta property="og:locale" content="ja_JP" />
     {ld.map((x) => <script type="application/ld+json" is:inline set:html={serializeJsonLd(x)} />)}
   </head>
-  <body>
+  <body data-section={section}>
     <a class="skip-link" href="#main">本文へ移動</a>
     {isPreview && (
       <div class="preview-bar" role="note">
@@ -62,10 +74,14 @@ const ld = jsonLd.filter((x): x is JsonLd => !!x);
     <header class="site-header">
       <div class="wrap site-header__inner">
         <a class="masthead" href="/" aria-label="老年医学マガジン トップへ">
-          <span class="masthead__name">老年医学マガジン</span>
+          <Mark size={30} class="masthead__mark" />
+          <span class="masthead__text">
+            <span class="masthead__name">老年医学マガジン</span>
+            <span class="masthead__tag" lang="en">Geriatrics Magazine</span>
+          </span>
         </a>
-        <nav aria-label="主要">
-          <ul class="nav">
+        <nav aria-label="主要" class="site-nav">
+          <ul class:list={['nav', { 'nav--wrap': navCount > 5 }]} style={`--nav-n: ${Math.min(navCount, 5)}`}>
             {nav.map((n) => (
               <li>
                 <a href={n.href} aria-label={n.label} aria-current={section === n.key ? 'page' : undefined}>
@@ -76,6 +92,12 @@ const ld = jsonLd.filter((x): x is JsonLd => !!x);
             {isPreview && <li><a href="/internal/" aria-current={section === 'internal' ? 'page' : undefined}>編集・レビュー<span class="nav__hint">内部</span></a></li>}
           </ul>
         </nav>
+        {searchable && (
+          <a class="header-search" href="/search/" aria-current={Astro.url.pathname === '/search/' ? 'page' : undefined}>
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="8.5" cy="8.5" r="5.5" /><path d="M12.6 12.6L17 17" /></svg>
+            <span>検索</span>
+          </a>
+        )}
       </div>
     </header>
     <main id="main" tabindex="-1">
@@ -83,17 +105,20 @@ const ld = jsonLd.filter((x): x is JsonLd => !!x);
     </main>
     <footer class="site-footer">
       <div class="wrap site-footer__inner">
-        <div>
-          <p class="site-footer__name">老年医学マガジン</p>
-          <p>老年医学は、専門医だけでは完結しない。</p>
-          <p class="site-footer__pillars">基本概念・診断基準／最新研究{showPerspectives && '／論説'}</p>
+        <div class="site-footer__about">
+          <p class="site-footer__name"><Mark size={26} /><span>老年医学マガジン</span><span class="site-footer__en" lang="en">Geriatrics Magazine</span></p>
+          {operator && <p>運営：{operator}</p>}
         </div>
-        <ul class="site-footer__links">
-          <li><a href="/about/">理念と編集方針</a></li>
-          <li><a href="/methods/">方法論・AIの使い方</a></li>
-          <li><a href="/about/#operator">運営者・監修体制（未定）</a></li>
-          <li><a href="/about/#corrections">訂正の方針</a></li>
-        </ul>
+        <nav class="site-footer__nav" aria-label="編集と運営">
+          <ul class="site-footer__links">
+            <li><a href="/issues/">月号（目次）</a></li>
+            <li><a href="/about/">理念と編集方針</a></li>
+            <li><a href="/methods/">方法論・AIの使い方</a></li>
+            <li><a href="/about/#operator">運営者・監修体制</a></li>
+            <li><a href="/about/#corrections">訂正の方針</a></li>
+            <li><a href="/corrections/">誤りのご指摘</a></li>
+          </ul>
+        </nav>
         <p class="site-footer__note">
           このサイトの情報は医学的助言ではありません。治療の開始・変更・中止は、医師・薬剤師などに相談してください。
         </p>
@@ -106,37 +131,52 @@ const ld = jsonLd.filter((x): x is JsonLd => !!x);
   .preview-bar { background: var(--status-draft-bg); color: var(--status-draft-ink); font-size: var(--fs-sm); padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); }
   .preview-bar strong { margin-right: var(--space-2); }
   .preview-bar__meta { display: inline-block; margin-left: var(--space-2); font-variant-numeric: tabular-nums; }
-  .site-header { border-bottom: 1px solid var(--rule-strong); }
-  .site-header__inner { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-5); padding-top: var(--space-4); padding-bottom: var(--space-3); }
-  .masthead { color: var(--ink); text-decoration: none; }
+  .site-header { border-bottom: 1px solid var(--rule); background: var(--paper); }
+  .site-header__inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); padding-top: var(--space-4); padding-bottom: var(--space-3); }
+  .masthead { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--ink); text-decoration: none; min-height: 44px; margin-right: auto; }
   .masthead:visited { color: var(--ink); }
-  .masthead__name { font-family: var(--font-serif); font-weight: 700; font-size: var(--fs-xl); letter-spacing: 0.04em; }
-  .nav { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); list-style: none; margin: 0; padding: 0; }
-  .nav a { display: inline-flex; align-items: baseline; gap: 0.4em; min-height: 44px; align-items: center; color: var(--ink); text-decoration: none; font-weight: 700; font-size: var(--fs-sm); border-bottom: 2px solid transparent; }
+  .masthead__text { display: grid; line-height: 1.25; }
+  .masthead__name { font-family: var(--font-serif); font-weight: 700; font-size: var(--fs-xl); letter-spacing: 0.08em; font-feature-settings: "palt" 1; }
+  /* 英語名は誌名の補助（同じ内容の日本語の副題は置かない。標語はトップの題が担う） */
+  .masthead__tag { font-family: var(--font-serif); font-size: 0.75rem; color: var(--ink-2); letter-spacing: 0.14em; margin-top: 0.15em; }
+  .nav { display: flex; flex-wrap: wrap; gap: var(--space-1) 2px; list-style: none; margin: 0; padding: 0; }
+  /* 触れたときと現在地は、下線ではなく面と枠で示す（2026-12-06 本人決定：下線つきの文字リンクは UI に使わない）。
+     現在地は柱の色の枠。色だけに頼らないよう、面（淡い色）と枠の有無でも見分けられる */
+  .nav a { display: inline-flex; gap: 0.45em; min-height: 44px; align-items: center; padding: 0 var(--space-2); color: var(--ink); text-decoration: none; font-weight: 700; font-size: var(--fs-sm); letter-spacing: 0.06em; border: 1px solid transparent; border-radius: 999px; }
   .nav a:visited { color: var(--ink); }
-  .nav a:hover { border-bottom-color: var(--ink-3); }
-  .nav a[aria-current='page'] { border-bottom-color: var(--ink); }
-  .nav__hint { font-weight: 400; font-size: var(--fs-xs); color: var(--ink-2); }
+  .nav a:hover { background: var(--paper-sunk); }
+  .nav a[aria-current='page'] { background: var(--paper-raised); border-color: var(--section); }
+  .nav__hint { font-weight: 400; font-size: 0.6875rem; color: var(--ink-3); letter-spacing: 0.08em; }
   .nav__short { display: none; }
+  .header-search { display: inline-flex; align-items: center; gap: 0.35em; min-height: 44px; padding: 0 var(--space-3); color: var(--ink); text-decoration: none; font-weight: 700; font-size: var(--fs-sm); border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-raised); }
+  .header-search:visited { color: var(--ink); }
+  .header-search:hover, .header-search[aria-current='page'] { border-color: var(--rule-strong); }
+  .header-search svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
   @media (max-width: 47.99rem) {
-    .site-header__inner { gap: 0; padding-top: var(--space-2); padding-bottom: var(--space-1); }
-    .masthead { display: inline-flex; align-items: center; min-height: 44px; }
-    .masthead__name { font-size: clamp(1.375rem, 6vw, 1.75rem); }
-    .site-header nav { width: 100%; }
-    /* 6項目を3列×2段。1項目だけが次の段に残らない */
-    .nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--space-2); row-gap: 0; }
-    .nav a { width: 100%; }
+    .site-header__inner { gap: 0 var(--space-2); padding-top: var(--space-2); padding-bottom: 0; }
+    .masthead { gap: var(--space-2); }
+    .masthead__name { font-size: clamp(1.25rem, 5.6vw, 1.625rem); }
+    .masthead__tag { font-size: 0.6875rem; }
+    .header-search { order: 1; padding: 0 var(--space-3); }
+    .site-nav { order: 2; width: 100%; }
+    /* 5項目までは1段（幅320でも収まる短い名前）。6項目以上（試作版）は3列で折り返す */
+    .nav { display: grid; grid-template-columns: repeat(var(--nav-n, 5), minmax(0, 1fr)); column-gap: var(--space-1); row-gap: 0; }
+    .nav--wrap { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    /* 3列で最後の1項目だけが残るとき（試作版の「編集・レビュー」）は、その行を1項目で使う（語の途中で折り返さない） */
+    .nav--wrap > li:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
+    .nav a { width: 100%; justify-content: center; padding: 0 var(--space-1); border-radius: var(--radius); letter-spacing: 0.02em; font-size: clamp(0.8125rem, 3.6vw, 0.875rem); }
     .nav__label, .nav__hint { display: none; }
     .nav__short { display: inline; }
   }
   main:focus { outline: none; }
-  .site-footer { margin-top: var(--space-8); border-top: 1px solid var(--rule-strong); background: var(--paper-sunk); font-size: var(--fs-sm); }
-  .site-footer__inner { display: grid; gap: var(--space-4); padding-top: var(--space-6); padding-bottom: var(--space-6); }
-  @media (min-width: 48rem) { .site-footer__inner { grid-template-columns: 1fr 1fr; } }
-  .site-footer__name { font-family: var(--font-serif); font-weight: 700; font-size: var(--fs-md); margin: 0; }
-  .site-footer p { margin: 0 0 var(--space-2); }
-  .site-footer__links { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
-  .site-footer__links a { display: inline-block; padding: 0.35rem 0; }
-  .site-footer__pillars { color: var(--ink-2); }
-  .site-footer__note { grid-column: 1 / -1; color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: var(--space-3); }
+  .site-footer { margin-top: var(--space-9); border-top: 1px solid var(--rule); background: var(--paper-sunk); font-size: var(--fs-sm); }
+  .site-footer__inner { display: grid; gap: var(--space-5); padding-top: var(--space-6); padding-bottom: var(--space-6); }
+  @media (min-width: 48rem) { .site-footer__inner { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); column-gap: var(--space-8); } }
+  .site-footer__name { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); font-family: var(--font-serif); font-weight: 700; font-size: var(--fs-md); letter-spacing: 0.08em; margin: 0 0 var(--space-3); }
+  .site-footer__en { font-size: var(--fs-xs); font-weight: 400; color: var(--ink-2); letter-spacing: 0.14em; }
+  .site-footer p { margin: 0 0 var(--space-2); max-width: 34rem; }
+  .site-footer__links { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 var(--space-5); align-content: start; }
+  @media (min-width: 30rem) and (max-width: 47.99rem) { .site-footer__links { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .site-footer__links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .site-footer__note { grid-column: 1 / -1; color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: var(--space-4); }
 </style>

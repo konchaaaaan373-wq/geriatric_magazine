@@ -82,6 +82,23 @@ describe('verifyPublicBuild', () => {
     const bad = verifyPublicBuild(dist(files), withEvidence(ev(false)), false).map((v) => v.rule);
     for (const k of ['snapshot-unapproved-evidence', 'search-index-unapproved', 'search-index-unreviewed-flag']) expect(bad).toContain(k);
   });
+  it('checks the cross-search index: links to approved pages only, and no editorial state (search/index.json)', () => {
+    const body = { evidence: [], topics: [{ topic_id: 'cga', name_ja: 'CGA', name_en: null, sort_order: 0, page: null, evidence_ids: [], article_ids: [] }], articles: [], concepts: [], concept_sources: [], perspectives: [], internal: null };
+    const withTopic = { ...snap, ...body, meta: { ...snap.meta, content_hash: sha256(body) } } as Snapshot;
+    const item = (k: string, h: string, extra: object = {}) => ({ k, t: '題', m: '', h, x: '', ...extra });
+    const run = (items: unknown[]) => verifyPublicBuild(dist({ 'search/index.json': JSON.stringify(items) }), withTopic, false);
+    expect(run([item('topic', '/topics/cga/')])).toEqual([]);
+    const v = run([
+      item('topic', '/topics/falls/'), // スナップショットにないテーマ
+      item('learn', '/learn/draft/'), // 未承認の記事
+      item('reference', '/reference/'), // 目次そのものは検索の結果にしない
+      item('reference', '/reference/sarcopenia/awgs-2025/'), // 未承認の基準ページ
+      item('evidence', '/evidence/'), // 研究はこの索引に入れない（研究の索引は /evidence/index.json）
+      item('topic', '/topics/cga/', { st: { label: '下書き（未監修）', tone: 'draft' } }), // 編集状態は試作版だけ
+    ]);
+    expect(v.filter((x) => x.rule === 'search-index-unapproved').map((x) => x.detail)).toEqual(['topic /topics/falls/', 'learn /learn/draft/', 'reference /reference/', 'reference /reference/sarcopenia/awgs-2025/', 'evidence /evidence/']);
+    expect(v.filter((x) => x.rule === 'search-index-state').map((x) => x.detail)).toEqual(['/topics/cga/']);
+  });
   it('rejects a preview snapshot', () => {
     expect(verifyPublicBuild(dist({}), { ...snap, meta: { ...snap.meta, channel: 'preview' } }, false).map((v) => v.rule)).toContain('channel');
   });

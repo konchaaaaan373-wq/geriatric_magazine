@@ -2,7 +2,7 @@
  * 承認済みデータから公開用 PR まで（本人の PC で実行）。
  *   npm run publish:pr
  * 前提の確認 → snapshot:publish -- --source db → build（漏えい検査）→ publish/<日時> ブランチにコミット・push → PR。
- * main へは push しない。PR の CI が合格してからマージするのは人。
+ * main へは push しない。CI 合格後のマージは本人の継続許可の範囲で担当エージェントも行える。
  */
 import '../pipeline/load-env.ts';
 import { isMainModule } from '../pipeline/is-main.ts';

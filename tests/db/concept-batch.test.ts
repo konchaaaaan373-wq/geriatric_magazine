@@ -67,6 +67,7 @@ describe('batch verification of concept items (priority ②)', () => {
       }).on('error', reject).end();
     });
     expect(html).toContain('id="batch-verify"');
+    expect(html.match(/accesskey="v"/g)).toHaveLength(1); // 同じ画面に同じキーを2つ付けない（下の2つ目のボタンには付けない）
     for (const id of items) expect(html).toContain(`name="item" value="${id}" form="batch-verify"`);
     expect(html).toContain(`name="loc:specimen-criterion" form="batch-verify" value="模式表"`);
     // 全選択の操作はない：このフォームに属するチェックボックスは、未照合の項目の数だけ

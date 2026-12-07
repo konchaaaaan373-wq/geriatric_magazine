@@ -1,8 +1,10 @@
 /**
  * 開発・試作用の初期データ投入（冪等）。
  * - 情報源80件（全件 enabled=false）
- * - PubMed 書誌の手動取得分を、本番と同じ収集経路（manual_import）で取り込む
- * - 訳題・テーマ本文・記事は AI 下書きとして登録（人の承認なし）
+ * - PubMed 書誌の手動取得分と、Work が集めた20件の書誌（curated-bibliography：書誌とテーマだけ）を、本番と同じ収集経路（manual_import）で取り込む
+ * - テーマの分類（data/seed/editorial.json）
+ * - 訳題・テーマ解説・記事の AI 下書きは、非公開の受け渡し（Git 管理外の private-work-import/editorial-drafts.json）を指定したときだけ登録する
+ *   （未監修の本文は公開リポジトリに置かない。ADR-0016）。人の承認はしない
  * レビュー担当者は登録しない。実在の担当者は本人が `review add-reviewer` で登録する。
  */
 import { readFile } from 'node:fs/promises';
@@ -10,6 +12,8 @@ import type { Db } from './db.ts';
 import { withTx } from './db.ts';
 import { runIngestion } from './ingest.ts';
 import { loadEsummaryFile } from './collect/esummary-file.ts';
+import { metadataToRaw } from './collect/to-raw.ts';
+import type { MetadataRecord } from './collect/types.ts';
 import { createVersion, type BodySection } from './editorial.ts';
 import { sha256 } from './hash.ts';
 import { fileURLToPath } from 'node:url';
@@ -17,15 +21,21 @@ import { fileURLToPath } from 'node:url';
 const SEED_DIR = fileURLToPath(new URL('../data/seed/', import.meta.url));
 
 interface SourceSeed { source_id: string; name: string; country_region: string; source_type: string; priority: string; acquisition_gate: string; verification_level: string; terms_url: string | null; verified_at: string }
+/** 訳題・テーマ解説・記事の AI 下書きの非公開の置き場（Git 管理外。ADR-0016） */
+export const EDITORIAL_DRAFTS_FILE = fileURLToPath(new URL('../private-work-import/editorial-drafts.json', import.meta.url));
+
 interface EditorialSeed {
-  ai_run: { provider: string; model: string; purpose: string; note: string };
   topics: { topic_id: string; name_ja: string; name_en: string; sort_order: number }[];
+}
+/** 2026-12-02 までの data/seed/editorial.json と同じ形（topics があっても読まない） */
+interface EditorialDrafts {
+  ai_run: { provider: string; model: string; purpose: string; note: string };
   title_translations: Record<string, string>;
   topic_pages: { asset_id: string; slug: string; topic_id: string; title: string; dek: string; body: BodySection[] }[];
   articles: { asset_id: string; slug: string; topic_id: string; status: 'draft' | 'in_review'; title: string; dek: string; body: BodySection[]; evidence_pmids: string[]; consult: string[] }[];
 }
 
-export async function seedAll(db: Db, opts: { log?: (s: string) => void } = {}) {
+export async function seedAll(db: Db, opts: { log?: (s: string) => void; drafts?: string } = {}) {
   const log = opts.log ?? (() => undefined);
   const { sources } = JSON.parse(await readFile(SEED_DIR + 'sources.json', 'utf8')) as { sources: SourceSeed[] };
   const ed = JSON.parse(await readFile(SEED_DIR + 'editorial.json', 'utf8')) as EditorialSeed;
@@ -82,6 +92,29 @@ export async function seedAll(db: Db, opts: { log?: (s: string) => void } = {}) 
     log(`ingestion: ${JSON.stringify({ ...r, evidenceIds: r.evidenceIds.length })}`);
   }
 
+  // 書誌だけ（研究の結果・要約・記事の下書きは非公開の受け渡し。ADR-0016）
+  const bib = JSON.parse(await readFile(SEED_DIR + 'curated-bibliography-20261128.json', 'utf8')) as { records: { topics: string[]; metadata: MetadataRecord }[] };
+  const bibDone = await db.query(`SELECT 1 FROM ingestion_runs WHERE query_version = 'seed-bibliography-20261128' AND status='succeeded'`);
+  if (bibDone.rowCount === 0) {
+    const raws = bib.records.map((x) => metadataToRaw(x.metadata, 'pubmed', x.topics));
+    const retrieved = raws.map((x) => x.retrievedAt).sort();
+    const r = await runIngestion(db, {
+      sourceId: file.sourceId,
+      queryVersion: 'seed-bibliography-20261128',
+      window: { start: new Date(Date.parse(retrieved[0]!) - 86_400_000), end: new Date(retrieved.at(-1)!) },
+      mode: 'manual_import',
+      fetchRecords: async () => raws,
+    });
+    if (r.status !== 'succeeded') throw new Error(`bibliography seed failed: ${r.error ?? 'unknown'}`);
+    log(`bibliography: ${JSON.stringify({ ...r, evidenceIds: r.evidenceIds.length })}`);
+  }
+
+  if (opts.drafts) await seedEditorialDrafts(db, opts.drafts, log);
+}
+
+/** 訳題・テーマ解説・記事の AI 下書き（非公開の受け渡し）を登録する。冪等。人の承認はしない */
+export async function seedEditorialDrafts(db: Db, file: string, log: (s: string) => void = () => undefined): Promise<void> {
+  const ed = JSON.parse(await readFile(file, 'utf8')) as EditorialDrafts;
   await withTx(db, async (tx) => {
     const existing = await tx.query(`SELECT ai_run_id FROM ai_runs WHERE note = $1`, [ed.ai_run.note]);
     let aiRunId = existing.rows[0]?.ai_run_id as number | undefined;

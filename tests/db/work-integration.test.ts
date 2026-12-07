@@ -14,30 +14,41 @@ import { DESIGN_LABELS } from '../../pipeline/design.ts';
 import { resolveIntegrity } from '../../pipeline/integrity.ts';
 import { loadModel, selectForChannel } from '../../pipeline/snapshot.ts';
 import { makeIdentifier, type Identifier } from '../../pipeline/ids.ts';
-import { addHumanReviewer, freshDb } from './helpers.ts';
+import { addHumanReviewer, addTestArticles, freshDb } from './helpers.ts';
 import { json, mockHttp, xml } from '../unit/collect-helpers.ts';
 
 let db: Db;
 let first: WorkImportResult;
 const n = async (sql: string, p: unknown[] = []) => Number((await db.query(sql, p)).rows[0].n);
-const OPERAM = '34257088';
-const SENATOR = '32484850';
-const OPTIMISE = '32453368';
-const OVERLAP = '34741815'; // 種データ（ESummary：著者・巻号あり）と Work の20件の両方にある
+// 模式データ（架空の研究。ADR-0016）。PMID は架空の範囲
+const OPERAM = '99900003'; // 訂正の候補あり
+const SENATOR = '99900004'; // 訂正の候補あり
+const OPTIMISE = '99900002'; // 97.5% 片側の区間（非劣性）
+const OVERLAP = '99900001'; // 先に PubMed の書誌（著者・巻号あり）として入っている
+const PLAIN = '99900005'; // 訂正の候補なし・先に入った書誌なし
+const SEED_RECORDS = 21 + 18; // PubMed 書誌21件＋書誌シード20件（書誌だけ。2件は PubMed 書誌と同じ論文）
 
 beforeAll(async () => {
   db = await freshDb();
+  // 取込より前に、同じ論文の書誌が PubMed から著者・巻号つきで入っている状況
+  await runIngestion(db, {
+    sourceId: 'DB-PUBMED', queryVersion: 'test-overlap', window: { start: new Date('2026-11-01'), end: new Date('2026-11-02') }, mode: 'manual_import',
+    fetchRecords: async () => [{ sourceId: 'DB-PUBMED', retrievedAt: '2026-11-28T00:00:00Z', identifiers: [makeIdentifier('pmid', OVERLAP) as Identifier], documentType: 'journal_article',
+      titleOriginal: 'SPECIMEN 1 (synthetic test data, not a real study): intervention A versus usual care', journal: 'Specimen Journal of Synthetic Test Data',
+      volume: '12', pages: '1-9', authors: ['Specimen A', 'Specimen B'], topicHints: [] }],
+  });
   first = await importWorkClinical(db);
+  await addTestArticles(db);
 });
 afterAll(async () => { await db.end(); });
 
-describe('importing the 20 real study drafts', () => {
+describe('importing the specimen study drafts', () => {
   it('every study resolves to exactly one GME record; overlapping seed records are not duplicated', async () => {
-    expect(Object.keys(first.evidence)).toHaveLength(20);
-    expect(new Set(Object.values(first.evidence)).size).toBe(20);
+    expect(Object.keys(first.evidence)).toHaveLength(5);
+    expect(new Set(Object.values(first.evidence)).size).toBe(5);
     expect(first.ingestion.conflicts).toBe(0);
-    expect(first.ingestion.inserted).toBe(18); // 2件は種データと同じ論文
-    expect(await n(`SELECT count(*)::int n FROM records`)).toBe(21 + 18);
+    expect(first.ingestion.inserted).toBe(4); // 1件は先に入っていた書誌と同じ論文
+    expect(await n(`SELECT count(*)::int n FROM records`)).toBe(SEED_RECORDS + 1 + 4);
   });
 
   it('re-importing is idempotent (records, outcomes, fields, summaries, notices)', async () => {
@@ -57,7 +68,7 @@ describe('importing the 20 real study drafts', () => {
     expect(await n(`SELECT count(*)::int n FROM asset_versions v JOIN editorial_assets a USING (asset_id) WHERE a.asset_kind='evidence_summary' AND v.created_by_kind <> 'ai'`)).toBe(0);
   });
 
-  it('OPTiMISE keeps a 97.5% lower one-sided interval with no upper bound value', async () => {
+  it('the non-inferiority specimen keeps a 97.5% lower one-sided interval with no upper bound value', async () => {
     const r = (await db.query(`SELECT ci_level, ci_sided, ci_low, ci_high, ci_upper_unbounded FROM outcomes WHERE evidence_id=$1`, [first.evidence[OPTIMISE]])).rows[0];
     expect({ ...r, ci_level: Number(r.ci_level), ci_low: Number(r.ci_low) }).toEqual({ ci_level: 0.975, ci_sided: 'lower_one_sided', ci_low: 0.92, ci_high: null, ci_upper_unbounded: true });
   });
@@ -90,7 +101,7 @@ describe('interval and verification constraints', () => {
 });
 
 describe('protecting existing bibliographic data', () => {
-  it('the Work import (no authors/volume) left the seed authors, volume and pages in place', async () => {
+  it('the Work import (no authors/volume) left the earlier authors, volume and pages in place', async () => {
     const r = (await db.query(`SELECT authors, volume, pages, primary_source_id FROM records WHERE evidence_id=$1`, [first.evidence[OVERLAP]])).rows[0];
     expect(r.authors.length).toBeGreaterThan(0);
     expect(r.volume).toBeTruthy();
@@ -166,7 +177,7 @@ describe('corrections, retractions and the publication gate', () => {
 
   it('an approved, unaffected summary does publish, and the preview shows every draft with its status', async () => {
     const rev = await addHumanReviewer(db);
-    const id = first.evidence['28898390']!;
+    const id = first.evidence[PLAIN]!;
     await verifyField(db, {
       evidenceId: id, fieldKey: 'study_design', reviewerId: rev, sourceUrl: 'https://example.org/source', locator: 'Abstract / Methods',
       value: { code: 'systematic_review', label_ja: DESIGN_LABELS.systematic_review, basis: '人が原文と照合' },
@@ -181,7 +192,7 @@ describe('corrections, retractions and the publication gate', () => {
     expect(e.outcomes).toHaveLength(0); // 結果の数値は人の照合前なので公開しない
     expect(e.title_ja).toBeNull();
     const pre = selectForChannel(model, 'preview');
-    expect(pre.evidence.filter((x) => Object.values(first.evidence).includes(x.evidence_id))).toHaveLength(20);
+    expect(pre.evidence.filter((x) => Object.values(first.evidence).includes(x.evidence_id))).toHaveLength(5);
     expect(pre.evidence.find((x) => x.evidence_id === first.evidence[OPTIMISE])!.outcomes[0]).toMatchObject({ ci_sided: 'lower_one_sided', ci_upper_unbounded: true });
   });
 });

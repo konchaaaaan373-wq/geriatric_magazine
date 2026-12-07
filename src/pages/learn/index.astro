@@ -29,15 +29,15 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: '読みもの', href
           </li>
         ))}
       </ol>
-    ) : <EmptyState title="読みものの公開を準備しています" description="老年医学の考え方を、暮らしの場面から伝える記事を準備しています。原著の確認と監修を終えたものから掲載します。" />}
+    ) : <EmptyState title="公開中の読みものは、まだありません" />}
   </div>
 </Base>
 <style>
-  .learn-list { border-top: 2px solid var(--rule-strong); }
+  .learn-list { border-top: 2px solid var(--section-line); }
   .learn-item { padding: var(--space-5) 0; border-bottom: 1px solid var(--rule); max-width: 46rem; }
   .learn-item__topic { margin: 0 0 var(--space-1); font-size: var(--fs-xs); font-weight: 700; color: var(--public); }
   .learn-item h2 { font-family: var(--font-serif); font-size: var(--fs-xl); line-height: 1.45; }
   .learn-item h2 a { color: var(--ink); text-decoration: none; }
-  .learn-item h2 a:hover { text-decoration: underline; }
+  .learn-item h2 a:hover { color: var(--link); }
   .learn-item__dek { margin: var(--space-2) 0 0; color: var(--ink-2); }
 </style>
