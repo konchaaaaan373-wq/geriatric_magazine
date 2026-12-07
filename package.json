@@ -55,7 +55,8 @@
     "test:quality": "playwright test -c playwright.quality.config.ts --trace off",
     "gate": "tsx scripts/gate.ts",
     "ci:status": "tsx scripts/ci-status.ts",
-    "brief": "tsx scripts/brief.ts"
+    "brief": "tsx scripts/brief.ts",
+    "note": "tsx scripts/note.ts"
   },
   "dependencies": {
     "astro": "7.4.13",
