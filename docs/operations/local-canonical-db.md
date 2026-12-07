@@ -135,9 +135,14 @@ git show 74d9140:data/seed/editorial.json > private-work-import/editorial-drafts
 ```
 
 ```sh
+npm run import:work -- ~/private/work-import-YYYYMMDD/ --check
+```
+まず `--check` で、DB に何も書かずに取込の結果を確かめます（研究ごとの追加・更新・人の照合済みで飛ばす件数、取込元から消えた未照合の結果＝削除候補、要約・記事の版の扱い、AI 実行の入力の種類）。削除候補があるときは、名前を確かめて残す（`--keep-stale`）か消す（`--remove-stale`）かを付けないと取り込みません。
+
+```sh
 npm run import:work -- ~/private/work-import-YYYYMMDD/
 ```
-取り込んだ下書きは「下書き（未監修）」として作業台に並びます。公開には人の照合と承認が必要です。
+取り込んだ下書きは「下書き（未監修）」として作業台に並びます。公開には人の照合と承認が必要です。同じフォルダをもう一度取り込んでも変わりません（`--check` がすべて「変更なし」になります）。
 
 ## 9. 困ったとき
 - **PostgreSQL に接続できない**：PostgreSQL が起動しているか（macOS：`brew services list`）、`.env` のユーザー・パスワード・ポートを確かめる。
