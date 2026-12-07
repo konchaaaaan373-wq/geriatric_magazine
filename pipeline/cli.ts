@@ -1,10 +1,13 @@
 /**
  * 運用コマンド。
  *   migrate | seed | snapshot <public|preview> | daily [--dry-run] | backup <file> | restore <file>
- *   import-work [dir|--specimen]          … work-clinical/1 の臨床データ下書き、記事下書き、自己検証の指摘を取り込む（未照合・AI下書き）。
+ *   import-work [dir|--specimen] [--check] [--keep-stale|--remove-stale] … work-clinical/1 の臨床データ下書き、記事下書き、自己検証の指摘を
+ *                                           取り込む（未照合・AI下書き）。--check は読み取り専用の確認。取込元から消えた未照合の結果があれば、
+ *                                           残す（--keep-stale）か消す（--remove-stale）かを指定するまで取り込まない。
  *                                           既定は Git 管理外の private-work-import/。--specimen は模式データ（試験・CI 用。試験・開発用の名前の DB 以外は拒否）
  *   validate-work [dir|--specimen]        … 取り込まずに検証だけ行う
  *   import-reference <file>               … 基本概念の受け渡し（work-reference/1、非公開ファイル）を AI の版として取り込む（ADR-0012）
+ *   import-reference <file> --check       … 取り込む前の確認（読み取り専用）：原典の変更・保留される概念・失効する照合・現在の版との差分
  *   import-perspective <file>             … 論説の下書き（perspective-draft/1、非公開ファイル）を編集部署名の AI の版として取り込む（ADR-0013）
  *   review sign-perspective <asset_id> <reviewer_id> <署名の文言>  … 実在の執筆者本人が現行版に署名する（ADR-0013）
  *   review add-reviewer <id> <表示名> [役割,…] … 実在の人だけを登録する（役割は ADR-0014。既定は役割なし）
@@ -40,7 +43,8 @@ import { parsePermissionArgs, recordSourcePermission } from './permissions.ts';
 import { backup, restore, tableCounts } from './backup.ts';
 import { emergencyUnpublish, publish, recordReview, submitForReview } from './editorial.ts';
 import { importWorkReview } from './import/work-review.ts';
-import { importReferenceFile } from './import/reference.ts';
+import { checkWorkImport, parseWorkArgs, staleDecisionNeeded } from './import/work-check.ts';
+import { checkReferenceFile, importReferenceFile, parseReferenceArgs } from './import/reference.ts';
 import { importPerspectiveFile, signPerspective } from './import/perspective.ts';
 import { importWorkClinical, isSpecimenTarget, loadWorkImport, PRIVATE_WORK_DIR, SPECIMEN_WORK_DIR, validateWorkImport } from './import/work-clinical.ts';
 
@@ -166,19 +170,36 @@ try {
       break;
     }
     case 'import-work': {
-      const dir = workDir(sub);
+      const a = parseWorkArgs([sub, ...rest]);
+      const dir = workDir(a.specimen ? '--specimen' : a.dir);
+      if (a.check) {
+        // 取込前の読み取り専用の確認。DB に何も書かない
+        const r = await checkWorkImport(db, await loadWorkImport(dir), dir);
+        console.log(JSON.stringify(r, null, 1));
+        if (!r.valid) process.exitCode = 1;
+        break;
+      }
       if (dir === SPECIMEN_WORK_DIR && !(await isSpecimenTarget(db))) {
         throw new UsageError('模式データ（--specimen）は試験・開発・試作用の DB（名前に test・dev・ci・preview を含むもの）にだけ取り込めます。正本DBには入れません（ADR-0016）。');
       }
-      const r = await importWorkClinical(db, await loadWorkImport(dir), 'cli');
+      const files = await loadWorkImport(dir);
+      const stop = staleDecisionNeeded(await checkWorkImport(db, files, dir), a.stale);
+      if (stop) throw new UsageError(stop);
+      const r = await importWorkClinical(db, files, 'cli', { removeStale: a.stale !== 'keep' });
       // 下書きだけの受け渡し（記事の受け渡し article-manifest.json がないフォルダ）では、記事・自己検証の取込を飛ばす
       const review = existsSync(dir + 'article-manifest.json') ? await importWorkReview(db, dir, 'cli') : 'skipped (no article-manifest.json in the folder)';
       console.log(JSON.stringify({ ...r, review }, null, 1));
       break;
     }
     case 'import-reference': {
-      if (!sub) throw new Error('import-reference <非公開の reference.json>');
-      console.log(JSON.stringify(await importReferenceFile(db, sub, 'cli'), null, 1));
+      const a = parseReferenceArgs([sub, ...rest]);
+      if (a.check) {
+        const r = await checkReferenceFile(db, a.file);
+        console.log(JSON.stringify(r, null, 1));
+        if (r.errors.length) process.exitCode = 1;
+        break;
+      }
+      console.log(JSON.stringify(await importReferenceFile(db, a.file, 'cli'), null, 1));
       break;
     }
     case 'import-perspective': {

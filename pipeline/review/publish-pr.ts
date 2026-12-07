@@ -4,12 +4,12 @@
  *   2. 公開用スナップショットを正本DBから作り直し、公開ビルドと漏えい検査（publish-run.ts）
  *   3. 変更があれば publish/<日時> のブランチにスナップショットだけをコミットして push し、PR を作る
  *      （gh が使えれば gh pr create、なければ GitHub の比較ページの URL を示す）。最後に main に戻る
- * main へ push する経路は持たない。PR の CI（公開ビルドと漏えい検査）が合格してからマージするのは人。
+ * main へ push する経路は持たない。CI 合格後のマージは本人の継続許可の範囲で担当エージェントも行える。
  */
-import { runPublishSteps, type PublishRun, type Runner } from './publish-run.ts';
+import { runPublishSteps, tailOf, type PublishRun, type Runner } from './publish-run.ts';
 
 export const SNAPSHOT_PATH = 'data/published/public/snapshot.json';
-export interface PublishPrResult { ok: boolean; stage: 'preflight' | 'build' | 'unchanged' | 'git' | 'done'; message: string; run?: PublishRun; branch?: string; prUrl?: string; compareUrl?: string }
+export interface PublishPrResult { ok: boolean; stage: 'preflight' | 'prepare' | 'build' | 'unchanged' | 'git' | 'done'; message: string; run?: PublishRun; branch?: string; prUrl?: string; compareUrl?: string }
 
 const git = (run: Runner, ...args: string[]) => run('git', args);
 
@@ -38,9 +38,14 @@ export async function preflight(run: Runner): Promise<string | null> {
   return null;
 }
 
-export async function publishToPr(run: Runner, opts: { now?: Date; ghAvailable?: boolean } = {}): Promise<PublishPrResult> {
+export async function publishToPr(run: Runner, opts: { now?: Date; ghAvailable?: boolean; prepare?: () => Promise<void> } = {}): Promise<PublishPrResult> {
   const problem = await preflight(run);
   if (problem) return { ok: false, stage: 'preflight', message: problem };
+  // DB の公開記録をまとめる場合も、git の前提を満たしてから実行する。医学監修や利用判断はここで作らない。
+  if (opts.prepare) {
+    try { await opts.prepare(); }
+    catch (e) { return { ok: false, stage: 'prepare', message: `承認済みの内容の公開処理に失敗しました：${tailOf(String(e), 3)}` }; }
+  }
   const result = await runPublishSteps(run, async () => (await git(run, 'status', '--porcelain', '--', SNAPSHOT_PATH)).out.trim().length > 0);
   if (!result.ok) return { ok: false, stage: 'build', message: '公開用スナップショットの作成か、公開ビルド・漏えい検査で失敗しました。', run: result };
   if (result.snapshot_changed === false) return { ok: true, stage: 'unchanged', message: '公開用スナップショットに変更はありません。PR は不要です。', run: result };

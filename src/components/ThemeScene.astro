@@ -40,10 +40,13 @@ const clipId = `ts-clip-${name}`;
     </>}
 
     {name === 'falls' && <>
-      {/* 玄関の上がり框に腰かけて、自分で靴を履く人。足もとの灯り。戸口の向こうは夕方（足あと＝足もと） */}
+      {/* 玄関の上がり框に腰かけて、自分で靴を履く人。脇に縦の手すり、足もとの灯り。戸口の向こうは夕方（足あと＝足もと） */}
       <path class="hill-far" d="M120 140C160 130 200 132 240 128V200H120Z" />
       <path class="wall" fill-rule="evenodd" d="M0 0H240V200H0Z M140 44H200V160H140Z" />
       <rect class="door" x="140" y="44" width="60" height="116" />
+      {/* 上がり框の脇の縦の手すり（立ち上がるときにつかまる、家の中の転倒の備え） */}
+      <path class="rail" d="M62 96V142" />
+      <rect class="rail-mount" x="58" y="95" width="8" height="4" rx="1.5" /><rect class="rail-mount" x="58" y="139" width="8" height="4" rx="1.5" />
       {/* 戸口の脇に立てかけた杖（生活の道具として） */}
       <path class="cane" d="M134 159L128 113Q127 107 132 107Q136 107 136 111" />
       <circle class="glow" cx="34" cy="134" r="18" />
@@ -110,21 +113,32 @@ const clipId = `ts-clip-${name}`;
     </>}
 
     {name === 'polypharmacy' && <>
-      {/* 夕方の食卓に薬の袋を並べ、手帳に書き出している人。卓の灯り。錠剤 */}
+      {/* 夕方の食卓に薬の袋を並べ、手帳に書き出している人。薬の袋（口を折った紙袋）と、立てかけた錠剤のシート。壁に、飲んだ分だけ空いたお薬カレンダー。卓の灯り。錠剤 */}
       <path class="hill-far" d="M34 110C56 102 84 104 108 102V120H34Z" />
       <path class="wall" fill-rule="evenodd" d="M0 0H240V200H0Z M34 48H108V120H34Z" />
       <path class="frame-in" d="M34 48H108V120H34Z M71 48V120" />
       <circle class="glow" cx="184" cy="114" r="22" />
       <ScenePerson x={44} y={150} s={1.6} pose="sit" coat={1} skin={3} hair={2} hairStyle="short" arm="write" />
       <path class="stool" d="M28 152H58M32 152V178M54 152V178" />
-      <path class="bag-paper" d="M96 112H116V138H96Z" />
-      <rect class="label-1" x="99" y="120" width="14" height="5" />
-      <path class="bag-paper" d="M118 118H134V138H118Z" />
-      <rect class="label-2" x="121" y="125" width="10" height="4" />
+      <path class="pill-cal-cord" d="M136 42L124 52M136 42L148 52" />
+      <rect class="pill-cal" x="118" y="52" width="36" height="44" rx="1.5" />
+      <rect class="pill-cal-top" x="118" y="52" width="36" height="5" rx="1" />
+      {[0, 1, 2, 3].flatMap((r) => [0, 1, 2, 3].map((c) => <>
+        <rect class="pocket" x={121 + c * 8.5} y={61 + r * 8.5} width="6" height="6" rx="1" />
+        {(r * 4 + c) >= 6 && <circle class={(r + c) % 2 ? 'pill-in pill-in--2' : 'pill-in'} cx={124 + c * 8.5} cy={64 + r * 8.5} r="1.6" />}
+      </>))}
+      <path class="bag-paper" d="M94 138V121L96.5 116H115.5L118 121V138Z" />
+      <path class="bag-flap" d="M94 121H118" />
+      <rect class="label-1" x="98" y="127" width="16" height="5" />
+      {/* 袋に立てかけた錠剤のシート（PTP） */}
+      <g transform="rotate(10 128 129)">
+        <rect class="ptp" x="121" y="119" width="14" height="19" rx="1.5" />
+        {[0, 1, 2, 3].flatMap((r) => [0, 1].map((c) => <circle class="ptp-bump" cx={125 + c * 6} cy={122.5 + r * 4.2} r="1.5" />))}
+      </g>
       <path class="book" d="M62 133L78 131V138H62Z M78 131L94 133V138H78Z" />
-      <path class="capsule" d="M140 132H147A2.5 2.5 0 0 1 147 137H140A2.5 2.5 0 0 1 140 132Z" />
-      <circle class="pill" cx="153" cy="135" r="2.5" />
-      <circle class="pill" cx="159" cy="135.5" r="2.2" />
+      <path class="capsule" d="M143 132H150A2.5 2.5 0 0 1 150 137H143A2.5 2.5 0 0 1 143 132Z" />
+      <circle class="pill" cx="156" cy="135" r="2.5" />
+      <circle class="pill" cx="162" cy="135.5" r="2.2" />
       <path class="lamp-shade" d="M170 94H198L204 110H164Z" />
       <path class="lamp-stem" d="M184 110V136M176 136H192" />
       <rect class="table" x="30" y="138" width="180" height="6" />
@@ -132,7 +146,7 @@ const clipId = `ts-clip-${name}`;
     </>}
 
     {name === 'delirium' && <>
-      {/* 夜明けの枕もと。めくった掛け布団、小箪笥の上の眼鏡・置き時計・水差し、窓辺の鉢、壁の暦（人は描かないが、暮らしの跡を残す）。窓の外は陽が丘から昇るところ */}
+      {/* 夜明けの枕もと。めくった掛け布団、小箪笥の上の眼鏡・置き時計・水差し、窓辺の鉢、今日に印をつけた壁の暦（人は描かないが、暮らしの跡を残す）。窓の外は陽が丘から昇るところ */}
       <path class="hill-far" d="M118 108C146 102 176 104 200 102V114H118Z" />
       <path class="wall" fill-rule="evenodd" d="M0 0H240V200H0Z M118 42H200V114H118Z" />
       <path class="frame-in" d="M118 42H200V114H118Z M159 42V114" />
@@ -141,7 +155,9 @@ const clipId = `ts-clip-${name}`;
       <path class="pot" d="M183 105H197L195 114H185Z" />
       <rect class="calendar" x="34" y="40" width="34" height="40" />
       <rect class="calendar-top" x="34" y="40" width="34" height="8" />
-      <path class="calendar-line" d="M38 58H64M38 66H64M38 74H64" />
+      <path class="calendar-ring" d="M42 36V44M60 36V44" />
+      {[0, 1, 2].flatMap((r) => [0, 1, 2, 3].map((c) => <circle class="calendar-day" cx={40.5 + c * 7} cy={56 + r * 8} r="1.3" />))}
+      <circle class="calendar-mark" cx="54.5" cy="64" r="3.6" />
       <rect class="pillow" x="6" y="122" width="42" height="15" rx="7" />
       <rect class="mattress" x="0" y="137" width="96" height="22" />
       <path class="blanket" d="M0 132C30 128 70 130 96 140V159H0Z" />
@@ -158,7 +174,7 @@ const clipId = `ts-clip-${name}`;
     </>}
 
     {name === 'cga' && <>
-      {/* 丸い卓を囲んで話す三人（一人は自分の車いすで）。卓の中央にその人の手帳。卓の縁は四つに分かれた輪 */}
+      {/* 丸い卓を囲んで話す三人（一人は自分の車いすで）。卓の天板と縁は四つに分かれた輪（CGA の図像と同じ）。手前に開いた手帳 */}
       <path class="hill-far" d="M40 94C80 86 150 88 200 90V104H40Z" />
       <path class="wall" fill-rule="evenodd" d="M0 0H240V200H0Z M40 40H200V104H40Z" />
       <path class="frame-in" d="M40 40H200V104H40Z M93 40V104M147 40V104" />
@@ -173,7 +189,9 @@ const clipId = `ts-clip-${name}`;
       <path class="stool" d="M162 154H192M166 154V180M188 154V180" />
       <ellipse class="round-top" cx="120" cy="138" rx="48" ry="12" />
       <path class="round-rim" d="M167.5 139.7A48 12 0 0 1 126.7 149.9M113.3 149.9A48 12 0 0 1 72.5 139.7M72.5 136.3A48 12 0 0 1 113.3 126.1M126.7 126.1A48 12 0 0 1 167.5 136.3" />
-      <path class="notebook" d="M112 133L126 132L129 139L114 140Z" />
+      <path class="round-split" d="M76 138H164M120 127.5V148.5" />
+      <path class="page" d="M92 141.5L104.5 140L105 145.5L92.5 147Z M104.5 140L117 141L116.5 146.5L105 145.5Z" />
+      <path class="page-line" d="M95 143.2L102 142.4M107 142.2L114 142.8" />
       <path class="table-leg" d="M120 150V182M104 184H136" />
     </>}
   </g>
@@ -214,7 +232,7 @@ const clipId = `ts-clip-${name}`;
   .post { fill: none; stroke: var(--m-line); stroke-width: 1; opacity: .5; }
   .stone { fill: var(--m-path); stroke: var(--m-line); stroke-width: 1.2; }
   .cabinet { fill: var(--m-path); stroke: var(--m-line); stroke-width: 1.2; }
-  .cabinet-line, .calendar-line, .towel-line { fill: none; stroke: var(--m-line); stroke-width: .9; stroke-linecap: round; opacity: .7; }
+  .cabinet-line, .towel-line { fill: none; stroke: var(--m-line); stroke-width: .9; stroke-linecap: round; opacity: .7; }
   .faucet, .bar { fill: none; stroke: var(--m-line); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .brush { fill: none; stroke: var(--m-line); stroke-width: 1.6; stroke-linecap: round; }
   .brush-head { fill: var(--m-wall); stroke: var(--m-line); stroke-width: 1; }
@@ -236,6 +254,22 @@ const clipId = `ts-clip-${name}`;
   .chest { fill: var(--m-wood); stroke: var(--m-line); stroke-width: 1.2; }
   .chest-line { fill: none; stroke: var(--m-line); stroke-width: 1; stroke-linecap: round; opacity: .6; }
   .knob { fill: var(--m-wall); }
-  .notebook { fill: var(--m-coat-3); stroke: var(--m-line); stroke-width: .8; stroke-linejoin: round; }
+  .round-split { fill: none; stroke: var(--m-wall); stroke-width: 2.2; stroke-linecap: round; }
+  .page { fill: var(--m-wall); stroke: var(--m-line); stroke-width: .9; stroke-linejoin: round; }
+  .page-line { fill: none; stroke: var(--m-line); stroke-width: .7; stroke-linecap: round; opacity: .6; }
+  .rail { fill: none; stroke: var(--m-wood); stroke-width: 3.4; stroke-linecap: round; }
+  .rail-mount { fill: var(--m-line); }
+  .bag-flap { fill: none; stroke: var(--m-line); stroke-width: 1; stroke-linejoin: round; }
+  .ptp { fill: var(--m-sky); stroke: var(--m-line); stroke-width: 1; }
+  .ptp-bump { fill: var(--m-wall); stroke: var(--m-line); stroke-width: .7; }
+  .pill-cal { fill: var(--m-wall); stroke: var(--m-line); stroke-width: 1.2; }
+  .pill-cal-top { fill: var(--m-coat-3); }
+  .pill-cal-cord { fill: none; stroke: var(--m-line); stroke-width: .9; }
+  .pocket { fill: var(--m-sky); stroke: var(--m-line); stroke-width: .7; }
+  .pill-in { fill: var(--m-coat-2); }
+  .pill-in--2 { fill: var(--m-coat-1); }
+  .calendar-ring { fill: none; stroke: var(--m-line); stroke-width: 1.6; stroke-linecap: round; }
+  .calendar-day { fill: var(--m-line); opacity: .7; }
+  .calendar-mark { fill: none; stroke: var(--m-coat-1); stroke-width: 1.3; }
   .frame { fill: none; stroke: var(--m-line); stroke-width: 2; }
 </style>

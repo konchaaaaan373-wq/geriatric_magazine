@@ -23,11 +23,8 @@ const lead = topicIndexLead(rows);
     <ul class="plain-list topic-index">
       {rows.map(({ topic }) => (
         <li class="topic-index__row">
-          <ThemeGlyph name={topic.topic_id} class="topic-index__glyph" />
-          <div class="topic-index__body">
-            <h3 class="topic-index__name"><a href={`/topics/${topic.topic_id}/`}>{topic.name_ja}</a></h3>
-            {topicCounts(topic) && <p class="topic-index__count">{topicCounts(topic)}</p>}
-          </div>
+          <h3 class="topic-index__name"><a href={`/topics/${topic.topic_id}/`}><ThemeGlyph name={topic.topic_id} class="topic-index__glyph" /><span>{topic.name_ja}</span></a></h3>
+          {topicCounts(topic) && <p class="topic-index__count">{topicCounts(topic)}</p>}
         </li>
       ))}
     </ul>
@@ -41,11 +38,13 @@ const lead = topicIndexLead(rows);
   .topic-index { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--space-6); margin-top: var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--rule); }
   @media (min-width: 40rem) { .topic-index { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (min-width: 64rem) { .topic-index { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-  .topic-index__row { display: grid; grid-template-columns: 2rem minmax(0, 1fr); column-gap: var(--space-3); align-items: start; padding: var(--space-1) 0; }
-  .topic-index__glyph { width: 1.75rem; height: 1.75rem; color: var(--sage); margin-top: 0.6rem; }
+  .topic-index__row { padding: var(--space-1) 0; }
   .topic-index__name { font-family: var(--font-serif); font-size: var(--fs-base); line-height: 1.45; }
-  /* テーマ名はこの節で押せる主な場所。見出しに見えないよう、リンクの色と下線を付ける */
-  .topic-index__name a { color: var(--link); text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; display: inline-flex; align-items: center; min-height: 44px; }
-  .topic-index__name a:hover { text-decoration-thickness: 2px; }
-  .topic-index__count { margin: 0; font-size: var(--fs-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  /* 挿絵リンク：図像と名前をひとつのリンクにする（下線は付けない。2026-12-06 本人決定）。名前はリンクの色で、見出しと見分ける */
+  /* 名前が2行に折れても、図像は1行目にそろえる（中央に寄せると、どの行の図像か分かりにくい）。1行のときは上下の余白で 44px の中央に置く */
+  .topic-index__name a { display: flex; align-items: flex-start; gap: var(--space-3); min-height: 44px; padding-block: calc((44px - 1lh) / 2); color: var(--link); }
+  .topic-index__name a:hover { color: var(--ink); }
+  .topic-index__name a > span { word-break: auto-phrase; }
+  .topic-index__glyph { flex: none; width: 1.75rem; height: 1.75rem; margin-top: calc((1lh - 1.75rem) / 2); color: var(--sage); }
+  .topic-index__count { margin: 0 0 0 calc(1.75rem + var(--space-3)); font-size: var(--fs-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 </style>

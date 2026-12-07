@@ -14,7 +14,7 @@ const figure = `/figures/${t.cluster}-editions.svg`;
     {t.families.map((f) => (
       <li class="tl__family">
         <p class="tl__name">{f.label}<span class="sub">{f.issuer}</span></p>
-        <ol class="tl__editions">
+        <ol class="tl__editions title-list">
           {f.editions.map((e) => (
             <li class:list={['tl__edition', e.latest && 'is-latest']}>
               <span class="tl__year num">{e.year}年</span>

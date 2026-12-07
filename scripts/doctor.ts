@@ -3,17 +3,22 @@
  *   npm run doctor
  * Node・.env・PostgreSQL への接続・移行・種データ・監修者の登録と役割・パスフレーズ・PubMed の抄録の利用許可・
  * 取り込んだ研究と基本概念・非公開の置き場所・公開用スナップショットの生成元を確かめ、次にすることを示す。
- * DB には SELECT だけを送り、何も書き込まない。接続文字列のパスワードは表示しない。
+ * 公開の準備（作業台が 127.0.0.1:4330 で待ち受けているか・公開用 PR の git の前提と gh・承認済みで公開待ちの内容と保留）も示す。
+ *   npm run doctor -- --asset <asset_id> [--asset …]   … ページごとの現在の版・公開中の版・照合・阻害事項・原典の利用判断
+ * DB には SELECT だけを送り、何も書き込まない（公開用 PR の前提を確かめるため git fetch で origin/main は取得する）。接続文字列のパスワードは表示しない。
  */
 import { loadOrganization, pendingKeys } from '../src/lib/organization.ts';
 import '../pipeline/load-env.ts';
 import { execFileSync } from 'node:child_process';
+import { createConnection } from 'node:net';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import pg from 'pg';
 import { sha256 } from '../pipeline/hash.ts';
 import { MIGRATIONS_DIR } from '../pipeline/migrate.ts';
 import { isMainModule } from '../pipeline/is-main.ts';
+import { preflight } from '../pipeline/review/publish-pr.ts';
+import { spawnRunner, type Runner } from '../pipeline/review/publish-run.ts';
 
 export type Level = 'ok' | 'warn' | 'fail' | 'info';
 export interface Check { key: string; level: Level; title: string; detail: string; next?: string }
@@ -146,7 +151,55 @@ export async function dbChecks(client: pg.ClientBase, migrationsDir = MIGRATIONS
   out.push(kinds['concept']
     ? { key: 'concepts', level: 'ok', title: `基本概念 ${kinds['concept']} ページ`, detail: '作業台の「基本概念」で優先度1から照合する（docs/runbook-reference.md §2）' }
     : { key: 'concepts', level: 'info', title: '基本概念（Reference）はまだ取り込んでいない', detail: '', next: 'npm run import:reference -- private-reference/Reference_Cluster_Bundle_20261130.json（docs/runbook-reference.md §1）' });
+  out.push(...await publishTargetChecks(client));
   return out;
+}
+
+/**
+ * 一括公開（作業台の「承認済みをまとめて公開し、公開用 PR を作る」＝ publishApproved）が拾う内容と、保留中の内容。
+ * 選ぶ条件は publishApproved と同じ（editorial_status='approved'）。公開できるかは公開時に DB が各版で確かめ直す。
+ */
+export async function publishTargetChecks(client: pg.ClientBase): Promise<Check[]> {
+  const q = async <T extends pg.QueryResultRow>(sql: string) => (await client.query<T>(sql)).rows;
+  const list = (rows: { asset_id: string }[], n = 12) => rows.slice(0, n).map((r) => r.asset_id).join('、') + (rows.length > n ? ` ほか ${rows.length - n} 件` : '');
+  const byKind = (rows: { asset_kind: string }[]) => Object.entries(rows.reduce<Record<string, number>>((m, r) => ({ ...m, [r.asset_kind]: (m[r.asset_kind] ?? 0) + 1 }), {})).map(([k, v]) => `${k} ${v}`).join('・');
+  const approved = await q<{ asset_id: string; asset_kind: string }>(`SELECT asset_id, asset_kind FROM editorial_assets WHERE editorial_status='approved' ORDER BY asset_kind, asset_id`);
+  const held = await q<{ asset_id: string; asset_kind: string }>(`SELECT asset_id, asset_kind FROM editorial_assets WHERE editorial_status='needs_recheck' ORDER BY asset_kind, asset_id`);
+  const out: Check[] = [approved.length
+    ? { key: 'publish_waiting', level: 'info', title: `承認済み・公開待ち ${approved.length} 件（${byKind(approved)}）`, detail: list(approved), next: '作業台の「公開版のデータを更新」（/publish）→「承認済みをまとめて公開し、公開用 PR を作る」（docs/review-workbench.md）' }
+    : { key: 'publish_waiting', level: 'info', title: '承認済み・公開待ちはない', detail: '一括公開で新しく公開されるものはない。公開を記録済みの内容の反映だけなら npm run publish:pr' }];
+  if (held.length) out.push({ key: 'publish_held', level: 'info', title: `要再確認（保留）${held.length} 件（${byKind(held)}）`, detail: `${list(held)}。原典の版・確認範囲が変わり照合が失効したもの。再照合と承認まで公開されない（公開中なら外れる）`, next: '作業台で該当ページの失効した照合と原典の利用判断を確かめ直す（内訳：npm run doctor -- --asset <asset_id>）' });
+  return out;
+}
+
+/** ページごとの公開の状態（読み取り専用）。チャットの記述ではなく正本DBの記録で判定するため */
+export async function assetReport(client: pg.ClientBase, assetId: string): Promise<string> {
+  const a = (await client.query<{ asset_kind: string; editorial_status: string; hold_reason: string | null; version_id: string; version_no: number; created_by_kind: string; live_version_no: number | null; approved: boolean; source_keys: string[] | null }>(
+    `SELECT a.asset_kind, a.editorial_status, a.hold_reason, v.version_id, v.version_no, v.created_by_kind,
+       (SELECT lv.version_no FROM live_assets l JOIN asset_versions lv ON lv.version_id=l.version_id WHERE l.asset_id=a.asset_id) AS live_version_no,
+       has_valid_approval(a.asset_id, v.version_id) AS approved,
+       ARRAY(SELECT jsonb_array_elements_text(COALESCE(v.body->'extra'->'source_keys', '[]'::jsonb))) AS source_keys
+     FROM editorial_assets a JOIN asset_versions v ON v.version_id=a.current_version_id WHERE a.asset_id=$1`, [assetId])).rows[0];
+  if (!a) return `✗ ${assetId}：見つからない（asset_id を確かめる。基本概念は concept-<ページID>）`;
+  const lines = [`■ ${assetId}（${a.asset_kind}）：状態 ${a.editorial_status}${a.hold_reason ? `（${a.hold_reason}）` : ''}・現在 第${a.version_no}版（${a.created_by_kind === 'human' ? '人' : 'AI'}の版）・有効な承認 ${a.approved ? 'あり' : 'なし'}・公開中 ${a.live_version_no ? `第${a.live_version_no}版` : 'なし'}`];
+  if (a.asset_kind === 'concept') {
+    const items = (await client.query<{ n: number; unverified: number }>(
+      `SELECT count(*)::int AS n, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM concept_blockers($1, $2) b WHERE b.kind='item_unverified' AND b.ref=c.item_id))::int AS unverified
+         FROM asset_versions v, concept_items(v.body) c WHERE v.version_id=$2`, [assetId, a.version_id])).rows[0]!;
+    const blockers = (await client.query<{ kind: string; n: number; refs: string }>(
+      `SELECT kind, count(*)::int AS n, string_agg(ref, '、' ORDER BY ref) AS refs FROM concept_blockers($1, $2) GROUP BY kind ORDER BY kind`, [assetId, a.version_id])).rows;
+    lines.push(`  項目 ${items.n}・照合済み ${items.n - items.unverified}・未照合 ${items.unverified}`);
+    lines.push(blockers.length ? `  阻害事項：${blockers.map((b) => `${b.kind} ${b.n}（${b.refs.slice(0, 160)}）`).join('／')}` : '  照合・原典の阻害事項なし');
+    if (a.source_keys?.length) {
+      const src = (await client.query<{ source_key: string; rights_decision: string }>(`SELECT source_key, rights_decision FROM reference_sources WHERE source_key = ANY($1) ORDER BY source_key`, [a.source_keys])).rows;
+      lines.push(`  原典 ${src.length}：${src.map((r) => `${r.source_key}=${r.rights_decision}`).join('・')}`);
+    }
+  }
+  // 承認は、未解決の重大な確認事項（review_issues の blocking・open）があると DB が拒否する
+  const issues = (await client.query<{ n: number; cats: string | null }>(
+    `SELECT count(*)::int AS n, string_agg(DISTINCT category, '・') AS cats FROM review_issues WHERE asset_id=$1 AND status='open' AND severity='blocking'`, [assetId])).rows[0]!;
+  lines.push(issues.n ? `  未解決の重大な確認事項 ${issues.n}（${issues.cats}）：作業台の「未解決の確認事項」で解決してから承認する` : '  未解決の重大な確認事項なし');
+  return lines.join('\n');
 }
 
 /** 運営・編集・医学監修・訂正窓口の公開情報のうち、未定の項目（data/site/organization.json） */
@@ -170,7 +223,43 @@ export function snapshotCheck(cwd: string): Check {
   return { key: 'snapshot', level: 'info', title: `公開用スナップショット：${fromDb ? '正本DBから生成' : '試作の入力（fixture）から生成'}・${meta.generated_at?.slice(0, 10) ?? '日付不明'}`, detail: meta.counts ? Object.entries(meta.counts).map(([k, v]) => `${k} ${v}`).join('・') : '', ...(fromDb ? {} : { next: '最初に承認・公開した後、npm run snapshot:publish -- --source db で正本DBから作り直す' }) };
 }
 
-const STEP_ORDER = ['repo', 'node', 'env', 'connect', 'migrate', 'seed', 'reviewer', 'roles', 'passphrase', 'abstract', 'content', 'private', 'concepts', 'snapshot', 'organization', 'pg_dump', 'credit'];
+export const WORKBENCH_PORT = 4330;
+
+/** 手元のポートで何かが待ち受けているか（接続拒否なら起動していない） */
+export function portOpen(port: number, host = '127.0.0.1', timeoutMs = 1000): Promise<boolean> {
+  return new Promise((resolve) => {
+    const sock = createConnection({ port, host });
+    const done = (v: boolean) => { sock.destroy(); resolve(v); };
+    sock.setTimeout(timeoutMs, () => done(false));
+    sock.once('connect', () => done(true));
+    sock.once('error', () => done(false));
+  });
+}
+
+/** 作業台（review:serve）は端末で起動している間だけ動く。127.0.0.1:4330 の接続拒否は「起動していない」 */
+export function workbenchCheck(listening: boolean, port = WORKBENCH_PORT): Check {
+  return listening
+    ? { key: 'workbench', level: 'ok', title: `作業台が起動中（http://127.0.0.1:${port}/）`, detail: '公開は上部の「公開版のデータを更新」（/publish）' }
+    : { key: 'workbench', level: 'info', title: `作業台は起動していない（127.0.0.1:${port} に接続できない）`, detail: '作業台は起動した端末を開いている間だけ動く。端末を閉じる・ログアウト・再起動で止まる',
+      next: `npm run review:serve -- --reviewer <自分のID>（パスフレーズを入力し、その端末は開いたままにする）→ ブラウザで http://127.0.0.1:${port}/publish` };
+}
+
+/** 公開用 PR の前提（publish-pr.ts の preflight と同じ判定）と gh のログイン */
+export async function publishReadinessChecks(run: Runner): Promise<Check[]> {
+  const problem = await preflight(run);
+  const gh = await run('gh', ['auth', 'status']).catch(() => ({ code: 1, out: '' }));
+  const first = problem?.split('\n')[0] ?? '';
+  return [
+    problem
+      ? { key: 'publish_git', level: 'warn', title: '公開用 PR の前提が未達（このままでは一括公開の記録も PR も作られない）', detail: first, next: first }
+      : { key: 'publish_git', level: 'ok', title: '公開用 PR の前提を満たす（main・origin と一致・未コミットの変更なし）', detail: '' },
+    gh.code === 0
+      ? { key: 'gh', level: 'ok', title: 'gh でログイン済み（公開用 PR を自動で作る）', detail: '' }
+      : { key: 'gh', level: 'info', title: 'gh が使えない（公開用 PR は自動で作られず、GitHub の比較ページの URL が出る）', detail: '', next: 'brew install gh → gh auth login（任意。比較ページから手で PR を作ってもよい）' },
+  ];
+}
+
+const STEP_ORDER = ['repo', 'node', 'env', 'connect', 'migrate', 'seed', 'reviewer', 'roles', 'passphrase', 'abstract', 'content', 'private', 'concepts', 'snapshot', 'organization', 'pg_dump', 'credit', 'publish_held', 'publish_git', 'gh', 'workbench', 'publish_waiting'];
 
 const MARK: Record<Level, string> = { ok: '✓', warn: '!', fail: '✗', info: '·' };
 
@@ -193,6 +282,9 @@ const isMain = isMainModule(import.meta.url);
 if (isMain) {
   const cwd = process.cwd();
   const checks = localChecks(process.env, cwd);
+  const argv = process.argv.slice(2);
+  const assetIds = argv.flatMap((a, i) => (argv[i - 1] === '--asset' ? [a] : []));
+  const assetReports: string[] = [];
   const url = process.env['DATABASE_URL'];
   if (url && !checks.some((c) => c.key === 'env' && c.level === 'fail')) {
     const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 5000 });
@@ -204,6 +296,7 @@ if (isMain) {
       const i = checks.findIndex((c) => c.key === 'pg_dump');
       if (i >= 0) checks[i] = pgDumpCheck(Number(sv.split('.')[0]));
       checks.push(...await dbChecks(client));
+      for (const id of assetIds) assetReports.push(await assetReport(client, id));
       await client.query('ROLLBACK');
     } catch (e) {
       const msg = (e as Error).message;
@@ -219,6 +312,8 @@ if (isMain) {
     }
   }
   checks.push(snapshotCheck(cwd), organizationCheck(cwd));
+  checks.push(workbenchCheck(await portOpen(WORKBENCH_PORT)), ...await publishReadinessChecks(spawnRunner(cwd)));
   console.log(format(checks));
+  if (assetReports.length) console.log(['', 'ページごとの状態（正本DBの記録）', ...assetReports].join('\n'));
   process.exit(checks.some((c) => c.level === 'fail') ? 1 : 0);
 }

@@ -364,6 +364,47 @@ const CGA: ReferenceCluster = {
   ],
 };
 
+// 2026-12-05 に planned から制作対象へ（本人の同意）。目次と書誌だけで、医学本文・基準の値は置かない。
+// 書誌（題・雑誌・年・発行主体）は PubMed の ESummary・抄録で確認：NINCDS-ADRDA 6610841（1984）、NIA-AA の認知症 21514250・MCI 21514249（2011。
+// 抄録に「1984年の基準の改訂」とある）、Alzheimer's Association Workgroup 38934362（2024。抄録に「2018年の研究用の枠組みの改訂」とある）、
+// MCI の国際ワーキンググループ 15324367（2004）、DSM-5-TR の解説 35524596（2022）。DSM-5 の刊行年（2013）は出版社の書誌では未確認（docs/status.md の未検証）。
+// 認知機能の評価尺度（MMSE・HDS-R・MoCA-J など）のページは CGA（cga-cognition）にあり、ここでは重ねない。
+const DEMENTIA: ReferenceCluster = {
+  id: 'dementia',
+  name: '認知症・MCI',
+  name_en: 'Dementia and MCI',
+  scope: '認知症と軽度認知障害（MCI）の定義、DSM・NIA-AA などの版別の診断基準と比較、主な病型、重症度と行動・心理症状の評価、用語と概念の変遷',
+  topic_ids: ['dementia'],
+  stage: 'active',
+  criteria_sets: [
+    { key: 'dsm-5', family: 'dsm', label: 'DSM-5', year: 2013, issuer: '米国精神医学会', issuer_en: 'American Psychiatric Association', region: 'north_america', predecessor: null, edition_labels: ['DSM-5'] },
+    { key: 'dsm-5-tr', family: 'dsm', label: 'DSM-5-TR', year: 2022, issuer: '米国精神医学会', issuer_en: 'American Psychiatric Association', region: 'north_america', predecessor: 'dsm-5', edition_labels: ['DSM-5-TR'], note: 'DSM-5 の本文改訂版（Text Revision）' },
+    { key: 'nincds-adrda-1984', family: 'ad-clinical', label: 'NINCDS-ADRDA（1984）', year: 1984, issuer: 'NINCDS-ADRDA の作業部会', issuer_en: 'NINCDS-ADRDA Work Group', region: 'north_america', predecessor: null, edition_labels: ['NINCDS-ADRDA 1984'] },
+    { key: 'nia-aa-2011', family: 'ad-clinical', label: 'NIA-AA 2011（アルツハイマー病による認知症）', year: 2011, issuer: '米国国立老化研究所・アルツハイマー病協会の作業部会', issuer_en: 'National Institute on Aging–Alzheimer\'s Association workgroups', region: 'north_america', predecessor: 'nincds-adrda-1984', edition_labels: ['NIA-AA 2011'] },
+    { key: 'aa-2024', family: 'ad-biological', label: 'アルツハイマー病協会 2024 改訂基準', year: 2024, issuer: 'アルツハイマー病協会の作業部会', issuer_en: 'Alzheimer\'s Association Workgroup', region: 'north_america', predecessor: null, edition_labels: ['AA 2024'],
+      note: '2018年の NIA-AA Research Framework（研究用の枠組み）を改訂したもの。2018年版は目録にまだ入れていない' },
+    { key: 'iwg-mci-2004', family: 'iwg-mci', label: 'MCI 国際ワーキンググループ（2004）', year: 2004, issuer: 'MCI に関する国際ワーキンググループ', issuer_en: 'International Working Group on Mild Cognitive Impairment', region: 'international', predecessor: null, edition_labels: ['IWG-MCI 2004'] },
+    { key: 'nia-aa-mci-2011', family: 'nia-aa-mci', label: 'NIA-AA 2011（アルツハイマー病による MCI）', year: 2011, issuer: '米国国立老化研究所・アルツハイマー病協会の作業部会', issuer_en: 'National Institute on Aging–Alzheimer\'s Association workgroups', region: 'north_america', predecessor: null, edition_labels: ['NIA-AA 2011 MCI'] },
+  ],
+  pages: [
+    { id: 'dementia', type: 'overview', segment: null, title: '認知症とは', intent: '認知症の定義・診断の枠組み・評価の流れの全体像', priority: 1 },
+    { id: 'dementia-mci', type: 'overview', segment: 'mci', title: '軽度認知障害（MCI）とは', intent: 'MCI の概念・認知症との区別・診断の枠組み', priority: 1 },
+    { id: 'dementia-dsm-5-tr', type: 'criteria', segment: 'dsm-5-tr', title: 'DSM-5-TRの認知症（神経認知障害）の診断基準', intent: 'DSM-5-TR 認知症 神経認知障害 診断基準', criteria_set: 'dsm-5-tr', criteria_kind: 'diagnostic', priority: 1 },
+    { id: 'dementia-dsm-5', type: 'criteria', segment: 'dsm-5', title: 'DSM-5の認知症（神経認知障害）の診断基準', intent: 'DSM-5 の診断基準（過去の研究の解釈）', criteria_set: 'dsm-5', criteria_kind: 'diagnostic', priority: 3 },
+    { id: 'dementia-nia-aa-2011', type: 'criteria', segment: 'nia-aa-2011', title: 'NIA-AA 2011 アルツハイマー病による認知症の診断基準', intent: 'NIA-AA 2011 アルツハイマー型認知症 診断基準', criteria_set: 'nia-aa-2011', criteria_kind: 'diagnostic', priority: 2 },
+    { id: 'dementia-nincds-adrda-1984', type: 'criteria', segment: 'nincds-adrda-1984', title: 'NINCDS-ADRDA（1984）アルツハイマー病の臨床診断基準', intent: 'NINCDS-ADRDA の基準（過去の研究の解釈）', criteria_set: 'nincds-adrda-1984', criteria_kind: 'diagnostic', priority: 3 },
+    { id: 'dementia-aa-2024', type: 'criteria', segment: 'aa-2024', title: 'アルツハイマー病の改訂診断基準と病期分類（2024）', intent: 'アルツハイマー病 2024 改訂基準 バイオマーカー 病期', criteria_set: 'aa-2024', criteria_kind: 'diagnostic', priority: 2 },
+    { id: 'dementia-ad-criteria-comparison', type: 'comparison', segment: 'ad-criteria-comparison', title: 'アルツハイマー病の診断基準の比較（2024・2011・1984）', intent: 'アルツハイマー病の診断基準の新旧の違い', compares: ['aa-2024', 'nia-aa-2011', 'nincds-adrda-1984'], priority: 2 },
+    { id: 'dementia-mci-iwg-2004', type: 'criteria', segment: 'mci-iwg-2004', title: 'MCI 国際ワーキンググループの基準（2004）', intent: 'MCI 診断基準 国際ワーキンググループ', criteria_set: 'iwg-mci-2004', criteria_kind: 'diagnostic', priority: 2 },
+    { id: 'dementia-mci-nia-aa-2011', type: 'criteria', segment: 'mci-nia-aa-2011', title: 'NIA-AA 2011 アルツハイマー病による MCI の診断基準', intent: 'NIA-AA 2011 MCI 診断基準', criteria_set: 'nia-aa-mci-2011', criteria_kind: 'diagnostic', priority: 2 },
+    { id: 'dementia-mci-criteria-comparison', type: 'comparison', segment: 'mci-criteria-comparison', title: 'MCI の診断基準の比較', intent: 'MCI の診断基準の違いと使い分け', compares: ['nia-aa-mci-2011', 'iwg-mci-2004'], priority: 2 },
+    { id: 'dementia-subtypes', type: 'overview', segment: 'subtypes', title: '認知症の主な病型', intent: 'アルツハイマー型・血管性・レビー小体型・前頭側頭型の区別と、それぞれの診断基準の所在', priority: 2 },
+    { id: 'dementia-severity', type: 'assessment', segment: 'severity', title: '認知症の重症度の評価（CDR・FAST）', intent: 'CDR・FAST の用途と利用条件', priority: 2 },
+    { id: 'dementia-bpsd', type: 'assessment', segment: 'bpsd', title: '行動・心理症状（BPSD）の評価', intent: 'NPI などの評価尺度の用途と利用条件', priority: 3 },
+    { id: 'dementia-history', type: 'history', segment: 'history', title: '認知症・MCIの用語と概念の変遷', intent: '用語（痴呆・認知症・神経認知障害）と、アルツハイマー病の定義の変遷', priority: 3 },
+  ],
+};
+
 /** 目次のみ（ページ制作前）。展開の順序と検索意図の設計を残す */
 const planned = (id: string, name: string, name_en: string, scope: string, topic_ids: string[], pages: [string, ReferencePageType, string | null, string, string, CriteriaKind?][]): ReferenceCluster => ({
   id, name, name_en, scope, topic_ids, stage: 'planned', criteria_sets: [],
@@ -401,9 +442,7 @@ export const REFERENCE_CLUSTERS: ReferenceCluster[] = [
   ORAL_FUNCTION,
   CGA,
   PHYSICAL_FUNCTION,
-  planned('dementia', '認知症・MCI', 'Dementia and MCI', '診断の枠組みと評価尺度の用途差', ['dementia'], [
-    ['dementia', 'overview', null, '認知症と軽度認知障害（MCI）の診断の枠組み', '診断基準・分類・評価尺度の用途'],
-  ]),
+  DEMENTIA,
   DELIRIUM,
   MEDICATION,
   planned('osteoporosis', '骨粗鬆症', 'Osteoporosis', '診断・骨折リスク評価・治療適応の区別', ['osteoporosis'], [
@@ -492,13 +531,13 @@ export function clusterForTopic(topicId: string): ReferenceCluster[] {
 export function topicReferenceLinks(
   clusters: ReferenceCluster[],
   published: (c: ReferenceCluster) => { path: string; title: string }[],
-): { pages: { path: string; title: string }[]; catalog: { href: string; name: string }[] } {
+): { pages: { path: string; title: string }[]; catalog: { id: string; href: string; name: string }[] } {
   const pages: { path: string; title: string }[] = [];
-  const catalog: { href: string; name: string }[] = [];
+  const catalog: { id: string; href: string; name: string }[] = [];
   for (const c of clusters) {
     const p = published(c);
     if (p.length) pages.push(...p);
-    else if (c.stage === 'active') catalog.push({ href: `/reference/#${c.id}`, name: c.name });
+    else if (c.stage === 'active') catalog.push({ id: c.id, href: `/reference/#${c.id}`, name: c.name });
   }
   return { pages, catalog };
 }

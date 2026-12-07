@@ -178,6 +178,8 @@ describe('concept reference (ADR-0012)', () => {
       expect(page.status).toBe(200);
       expect(page.body).toContain('項目と原典の照合');
       expect(page.body).toContain('原典と利用判断');
+      // 項目の位置で、確認範囲と確認日（以前の確認の継承か当日の確認か）を区別できる
+      expect(page.body).toContain('AI の確認範囲：公式文書・確認日 2026-11-30');
       expect(page.body).not.toMatch(/<script/i);
       const d = (await conceptDetail(db, ASSET))!;
       const r = await http('POST', '/action', { csrf: s.csrf, op: 'concept_check', action: 'verify', asset_id: ASSET, version_no: String(d.header.version_no), item_id: 'specimen-definition', locator: '模式位置', back: `/concept/${ASSET}` });

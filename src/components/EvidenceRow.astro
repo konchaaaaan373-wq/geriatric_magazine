@@ -21,7 +21,7 @@ const source = primarySource(e.identifiers);
   <p class="ev-row__meta">
     <span>{e.journal_abbr ?? e.journal}</span>
     <span class="num">{showListed && '出版 '}{formatPartialDateJa(e.pub_date)}</span>
-    {showListed && <span class="num">掲載 <time datetime={e.listed_at!}>{formatUpdated(e.listed_at!)}</time></span>}
+    {showListed && <span class="num ev-row__listed">掲載 <time datetime={e.listed_at!}>{formatUpdated(e.listed_at!)}</time></span>}
     <span>{e.languages.map((l) => LANG_LABEL[l] ?? l).join('・')}</span>
     {e.topics.map((t) => <span class="ev-row__topic">{topicNames[t] ?? t}</span>)}
   </p>
@@ -34,5 +34,5 @@ const source = primarySource(e.identifiers);
     {e.title_ja && e.title_ja.status === 'ai_draft' && <span class="status">訳題はAI下書き</span>}
     {e.retracted && <span class="status status--warn">撤回</span>}
   </p>
-  {source && <p class="ev-row__source"><a href={source.href}>{source.label}</a></p>}
+  {source && <p class="ev-row__source"><a class="arrow-link" href={source.href}>{source.label}</a></p>}
 </li>

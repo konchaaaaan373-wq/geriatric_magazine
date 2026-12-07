@@ -225,6 +225,8 @@ describe('topic links to Reference', () => {
     const none = topicReferenceLinks(clusters, () => []);
     expect(none.pages).toEqual([]);
     expect(none.catalog.map((c) => c.href)).toEqual(['/reference/#sarcopenia', '/reference/#frailty', '/reference/#physical-function']);
+    // 挿絵リンクの図像（ThemeGlyph）を選ぶための領域ID
+    expect(none.catalog.map((c) => c.id)).toEqual(['sarcopenia', 'frailty', 'physical-function']);
     const one = topicReferenceLinks(clusters, (c) => (c.id === 'sarcopenia' ? [{ path: '/reference/sarcopenia/awgs-2025/', title: 'AWGS 2025診断基準' }] : []));
     expect(one.pages.map((p) => p.path)).toEqual(['/reference/sarcopenia/awgs-2025/']);
     expect(one.catalog.map((c) => c.href)).toEqual(['/reference/#frailty', '/reference/#physical-function']);

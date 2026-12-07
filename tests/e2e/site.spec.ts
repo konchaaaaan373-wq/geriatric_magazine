@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
+import { CORNERS, loadIssues } from '../../pipeline/issues.ts';
 import { pathForSlug } from '../../pipeline/reference/catalog.ts';
 
 // 件数はプレビュー用スナップショットから求める（取込件数が変わってもテストを書き換えない）
@@ -335,6 +336,21 @@ test('topics lead to the Reference catalog, the home counts the domains it lists
   await expect(row('AWGS 2025診断基準')).toHaveText('診断基準');
 });
 
+// 2026-12-05：公開データの利用条件は CC BY 4.0（本人決定）。公開版にも /data/ があり、版と利用条件を添え、理念と編集方針のページで案内する
+test('the public data carries its version and license, and the about page explains it', async ({ page, request }) => {
+  const res = await request.get('/data/index.json');
+  expect(res.ok()).toBe(true);
+  const meta = (await res.json()).meta;
+  // e2e は試作版のビルド。公開版の channel・範囲は漏えい検査（scripts/verify-public-build.ts）が確かめる
+  expect(meta).toMatchObject({ license: { id: 'CC-BY-4.0' }, attribution: '老年医学マガジン編集部' });
+  expect(meta.content_hash).toMatch(/^[0-9a-f]{64}$/);
+  await page.goto('/about/');
+  const data = page.locator('#data');
+  await expect(data.getByRole('link', { name: /CC BY 4\.0/ })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/deed.ja');
+  await expect(data.getByRole('link', { name: /evidence\.csv/ })).toHaveAttribute('href', '/data/evidence.csv');
+  await expect(page.getByRole('navigation', { name: 'このページの目次' }).getByRole('link', { name: '公開データ' })).toHaveAttribute('href', '#data');
+});
+
 // 2026-12-02：誤りのご指摘はサイト内のフォーム（Netlify のフォーム機能）。運営者は編集部名
 test('readers can report an error through the site form, reached from the about page and the footer', async ({ page }) => {
   await page.goto('/about/');
@@ -351,4 +367,19 @@ test('readers can report an error through the site form, reached from the about 
   await expect(page.getByRole('contentinfo').getByRole('link', { name: '誤りのご指摘' })).toHaveAttribute('href', '/corrections/');
   await page.goto('/corrections/thanks/');
   await expect(page.getByRole('heading', { level: 1, name: 'ご指摘を受け付けました' })).toBeVisible();
+});
+
+// 月号（ADR-0017）：試作版では準備中の号のページも作り、未公開と明示する。収録がなければコーナーごとに「まだありません」
+test('issues: the December 2026 issue follows its committed state (preparation label, empty corners)', async ({ page }) => {
+  await page.goto('/issues/');
+  await expect(page.locator('.issues-preparing')).toContainText('2026年12月号');
+  await page.goto('/issues/2026-12/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('2026年12月号');
+  // 期待値は data/issues/2026-12.json から作る（収録や公開の状態が変わっても試験を書き換えない）
+  const dec = loadIssues('data/issues').find((i) => i.issue_id === '2026-12')!;
+  if (dec.status === 'in_preparation') await expect(page.locator('.issue-meta__prep')).toHaveText('準備中（未公開。試作版でだけ表示）');
+  else await expect(page.locator('.issue-meta__prep')).toHaveCount(0);
+  await expect(page.locator('.issue-empty')).toHaveCount(CORNERS.filter((c) => dec.corners[c].length === 0).length);
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(r.violations.map((v) => v.id)).toEqual([]);
 });

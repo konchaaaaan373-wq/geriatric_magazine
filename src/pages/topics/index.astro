@@ -38,10 +38,11 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: 'テーマ', href: '
   .topic-list { border-top: 2px solid var(--section-line); }
   .topic-item { padding: var(--space-5) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); }
   @media (min-width: 60rem) { .topic-item { grid-template-columns: 22rem 1fr; column-gap: var(--space-6); } .topic-item > :not(h2, .topic-item__en) { grid-column: 2; } .topic-item h2, .topic-item__en { grid-column: 1; } }
-  .topic-item h2 { font-family: var(--font-serif); font-size: var(--fs-lg); display: flex; align-items: center; gap: var(--space-3); }
-  .topic-item__glyph { width: 2.25rem; height: 2.25rem; color: var(--sage); }
+  .topic-item h2 { font-family: var(--font-serif); font-size: var(--fs-lg); display: flex; align-items: flex-start; gap: var(--space-3); }
+  /* 題が2行になっても図像は1行目にそろえる */
+  .topic-item__glyph { flex: none; width: 2.25rem; height: 2.25rem; margin-top: calc((1lh - 2.25rem) / 2); color: var(--sage); }
   .topic-item h2 a { color: var(--ink); text-decoration: none; }
-  .topic-item h2 a:hover { text-decoration: underline; }
+  .topic-item h2 a:hover { color: var(--link); }
   .topic-item__en { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
   .topic-item__dek { margin: 0; }
   .topic-item__meta { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; font-size: var(--fs-sm); color: var(--ink-2); }
