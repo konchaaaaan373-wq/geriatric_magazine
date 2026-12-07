@@ -9,6 +9,7 @@
  * - 変更の操作は POST だけ。起動ごとの CSRF トークンと Origin を確かめる。
  * - 正本DB（DATABASE_URL）に直接書く。承認・公開の最終的な強制は DB トリガが行う。
  */
+import { parseSetQuery, renderReviewSet, reviewSet } from '../pipeline/review/review-set.ts';
 import { spawnRunner, tailOf, type Runner } from '../pipeline/review/publish-run.ts';
 import { publishToPr, type PublishPrResult } from '../pipeline/review/publish-pr.ts';
 import { renderPublish } from '../pipeline/review/render-publish.ts';
@@ -115,6 +116,7 @@ export async function startReviewServer(opts: ReviewServerOptions): Promise<{ se
           return send(res, 200, renderQueue(ctx, { ...(await reviewQueue(db)), concepts: await conceptQueue(db), cardsWaiting }));
         }
         if (url.pathname === '/cards') return send(res, 200, renderCards(ctx, await cardQueue(db)));
+        if (url.pathname === '/set') return send(res, 200, renderReviewSet(ctx, await reviewSet(db, parseSetQuery(url))));
         if (url.pathname === '/metrics') return send(res, 200, renderMetrics(ctx, await reviewMetrics(db)));
         if (url.pathname === '/integrity') {
           const all = url.searchParams.get('all') === '1';

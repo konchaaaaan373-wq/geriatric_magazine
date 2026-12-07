@@ -1,0 +1,114 @@
+---
+/**
+ * 月号の目次（ADR-0017）。収録先の題名・日付・版は公開用スナップショットから引く。
+ * 収録時の版と現在の版を分けて示し、訂正・改訂・撤回のあったページにも過去の号からたどれるようにする。
+ * スナップショットにない収録（取り下げ）は題名・選定理由を出さず、取り下げの記録だけを示す。
+ */
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { breadcrumbJsonLd } from '../../lib/seo';
+import { formatUpdated } from '../../lib/labels';
+import { issuesWithPages, resolvedIssue } from '../../lib/issues';
+import { CORNERS, CORNER_LABEL, formatIsoDate, formatPartialDate, issueUpdated, type Issue } from '../../../pipeline/issues';
+
+export function getStaticPaths() {
+  return issuesWithPages().map((issue) => ({ params: { id: issue.issue_id }, props: { issue } }));
+}
+interface Props { issue: Issue }
+const { issue } = Astro.props;
+const entries = resolvedIssue(issue);
+const crumbs = [{ label: 'ホーム', href: '/' }, { label: '月号', href: '/issues/' }, { label: issue.title, href: `/issues/${issue.issue_id}/` }];
+const published = issue.status === 'published';
+const KIND = { concept: '基本概念・基準', evidence: '研究', article: '記事' } as const;
+---
+<Base title={issue.title} section="issues" description={`${issue.title}の目次。基本概念・基準、近年の重要エビデンス、最新エビデンス。`} jsonLd={[breadcrumbJsonLd(crumbs)]}>
+  <div class="wrap">
+    <Breadcrumbs items={crumbs} />
+    <header class="page-head">
+      <p class="kicker kicker--plain">月号</p>
+      <h1>{issue.title}</h1>
+      <p class="issue-meta">
+        <span>号の日付 {formatIsoDate(issue.issue_date)}</span>
+        {published ? <span>公開 {formatIsoDate(issue.published_at!)}</span> : <span class="issue-meta__prep">準備中（未公開。試作版でだけ表示）</span>}
+        <span>号の最終更新 {formatIsoDate(issueUpdated(issue))}</span>
+      </p>
+      {issue.lead && <p class="page-head__lead">{issue.lead}</p>}
+    </header>
+
+    {CORNERS.map((c) => {
+      const list = entries.filter((r) => r.corner === c);
+      return (
+        <section class="issue-corner" aria-labelledby={`corner-${c}`}>
+          <h2 id={`corner-${c}`}>{CORNER_LABEL[c].title}</h2>
+          <p class="issue-corner__lead">{CORNER_LABEL[c].lead}</p>
+          {list.length === 0 ? <p class="issue-empty">このコーナーの収録は、まだありません。</p> : (
+            <ol class="plain-list issue-list">
+              {list.map((r) => r.state === 'unavailable' ? (
+                <li class="issue-item issue-item--gone">
+                  <p class="issue-item__title">この号に収録したページは、現在公開していません。</p>
+                  {r.entry.withdrawn && <p class="issue-item__note">{formatIsoDate(r.entry.withdrawn.date)}：{r.entry.withdrawn.note}</p>}
+                  <p class="issue-item__note"><a href="/about/#corrections">訂正・取り下げの方針</a></p>
+                </li>
+              ) : (
+                <li class="issue-item">
+                  {r.corner !== 'concepts' && <p class="issue-item__kind">{KIND[r.entry.ref.kind]}</p>}
+                  <h3 class="issue-item__title"><a href={r.href}>{r.title}</a></h3>
+                  {r.state === 'retracted' && <p class="issue-item__alert">この論文は撤回が確認されています。根拠として扱わず、履歴のために掲載しています。</p>}
+                  <p class="issue-item__reason">選定理由：{r.entry.reason}</p>
+                  {r.entry.latest_basis && <p class="issue-item__reason">最新に置く理由：{r.entry.latest_basis}</p>}
+                  <p class="issue-item__version">
+                    収録時は第{r.entry.version_no}版（{formatIsoDate(r.entry.added_at)}に収録）
+                    {r.revised && <strong>。現在は第{r.currentVersion}版です（収録の後に改訂。リンク先は現在の版）</strong>}
+                  </p>
+                  <dl class="issue-dates">
+                    {formatPartialDate(r.dates.pub_date) && <div><dt>原著の出版</dt><dd>{formatPartialDate(r.dates.pub_date)}</dd></div>}
+                    {formatPartialDate(r.dates.epub_date) && <div><dt>オンライン先行公開</dt><dd>{formatPartialDate(r.dates.epub_date)}</dd></div>}
+                    {r.dates.listed_at && <div><dt>当サイトに掲載</dt><dd>{formatUpdated(r.dates.listed_at)}</dd></div>}
+                    {r.dates.first_published && r.entry.ref.kind !== 'evidence' && <div><dt>当サイトで公開</dt><dd>{formatUpdated(r.dates.first_published)}</dd></div>}
+                    {r.dates.content_updated && <div><dt>内容の更新</dt><dd>{formatUpdated(r.dates.content_updated)}</dd></div>}
+                  </dl>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      );
+    })}
+
+    <section class="issue-history" aria-labelledby="history-h">
+      <h2 id="history-h">この号の更新履歴</h2>
+      <ol class="plain-list">
+        {issue.history.map((h) => <li><span class="issue-history__date">{formatIsoDate(h.date)}</span>{h.change}</li>)}
+      </ol>
+      <p class="issue-note">号の日付・収録日・この履歴は、目次の記録です。原著の出版日、当サイトへの掲載日、内容の更新と訂正の履歴は、それぞれのページにあります。</p>
+      <p class="issue-note"><a href="/issues/">月号の一覧へ</a></p>
+    </section>
+  </div>
+</Base>
+<style>
+  .issue-meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; color: var(--ink-2); font-size: var(--fs-sm); }
+  .issue-meta__prep { font-weight: 700; color: var(--ink); }
+  .issue-corner { max-width: 46rem; margin-bottom: var(--space-6); }
+  .issue-corner h2, .issue-history h2 { font-family: var(--font-serif); font-size: var(--fs-xl); margin: var(--space-5) 0 var(--space-2); }
+  .issue-corner__lead { color: var(--ink-2); margin: 0 0 var(--space-3); }
+  .issue-empty { color: var(--ink-2); border-top: 2px solid var(--section-line); padding-top: var(--space-3); }
+  .issue-list { border-top: 2px solid var(--section-line); }
+  .issue-item { padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); }
+  .issue-item p { margin: 0 0 var(--space-2); }
+  .issue-item__kind { font-size: var(--fs-xs); font-weight: 700; color: var(--ink-2); }
+  .issue-item__title { font-family: var(--font-serif); font-size: var(--fs-lg); line-height: 1.5; margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
+  .issue-item__title a { display: inline; }
+  .issue-item--gone .issue-item__title { font-family: inherit; font-size: var(--fs-md, 1rem); font-weight: 700; }
+  .issue-item__alert { font-weight: 700; }
+  .issue-item__reason, .issue-item__version, .issue-item__note { color: var(--ink-2); font-size: var(--fs-sm); }
+  .issue-item__note a { display: inline-flex; align-items: center; min-height: 44px; }
+  .issue-dates { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  .issue-dates div { display: flex; gap: var(--space-1); }
+  .issue-dates dt { font-weight: 700; }
+  .issue-dates dd { margin: 0; }
+  .issue-history { max-width: 46rem; }
+  .issue-history li { padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); }
+  .issue-history__date { display: inline-block; min-width: 9em; margin-right: var(--space-3); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .issue-note { color: var(--ink-2); font-size: var(--fs-sm); }
+  .issue-note a { display: inline-flex; align-items: center; min-height: 44px; }
+</style>
