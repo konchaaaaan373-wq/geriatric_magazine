@@ -4,9 +4,12 @@
  */
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { isPublished, loadIssues } from '../../pipeline/issues.ts';
 
 const specimen = process.env['QUALITY_BUILD'] === 'specimen';
-const pages = ['/issues/', ...(specimen ? ['/issues/2026-11/', '/issues/2026-12/'] : [])];
+// 公開版は data/issues の実際の号から期待値を作る（号の状態が変わっても試験を書き換えない）
+const committed = loadIssues('data/issues');
+const pages = ['/issues/', ...(specimen ? ['/issues/2026-11/', '/issues/2026-12/'] : committed.filter(isPublished).map((i) => `/issues/${i.issue_id}/`))];
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 for (const width of [320, 390, 720, 1440]) {
@@ -34,13 +37,23 @@ test('issues: text enlarged to 200% (CSS substitute) keeps every issue page with
 });
 
 if (!specimen) {
-  test('public: no issue is published yet; the index shows the real state and the issue in preparation has no page', async ({ page }) => {
+  test('public: the index shows the real state of every committed issue; an issue in preparation has no page', async ({ page }) => {
     await page.goto('/issues/');
-    await expect(page.getByText('公開済みの号は、まだありません')).toBeVisible();
-    await expect(page.locator('.issues-preparing')).toContainText('2026年12月号');
-    await expect(page.locator('.issues-preparing')).toContainText('準備中（未公開）');
-    await expect(page.locator('a[href^="/issues/2026-12/"]')).toHaveCount(0);
-    expect((await page.request.get('/issues/2026-12/')).status()).toBe(404);
+    if (!committed.some(isPublished)) await expect(page.getByText('公開済みの号は、まだありません')).toBeVisible();
+    else await expect(page.getByText('公開済みの号は、まだありません')).toHaveCount(0);
+    for (const i of committed) {
+      const link = page.locator(`a[href="/issues/${i.issue_id}/"]`);
+      const res = await page.request.get(`/issues/${i.issue_id}/`);
+      if (isPublished(i)) {
+        await expect(page.locator('.issues-list').locator(`a[href="/issues/${i.issue_id}/"]`), i.issue_id).toHaveCount(1);
+        expect(res.status(), i.issue_id).toBe(200);
+      } else {
+        await expect(page.locator('.issues-preparing'), i.issue_id).toContainText(i.title);
+        await expect(page.locator('.issues-preparing'), i.issue_id).toContainText('準備中（未公開）');
+        await expect(link, i.issue_id).toHaveCount(0);
+        expect(res.status(), i.issue_id).toBe(404);
+      }
+    }
     // フッターから入れる
     await page.goto('/');
     await expect(page.locator('footer a[href="/issues/"]')).toHaveText('月号（目次）');

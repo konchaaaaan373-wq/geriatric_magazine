@@ -32,12 +32,13 @@ const ev = (evidence_id: string, pub: string | null, o: Partial<EvidenceView> = 
 const snap = (o: Partial<Snapshot> = {}) => ({ meta: { channel: 'public' }, evidence: [], topics: [], articles: [], concepts: [], perspectives: [], ...o }) as unknown as Snapshot;
 
 describe('issue definition (issue/1)', () => {
-  it('accepts the committed December 2026 issue: in preparation, nothing listed, no publication date', () => {
+  it('accepts every committed issue (loadIssues validates and throws), including 2026-12; the publication date follows the status', () => {
     const issues = loadIssues('data/issues');
-    const dec = issues.find((i) => i.issue_id === '2026-12')!;
-    expect(dec.status).toBe('in_preparation');
-    expect(dec.published_at).toBeNull();
-    expect(Object.values(dec.corners).flat()).toEqual([]);
+    expect(issues.find((i) => i.issue_id === '2026-12')).toBeDefined();
+    for (const i of issues) {
+      if (i.status === 'in_preparation') expect(i.published_at, i.issue_id).toBeNull();
+      else expect(i.published_at, i.issue_id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
   });
 
   it('rejects wrong ids, dates, statuses, corners, kinds, duplicates and history order', () => {
