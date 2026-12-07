@@ -21,6 +21,7 @@ import type { ClinicalEvidence, Metric } from './work-types.ts';
 import { validateEvidence } from './work-clinical-validate.ts';
 import { fileURLToPath } from 'node:url';
 import { isSpecimenPmid, specimenTargetAllowed } from '../specimen.ts';
+import { aiRunNote, loadImportManifest, manifestErrors, manifestInputKinds, type ImportManifest } from './work-manifest.ts';
 
 /**
  * 模式データ（架空の研究・記事。試験・CI・試作版の画面確認だけに使う）。関数の既定はこちら。
@@ -131,21 +132,34 @@ export interface WorkImportFiles {
    */
   manifest?: ImportManifest;
 }
-export interface ImportManifest { producer: string; note: string; input_source_kinds?: string[] }
+export type { ImportManifest } from './work-manifest.ts';
 
 export async function loadWorkImport(dir = SPECIMEN_WORK_DIR): Promise<WorkImportFiles> {
   const clinical = JSON.parse(await readFile(dir + 'clinical-evidence.json', 'utf8')) as ClinicalEvidence[];
   const metadata = JSON.parse(await readFile(dir + 'curated-metadata.json', 'utf8')) as MetadataRecord[];
-  const manifest = await readFile(dir + 'import-manifest.json', 'utf8').then((t) => JSON.parse(t) as ImportManifest, () => undefined);
-  if (manifest && (typeof manifest.producer !== 'string' || !manifest.producer.trim() || typeof manifest.note !== 'string' || !manifest.note.trim())) {
-    throw new Error('import-manifest.json needs non-empty producer and note');
-  }
+  const manifest = await loadImportManifest(dir);
   return { clinical, metadata, ...(manifest ? { manifest } : {}) };
+}
+
+/**
+ * 入力の種類と、各研究の確認範囲（verification.scope）の食い違い。
+ * manifest が種類を明記していて本文を含まないのに、本文で確認した研究がある → 誤り（記録が実態より狭くなる）。
+ * manifest が種類を書いていない従来の受け渡し → 警告だけ（本文を読んだ記録に格上げしない）。
+ */
+export function inputKindFindings(f: Pick<WorkImportFiles, 'clinical' | 'manifest'>): { errors: string[]; warnings: string[] } {
+  const fulltext = f.clinical.filter((e) => e.verification.scope === 'full_text_checked').map((e) => e.evidence_id);
+  if (fulltext.length === 0 || manifestInputKinds(f.manifest).includes('fulltext')) return { errors: [], warnings: [] };
+  const msg = `${fulltext.join(', ')}: verification.scope is full_text_checked, but the AI input kinds are ${manifestInputKinds(f.manifest).join('/')}`;
+  return f.manifest?.input_source_kinds
+    ? { errors: [`${msg}; add fulltext to import-manifest.json input_source_kinds`], warnings: [] }
+    : { errors: [], warnings: [`${msg} (no input_source_kinds in import-manifest.json; recorded as before, not upgraded to fulltext)`] };
 }
 
 /** 取込前の検証。1件でも不正なら何も書かない。 */
 export function validateWorkImport(f: WorkImportFiles): string[] {
   const errors = f.clinical.flatMap((e) => validateEvidence(e).map((m) => `${e.evidence_id}: ${m}`));
+  if (f.manifest) errors.push(...manifestErrors(f.manifest));
+  if (!errors.some((x) => x.startsWith('import-manifest.json'))) errors.push(...inputKindFindings(f).errors);
   const byPmid = new Map(f.metadata.map((m) => [m.identifiers.pmid, m]));
   for (const e of f.clinical) {
     if (!e.identifiers.pmid) { errors.push(`${e.evidence_id}: PMID is required for import`); continue; }
@@ -169,8 +183,13 @@ export interface WorkImportResult {
   /** 取込元から消えた未照合の結果（削除した件数）と、照合済みのため残した件数 */
   removedStale: number;
   keptStaleVerified: number;
+  /** removeStale: false のときに残した、取込元から消えた未照合の結果 */
+  keptStaleUnverified: number;
   summaries: number;
   skippedVerified: number;
+  /** AI 実行の記録に残した入力の種類と、確認範囲との食い違いの警告（従来の受け渡しで本文の確認がある場合） */
+  inputSourceKinds: string[];
+  warnings: string[];
 }
 
 export class SpecimenTargetError extends Error {}
@@ -181,7 +200,11 @@ export async function isSpecimenTarget(db: Db): Promise<boolean> {
   return specimenTargetAllowed(r.d, r.v, process.env['GM_ALLOW_SPECIMEN_IMPORT']);
 }
 
-export async function importWorkClinical(db: Db, files?: WorkImportFiles, actor = 'pipeline'): Promise<WorkImportResult> {
+/**
+ * removeStale（既定 true）：取込元から消えた未照合の結果（同じ研究・同じ取込の import_key）を消す（名前の変更で数値が重複しないように）。
+ * false なら残して件数を返す。正本DBでは CLI が --check の削除候補を示し、どちらにするかを明示させる。
+ */
+export async function importWorkClinical(db: Db, files?: WorkImportFiles, actor = 'pipeline', opts: { removeStale?: boolean } = {}): Promise<WorkImportResult> {
   const f = files ?? (await loadWorkImport());
   const errors = validateWorkImport(f);
   if (errors.length) throw new Error(`work import rejected:\n${errors.join('\n')}`);
@@ -209,7 +232,8 @@ export async function importWorkClinical(db: Db, files?: WorkImportFiles, actor 
     const ids = await pmidMap(tx, f.clinical.map((e) => e.identifiers.pmid).filter((x): x is string => !!x));
     const result: WorkImportResult = {
       ingestion: { status: ing.status, inserted: ing.inserted, duplicates: ing.duplicates, updated: ing.updated, conflicts: ing.conflicts },
-      evidence: Object.fromEntries(ids), fields: 0, outcomes: 0, removedStale: 0, keptStaleVerified: 0, summaries: 0, skippedVerified: 0,
+      evidence: Object.fromEntries(ids), fields: 0, outcomes: 0, removedStale: 0, keptStaleVerified: 0, keptStaleUnverified: 0, summaries: 0, skippedVerified: 0,
+      inputSourceKinds: manifestInputKinds(f.manifest), warnings: inputKindFindings(f).warnings,
     };
     for (const e of f.clinical) {
       const id = e.identifiers.pmid ? ids.get(e.identifiers.pmid) : undefined;
@@ -248,12 +272,17 @@ export async function importWorkClinical(db: Db, files?: WorkImportFiles, actor 
       // 人が照合済みの行は消さずに残し、件数を報告する（作業台で未確認事項として扱う）
       const keys = e.metrics.map((m) => `${IMPORT_TAG}:${e.identifiers.pmid}:${m.label}`);
       const prefix = `${IMPORT_TAG}:${e.identifiers.pmid}:`;
-      const del = await tx.query(
-        `DELETE FROM outcomes WHERE evidence_id=$1 AND starts_with(import_key, $2) AND NOT (import_key = ANY($3)) AND verified_by IS NULL`,
-        [id, prefix, keys]);
-      result.removedStale += del.rowCount ?? 0;
-      const kept = await tx.query(`SELECT count(*)::int AS n FROM outcomes WHERE evidence_id=$1 AND starts_with(import_key, $2) AND NOT (import_key = ANY($3))`, [id, prefix, keys]);
-      result.keptStaleVerified += Number(kept.rows[0].n);
+      if (opts.removeStale !== false) {
+        const del = await tx.query(
+          `DELETE FROM outcomes WHERE evidence_id=$1 AND starts_with(import_key, $2) AND NOT (import_key = ANY($3)) AND verified_by IS NULL`,
+          [id, prefix, keys]);
+        result.removedStale += del.rowCount ?? 0;
+      }
+      const kept = await tx.query<{ verified: boolean; n: number }>(
+        `SELECT verified_by IS NOT NULL AS verified, count(*)::int AS n FROM outcomes WHERE evidence_id=$1 AND starts_with(import_key, $2) AND NOT (import_key = ANY($3)) GROUP BY 1`, [id, prefix, keys]);
+      for (const k of kept.rows) {
+        if (k.verified) result.keptStaleVerified += Number(k.n); else result.keptStaleUnverified += Number(k.n);
+      }
       if (await upsertSummary(tx, { ...summaryOf(e, id), aiRunId })) result.summaries++;
     }
     await audit(tx, actor, 'work_clinical_import', null, { ...result, evidence: Object.keys(result.evidence).length });
@@ -261,20 +290,35 @@ export async function importWorkClinical(db: Db, files?: WorkImportFiles, actor 
   });
 }
 
-async function ensureAiRun(tx: Tx, f: WorkImportFiles): Promise<number> {
-  const note = f.manifest
-    ? `${IMPORT_TAG} import (${f.manifest.note}; model id not recorded)`
-    : `${IMPORT_TAG} import (AI-assisted abstract check by the Work collaborator; model id not recorded)`;
-  const provider = f.manifest?.producer ?? 'work-session';
-  const hash = sha256(f.clinical);
-  const found = await tx.query<{ ai_run_id: string }>(`SELECT ai_run_id FROM ai_runs WHERE input_hash=$1 AND note=$2`, [hash, note]);
-  if (found.rows[0]) return Number(found.rows[0].ai_run_id);
+/**
+ * AI 実行の記録を探し、なければ作る。同じ入力（内容のハッシュ・説明・入力の種類）なら同じ記録を使う。
+ * 入力の種類も同一性に含める：同じ内容でも確認範囲（本文を読んだか）が違えば、別の実行として記録する（誤った履歴を使い回さない）。
+ */
+export async function ensureWorkAiRun(tx: Tx, a: { provider: string; purpose: 'structure_extract' | 'draft_article'; hash: string; note: string; kinds: string[] }): Promise<{ aiRunId: number; reused: boolean }> {
+  const found = await tx.query<{ ai_run_id: string }>(
+    `SELECT ai_run_id FROM ai_runs WHERE input_hash=$1 AND note=$2 AND input_source_kinds=$3::text[] ORDER BY ai_run_id LIMIT 1`, [a.hash, a.note, a.kinds]);
+  if (found.rows[0]) return { aiRunId: Number(found.rows[0].ai_run_id), reused: true };
   const r = await tx.query<{ ai_run_id: string }>(
     `INSERT INTO ai_runs (provider, model, purpose, input_hash, input_source_kinds, status, note)
-     VALUES ($4,'not_recorded','structure_extract',$1,$2,'manual_session',$3) RETURNING ai_run_id`,
-    [hash, f.manifest?.input_source_kinds ?? ['metadata', 'abstract'], note, provider],
+     VALUES ($1,'not_recorded',$2,$3,$4,'manual_session',$5) RETURNING ai_run_id`,
+    [a.provider, a.purpose, a.hash, a.kinds, a.note],
   );
-  return Number(r.rows[0]!.ai_run_id);
+  return { aiRunId: Number(r.rows[0]!.ai_run_id), reused: false };
+}
+
+/** 臨床データの AI 実行の記録の入力（取込と --check で同じものを使う） */
+export function clinicalAiRunInput(f: WorkImportFiles) {
+  return {
+    provider: f.manifest?.producer ?? 'work-session',
+    purpose: 'structure_extract' as const,
+    hash: sha256(f.clinical),
+    note: aiRunNote(IMPORT_TAG, 'AI-assisted abstract check by the Work collaborator', f.manifest),
+    kinds: manifestInputKinds(f.manifest),
+  };
+}
+
+async function ensureAiRun(tx: Tx, f: WorkImportFiles): Promise<number> {
+  return (await ensureWorkAiRun(tx, clinicalAiRunInput(f))).aiRunId;
 }
 
 async function pmidMap(tx: Tx, pmids: string[]): Promise<Map<string, string>> {
