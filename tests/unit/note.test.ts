@@ -102,7 +102,7 @@ describe('note ledger: versions, sources, URLs and correction targets', () => {
       entry({ note_id: 'withdrawn', ref: { kind: 'article', id: 'art-gone' }, status: 'withdrawn' }),
     ]), snap({ evidence: [ev({ retracted: true })] }));
     const by = Object.fromEntries(rows.map((r) => [r.entry.note_id, r]));
-    expect(by['article-art-walk']!.actions).toEqual([]);
+    expect(by['article-art-walk']!.actions).toEqual(['出典の研究 GME-990001 が撤回された：note に撤回の注記を加え、本文の該当箇所を見直す']);
     expect(by['old-version']!.actions.join()).toMatch(/第2版に改訂：note の本文を更新/);
     expect(by['moved']!.actions.join()).toMatch(/URL が \/learn\/walk\/ に変わった/);
     expect(by['resourced']!.actions.join()).toMatch(/出典が変わった/);
@@ -111,6 +111,17 @@ describe('note ledger: versions, sources, URLs and correction targets', () => {
     expect(by['gone']!.actions.join()).toMatch(/取り下げ、台帳を withdrawn/);
     expect(by['draft-old']!.actions.join()).toMatch(/下書きを作り直す/);
     expect(by['withdrawn']!.actions).toEqual([]);
+  });
+
+  it('flags a note post or draft whose cited study was retracted, as an action and not as a ledger error', () => {
+    const l = ledger([entry(), entry({ note_id: 'walk-draft', status: 'draft', note_url: null, posted_at: null })]);
+    const s = snap({ evidence: [ev({ retracted: true })] });
+    const rows = noteStatus(l, s);
+    expect(rows[0]!).toMatchObject({ siteState: 'published' });
+    expect(rows[0]!.actions.join()).toMatch(/GME-990001 が撤回された：note に撤回の注記/);
+    expect(rows[1]!.actions.join()).toMatch(/GME-990001 が撤回された：下書きを作り直すか破棄する/);
+    expect(ledgerErrors(l, s)).toEqual([]);
+    expect(noteStatus(l, snap())[0]!.actions).toEqual([]);
   });
 
   it('rejects malformed rows and rows the public repository must not hold', () => {

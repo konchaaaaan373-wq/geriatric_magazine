@@ -198,6 +198,10 @@ export function noteStatus(ledger: NoteLedger, snap: Snapshot): NoteStatusRow[] 
       if (currentVersion! > entry.version_no) actions.push(live ? `サイトが第${currentVersion}版に改訂：note の本文を更新するか改訂の注記を加え、台帳の版と訂正の記録を更新する` : `サイトが第${currentVersion}版に改訂：下書きを作り直す`);
       if (currentPath !== entry.site_path) actions.push(`サイトの URL が ${currentPath} に変わった：note のリンクを直す`);
       if (currentSources && currentSources.join() !== entry.sources.join()) actions.push('出典が変わった：note の出典の一覧を直す');
+      // 出典の研究が撤回された：記事自体は公開中なので、note 側の対応として知らせる（誤りではない）
+      for (const id of currentSources ?? []) {
+        if (snap.evidence.find((x) => x.evidence_id === id)?.retracted === true) actions.push(live ? `出典の研究 ${id} が撤回された：note に撤回の注記を加え、本文の該当箇所を見直す` : `出典の研究 ${id} が撤回された：下書きを作り直すか破棄する`);
+      }
     }
     return { entry, siteState, currentVersion, currentPath, actions };
   });
