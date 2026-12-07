@@ -165,7 +165,7 @@ const anatomy = [
       <a class="section-head__more" href="/perspectives/">論説の一覧</a>
     </div>
     <p class="home-persp__lead">新しい基準・指針の改訂・議論のある研究を、根拠に戻って吟味する。異なる立場や反論も。</p>
-    <ul class="plain-list home-persp__list">
+    <ul class="plain-list home-persp__list title-list">
       {perspectives.map((p) => (
         <li><span class="home-persp__format">{FORMAT_LABEL[(p.extra['perspective'] as PerspectiveContent).format]}</span><a href={`/perspectives/${p.slug}/`}>{p.title}</a></li>
       ))}
@@ -236,9 +236,10 @@ const anatomy = [
      最後の行だけは余りを空けたままにする（::after）。字数の目安や画面幅の条件は使わない。
      並びは文書の順のまま（詰め直さない。キーボードで移る順・読み上げの順と見た目をそろえる）。
      一覧の幅より長い名前（文字を拡大した狭い画面）だけが、札の中で折り返す（横にはみ出さない） */
-  .home-concepts__list { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+  /* 行の間隔は gap ではなく札の下の余白でとる（::after だけが次の行に送られたとき、空の行の分の間隔を足さないため） */
+  .home-concepts__list { display: flex; flex-wrap: wrap; column-gap: var(--space-2); margin: var(--space-3) 0 calc(-1 * var(--space-2)); }
   .home-concepts__list::after { content: ''; flex: 999 0 0; }
-  .home-concepts__list > li { display: flex; flex: 1 0 auto; min-width: min(9rem, 100%); max-width: 100%; }
+  .home-concepts__list > li { display: flex; flex: 1 0 auto; min-width: min(9rem, 100%); max-width: 100%; margin-bottom: var(--space-2); }
   .home-concepts__list .glyph-link { flex: 1; min-width: 0; font-size: var(--fs-sm); }
   .home-concepts__text { display: flex; flex-direction: column; min-width: 0; word-break: auto-phrase; }
   .home-concepts__state { font-size: var(--fs-xs); font-weight: 400; color: var(--ink-2); }
