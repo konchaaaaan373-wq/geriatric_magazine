@@ -28,6 +28,8 @@ node --import tsx scripts/plan-content-batch.ts /private/content-plan.json /priv
 4. **DBなしでローカル検証**：`pipeline/cli.ts:48` のDB pool生成がコマンド分岐より先にあり、`validate-work` もDB設定なしでは起動できない。純粋な検証関数を再利用して、必要なコマンドだけDBを要求する構成へ。
 5. **版別目録の提案**：新しい基準・運用指針を既存版へ一括混入しない。共有目録の版追加/恒久URLはClaudeが判断。今回変更していない。
 
+2026-12-07 の確認（統合時、main で確認）：1は `pipeline/ingest.ts` の `assignTopics` が未登録のテーマを黙って落とすまま、4は `pipeline/cli.ts` がコマンドの分岐より前に DB の接続を作るままで、どちらも未対応。2・3・5は未確認。
+
 詳細な再現条件・受入条件はDriveの `Integration_Requirements.md`。共有目録・サイト・監修UI・公開ゲート・既存収集/下書き準備はClaudeの担当を維持する。廃止済みの `review:pack`、独立した旧収集基盤は復活させない。
 
 ## 検証と限界
