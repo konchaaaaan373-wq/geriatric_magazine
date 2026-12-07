@@ -9,7 +9,7 @@ import { loadOrganization } from '../lib/organization';
 interface Props {
   title: string;
   description?: string;
-  section?: 'home' | 'reference' | 'evidence' | 'perspectives' | 'topics' | 'learn' | 'about' | 'internal' | 'search';
+  section?: 'home' | 'reference' | 'evidence' | 'perspectives' | 'topics' | 'learn' | 'about' | 'internal' | 'search' | 'issues';
   /** canonical に使うパス（既定は現在のパス） */
   canonicalPath?: string;
   /** 構造化データ（公開中の版だけを渡す） */
@@ -111,6 +111,7 @@ const operator = loadOrganization().operator.name;
         </div>
         <nav class="site-footer__nav" aria-label="編集と運営">
           <ul class="site-footer__links">
+            <li><a href="/issues/">月号（目次）</a></li>
             <li><a href="/about/">理念と編集方針</a></li>
             <li><a href="/methods/">方法論・AIの使い方</a></li>
             <li><a href="/about/#operator">運営者・監修体制</a></li>

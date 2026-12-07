@@ -1,6 +1,6 @@
 /**
  * 公開ビルドの漏えい検査。public ビルドの後に必ず実行し、1件でも違反があれば失敗させる。
- * 検査内容：内部画面・プレビュー表示の混入、未承認の研究・記事、検索索引とサイトマップ、
+ * 検査内容：内部画面・プレビュー表示の混入、未承認の研究・記事、準備中の月号、検索索引とサイトマップ、
  * noindex/robots、接続文字列や鍵らしき文字列、公開データ（/data/。利用条件が決まるまでは作らない）。
  * 使い方：tsx scripts/verify-public-build.ts <distDir> [snapshot.json]（既定は SNAPSHOT_FILE、なければ data/published/public/snapshot.json）
  */
@@ -10,6 +10,7 @@ import type { Snapshot } from '../pipeline/snapshot-types.ts';
 import { PUBLISHED_PUBLIC_SNAPSHOT, verifyPublicSnapshot } from '../pipeline/published-snapshot.ts';
 import { REFERENCE_CLUSTERS, pathForSlug } from '../pipeline/reference/catalog.ts';
 import { isMainModule } from '../pipeline/is-main.ts';
+import { isPublished, loadIssues, type Issue } from '../pipeline/issues.ts';
 
 export interface Violation { file: string; rule: string; detail: string; }
 
@@ -58,7 +59,7 @@ const SECRET_PATTERNS: [string, RegExp][] = [
 /** 状態凡例として draft/warn 表示を含めてよいページ */
 const LEGEND_PAGES = new Set(['about/index.html']);
 
-export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: boolean, dataPolicy: DataPolicyLike = readDataPolicy()): Violation[] {
+export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: boolean, dataPolicy: DataPolicyLike = readDataPolicy(), issues: Issue[] = loadIssues('data/issues')): Violation[] {
   const v: Violation[] = [];
   const add = (file: string, rule: string, detail: string) => v.push({ file, rule, detail });
   for (const p of verifyPublicSnapshot(snap)) add('-', p.rule, p.detail);
@@ -67,6 +68,8 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
   const approvedSlugs = new Set(snap.articles.filter((a) => a.human_approved).map((a) => a.slug));
   const approvedConcepts = new Set((snap.concepts ?? []).filter((c) => c.human_approved).map((c) => c.slug));
   const approvedPerspectives = new Set((snap.perspectives ?? []).filter((x) => x.human_approved).map((x) => x.slug));
+  // 月号（ADR-0017）：公開済みの号だけページ・リンク・サイトマップに出る。準備中の号は出さない
+  const publishedIssueIds = new Set(issues.filter(isPublished).map((i) => i.issue_id));
   // Reference（ADR-0013）：承認済みの概念ページの URL と、承認済みのページを持つクラスタの入口だけ
   const allowedReference = new Set<string>(['/reference/', ...[...approvedConcepts].map(pathForSlug)]);
   for (const c of REFERENCE_CLUSTERS) if (c.pages.some((pg) => approvedConcepts.has(pg.id))) allowedReference.add(`/reference/${c.id}/`);
@@ -94,6 +97,10 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     const pm = file.match(/^perspectives\/([^/]+)\/index\.html$/);
     if (pm && !approvedPerspectives.has(pm[1]!)) add(file, 'unapproved-perspective-page', pm[1]!);
     for (const m of text.matchAll(/href="\/perspectives\/([^/"#]+)\//g)) if (!approvedPerspectives.has(m[1]!)) add(file, 'unapproved-perspective-link', m[1]!);
+    const im = file.match(/^issues\/([^/]+)\/index\.html$/);
+    if (im && !publishedIssueIds.has(im[1]!)) add(file, 'unpublished-issue-page', im[1]!);
+    for (const m of text.matchAll(/href="\/issues\/([^/"#]+)\//g)) if (!publishedIssueIds.has(m[1]!)) add(file, 'unpublished-issue-link', m[1]!);
+    for (const m of text.matchAll(/href="\/learn\/([^/"#]+)\//g)) if (!approvedSlugs.has(m[1]!)) add(file, 'unapproved-article-link', m[1]!);
     const fm = file.match(/^figures\/(.+)\.svg$/);
     if (fm && !figureAllowed(fm[1]!)) add(file, 'unapproved-figure', fm[1]!);
     for (const m of text.matchAll(/(?:href|src)="\/figures\/([^"#?]+)\.svg"/g)) if (!figureAllowed(m[1]!)) add(file, 'unapproved-figure-link', m[1]!);
@@ -192,6 +199,8 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     const cp = path.match(/^\/concepts\/([^/]+)\/$/);
     if (cp && !approvedConcepts.has(cp[1]!)) add('sitemap.xml', 'sitemap-unapproved', path);
     if (path.startsWith('/reference/') && !allowedReference.has(path)) add('sitemap.xml', 'sitemap-unapproved', path);
+    const ip = path.match(/^\/issues\/([^/]+)\/$/);
+    if (ip && !publishedIssueIds.has(ip[1]!)) add('sitemap.xml', 'sitemap-unpublished-issue', path);
     const pp = path.match(/^\/perspectives\/([^/]+)\/$/);
     if (pp && !approvedPerspectives.has(pp[1]!)) add('sitemap.xml', 'sitemap-unapproved', path);
   }
