@@ -367,3 +367,15 @@ test('readers can report an error through the site form, reached from the about 
   await page.goto('/corrections/thanks/');
   await expect(page.getByRole('heading', { level: 1, name: 'ご指摘を受け付けました' })).toBeVisible();
 });
+
+// 月号（ADR-0017）：試作版では準備中の号のページも作り、未公開と明示する。収録がなければコーナーごとに「まだありません」
+test('issues: the December 2026 issue in preparation is labelled unpublished and lists nothing it does not have', async ({ page }) => {
+  await page.goto('/issues/');
+  await expect(page.locator('.issues-preparing')).toContainText('2026年12月号');
+  await page.goto('/issues/2026-12/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('2026年12月号');
+  await expect(page.locator('.issue-meta__prep')).toHaveText('準備中（未公開。試作版でだけ表示）');
+  await expect(page.locator('.issue-empty')).toHaveCount(3);
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(r.violations.map((v) => v.id)).toEqual([]);
+});

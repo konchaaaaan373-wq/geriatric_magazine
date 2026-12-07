@@ -51,7 +51,7 @@
     "snapshot:fixture": "tsx scripts/build-fixture-snapshot.ts preview public",
     "netlify:build": "tsx scripts/netlify-build.ts",
     "test:all": "vitest run",
-    "build:specimen": "node --import tsx scripts/build-design-specimen.ts && ASTRO_TELEMETRY_DISABLED=1 SNAPSHOT_CHANNEL=preview DESIGN_SPECIMEN=true SNAPSHOT_FILE=data/snapshots/design-specimen/snapshot.json ASTRO_OUT_DIR=dist-specimen astro build",
+    "build:specimen": "node --import tsx scripts/build-design-specimen.ts && ASTRO_TELEMETRY_DISABLED=1 SNAPSHOT_CHANNEL=preview DESIGN_SPECIMEN=true SNAPSHOT_FILE=data/snapshots/design-specimen/snapshot.json ISSUES_DIR=data/snapshots/design-specimen/issues ASTRO_OUT_DIR=dist-specimen astro build",
     "test:quality": "playwright test -c playwright.quality.config.ts --trace off",
     "gate": "tsx scripts/gate.ts",
     "ci:status": "tsx scripts/ci-status.ts",

@@ -1,0 +1,16 @@
+{
+  "schema": "issue/1",
+  "issue_id": "2026-12",
+  "title": "2026年12月号",
+  "issue_date": "2026-12-01",
+  "status": "in_preparation",
+  "published_at": null,
+  "corners": {
+    "concepts": [],
+    "recent": [],
+    "latest": []
+  },
+  "history": [
+    { "date": "2026-12-07", "change": "号の目次を準備中として作成（収録なし。医学監修と公開の承認を経たページだけを収録する）" }
+  ]
+}
