@@ -47,7 +47,7 @@ const KIND = { concept: '基本概念・基準', evidence: '研究', article: '�
                 <li class="issue-item issue-item--gone">
                   <p class="issue-item__title">この号に収録したページは、現在公開していません。</p>
                   {r.entry.withdrawn && <p class="issue-item__note">{formatIsoDate(r.entry.withdrawn.date)}：{r.entry.withdrawn.note}</p>}
-                  <p class="issue-item__note"><a href="/about/#corrections">訂正・取り下げの方針</a></p>
+                  <p class="issue-item__note"><a class="arrow-link" href="/about/#corrections">訂正・取り下げの方針</a></p>
                 </li>
               ) : (
                 <li class="issue-item">
@@ -81,7 +81,7 @@ const KIND = { concept: '基本概念・基準', evidence: '研究', article: '�
         {issue.history.map((h) => <li><span class="issue-history__date">{formatIsoDate(h.date)}</span>{h.change}</li>)}
       </ol>
       <p class="issue-note">号の日付・収録日・この履歴は、目次の記録です。原著の出版日、当サイトへの掲載日、内容の更新と訂正の履歴は、それぞれのページにあります。</p>
-      <p class="issue-note"><a href="/issues/">月号の一覧へ</a></p>
+      <p class="issue-note"><a class="arrow-link arrow-link--back" href="/issues/">月号の一覧へ</a></p>
     </section>
   </div>
 </Base>
@@ -101,7 +101,6 @@ const KIND = { concept: '基本概念・基準', evidence: '研究', article: '�
   .issue-item--gone .issue-item__title { font-family: inherit; font-size: var(--fs-md, 1rem); font-weight: 700; }
   .issue-item__alert { font-weight: 700; }
   .issue-item__reason, .issue-item__version, .issue-item__note { color: var(--ink-2); font-size: var(--fs-sm); }
-  .issue-item__note a { display: inline-flex; align-items: center; min-height: 44px; }
   .issue-dates { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
   .issue-dates div { display: flex; gap: var(--space-1); }
   .issue-dates dt { font-weight: 700; }
@@ -110,5 +109,4 @@ const KIND = { concept: '基本概念・基準', evidence: '研究', article: '�
   .issue-history li { padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); }
   .issue-history__date { display: inline-block; min-width: 9em; margin-right: var(--space-3); color: var(--ink-2); font-variant-numeric: tabular-nums; }
   .issue-note { color: var(--ink-2); font-size: var(--fs-sm); }
-  .issue-note a { display: inline-flex; align-items: center; min-height: 44px; }
 </style>
