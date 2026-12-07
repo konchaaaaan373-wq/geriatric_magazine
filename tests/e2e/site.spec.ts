@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
+import { CORNERS, loadIssues } from '../../pipeline/issues.ts';
 import { pathForSlug } from '../../pipeline/reference/catalog.ts';
 
 // 件数はプレビュー用スナップショットから求める（取込件数が変わってもテストを書き換えない）
@@ -366,4 +367,19 @@ test('readers can report an error through the site form, reached from the about 
   await expect(page.getByRole('contentinfo').getByRole('link', { name: '誤りのご指摘' })).toHaveAttribute('href', '/corrections/');
   await page.goto('/corrections/thanks/');
   await expect(page.getByRole('heading', { level: 1, name: 'ご指摘を受け付けました' })).toBeVisible();
+});
+
+// 月号（ADR-0017）：試作版では準備中の号のページも作り、未公開と明示する。収録がなければコーナーごとに「まだありません」
+test('issues: the December 2026 issue follows its committed state (preparation label, empty corners)', async ({ page }) => {
+  await page.goto('/issues/');
+  await expect(page.locator('.issues-preparing')).toContainText('2026年12月号');
+  await page.goto('/issues/2026-12/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('2026年12月号');
+  // 期待値は data/issues/2026-12.json から作る（収録や公開の状態が変わっても試験を書き換えない）
+  const dec = loadIssues('data/issues').find((i) => i.issue_id === '2026-12')!;
+  if (dec.status === 'in_preparation') await expect(page.locator('.issue-meta__prep')).toHaveText('準備中（未公開。試作版でだけ表示）');
+  else await expect(page.locator('.issue-meta__prep')).toHaveCount(0);
+  await expect(page.locator('.issue-empty')).toHaveCount(CORNERS.filter((c) => dec.corners[c].length === 0).length);
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(r.violations.map((v) => v.id)).toEqual([]);
 });

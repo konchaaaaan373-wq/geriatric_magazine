@@ -104,7 +104,7 @@ test('home concept names stay on one line, in document order, inside the list', 
 // 下線が残ってよいのは本文の文中のリンク（.prose・.text-links・.page-head__lead・.note の中）だけ。挿絵リンク・矢印の印はそこでも下線なし。
 // 下線を外したまま目印のないリンク（色だけの文字）も失敗にする：挿絵リンク・矢印の印・太字・見出し・ナビ・パンくず・原典の番号（.cite）のどれか
 test(`links are glyph links, arrows or bold, and underlined only in running text (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
-  for (const p of [...pages, '/about/', '/corrections/', '/methods/']) {
+  for (const p of [...pages, '/about/', '/corrections/', '/methods/', '/issues/', ...(specimen ? ['/issues/2026-11/'] : [])]) {
     await page.goto(p);
     // 検索結果は読み込み後に JS が描く。結果（または該当なし）が出てから調べる
     if (p.includes('?q=')) await page.waitForFunction(() => /「/.test(document.getElementById('s-status')?.textContent ?? ''));

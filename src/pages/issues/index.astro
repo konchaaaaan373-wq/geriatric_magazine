@@ -1,0 +1,76 @@
+---
+/** 月号の一覧（ADR-0017）。公開済みの号へのリンクと、準備中の号の状態（収録の件数・題名は出さない） */
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import EmptyState from '../../components/EmptyState.astro';
+import { breadcrumbJsonLd } from '../../lib/seo';
+import { isPreview } from '../../lib/data';
+import { allIssues, publishedIssues } from '../../lib/issues';
+import { CORNERS, CORNER_LABEL, formatIsoDate, issueUpdated } from '../../../pipeline/issues';
+const crumbs = [{ label: 'ホーム', href: '/' }, { label: '月号', href: '/issues/' }];
+const published = publishedIssues();
+const preparing = allIssues().filter((i) => i.status === 'in_preparation');
+---
+<Base title="月号" section="issues" description="その月に公開・更新した基本概念・基準と研究を、3つのコーナーにまとめた目次です。" jsonLd={[breadcrumbJsonLd(crumbs)]}>
+  <div class="wrap">
+    <Breadcrumbs items={crumbs} />
+    <header class="page-head">
+      <p class="kicker kicker--plain">目次</p>
+      <h1>月号</h1>
+      <p class="page-head__lead">月号は、その月に公開・更新したページを3つのコーナーに並べた目次です。記事や研究の本文は、それぞれの恒久ページにあり、号は同じ内容を複製しません。重要な知見は号を待たずに公開し、号の目次にも随時加えます。</p>
+    </header>
+
+    <section class="issues-corners" aria-labelledby="corners-h">
+      <h2 id="corners-h">3つのコーナー</h2>
+      <dl>
+        {CORNERS.map((c) => (<div><dt>{CORNER_LABEL[c].title}</dt><dd>{CORNER_LABEL[c].lead}</dd></div>))}
+      </dl>
+      <p class="issues-note">同じページを複数の入口から紹介することはありますが、内容は一つです。週ごとの編集の点検は目安で、曜日や本数は決めていません。</p>
+    </section>
+
+    <section aria-labelledby="list-h">
+      <h2 id="list-h">号の一覧</h2>
+      {published.length > 0 ? (
+        <ol class="plain-list issues-list">
+          {published.map((i) => (
+            <li>
+              <a href={`/issues/${i.issue_id}/`}>{i.title}</a>
+              <span class="issues-meta">公開 {formatIsoDate(i.published_at!)}・最終更新 {formatIsoDate(issueUpdated(i))}</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <EmptyState
+          title="公開済みの号は、まだありません"
+          description="号には、医学監修と公開の承認を経たページだけを収録します。いま公開しているページは、それぞれの目次から読めます。"
+          link={[{ href: '/reference/', label: '基本概念・基準の目次' }, { href: '/evidence/', label: '研究の一覧' }, { href: '/methods/', label: '研究の選び方・確認方法' }]}
+        />
+      )}
+      {preparing.length > 0 && (
+        <ul class="plain-list issues-preparing">
+          {preparing.map((i) => (
+            <li>
+              {isPreview ? <a href={`/issues/${i.issue_id}/`}>{i.title}</a> : <span>{i.title}</span>}
+              <span class="issues-meta">準備中（未公開）</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  </div>
+</Base>
+<style>
+  .issues-corners { max-width: 46rem; margin-bottom: var(--space-6); }
+  .issues-corners h2, section h2 { font-size: var(--fs-lg); font-family: var(--font-serif); margin: var(--space-5) 0 var(--space-3); }
+  .issues-corners dl { margin: 0; border-top: 2px solid var(--section-line); }
+  .issues-corners dl > div { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); }
+  .issues-corners dt { font-weight: 700; }
+  .issues-corners dd { margin: var(--space-1) 0 0; color: var(--ink-2); }
+  .issues-note { color: var(--ink-2); font-size: var(--fs-sm); margin-top: var(--space-3); }
+  .issues-list, .issues-preparing { max-width: 46rem; border-top: 2px solid var(--section-line); }
+  .issues-list li, .issues-preparing li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); min-height: 44px; padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); }
+  .issues-list a, .issues-preparing a { font-family: var(--font-serif); font-size: var(--fs-lg); font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; }
+  .issues-preparing span:first-child { font-family: var(--font-serif); font-size: var(--fs-lg); font-weight: 700; }
+  .issues-preparing { margin-top: var(--space-4); border-top-width: 1px; }
+  .issues-meta { color: var(--ink-2); font-size: var(--fs-sm); }
+</style>

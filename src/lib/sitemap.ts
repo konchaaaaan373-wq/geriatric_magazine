@@ -3,6 +3,7 @@
  * 画面（Astro）から切り離した純粋な関数にして、試験で入力を与えて確かめられるようにする。
  */
 import type { AssetView, EvidenceView, TopicView } from '../../pipeline/snapshot-types';
+import { isPublished, issueUpdated, type Issue } from '../../pipeline/issues';
 
 export interface SitemapEntry { path: string; lastmod?: string }
 export interface SitemapInput {
@@ -14,6 +15,8 @@ export interface SitemapInput {
   evidence: EvidenceView[];
   topics: TopicView[];
   articles: AssetView[];
+  /** 月号（ADR-0017）。公開済みの号だけ載せる。準備中の号と、公開済みの号がないときの一覧は載せない */
+  issues?: Issue[];
 }
 
 const STATIC_PATHS = ['/', '/reference/', '/evidence/', '/topics/', '/learn/', '/about/', '/methods/'];
@@ -34,6 +37,8 @@ export function sitemapEntries(i: SitemapInput): SitemapEntry[] {
     // テーマは、承認済みの解説・研究・記事のどれかがあるときだけ（本文のない入口を量産しない）
     ...i.topics.filter((t) => t.page?.human_approved || t.evidence_ids.length > 0 || t.article_ids.length > 0).map((t) => ({ path: `/topics/${t.topic_id}/` })),
     ...i.articles.filter((a) => a.human_approved).map((a) => ({ path: `/learn/${a.slug}/`, lastmod: lastmodOf(a) })),
+    ...((i.issues ?? []).some(isPublished) ? [{ path: '/issues/' }] : []),
+    ...(i.issues ?? []).filter(isPublished).map((x) => ({ path: `/issues/${x.issue_id}/`, lastmod: issueUpdated(x) })),
   ];
 }
 
