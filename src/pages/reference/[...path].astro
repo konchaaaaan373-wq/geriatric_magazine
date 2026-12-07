@@ -7,6 +7,7 @@
  * 比較表・基準表の図は、公開中の基準ページの値から導出する（src/lib/figures.ts）。
  */
 import Base from '../../layouts/Base.astro';
+import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import Status from '../../components/Status.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import FigureTableView from '../../components/FigureTableView.astro';
@@ -109,7 +110,7 @@ const jsonLd = [
           <h1>{hub.name}</h1>
           <p class="page-head__lead">{hub.scope}。公開中のページから読めます。ほかのページは、監修者が原典と照合してから公開します。</p>
         </header>
-        <ol class="plain-list ref-members">
+        <ol class="plain-list ref-members title-list">
           {members.map((m) => (
             <li><span class="ref-members__type">{pageTypeLabel(m.page)}</span>{m.asset ? <a href={m.path}>{m.page.title}</a> : <span>{m.page.title}<span class="sub">監修中</span></span>}</li>
           ))}
@@ -133,7 +134,7 @@ const jsonLd = [
         </header>
 
         {set && latest && (
-          <p class="ref__edition-note" role="note">
+          <p class="ref__edition-note text-links" role="note">
             これは旧版（{set.label}）です。現在の最新版は
             {latest.href ? <a href={latest.href}>{latest.label}</a> : <span>{latest.label}（監修中）</span>}
             です。過去の研究で用いられた基準を確かめるために残しています。
@@ -148,18 +149,18 @@ const jsonLd = [
             <div><dt>版</dt><dd>{ed?.isLatest ? '最新版' : '旧版'}</dd></div>
             {(newer || older) && (
               <div><dt>ほかの版</dt><dd>
-                {newer && <span class="ref__ed">新しい版：{newer.href ? <a href={newer.href}>{newer.label}</a> : <>{newer.label}（監修中）</>}</span>}
-                {older && <span class="ref__ed">旧版：{older.href ? <a href={older.href}>{older.label}</a> : <>{older.label}（監修中）</>}</span>}
+                {newer && <span class="ref__ed">新しい版：{newer.href ? <a class="arrow-link" href={newer.href}>{newer.label}</a> : <>{newer.label}（監修中）</>}</span>}
+                {older && <span class="ref__ed">旧版：{older.href ? <a class="arrow-link" href={older.href}>{older.label}</a> : <>{older.label}（監修中）</>}</span>}
               </dd></div>
             )}
             {comparisons.length > 0 && (
-              <div><dt>比較</dt><dd>{comparisons.map((p) => <span class="ref__ed">{p.available ? <a href={p.path}>{p.title}</a> : <>{p.title}（監修中）</>}</span>)}</dd></div>
+              <div><dt>比較</dt><dd>{comparisons.map((p) => <span class="ref__ed">{p.available ? <a class="arrow-link" href={p.path}>{p.title}</a> : <>{p.title}（監修中）</>}</span>)}</dd></div>
             )}
           </dl>
         )}
 
         {compared.length > 0 && (
-          <p class="ref__compared">比較する基準：{compared.map((x, i) => <>{i > 0 && '・'}{x.href ? <a href={x.href}>{x.label}</a> : <>{x.label}（監修中）</>}</>)}</p>
+          <p class="ref__compared"><span>比較する基準</span>{compared.map((x) => x.href ? <a class="glyph-link glyph-link--sm" href={x.href}><ThemeGlyph name={cluster?.id ?? ''} /><span>{x.label}</span></a> : <span>{x.label}（監修中）</span>)}</p>
         )}
 
         <nav class="ref__jump" aria-label={`${c.title}の内容`}>
@@ -174,12 +175,12 @@ const jsonLd = [
         {figures.length > 0 && (
           <section id="tables" class="ref__tables" aria-labelledby="h-tables">
             <h2 id="h-tables">{page?.type === 'comparison' ? '比較表' : '基準表'}</h2>
-            <p class="ref__note">基準は版・対象集団・性別・測定法・補正ごとに異なります。値だけを取り出して使わず、原典の該当箇所を確かめてください。個人の診断・治療の判断に使うものではありません。</p>
+            <p class="ref__note text-links">基準は版・対象集団・性別・測定法・補正ごとに異なります。値だけを取り出して使わず、原典の該当箇所を確かめてください。個人の診断・治療の判断に使うものではありません。</p>
             {figures.map((f) => <FigureTableView table={f} sourceNumber={sourceNumber} />)}
           </section>
         )}
         {page?.type === 'comparison' && figures.length === 0 && (
-          <p class="ref__note">比較する基準ページが2つ以上公開されると、ここに比較表を表示します。</p>
+          <p class="ref__note text-links">比較する基準ページが2つ以上公開されると、ここに比較表を表示します。</p>
         )}
 
         {concept.sections.map((s) => (
@@ -204,7 +205,7 @@ const jsonLd = [
 
         <section id="sources" class="ref__sources" aria-labelledby="h-sources">
           <h2 id="h-sources">原典</h2>
-          <ol>
+          <ol class="title-list">
             {sources.map((s) => (
               <li id={`src-${s.source_key}`}>
                 <a href={s.url} rel="noopener noreferrer">{s.title}</a>
@@ -212,7 +213,7 @@ const jsonLd = [
               </li>
             ))}
           </ol>
-          <p class="ref__note">原典の文章・図表・質問票は転載せず、編集部の要約と原典へのリンクで示しています。</p>
+          <p class="ref__note text-links">原典の文章・図表・質問票は転載せず、編集部の要約と原典へのリンクで示しています。</p>
         </section>
 
         <section id="updates" class="ref__updates" aria-labelledby="h-updates">
@@ -225,7 +226,7 @@ const jsonLd = [
               <ol class="ref__revisions">{(c.revisions ?? []).map((v) => <li>第{v.version_no}版を公開：<time datetime={v.published_at}>{formatUpdated(v.published_at)}</time></li>)}</ol>
             </>
           ) : <p>この版はまだ監修を受けていません。</p>}
-          <p class="ref__note">編集・確認の方法は<a href="/methods/">方法論</a>、誤りのご指摘は<a href="/about/#corrections">訂正の方針</a>をご覧ください。</p>
+          <p class="ref__note text-links">編集・確認の方法は<a href="/methods/">方法論</a>、誤りのご指摘は<a href="/about/#corrections">訂正の方針</a>をご覧ください。</p>
         </section>
       </>
     )}
@@ -233,11 +234,11 @@ const jsonLd = [
     {cluster && (
       <aside class="ref__cluster" aria-labelledby="h-cluster">
         <h2 id="h-cluster">{cluster.name}のページ</h2>
-        <ol class="plain-list ref-members">
+        <ol class="plain-list ref-members title-list">
           {members.map((m) => (
             <li>
               <span class="ref-members__type">{pageTypeLabel(m.page)}</span>
-              {m.page.id === c?.slug ? <span aria-current="page"><strong>{m.page.title}</strong></span>
+              {m.page.id === c?.slug ? <span aria-current="page" class="ref-members__current">{m.page.title}<span class="sub">このページ</span></span>
                 : m.asset ? <a href={m.path}>{m.page.title}</a> : <span>{m.page.title}<span class="sub">監修中</span></span>}
             </li>
           ))}
@@ -245,7 +246,7 @@ const jsonLd = [
         {perspectives.length > 0 && (
           <>
             <h3>論説</h3>
-            <ul class="plain-list">{perspectives.map((p) => <li><a href={`/perspectives/${p.slug}/`}>{p.title}</a><span class="sub">{FORMAT_LABEL[(p.extra['perspective'] as { format: keyof typeof FORMAT_LABEL }).format]}</span></li>)}</ul>
+            <ul class="plain-list title-list">{perspectives.map((p) => <li><a href={`/perspectives/${p.slug}/`}>{p.title}</a><span class="sub">{FORMAT_LABEL[(p.extra['perspective'] as { format: keyof typeof FORMAT_LABEL }).format]}</span></li>)}</ul>
           </>
         )}
         {related.length > 0 && (
@@ -256,7 +257,7 @@ const jsonLd = [
         )}
       </aside>
     )}
-    <p class="ref__back"><a href="/reference/">基本概念・基準の一覧へ</a></p>
+    <p class="ref__back"><a class="arrow-link arrow-link--back" href="/reference/">基本概念・基準の一覧へ</a></p>
   </article>
 </Base>
 <style>
@@ -271,7 +272,7 @@ const jsonLd = [
   .ref__facts dd { margin: 0; }
   .ref__ed { display: block; }
   .ref__ed a { display: inline-flex; min-height: 44px; align-items: center; }
-  .ref__compared { font-size: var(--fs-sm); margin: var(--space-3) 0 0; }
+  .ref__compared { font-size: var(--fs-sm); margin: var(--space-3) 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
   .ref__jump ul { list-style: none; margin: var(--space-4) 0 0; padding: var(--space-2) 0; display: flex; flex-wrap: wrap; gap: 0 var(--space-4); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
   .ref__jump a { display: inline-flex; min-height: 44px; align-items: center; }
   .ref section, .ref__cluster { margin-top: var(--space-6); }
@@ -296,5 +297,8 @@ const jsonLd = [
   .ref-members li { display: grid; grid-template-columns: 7rem 1fr; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
   .ref-members a, .ref-members span[aria-current] { display: inline-flex; min-height: 44px; align-items: center; }
   .ref-members__type { font-size: var(--fs-xs); color: var(--ink-2); }
+  /* 表示中のページ：リンク（太字・藍）と見分けるため、太字にせず、柱の色の縦線と面と「このページ」で示す */
+  .ref-members span.ref-members__current { gap: var(--space-2); padding-left: var(--space-2); background: var(--paper-raised); box-shadow: inset 3px 0 var(--sage); }
+  .ref-members__current .sub { font-size: var(--fs-xs); color: var(--ink-2); }
   .ref__back { margin-top: var(--space-6); }
 </style>

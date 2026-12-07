@@ -56,7 +56,7 @@ const nothing = !page && contents.length === 0;
 const readable = !!page || referenceLinks.length > 0 || evidence.length > 0 || articles.length > 0;
 const tocOnly = !readable && referenceCatalog.length > 0;
 // 領域ごとの目次へ一つずつ結ぶ（複数の領域をもつテーマでも、目次の先頭ではなく該当の領域へ）
-const tocLinks = referenceCatalog.map((x) => ({ href: x.href, label: `${x.name}の目次` }));
+const tocLinks = referenceCatalog.map((x) => ({ href: x.href, label: `${x.name}の目次`, glyph: x.id }));
 // 研究の一覧へ送るときは、このページと同じ並び（掲載日順なら sort=listed）で開く
 const evidenceListHref = `/evidence/?topic=${t.topic_id}${latest.by === 'listed' ? '&sort=listed' : ''}`;
 
@@ -118,7 +118,7 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
         {referenceCatalog.length > 0 && <p class="topic-ref__state">{referenceLinks.length ? '次の領域は、目次だけを公開しています（本文は監修中）。' : '本文は監修中です。領域ごとの目次からページの題を確かめられます。'}</p>}
         <ul class="plain-list topic-ref">
           {referenceLinks.map((x) => <li><a href={x.path}>{x.title}</a>{pageType.get(x.path) && <span class="sub">{pageType.get(x.path)}</span>}</li>)}
-          {referenceCatalog.map((x) => <li><a href={x.href}>{x.name}の目次</a></li>)}
+          {referenceCatalog.map((x) => <li><a class="glyph-link" href={x.href}><ThemeGlyph name={x.id} /><span>{x.name}の目次</span></a></li>)}
         </ul>
       </section>
     )}
@@ -133,7 +133,7 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
         {compare.rows.length > 0 && <EvidenceCompare rows={compare.rows} total={compare.total} topicId={t.topic_id} />}
         <h3 class="topic-sub">{latest.by === 'listed' ? '新しく掲載した研究' : '出版日の新しい研究'}{evidence.length > EVIDENCE_SHOWN && <span class="num">（{nf(evidence.length)}件のうち{EVIDENCE_SHOWN}件）</span>}</h3>
         <ol class="plain-list">{latest.items.map((e) => <EvidenceRow e={e} topicNames={topicNames} headingLevel="h3" listed={latest.by === 'listed'} />)}</ol>
-        {evidence.length > EVIDENCE_SHOWN && <p class="topic-more"><a href={evidenceListHref}>このテーマの研究 {nf(evidence.length)}件をすべて見る</a></p>}
+        {evidence.length > EVIDENCE_SHOWN && <p class="topic-more"><a class="arrow-link" href={evidenceListHref}>このテーマの研究 {nf(evidence.length)}件をすべて見る</a></p>}
       </section>
     )}
 
