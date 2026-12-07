@@ -77,7 +77,7 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
     {uncatalogued.length > 0 && (
       <section class="ref-planned" aria-labelledby="h-uncat">
         <h2 id="h-uncat">目録に登録されていないページ（試作版のみ表示）</h2>
-        <ul>{uncatalogued.map((p) => <li><a href={p.path}>{p.asset.title}</a>（{p.asset.slug}）</li>)}</ul>
+        <ul class="title-list">{uncatalogued.map((p) => <li><a href={p.path}>{p.asset.title}</a>（{p.asset.slug}）</li>)}</ul>
       </section>
     )}
     <p class="ref-index__note text-links">このサイトの解説は、個々の患者さんの診療判断の代わりにはなりません。基準をどう当てはめるかは、原典と診療の状況に基づいて判断してください。<a href="/methods/">確認方法を読む</a></p>

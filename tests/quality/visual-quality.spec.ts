@@ -87,17 +87,30 @@ test('home concept names stay on one line, in document order, inside the list', 
   }
 });
 
-// 下線つきの文字リンクは UI に使わない（2026-12-06 本人決定。docs/design/direction.md「リンクの見せ方」）。
-// 下線が残ってよいのは本文の文中のリンク（.prose・.text-links・.page-head__lead・.note の中）だけ。挿絵リンク・矢印の印はそこでも下線なし
-test(`underlined links appear only in running text (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
+// 下線つきの文字リンクは UI に使わない（2026-12-06 本人決定。docs/design/direction.md §5 の6「リンクの見せ方」）。
+// 下線が残ってよいのは本文の文中のリンク（.prose・.text-links・.page-head__lead・.note の中）だけ。挿絵リンク・矢印の印はそこでも下線なし。
+// 下線を外したまま目印のないリンク（色だけの文字）も失敗にする：挿絵リンク・矢印の印・太字・見出し・ナビ・パンくず・原典の番号（.cite）のどれか
+test(`links are glyph links, arrows or bold, and underlined only in running text (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
   for (const p of [...pages, '/about/', '/corrections/', '/methods/']) {
     await page.goto(p);
+    // 検索結果は読み込み後に JS が描く。結果（または該当なし）が出てから調べる
+    if (p.includes('?q=')) await page.waitForFunction(() => /「/.test(document.getElementById('s-status')?.textContent ?? ''));
     const bad = await page.evaluate(() => {
+      const runningText = '.prose, .text-links, .page-head__lead, .note';
       const underlined = (el: Element) => getComputedStyle(el).textDecorationLine.includes('underline');
-      return [...document.querySelectorAll('a[href]')]
-        .filter((a) => a.getClientRects().length > 0 && (underlined(a) || [...a.querySelectorAll('*')].some(underlined)))
-        .filter((a) => !a.closest('.prose, .text-links, .page-head__lead, .note') || a.matches('.glyph-link, .arrow-link'))
-        .map((a) => `${(a.textContent ?? '').trim().slice(0, 24)} (${a.parentElement?.className || a.parentElement?.tagName})`);
+      const label = (a: Element) => `${(a.textContent ?? '').trim().slice(0, 24)} (${a.parentElement?.className || a.parentElement?.tagName})`;
+      const links = [...document.querySelectorAll('a[href]')].filter((a) => a.getClientRects().length > 0);
+      const stray = links
+        .filter((a) => underlined(a) || [...a.querySelectorAll('*')].some(underlined))
+        .filter((a) => !a.closest(runningText) || a.matches('.glyph-link, .arrow-link'))
+        .map((a) => `下線：${label(a)}`);
+      const unmarked = links
+        .filter((a) => (a.textContent ?? '').trim() !== '' && !a.closest(runningText))
+        .filter((a) => !a.matches('.glyph-link, .arrow-link, .button, .section-head__more, .cite, .skip-link, .masthead'))
+        .filter((a) => !a.closest('h1, h2, h3, h4, nav, .crumbs'))
+        .filter((a) => Number(getComputedStyle(a).fontWeight) < 700)
+        .map((a) => `目印なし：${label(a)}`);
+      return [...stray, ...unmarked];
     });
     expect(bad, p).toEqual([]);
   }

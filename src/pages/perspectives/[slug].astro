@@ -64,7 +64,7 @@ const jsonLd = [breadcrumbJsonLd(crumbs), articleJsonLd({ asset: p, path, descri
     </section>
 
     {subjects.length > 0 && (
-      <p class="pv__subjects"><span>論じる対象</span>{subjects.map((s) => s.href ? <a class="glyph-link glyph-link--sm" href={s.href}><ThemeGlyph name={s.href.split('/')[2] ?? ''} /><span>{s.label}</span></a> : <span class="pv__subject">{s.label}</span>)}</p>
+      <p class="pv__subjects"><span>論じる対象</span>{subjects.map((s) => s.href ? <a class="glyph-link glyph-link--sm" href={s.href}><ThemeGlyph name={s.cluster ?? ''} /><span>{s.label}</span></a> : <span class="pv__subject">{s.label}</span>)}</p>
     )}
 
     {c.questions.length > 0 && (
@@ -89,7 +89,7 @@ const jsonLd = [breadcrumbJsonLd(crumbs), articleJsonLd({ asset: p, path, descri
 
     <section class="pv__refs" aria-labelledby="h-refs">
       <h2 id="h-refs">出典</h2>
-      <ol>
+      <ol class="title-list">
         {order.map((x, i) => {
           if (x.kind === 'reference_source') {
             const s = sourceMap.get(x.ref);

@@ -178,7 +178,7 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: '最新研究', href
     const source = it.source;
     if (source) {
       const p = el('p', 'ev-row__source');
-      const link = el('a', undefined, source.label) as HTMLAnchorElement;
+      const link = el('a', 'arrow-link', source.label) as HTMLAnchorElement;
       link.href = source.href; p.append(link); li.append(p);
     }
     return li;

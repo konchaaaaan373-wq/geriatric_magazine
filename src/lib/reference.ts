@@ -78,11 +78,12 @@ export function perspectivesForCluster(cluster: ReferenceCluster): AssetView[] {
 }
 
 /** 論説が論じるページ（このチャネルにあるものだけリンク） */
-export function perspectiveSubjects(p: AssetView): { label: string; href: string | null }[] {
+export function perspectiveSubjects(p: AssetView): { label: string; href: string | null; cluster: string | null }[] {
   const subject = (p.extra['perspective'] as { subject?: { reference_pages?: string[] } } | undefined)?.subject;
   return (subject?.reference_pages ?? []).map((id) => {
     const ref = findPage(id);
-    return { label: ref?.page.title ?? id, href: ref && pageAsset(id) ? pagePath(ref) : null };
+    // cluster：挿絵リンクの図像（ThemeGlyph）を選ぶ領域ID。URL の形から推し量らない
+    return { label: ref?.page.title ?? id, href: ref && pageAsset(id) ? pagePath(ref) : null, cluster: ref?.cluster.id ?? null };
   });
 }
 

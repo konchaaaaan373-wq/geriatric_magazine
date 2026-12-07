@@ -58,14 +58,14 @@ const jsonLd = [breadcrumbJsonLd(crumbs), articleJsonLd({ asset: a, path, descri
         <h2 id="h-basis">この記事が参照した研究</h2>
       </div>
       {evidence.length > 0 ? (
-        <ul class="plain-list basis-list">
+        <ul class="plain-list basis-list title-list">
           {evidence.map((e) => {
             const source = primarySource(e.identifiers);
             return (
             <li>
               <a href={`/evidence/${e.evidence_id}/`}>{e.title_ja?.text ?? e.title_original}</a>
               <span class="basis-list__meta">{e.design?.label_ja ?? '研究デザイン未分類'}・{e.journal_abbr ?? e.journal}</span>
-              {source && <a class="basis-list__source" href={source.href}>{source.label}</a>}
+              {source && <a class="basis-list__source arrow-link" href={source.href}>{source.label}</a>}
             </li>
           ); })}
         </ul>

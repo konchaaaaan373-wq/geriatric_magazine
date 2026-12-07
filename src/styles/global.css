@@ -199,12 +199,15 @@ img, svg { max-width: 100%; height: auto; }
 .glyph-link--sm { min-height: 44px; padding: var(--space-1) var(--space-2); gap: var(--space-1); font-size: var(--fs-sm); }
 .glyph-link--sm > .glyph { width: 1.25rem; height: 1.25rem; }
 .arrow-link { display: inline-flex; align-items: center; gap: 0.3em; min-height: 44px; font-weight: 700; }
-.arrow-link::after { content: '→' / ''; flex: none; transition: transform .15s ease; }
+/* 代替テキストつきの content に対応しないブラウザでも矢印を出す（先に素の矢印を書き、対応するブラウザだけが読み上げなしで上書きする） */
+.arrow-link::after { content: '→'; content: '→' / ''; flex: none; transition: transform .15s ease; }
 .arrow-link--back::after { content: none; }
-.arrow-link--back::before { content: '←' / ''; flex: none; transition: transform .15s ease; }
+.arrow-link--back::before { content: '←'; content: '←' / ''; flex: none; transition: transform .15s ease; }
 .arrow-link:hover::after { transform: translateX(2px); }
 .arrow-link--back:hover::before { transform: translateX(-2px); }
 @media (prefers-reduced-motion: reduce) { .arrow-link::after, .arrow-link--back::before { transition: none; } }
+/* 題の一覧（研究・記事・原典の題、版の名前など）：題そのものがリンク。下線の代わりに太字とリンクの色で示す */
+.title-list a:not(.arrow-link):not(.glyph-link) { font-weight: 700; }
 
 :focus-visible {
   outline: 3px solid var(--focus);
@@ -318,7 +321,7 @@ input[type="search"], select {
 .section-head .kicker { width: 100%; margin: 0; }
 .section-head h2 { font-family: var(--font-serif); font-size: var(--fs-lg); }
 .section-head__more { margin-left: auto; font-size: var(--fs-sm); display: inline-flex; align-items: center; gap: 0.3em; min-height: 44px; font-weight: 700; }
-.section-head__more::after { content: '→' / ''; flex: none; transition: transform .15s ease; }
+.section-head__more::after { content: '→'; content: '→' / ''; flex: none; transition: transform .15s ease; }
 .section-head__more:hover::after { transform: translateX(2px); }
 .section-head--reference { --section-color: var(--sage); }
 .section-head--evidence { --section-color: var(--indigo); }

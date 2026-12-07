@@ -110,7 +110,7 @@ const jsonLd = [
           <h1>{hub.name}</h1>
           <p class="page-head__lead">{hub.scope}。公開中のページから読めます。ほかのページは、監修者が原典と照合してから公開します。</p>
         </header>
-        <ol class="plain-list ref-members">
+        <ol class="plain-list ref-members title-list">
           {members.map((m) => (
             <li><span class="ref-members__type">{pageTypeLabel(m.page)}</span>{m.asset ? <a href={m.path}>{m.page.title}</a> : <span>{m.page.title}<span class="sub">監修中</span></span>}</li>
           ))}
@@ -134,9 +134,9 @@ const jsonLd = [
         </header>
 
         {set && latest && (
-          <p class="ref__edition-note" role="note">
+          <p class="ref__edition-note text-links" role="note">
             これは旧版（{set.label}）です。現在の最新版は
-            {latest.href ? <a class="arrow-link" href={latest.href}>{latest.label}</a> : <span>{latest.label}（監修中）</span>}
+            {latest.href ? <a href={latest.href}>{latest.label}</a> : <span>{latest.label}（監修中）</span>}
             です。過去の研究で用いられた基準を確かめるために残しています。
           </p>
         )}
@@ -205,7 +205,7 @@ const jsonLd = [
 
         <section id="sources" class="ref__sources" aria-labelledby="h-sources">
           <h2 id="h-sources">原典</h2>
-          <ol>
+          <ol class="title-list">
             {sources.map((s) => (
               <li id={`src-${s.source_key}`}>
                 <a href={s.url} rel="noopener noreferrer">{s.title}</a>
@@ -234,11 +234,11 @@ const jsonLd = [
     {cluster && (
       <aside class="ref__cluster" aria-labelledby="h-cluster">
         <h2 id="h-cluster">{cluster.name}のページ</h2>
-        <ol class="plain-list ref-members">
+        <ol class="plain-list ref-members title-list">
           {members.map((m) => (
             <li>
               <span class="ref-members__type">{pageTypeLabel(m.page)}</span>
-              {m.page.id === c?.slug ? <span aria-current="page"><strong>{m.page.title}</strong></span>
+              {m.page.id === c?.slug ? <span aria-current="page" class="ref-members__current">{m.page.title}<span class="sub">このページ</span></span>
                 : m.asset ? <a href={m.path}>{m.page.title}</a> : <span>{m.page.title}<span class="sub">監修中</span></span>}
             </li>
           ))}
@@ -246,7 +246,7 @@ const jsonLd = [
         {perspectives.length > 0 && (
           <>
             <h3>論説</h3>
-            <ul class="plain-list">{perspectives.map((p) => <li><a href={`/perspectives/${p.slug}/`}>{p.title}</a><span class="sub">{FORMAT_LABEL[(p.extra['perspective'] as { format: keyof typeof FORMAT_LABEL }).format]}</span></li>)}</ul>
+            <ul class="plain-list title-list">{perspectives.map((p) => <li><a href={`/perspectives/${p.slug}/`}>{p.title}</a><span class="sub">{FORMAT_LABEL[(p.extra['perspective'] as { format: keyof typeof FORMAT_LABEL }).format]}</span></li>)}</ul>
           </>
         )}
         {related.length > 0 && (
@@ -297,5 +297,8 @@ const jsonLd = [
   .ref-members li { display: grid; grid-template-columns: 7rem 1fr; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
   .ref-members a, .ref-members span[aria-current] { display: inline-flex; min-height: 44px; align-items: center; }
   .ref-members__type { font-size: var(--fs-xs); color: var(--ink-2); }
+  /* 表示中のページ：リンク（太字・藍）と見分けるため、太字にせず、柱の色の縦線と面と「このページ」で示す */
+  .ref-members span.ref-members__current { gap: var(--space-2); padding-left: var(--space-2); background: var(--paper-raised); box-shadow: inset 3px 0 var(--sage); }
+  .ref-members__current .sub { font-size: var(--fs-xs); color: var(--ink-2); }
   .ref__back { margin-top: var(--space-6); }
 </style>
