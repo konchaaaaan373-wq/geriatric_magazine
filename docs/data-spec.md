@@ -112,6 +112,9 @@ candidate → draft → in_review → approved → published
 - 参加者数が原著（抄録）に書かれていないときだけ `population.sample_size` を `null` にし、`population.sample_size_note` に理由を書く（例：「抄録に参加者数の記載なし（17研究）」）。研究数などで代用しない。取込では理由の文を `sample_size` の値として残す。
 - 効果量の数値が原著にないとき（ガイドライン・合意声明、「有意」との記述だけ等）だけ `metrics` を `[]` にし、`metrics_note` に理由を書く。理由は要約の「結果の読み方」に入る。
 - 受け渡しのフォルダに `import-manifest.json`（`{ "producer": "…", "note": "…", "input_source_kinds": ["metadata","abstract"] }`）があれば、下書きの作り手を AI 実行の記録（`ai_runs`）に残す。ない場合は Work の協力者の下書きとして記録する。モデル名は記録しない。
+- `input_source_kinds` は AI に渡した入力の種類で、臨床データと記事（`articles/`）の両方の AI 実行の記録に同じものを残す（`metadata`・`abstract`・`fulltext` のみ。書誌は常に入力なので `metadata` を足して正規の順に並べる）。知らない種類・空・壊れた JSON は取込の前に拒む。manifest がない・種類の記載がない従来の受け渡しは `metadata`・`abstract` と記録し、本文を読んだ記録に格上げしない（`full_text_checked` の研究があれば警告だけ出す）。種類を明記しているのに `fulltext` がなく、`full_text_checked` の研究がある受け渡しは誤りとして拒む。
+- AI 実行の記録は、内容のハッシュ・説明（note）・入力の種類が同じときだけ使い回す（同じ本文でも確認範囲が違えば別の実行）。本文が現行版と同じで入力の種類だけが違う記事は、版を作らず `inputHistoryOnly` として報告する（承認・監修の状態と過去の版の記録は動かさない）。
+- 取込の前に `npm run import:work -- <フォルダ> --check`（読み取り専用）で、研究ごとの項目・結果の追加・更新・変更なし・人の照合済みで飛ばす件数、取込元から消えた未照合の結果（削除候補）、別の経路で入った結果（触らない）、要約・記事の版の扱い（新規・新しい版・変更なし・人の版で飛ばす・入力の種類だけ違う）、AI 実行の記録の使い回しを確かめる。削除候補があるときは、残す（`--keep-stale`）か消す（`--remove-stale`）かを付けるまで取り込まない。
 - 下書きの数値が抄録に実在するかは `npx tsx scripts/check-draft-provenance.ts <clinical-evidence.json> <abstracts.json>` で自己検査できる（合格は内容の正しさを意味しない。照合は人）。抄録の作業ファイルは非公開に置く。
 - `integrity_check.status` は `no_notice_found_in_checked_metadata` / `notice_requires_human_review` / `not_checked`（通知を確かめていない）。
 - 再取込は冪等。人が照合した値（`verified_by` あり）と人が作った版は上書きしない。
@@ -225,6 +228,7 @@ npm run db:seed
 npm run snapshot -- public|preview
 npm run validate:work                               # work-clinical/1 の検証のみ
 npm run import:work                                 # 非公開の private-work-import/ の下書きを取込（未照合・AI下書き。模式データは -- --specimen）
+npm run import:work -- <フォルダ> --check            # 取込前の確認（読み取り専用）：追加・更新・飛ばす・削除候補・版の扱い・入力の種類
 npm run import:reference -- <非公開ファイル>        # 基本概念（work-reference/1）を AI の版として取込。リポジトリ外のファイルのみ（ADR-0012）
 npm run import:reference -- <非公開ファイル> --check  # 取込前の確認（読み取り専用）：共有原典の変更・保留されるページ・失効する照合・現行版との差分（docs/runbook-reference.md）
 npm run reference:split -- <入力> <割付> <出力>     # 1概念のページを目録（クラスタ）のページへ分ける。すべて非公開ファイル（ADR-0013）
