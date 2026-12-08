@@ -52,5 +52,9 @@ describe('organization profile (operator, editorial, medical review, corrections
     const { form_status: _omit, ...noStatus } = base.corrections;
     expect(correctionsAccepting(loadOrganization(write({ ...base, corrections: noStatus })))).toBe(false);
     expect(() => loadOrganization(write({ ...base, corrections: { ...base.corrections, form_status: 'enabled' } }))).toThrow(/form_status/);
+    // 連絡先があってフォームが準備中なら、連絡先は出すが準備中のフォームへはリンクしない
+    const contact: OrganizationProfile = { ...base, corrections: { ...base.corrections, contact: '模式の窓口', form_status: 'preparing' } };
+    expect(row(contact)).toMatchObject({ value: '模式の窓口', href: null });
+    expect(row({ ...contact, corrections: { ...contact.corrections, form_status: 'accepting' } })).toMatchObject({ value: '模式の窓口', href: '/corrections/' });
   });
 });

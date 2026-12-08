@@ -148,7 +148,9 @@ const operator = loadOrganization().operator.name;
   .preview-bar__nav ul { display: flex; flex-wrap: wrap; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
   .preview-bar__nav a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--space-3); color: inherit; font-weight: 700; text-decoration: none; border: 1px solid currentColor; border-radius: 999px; }
   .preview-bar__nav a:visited { color: inherit; }
-  .preview-bar__nav a:hover, .preview-bar__nav a[aria-current='page'] { background: var(--paper-raised); }
+  .preview-bar__nav a:hover { background: var(--paper-raised); }
+  /* 現在地は面に加えて枠を太くし、触れたときの見た目と区別する */
+  .preview-bar__nav a[aria-current='page'] { background: var(--paper-raised); box-shadow: inset 0 0 0 1px currentColor; }
   .site-header { border-bottom: 1px solid var(--rule); background: var(--paper); }
   .site-header__inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); padding-top: var(--space-4); padding-bottom: var(--space-3); }
   .masthead { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--ink); text-decoration: none; min-height: 44px; margin-right: auto; }
@@ -179,12 +181,10 @@ const operator = loadOrganization().operator.name;
     .site-nav { order: 2; width: 100%; }
     /* 5項目までは1段。幅は等分を基本にし、名前の長い項目（最新研究・読みもの）は名前の幅を下回らない。
        名前は語の途中で折り返さず、文字の拡大などで入りきらないときは項目ごとに次の行へ送る（2026-12-08 再評価 REV-06：320px で「最新研／究」になっていた）。
-       6項目以上（承認済みの論説が加わったとき）は3列で折り返す */
+       6項目以上（承認済みの論説が加わったとき）は1行3項目を基本に、同じく項目ごとに折り返す（余った行は残りの項目で幅を分ける） */
     .nav { display: flex; flex-wrap: wrap; column-gap: var(--space-1); row-gap: 0; }
     .nav > li { flex: 1 1 0; }
-    .nav--wrap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    /* 3列で最後の1項目だけが残るときは、その行を1項目で使う */
-    .nav--wrap > li:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
+    .nav--wrap > li { flex-basis: calc((100% - 2 * var(--space-1)) / 3 - 1px); }
     .nav a { width: 100%; justify-content: center; padding: 0 var(--space-1); border-radius: var(--radius); letter-spacing: 0.02em; font-size: clamp(0.8125rem, 3.6vw, 0.875rem); white-space: nowrap; }
     .nav__label, .nav__hint { display: none; }
     .nav__short { display: inline; }

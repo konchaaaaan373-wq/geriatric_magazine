@@ -102,7 +102,7 @@ const anatomy = [
       <ul class="plain-list home-concepts__list">
         {concepts.map((c) => <li><a class="glyph-link" href={c.href}><ThemeGlyph name={c.id} /><span class="home-concepts__text"><span class="home-concepts__name">{c.name}</span>{c.state && <span class="home-concepts__state">{c.state}</span>}</span></a></li>)}
       </ul>
-      {!anyConceptPublished && <p class="home-concepts__note">本文は監修中です。いまは各領域の目次をご覧いただけます。</p>}
+      {active.length > 0 && !anyConceptPublished && <p class="home-concepts__note">本文は監修中です。いまは各領域の目次をご覧いただけます。</p>}
     </nav>
   )}
 

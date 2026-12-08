@@ -51,7 +51,8 @@ export function profileRows(o: OrganizationProfile): ProfileRow[] {
     { key: 'coi', label: '利益相反の方針', value: o.conflicts_of_interest.policy },
     { key: 'funding', label: '資金', value: o.conflicts_of_interest.funding },
     { key: 'advertising', label: '広告', value: o.conflicts_of_interest.advertising },
-    { key: 'corrections', label: '誤りのご指摘の窓口', value: o.corrections.contact ?? (o.corrections.form_url ? (correctionsAccepting(o) ? '受付フォーム' : '受付フォーム（準備中）') : null), href: o.corrections.form_url },
+    // 連絡先があってフォームが準備中なら、連絡先を準備中のフォームへリンクしない
+    { key: 'corrections', label: '誤りのご指摘の窓口', value: o.corrections.contact ?? (o.corrections.form_url ? (correctionsAccepting(o) ? '受付フォーム' : '受付フォーム（準備中）') : null), href: o.corrections.contact && !correctionsAccepting(o) ? null : o.corrections.form_url },
     { key: 'response', label: 'ご指摘への対応の目安', value: days != null ? `受付から${days}日以内に確認します` : null },
     { key: 'privacy', label: 'プライバシーポリシー', value: o.privacy_policy_url ? 'プライバシーポリシー' : null, href: o.privacy_policy_url },
     { key: 'terms', label: '利用規約', value: o.terms_url ? '利用規約' : null, href: o.terms_url },
