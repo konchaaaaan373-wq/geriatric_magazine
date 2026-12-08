@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { isPreview, isDesignSpecimen, allowIndexing, snapshot, absoluteUrl, perspectivesVisible } from '../lib/data';
+import { isPreview, isDesignSpecimen, allowIndexing, snapshot, absoluteUrl, perspectiveList } from '../lib/data';
 import { serializeJsonLd, type JsonLd } from '../lib/seo';
 import Mark from '../components/Mark.astro';
 import { siteSearchable } from '../lib/site-data';
@@ -18,12 +18,14 @@ interface Props {
   /** 検索結果のように、索引に載せないページ（公開の承認後も noindex） */
   noindex?: boolean;
 }
-const showPerspectives = perspectivesVisible();
+// ヘッダーの入口は公開版と同じにする（論説は承認済みの論説があるときだけ）。試作版だけの入口は試作の帯に置き、
+// 模式・試作の画面でも公開後のヘッダーをそのまま確かめられるようにする（2026-12-08 再評価 AUD-03）
+const publicPerspectives = perspectiveList().some((p) => p.human_approved);
 const { title, description = '基本概念や診断・評価基準から、世界の最新研究まで。専門や職種を越えて、老年医学の知識を届けます。', section, canonicalPath, jsonLd = [], ogType = 'website', noindex = false } = Astro.props;
 const meta = snapshot().meta;
 const fullTitle = section === 'home' ? '老年医学マガジン' : `${title}｜老年医学マガジン`;
 const canonical = absoluteUrl(canonicalPath ?? Astro.url.pathname);
-// 三本柱（Reference / Evidence / Perspective）を先頭に置く。狭い画面では短い名前にし、5項目までは1段、6項目以上は3列で折り返す
+// 三本柱（Reference / Evidence / Perspective）を先頭に置く。狭い画面では短い名前にし、5項目までは1段（語の途中で折り返さず、足りなければ項目ごとに折り返す）、6項目以上は3列
 const nav = [
   { href: '/reference/', label: '基本概念・基準', short: '基準', key: 'reference', hint: 'Reference' },
   { href: '/evidence/', label: '最新研究', short: '最新研究', key: 'evidence', hint: 'Evidence' },
@@ -31,12 +33,16 @@ const nav = [
   { href: '/learn/', label: '読みもの', short: '読みもの', key: 'learn', hint: '一般向け' },
   { href: '/topics/', label: 'テーマ', short: 'テーマ', key: 'topics', hint: '' },
   { href: '/about/', label: '理念と方法', short: '理念', key: 'about', hint: '' },
-].filter((n) => n.key !== 'perspectives' || showPerspectives); // 論説は事業化まで入口に出さない（perspectivesVisible）
+].filter((n) => n.key !== 'perspectives' || publicPerspectives); // 論説は事業化まで入口に出さない（公開版と同じ条件）
+const previewLinks = isPreview ? [
+  ...(publicPerspectives ? [] : [{ href: '/perspectives/', label: '論説', key: 'perspectives' }]),
+  { href: '/internal/', label: '編集・レビュー', key: 'internal' },
+] : [];
 const ld = jsonLd.filter((x): x is JsonLd => !!x);
 // 公開中のページが1件もないあいだは検索への導線を出さない（機能しない検索欄を置かない）
 // トップはヒーローに検索欄があるため、ヘッダーの「検索」は出さない（同じ入口を二つ並べない）
 const searchable = siteSearchable() && section !== 'home';
-const navCount = nav.length + (isPreview ? 1 : 0);
+const navCount = nav.length;
 const operator = loadOrganization().operator.name;
 ---
 <!doctype html>
@@ -63,11 +69,18 @@ const operator = loadOrganization().operator.name;
   <body data-section={section}>
     <a class="skip-link" href="#main">本文へ移動</a>
     {isPreview && (
-      <div class="preview-bar" role="note">
-        <div class="wrap">
-          <strong>{isDesignSpecimen ? '表示確認用の模式データ' : '非公開試作（プレビュー）'}</strong>
-          {isDesignSpecimen ? '実在の研究・研究結果ではありません。' : '人の監修を受けていない下書き・未照合データを含みます。公開版には含まれません。'}
-          {!isDesignSpecimen && <span class="preview-bar__meta">スナップショット {meta.generated_at.slice(0, 16).replace('T', ' ')} UTC</span>}
+      <div class="preview-bar">
+        <div class="wrap preview-bar__inner">
+          <p class="preview-bar__text" role="note">
+            <strong>{isDesignSpecimen ? '表示確認用の模式データ' : '非公開試作（プレビュー）'}</strong>
+            {isDesignSpecimen ? '実在の研究・研究結果ではありません。' : '人の監修を受けていない下書き・未照合データを含みます。公開版には含まれません。'}
+            {!isDesignSpecimen && <span class="preview-bar__meta">スナップショット {meta.generated_at.slice(0, 16).replace('T', ' ')} UTC</span>}
+          </p>
+          <nav class="preview-bar__nav" aria-label="試作版だけの入口">
+            <ul>
+              {previewLinks.map((l) => <li><a href={l.href} aria-current={section === l.key ? 'page' : undefined}>{l.label}</a></li>)}
+            </ul>
+          </nav>
         </div>
       </div>
     )}
@@ -81,7 +94,7 @@ const operator = loadOrganization().operator.name;
           </span>
         </a>
         <nav aria-label="主要" class="site-nav">
-          <ul class:list={['nav', { 'nav--wrap': navCount > 5 }]} style={`--nav-n: ${Math.min(navCount, 5)}`}>
+          <ul class:list={['nav', { 'nav--wrap': navCount > 5 }]}>
             {nav.map((n) => (
               <li>
                 <a href={n.href} aria-label={n.label} aria-current={section === n.key ? 'page' : undefined}>
@@ -89,7 +102,6 @@ const operator = loadOrganization().operator.name;
                 </a>
               </li>
             ))}
-            {isPreview && <li><a href="/internal/" aria-current={section === 'internal' ? 'page' : undefined}>編集・レビュー<span class="nav__hint">内部</span></a></li>}
           </ul>
         </nav>
         {searchable && (
@@ -129,8 +141,16 @@ const operator = loadOrganization().operator.name;
 
 <style>
   .preview-bar { background: var(--status-draft-bg); color: var(--status-draft-ink); font-size: var(--fs-sm); padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); }
+  .preview-bar__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-4); }
+  .preview-bar__text { margin: 0; }
   .preview-bar strong { margin-right: var(--space-2); }
   .preview-bar__meta { display: inline-block; margin-left: var(--space-2); font-variant-numeric: tabular-nums; }
+  .preview-bar__nav ul { display: flex; flex-wrap: wrap; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
+  .preview-bar__nav a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--space-3); color: inherit; font-weight: 700; text-decoration: none; border: 1px solid currentColor; border-radius: 999px; }
+  .preview-bar__nav a:visited { color: inherit; }
+  .preview-bar__nav a:hover { background: var(--paper-raised); }
+  /* 現在地は面に加えて枠を太くし、触れたときの見た目と区別する */
+  .preview-bar__nav a[aria-current='page'] { background: var(--paper-raised); box-shadow: inset 0 0 0 1px currentColor; }
   .site-header { border-bottom: 1px solid var(--rule); background: var(--paper); }
   .site-header__inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); padding-top: var(--space-4); padding-bottom: var(--space-3); }
   .masthead { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--ink); text-decoration: none; min-height: 44px; margin-right: auto; }
@@ -159,12 +179,13 @@ const operator = loadOrganization().operator.name;
     .masthead__tag { font-size: 0.6875rem; }
     .header-search { order: 1; padding: 0 var(--space-3); }
     .site-nav { order: 2; width: 100%; }
-    /* 5項目までは1段（幅320でも収まる短い名前）。6項目以上（試作版）は3列で折り返す */
-    .nav { display: grid; grid-template-columns: repeat(var(--nav-n, 5), minmax(0, 1fr)); column-gap: var(--space-1); row-gap: 0; }
-    .nav--wrap { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    /* 3列で最後の1項目だけが残るとき（試作版の「編集・レビュー」）は、その行を1項目で使う（語の途中で折り返さない） */
-    .nav--wrap > li:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
-    .nav a { width: 100%; justify-content: center; padding: 0 var(--space-1); border-radius: var(--radius); letter-spacing: 0.02em; font-size: clamp(0.8125rem, 3.6vw, 0.875rem); }
+    /* 5項目までは1段。幅は等分を基本にし、名前の長い項目（最新研究・読みもの）は名前の幅を下回らない。
+       名前は語の途中で折り返さず、文字の拡大などで入りきらないときは項目ごとに次の行へ送る（2026-12-08 再評価 REV-06：320px で「最新研／究」になっていた）。
+       6項目以上（承認済みの論説が加わったとき）は1行3項目を基本に、同じく項目ごとに折り返す（余った行は残りの項目で幅を分ける） */
+    .nav { display: flex; flex-wrap: wrap; column-gap: var(--space-1); row-gap: 0; }
+    .nav > li { flex: 1 1 0; }
+    .nav--wrap > li { flex-basis: calc((100% - 2 * var(--space-1)) / 3 - 1px); }
+    .nav a { width: 100%; justify-content: center; padding: 0 var(--space-1); border-radius: var(--radius); letter-spacing: 0.02em; font-size: clamp(0.8125rem, 3.6vw, 0.875rem); white-space: nowrap; }
     .nav__label, .nav__hint { display: none; }
     .nav__short { display: inline; }
   }

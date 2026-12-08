@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "_note": "運営・編集・医学監修・訂正窓口の公開情報。本人が決めた項目だけを書く（未決定は null）。実在の氏名・連絡先は本人の決定と同意の後に、PR を経て入れる。docs/operations/organization-profile.md 2026-12-02 本人の決定：運営者は編集部名だけを表示（個人名・住所は出さない。事業化したら法人名に差し替える）。誤りのご指摘はサイト内のフォーム（Netlify のフォーム機能）。利益相反・資金・広告は未定のまま。",
+  "_note": "運営・編集・医学監修・訂正窓口の公開情報。本人が決めた項目だけを書く（未決定は null）。実在の氏名・連絡先は本人の決定と同意の後に、PR を経て入れる。docs/operations/organization-profile.md 2026-12-02 本人の決定：運営者は編集部名だけを表示（個人名・住所は出さない。事業化したら法人名に差し替える）。誤りのご指摘はサイト内のフォーム（Netlify のフォーム機能）。corrections.form_status は、Netlify のフォーム検出を有効にして合成の1件の保存を確かめるまで preparing（2026-12-08 再評価 REV-02）。利益相反・資金・広告は未定のまま。",
   "operator": {
     "name": "老年医学マガジン編集部",
     "kind": null,
@@ -22,7 +22,8 @@
   "corrections": {
     "contact": null,
     "form_url": "/corrections/",
-    "response_target_days": null
+    "response_target_days": null,
+    "form_status": "preparing"
   },
   "privacy_policy_url": null,
   "terms_url": null,

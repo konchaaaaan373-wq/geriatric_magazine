@@ -99,7 +99,7 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
       )}
     </header>
 
-    {tocOnly && <EmptyState compact title={`${t.name_ja}の基本概念・基準は、監修中です`} description="目次で、各ページの題を確かめられます。" link={tocLinks} />}
+    {tocOnly && <EmptyState compact title={`${t.name_ja}の基本概念・基準は、監修中です`} description="いまは目次をご覧いただけます。" link={tocLinks} />}
     {nothing && <EmptyState title="このテーマで読めるページは、まだありません" link={{ href: '/topics/', label: 'テーマの一覧へ' }} />}
 
     {page && (

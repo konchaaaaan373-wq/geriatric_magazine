@@ -3,18 +3,31 @@
  * 誤りのご指摘の受付（2026-12-02 本人の決定：サイト内のフォーム）。Netlify のフォーム機能で受け、編集部が Netlify の管理画面で読む。
  * 静的な HTML の form（data-netlify）を配信時に Netlify が検出する。送信先は同じサイト（CSP の form-action 'self'）。
  * 個別の診療相談・患者さんの情報は受け付けない旨を明記する。
+ * 受付の状態は data/site/organization.json の corrections.form_status で切り替える（2026-12-08 再評価 REV-02）。
+ * 準備中のあいだはフォームを出さない（送信できる外観を出さず、保存できない送信を受けない）。
+ * 受付を始める手順：Netlify のフォーム検出を有効にしてから form_status を accepting にして配信し、合成の1件の保存を確かめる（docs/operations/organization-profile.md）。
  */
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { correctionsAccepting, loadOrganization } from '../../lib/organization';
 const crumbs = [{ label: 'ホーム', href: '/' }, { label: '理念と編集方針', href: '/about/' }, { label: '誤りのご指摘', href: '/corrections/' }];
+const accepting = correctionsAccepting(loadOrganization());
 ---
-<Base title="誤りのご指摘" section="about" description="老年医学マガジンの記事・研究の紹介・基本概念のページの誤りを、編集部にお知らせいただくフォームです。">
+<Base title="誤りのご指摘" section="about" description={accepting ? '老年医学マガジンの記事・研究の紹介・基本概念のページの誤りを、編集部にお知らせいただくフォームです。' : '老年医学マガジンの記事・研究の紹介・基本概念のページの誤りのご指摘について。フォームでの受付は準備中です。'}>
   <div class="wrap">
     <Breadcrumbs items={crumbs} />
     <header class="page-head">
       <h1>誤りのご指摘</h1>
-      <p class="page-head__lead">記事、研究の紹介、基本概念のページに誤りを見つけたら、このフォームで編集部にお知らせください。原典と照合し、訂正した版を人が確認してから公開します（<a href="/about/#corrections">訂正と撤回の方針</a>）。</p>
+      {accepting
+        ? <p class="page-head__lead">記事、研究の紹介、基本概念のページに誤りを見つけたら、このフォームで編集部にお知らせください。原典と照合し、訂正した版を人が確認してから公開します（<a href="/about/#corrections">訂正と撤回の方針</a>）。</p>
+        : <p class="page-head__lead">フォームでの受付は、準備中です。受付を始めたら、このページでお知らせします。</p>}
     </header>
+    {!accepting && (
+      <div class="prose corrections">
+        <p>誤りが見つかったときは、原典と照合して訂正した版をつくり、人が確認してから公開します。過去の版と訂正の理由は記録に残します（<a href="/about/#corrections">訂正と撤回の方針</a>）。</p>
+      </div>
+    )}
+    {accepting && (
     <div class="prose corrections">
       <ul class="corrections__notes">
         <li>個別の診療のご相談には応じられません。体調や治療のことは、かかりつけの医療者にご相談ください。</li>
@@ -45,6 +58,7 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: '理念と編集方�
         <p><button class="button" type="submit">送信する</button></p>
       </form>
     </div>
+    )}
   </div>
 </Base>
 <style>

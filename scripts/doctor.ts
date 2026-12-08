@@ -7,7 +7,7 @@
  *   npm run doctor -- --asset <asset_id> [--asset …]   … ページごとの現在の版・公開中の版・照合・阻害事項・原典の利用判断
  * DB には SELECT だけを送り、何も書き込まない（公開用 PR の前提を確かめるため git fetch で origin/main は取得する）。接続文字列のパスワードは表示しない。
  */
-import { loadOrganization, pendingKeys } from '../src/lib/organization.ts';
+import { correctionsAccepting, loadOrganization, pendingKeys } from '../src/lib/organization.ts';
 import '../pipeline/load-env.ts';
 import { execFileSync } from 'node:child_process';
 import { createConnection } from 'node:net';
@@ -205,7 +205,9 @@ export async function assetReport(client: pg.ClientBase, assetId: string): Promi
 /** 運営・編集・医学監修・訂正窓口の公開情報のうち、未定の項目（data/site/organization.json） */
 export function organizationCheck(cwd: string): Check {
   try {
-    const pending = pendingKeys(loadOrganization(cwd));
+    const org = loadOrganization(cwd);
+    // 受付フォームが準備中なら、それも未定として示す（画面は「準備中」。2026-12-08 再評価 REV-02）
+    const pending = [...pendingKeys(org), ...(org.corrections.form_url && !correctionsAccepting(org) ? ['corrections_form（準備中：Netlify のフォーム検出を有効にしてから form_status を accepting に）'] : [])];
     return pending.length
       ? { key: 'organization', level: 'info', title: `運営者・訂正窓口などの公開情報：未定 ${pending.length} 項目`, detail: pending.join('・'), next: '決まった項目から data/site/organization.json に書き、PR を経て main へ（docs/operations/organization-profile.md）。誤りの受付窓口は最初の公開の前が望ましい' }
       : { key: 'organization', level: 'ok', title: '運営者・訂正窓口などの公開情報はすべて記入済み', detail: '' };
