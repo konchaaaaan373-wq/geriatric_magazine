@@ -1,5 +1,5 @@
 ---
-import { loadOrganization, profileRows } from '../lib/organization';
+import { correctionsAccepting, loadOrganization, profileRows } from '../lib/organization';
 const org = loadOrganization();
 const rows = profileRows(org);
 const correctionsRow = rows.find((r) => r.key === 'corrections')!;
@@ -79,7 +79,9 @@ const showData = dataExportEnabled(isPreview, policy);
             <li>誤りが見つかった場合は、訂正した版を新たに作り、人が確認してから公開します。過去の版と訂正の理由は記録として残します。</li>
             <li>元の論文に訂正、懸念表明、撤回が出た場合は、その論文を参照するすべての要約と記事を自動的に「要再確認」にし、確認が終わるまで公開を止めます。</li>
             <li>重大な誤りの場合は、通常の更新を待たずに該当ページの公開を停止します。</li>
-            <li>{correctionsRow.value == null ? '誤りのご指摘の受付窓口は、運営体制とあわせて設置します。' : <>誤りのご指摘は、{correctionsRow.href ? <a href={correctionsRow.href} rel="noopener">{correctionsRow.value}</a> : correctionsRow.value}で受け付けます。</>}</li>
+            <li>{correctionsRow.value == null ? '誤りのご指摘の受付窓口は、運営体制とあわせて設置します。'
+              : !org.corrections.contact && !correctionsAccepting(org) ? <>誤りのご指摘の<a href={correctionsRow.href ?? '/corrections/'}>受付フォーム</a>は、準備中です。</>
+              : <>誤りのご指摘は、{correctionsRow.href ? <a href={correctionsRow.href} rel="noopener">{correctionsRow.value}</a> : correctionsRow.value}で受け付けます。</>}</li>
           </ul>
         </section>
         {showData && (

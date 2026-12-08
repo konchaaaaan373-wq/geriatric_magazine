@@ -41,8 +41,11 @@ const active = activeClusters();
 const publishedIn = (c: (typeof active)[number]) => clusterPages(c).filter((p) => p.asset).length;
 const { rows } = buildTopicIndex(topics, active, publishedIn);
 // 目次のまだない領域（骨粗鬆症・褥瘡）も名前で引けるようにし、状態だけを添える（制作の予定は書かない。site-definition.md §5）
+// 本文の公開状態：1件もないあいだは見出しの近くに一文だけ添え、一部だけ公開されたら本文のない領域にだけ状態を添える
+// （すべての入口に長い札を付けない。2026-12-08 再評価 REV-01）
+const anyConceptPublished = active.some((c) => publishedIn(c) > 0);
 const concepts = [
-  ...active.map((c) => ({ id: c.id, name: c.name, href: publishedIn(c) > 0 ? `/reference/${c.id}/` : `/reference/#${c.id}`, state: null as string | null })),
+  ...active.map((c) => ({ id: c.id, name: c.name, href: publishedIn(c) > 0 ? `/reference/${c.id}/` : `/reference/#${c.id}`, state: anyConceptPublished && publishedIn(c) === 0 ? '本文は監修中' : null as string | null })),
   ...plannedClusters().map((c) => ({ id: c.id, name: c.name, href: `/reference/#${c.id}`, state: '目次は準備中' })),
 ];
 // 公開0件のあいだは、実際にたどれる索引（テーマ・領域）を研究ページの説明より先に置く
@@ -99,6 +102,7 @@ const anatomy = [
       <ul class="plain-list home-concepts__list">
         {concepts.map((c) => <li><a class="glyph-link" href={c.href}><ThemeGlyph name={c.id} /><span class="home-concepts__text"><span class="home-concepts__name">{c.name}</span>{c.state && <span class="home-concepts__state">{c.state}</span>}</span></a></li>)}
       </ul>
+      {!anyConceptPublished && <p class="home-concepts__note">本文は監修中です。いまは各領域の目次をご覧いただけます。</p>}
     </nav>
   )}
 
@@ -243,6 +247,7 @@ const anatomy = [
   .home-concepts__list .glyph-link { flex: 1; min-width: 0; font-size: var(--fs-sm); }
   .home-concepts__text { display: flex; flex-direction: column; min-width: 0; word-break: auto-phrase; }
   .home-concepts__state { font-size: var(--fs-xs); font-weight: 400; color: var(--ink-2); }
+  .home-concepts__note { margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
   .hero-search { max-width: 36rem; }
   .hero-search__label { display: block; font-weight: 700; font-size: var(--fs-sm); margin-bottom: var(--space-2); }
   .hero-search__row { display: flex; gap: var(--space-2); }

@@ -24,6 +24,52 @@ for (const width of [320, 390, 720, 1440]) {
   });
 }
 
+// 2026-12-08 再評価 REV-06：主要ナビの名前は語の途中で折り返さない（320px で「最新研／究」「読みも／の」になっていた）。
+// 入りきらないとき（文字の拡大など）は項目ごとに次の行へ送り、横にはみ出さず、押せる大きさと「見た目の順＝Tab の順」を保つ。
+// AUD-03：ヘッダーの入口は公開版と同じにし、試作版だけの入口（編集・レビューなど）は試作の帯に置く。模式画面でも公開後のヘッダーを確かめられる
+for (const width of [320, 352, 360, 390]) {
+  for (const zoom of [false, true]) {
+    test(`${width}px${zoom ? ', text 200%' : ''}: main navigation labels never break inside a word (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      for (const p of ['/', '/evidence/', ...(specimen ? ['/evidence/SPECIMEN-001/'] : [])]) {
+        await page.goto(p); await page.evaluate(() => document.fonts.ready);
+        if (zoom) await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+        const r = await page.evaluate(() => {
+          const vw = document.documentElement.clientWidth;
+          const items = [...document.querySelectorAll<HTMLElement>('nav[aria-label="主要"] a')].map((a) => {
+            // 表示中の名前（狭い画面では短い名前）。名前はフレックスの項目（ブロック）になるため、文字の範囲の矩形から行の数を数える
+            const label = [...a.querySelectorAll<HTMLElement>('span')].find((x) => getComputedStyle(x).display !== 'none' && x.getClientRects().length) ?? a;
+            const range = document.createRange(); range.selectNodeContents(label);
+            const lines = new Set([...range.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size;
+            const b = a.getBoundingClientRect();
+            return { text: label.textContent!.trim(), lines, h: b.height, left: b.left, right: b.right, top: b.top };
+          });
+          return { vw, items, previewLinks: [...document.querySelectorAll('nav[aria-label="試作版だけの入口"] a')].map((a) => a.textContent!.trim()) };
+        });
+        const at = `${p} at ${width}px${zoom ? ' (text 200%)' : ''}`;
+        expect(r.items.length, at).toBeGreaterThanOrEqual(5);
+        expect(r.items.filter((i) => i.lines !== 1).map((i) => i.text), `${at}: labels broken inside a word`).toEqual([]);
+        expect(r.items.filter((i) => i.right > r.vw + 0.5 || i.h < 43.5).map((i) => `${i.text} right=${i.right} h=${i.h}`), at).toEqual([]);
+        // 見た目の順（行ごとに左から右）が DOM の順（Tab・読み上げの順）と同じ
+        r.items.forEach((i, k) => { if (k) { const prev = r.items[k - 1]!; expect(i.top > prev.top + 1 || (Math.abs(i.top - prev.top) <= 1 && i.left >= prev.right - 0.5), `${at}: ${prev.text} → ${i.text}`).toBe(true); } });
+        // 5項目までは、拡大しなければ1段に収まる
+        if (!zoom && r.items.length <= 5) expect(new Set(r.items.map((i) => Math.round(i.top))).size, `${at}: one row`).toBe(1);
+        expect(r.items.map((i) => i.text), at).not.toContain('編集・レビュー');
+        expect(r.previewLinks, at).toEqual(specimen ? expect.arrayContaining(['編集・レビュー']) : []);
+      }
+    });
+  }
+}
+
+// 2026-12-08 再評価 REV-01：基本概念の本文が1件も公開されていないあいだは、入口の近くにそのことを一文で示す（入口ごとに長い札は付けない）
+test('home concept links say plainly when no text is published yet', async ({ page }) => {
+  test.skip(specimen);
+  await page.goto('/');
+  const concepts = page.getByRole('navigation', { name: /^基本概念・基準を引く/ });
+  await expect(concepts.getByText('本文は監修中です。いまは各領域の目次をご覧いただけます。')).toBeVisible();
+  await expect(concepts.getByText('本文は監修中', { exact: true })).toHaveCount(0);
+});
+
 // P0（2026-12-03）：スマートフォンでヒーローが高くなりすぎない。題・説明・入口のあとに、次の節の見出しが最初の画面に入る
 for (const width of [320, 390]) {
   test(`${width}px: the hero stays short and the next section starts on the first screen (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
