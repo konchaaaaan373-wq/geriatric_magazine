@@ -19,7 +19,7 @@ interface Props {
   noindex?: boolean;
 }
 const showPerspectives = perspectivesVisible();
-const { title, description = '基本概念や診断・評価基準、世界の最新研究を、原典とともに。専門や職種を越えて、老年医学の知識を届けます。', section, canonicalPath, jsonLd = [], ogType = 'website', noindex = false } = Astro.props;
+const { title, description = '基本概念や診断・評価基準から、世界の最新研究まで。専門や職種を越えて、老年医学の知識を届けます。', section, canonicalPath, jsonLd = [], ogType = 'website', noindex = false } = Astro.props;
 const meta = snapshot().meta;
 const fullTitle = section === 'home' ? '老年医学マガジン' : `${title}｜老年医学マガジン`;
 const canonical = absoluteUrl(canonicalPath ?? Astro.url.pathname);
