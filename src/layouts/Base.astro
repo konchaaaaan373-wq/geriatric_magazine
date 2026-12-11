@@ -52,6 +52,7 @@ const operator = loadOrganization().operator.name;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    {allowIndexing && <meta name="google-site-verification" content="AjEQ_56TfZbZ48PHXOlte1yujMz5pO4H0-PybLMhYPU" />}
     {!allowIndexing ? <meta name="robots" content="noindex, nofollow, noarchive" /> : noindex && <meta name="robots" content="noindex, follow" />}
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f8f3ea" media="(prefers-color-scheme: light)" />
