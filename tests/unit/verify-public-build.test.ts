@@ -24,6 +24,14 @@ describe('verifyPublicBuild', () => {
   it('passes a clean build', () => {
     expect(rules(dist({ 'index.html': page('ok'), 'evidence/index.json': '[]' }))).toEqual([]);
   });
+  it('requires an open robots.txt and no site-wide noindex once indexing is allowed (2026-12-11)', () => {
+    const open = (files: Record<string, string>) => verifyPublicBuild(dist({ 'robots.txt': 'User-agent: *\nAllow: /\nDisallow: /internal/\n', ...files }), snap, true).map((v) => v.rule);
+    const indexable = '<html><head></head><body>ok</body></html>';
+    const searchPage = '<html><head><meta name="robots" content="noindex, follow"></head><body>検索</body></html>';
+    expect(open({ 'index.html': indexable, 'search/index.html': searchPage })).toEqual([]);
+    expect(open({ 'index.html': page('ok') })).toContain('stray-noindex');
+    expect(verifyPublicBuild(dist({ 'index.html': indexable }), snap, true).map((v) => v.rule)).toContain('robots-closed');
+  });
   it('catches each leak class', () => {
     const d = dist({
       'index.html': page('<div class="preview-bar"></div><a href="/internal/">x</a><span class="status status--draft">下書き</span> GME-000009'),

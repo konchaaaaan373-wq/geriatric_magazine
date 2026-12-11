@@ -2,7 +2,7 @@
 
 2026-12-01 の本人の方針（当面は本人ひとりが照合・監修・公開を担い、正本DBは本人の PC の PostgreSQL）に合わせた、Reference（ADR-0012・0013）の公開手順。各操作の詳しい画面は [review-workbench.md](review-workbench.md)、受け渡しの形式は [data-spec.md](data-spec.md) §7.1。
 
-**公開の範囲**：公開版のサイトは今も noindex（検索エンジンに載せない）。noindex の解除（`ALLOW_INDEXING=true`）は別の承認事項で、この手順には含まない。
+**公開の範囲**：2026-12-11 の本人の承認で、本番の公開版は検索エンジン・AI クローラーに索引を許可している（`netlify.toml` の `[context.production.environment]` で `ALLOW_INDEXING=true`）。公開したページは検索結果に載る。
 
 ## 0. 一度だけの準備
 正本DBの用意と自分の登録は、研究・記事と共通の手順 [operations/local-canonical-db.md](operations/local-canonical-db.md) の §1〜4 で行う（`npm ci` → `cp .env.example .env` → `npm run setup:local` → `review -- add-reviewer`（全役割）→ `review -- set-passphrase`）。`npm run …` のコマンドは `.env` を自動で読む（すでに設定されている環境変数が優先）。
