@@ -1,0 +1,37 @@
+---
+/**
+ * 研究ページの冒頭の「30秒サマリー」（現場への一言：2〜3行）と職種のタグ。研究の骨格・主要な結果・適用可能性・限界・原典より先に置く。
+ * 値と表示の条件は src/lib/evidence-brief.ts（公開版は承認済みの要約だけ。一言がなければ、撤回された論文では、枠ごと出さない）。
+ */
+import RoleTags from './RoleTags.astro';
+import Status from './Status.astro';
+import { BRIEF_MAX_LINES, evidenceBrief } from '../lib/evidence-brief';
+import type { AssetView } from '../../pipeline/snapshot-types';
+interface Props { summary: AssetView | null; preview: boolean; retracted: boolean }
+const { summary, preview, retracted } = Astro.props;
+const brief = evidenceBrief(summary, preview, retracted);
+---
+{brief && summary && (
+  <section class="ev-brief" aria-labelledby="h-brief">
+    <div class="ev-brief__head">
+      <h2 id="h-brief">30秒サマリー</h2>
+      <p class="ev-brief__sub">現場への一言</p>
+      {!brief.approved && <Status status={summary.editorial_status} />}
+    </div>
+    <div class="ev-brief__lines">{brief.lines.map((l) => <p>{l}</p>)}</div>
+    {/* 行数の上限を超えた一言は公開ゲートで止まる。試作版で直す箇所が分かるように添える */}
+    {brief.overLimit && <p class="ev-brief__caution">一言が{BRIEF_MAX_LINES}行を超えています（{brief.lines.length}行）。公開前に{BRIEF_MAX_LINES}行以内に直してください。</p>}
+    <RoleTags professions={brief.professions} />
+  </section>
+)}
+
+<style>
+  .ev-brief { margin: var(--space-5) 0 0; padding: var(--space-4) var(--space-5); background: var(--paper-raised); border: 1px solid var(--rule); border-left: 4px solid var(--indigo); border-radius: var(--radius); }
+  .ev-brief__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
+  .ev-brief__head h2 { font-size: var(--fs-md); margin: 0; }
+  .ev-brief__sub { margin: 0; font-size: var(--fs-xs); color: var(--ink-2); }
+  .ev-brief__lines { margin: var(--space-2) 0 var(--space-3); }
+  .ev-brief__lines p { margin: 0; line-height: 1.8; font-weight: 700; max-width: var(--measure); }
+  .ev-brief__lines p + p { margin-top: var(--space-1); }
+  .ev-brief__caution { margin: 0 0 var(--space-3); font-size: var(--fs-sm); color: var(--ink-2); }
+</style>

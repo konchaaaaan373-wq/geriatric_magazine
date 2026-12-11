@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import Body from '../../components/Body.astro';
 import Status from '../../components/Status.astro';
-import { articleList, evidenceById, topicById, isPreview, isDesignSpecimen } from '../../lib/data';
+import { articleList, evidenceById, topicById, isPreview, isDesignSpecimen, absoluteUrl } from '../../lib/data';
 import { primarySource } from '../../lib/source-link';
 import DesignSpecimenFigure from '../../components/DesignSpecimenFigure.astro';
 import { formatUpdated } from '../../lib/labels';
@@ -37,6 +37,8 @@ const jsonLd = [breadcrumbJsonLd(crumbs), articleJsonLd({ asset: a, path, descri
         {a.created_by_kind === 'ai' && <span class="status">{a.human_approved ? 'AIの下書きを人が確認・承認' : 'AIによる下書き'}</span>}
         <span class="num">第{a.version_no}版・{formatUpdated(a.updated_at)}更新</span>
       </p>
+      {/* 外来・退院指導で配れるよう、A4 1枚に収める印刷用の体裁を用意している（下の @media print）。ボタンはスクリプトが動くときだけ出す */}
+      <p class="article__print no-print" hidden data-print-wrap><button type="button" class="button button--ghost" data-print>印刷する（A4）</button></p>
       {isPreview && !a.human_approved && (
         <p class="page-head__caution">{isDesignSpecimen ? '表示確認用の模式記事です。実在する研究に基づく解説ではありません。' : 'この記事は専門家の監修前の下書きです。内容の正確さは確認されていません。公開版には表示されません。'}</p>
       )}
@@ -50,6 +52,7 @@ const jsonLd = [breadcrumbJsonLd(crumbs), articleJsonLd({ asset: a, path, descri
           <ul>{consult.map((c) => <li>{c}</li>)}</ul>
         </section>
       )}
+      <p class="print-only article__print-source">出典：老年医学マガジン「{a.title}」第{a.version_no}版（{formatUpdated(a.updated_at)}更新） {absoluteUrl(path)}　参照した研究はウェブ版のページで確認できます。</p>
       <p class="article__disclaimer">この記事は一般的な情報です。個別の診断や治療の判断には使えません。薬の中止や変更は、自己判断せず、処方した医師や薬剤師に相談してください。</p>
     </div>
     <section class="article__evidence" aria-labelledby="h-basis">
@@ -73,6 +76,13 @@ const jsonLd = [breadcrumbJsonLd(crumbs), articleJsonLd({ asset: a, path, descri
     </section>
   </article>
 </Base>
+<script>
+  // 印刷ボタン：ブラウザの印刷画面を開く。スクリプトが動かない環境では、働かないボタンを出さない
+  for (const wrap of document.querySelectorAll<HTMLElement>('[data-print-wrap]')) {
+    wrap.hidden = false;
+    wrap.querySelector('[data-print]')?.addEventListener('click', () => window.print());
+  }
+</script>
 <style>
   /* テーマへの挿絵リンク（図像＋名前。下線は付けない） */
   .kicker__topic { display: inline-flex; align-items: center; gap: 0.25em; min-height: 24px; }
@@ -90,4 +100,27 @@ const jsonLd = [breadcrumbJsonLd(crumbs), articleJsonLd({ asset: a, path, descri
   .article__evidence { margin-top: var(--space-7); max-width: 46rem; }
   .basis-list li { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); }
   .basis-list__meta { font-size: var(--fs-sm); color: var(--ink-2); }
+  .article__print { margin: var(--space-3) 0 0; }
+
+  /* 印刷（配布用）：A4 1枚に収まるよう、余白・文字の大きさ・行間を紙向けにする。
+     ナビ・フッターは global.css の印刷の規則で消す。ここでは画面だけの導線（パンくず・原著へのリンク・状態の札・参照研究の一覧）を消し、
+     出典の一行（ページの URL と版）を最後に刷る。見出しの直後や「相談の目安」の途中で改ページしない */
+  @media print {
+    @page { size: A4; margin: 14mm 16mm; }
+    .article { max-width: none; padding: 0; }
+    .article :global(.crumbs), .article__source-link, .article__evidence, .byline :global(.status) { display: none !important; }
+    .article__head { padding: 0 0 3mm; max-width: none; }
+    .kicker__topic .glyph { display: none; }
+    .article h1 { font-size: 17pt; line-height: 1.35; }
+    .article__dek { font-size: 10.5pt; margin-top: 2mm; }
+    .byline { margin: 1mm 0 0; font-size: 8.5pt; }
+    .article__body { max-width: none; font-size: 10.5pt; line-height: 1.65; padding-top: 2mm; border-top: 1px solid #000; }
+    .article__body :global(h2) { font-size: 12pt; margin: 4mm 0 1.5mm; break-after: avoid; }
+    .article__body :global(p) { margin: 0 0 2mm; orphans: 2; widows: 2; }
+    .article__body :global(ul), .article__body :global(ol) { margin: 0 0 2mm; }
+    .article__body :global(li) { margin: 0.5mm 0; }
+    .consult { break-inside: avoid; border-top: 1.5pt solid #000; margin-top: 4mm; }
+    .article__disclaimer { font-size: 8.5pt; margin-top: 3mm; padding-top: 2mm; }
+    .article__print-source { font-size: 8.5pt; margin: 3mm 0 0; overflow-wrap: anywhere; }
+  }
 </style>

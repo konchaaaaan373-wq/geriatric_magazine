@@ -1,0 +1,24 @@
+---
+/**
+ * 職種のタグ（医師・看護・薬剤・リハ・介護）。その研究がどの職種の判断に関わるかを示す。
+ * 決まった順に並べ、色ではなく文字で示す。タグがなければ何も出さない。
+ */
+import { PROFESSION_LABEL, type Profession } from '../lib/evidence-brief';
+interface Props { professions: Profession[]; label?: string }
+const { professions, label = '関係する職種' } = Astro.props;
+---
+{professions.length > 0 && (
+  <div class="role-tags">
+    <span class="role-tags__label" aria-hidden="true">{label}</span>
+    <ul class="plain-list role-tags__list" aria-label={label}>
+      {professions.map((p) => <li class={`role-tag role-tag--${p}`}>{PROFESSION_LABEL[p]}</li>)}
+    </ul>
+  </div>
+)}
+
+<style>
+  .role-tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+  .role-tags__label { font-size: var(--fs-xs); font-weight: 700; color: var(--ink-2); }
+  .role-tags__list { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+  .role-tag { display: inline-flex; align-items: center; min-height: 1.75rem; padding: 0 0.75em; font-size: var(--fs-xs); font-weight: 700; color: var(--ink); background: var(--paper); border: 1px solid var(--rule-strong); border-radius: 999px; }
+</style>

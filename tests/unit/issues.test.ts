@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  formatPartialDate, issueShapeErrors, issueSnapshotErrors, loadIssues, originalDate, resolveIssue, type Issue, type IssueEntry,
+  formatPartialDate, issueShapeErrors, issueSnapshotErrors, latestPublishedIssue, loadIssues, originalDate, resolveIssue, type Issue, type IssueEntry,
 } from '../../pipeline/issues.ts';
 import type { AssetView, EvidenceView, Snapshot } from '../../pipeline/snapshot-types.ts';
 import { PUBLISHED_PUBLIC_SNAPSHOT } from '../../pipeline/published-snapshot.ts';
@@ -165,3 +165,13 @@ describe('sitemap and public build check', () => {
     expect(verifyPublicBuild(d, empty, false, { license: null }, [issue()]).map((v) => v.rule).filter((r) => r.includes('issue'))).toEqual([]);
   });
 });
+
+describe('latest published issue (home page link)', () => {
+  const i = (issue_id: string, status: Issue['status']) => ({ issue_id, status }) as Issue;
+  it('picks the newest published issue whatever the order, and nothing when none is published', () => {
+    expect(latestPublishedIssue([i('2027-02', 'in_preparation'), i('2027-01', 'published'), i('2026-12', 'published')])?.issue_id).toBe('2027-01');
+    expect(latestPublishedIssue([i('2026-12', 'published'), i('2027-01', 'published')])?.issue_id).toBe('2027-01');
+    expect(latestPublishedIssue([i('2026-12', 'in_preparation')])).toBeUndefined();
+  });
+});
+

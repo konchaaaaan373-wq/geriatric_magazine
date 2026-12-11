@@ -44,6 +44,12 @@ describe('verifyPublicBuild', () => {
     const r = rules(d);
     for (const k of ['internal-pages', 'preview-banner', 'internal-link', 'draft-badge', 'unapproved-evidence-ref', 'unapproved-article-page', 'search-index-unapproved', 'missing-noindex', 'secret-like', 'sitemap-unapproved']) expect(r).toContain(k);
   });
+  it('rejects unapproved pages listed in the RSS feed, and accepts an empty feed', () => {
+    const feed = (links: string[]) => `<rss><channel><link>https://x/</link>${links.map((l) => `<item><link>https://x${l}</link></item>`).join('')}</channel></rss>`;
+    const r = rules(dist({ 'index.html': page('ok'), 'feed.xml': feed(['/evidence/GME-000009/', '/learn/draft/', '/reference/sarcopenia/awgs-2025/', '/issues/2026-12/']) }));
+    expect(r.filter((k) => k === 'feed-unapproved')).toHaveLength(4);
+    expect(rules(dist({ 'index.html': page('ok'), 'feed.xml': feed([]) }))).toEqual([]);
+  });
   it('rejects unapproved concept pages, links and sitemap entries (ADR-0012)', () => {
     const r = rules(dist({
       'concepts/index.html': page('<a href="/concepts/frailty/">フレイル</a>'),

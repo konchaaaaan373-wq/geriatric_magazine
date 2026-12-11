@@ -14,6 +14,7 @@
 import { resolve } from 'node:path';
 import { sha256 } from './hash.ts';
 import type { Snapshot } from './snapshot-types.ts';
+import { BRIEF_MAX_LINES, briefLines } from './evidence-brief.ts';
 
 export const PUBLISHED_PUBLIC_SNAPSHOT_PATH = 'data/published/public/snapshot.json';
 /** ビルド・検査はリポジトリ直下から実行する（npm scripts）。Astro のバンドル後も変わらないよう cwd 基準にする */
@@ -34,6 +35,8 @@ export function verifyPublicSnapshot(snap: Snapshot): SnapshotProblem[] {
     if (!e.summary?.human_approved && !e.card?.human_approved) add('snapshot-unapproved-evidence', e.evidence_id);
     if (e.summary && !e.summary.human_approved) add('snapshot-unapproved-summary', e.evidence_id);
     if (e.retracted) add('snapshot-retracted-evidence', e.evidence_id);
+    // 30秒サマリーの一言は2〜3行（docs/data-spec.md §5）。表示で切らずにここで止める（承認した文の一部だけを公開しない）
+    if (e.summary && briefLines(e.summary.extra).length > BRIEF_MAX_LINES) add('snapshot-brief-too-long', e.evidence_id);
     if (e.notice_open) add('snapshot-open-notice', e.evidence_id);
     for (const [k, f] of Object.entries(e.fields)) if (!f.human_verified) add('snapshot-unverified-field', `${e.evidence_id}.${k}`);
     for (const o of e.outcomes) {
