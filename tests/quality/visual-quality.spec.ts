@@ -88,8 +88,11 @@ for (const width of [320, 390]) {
   test(`${width}px: the hero stays short and the next section starts on the first screen (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/');
+    // 読者別の入口（2026-12-11）の分を除いて、題と説明の高さは従来どおり。入口は札にせず低く並べる
     const hero = await page.locator('.hero').boundingBox();
-    expect(hero!.height).toBeLessThanOrEqual(400);
+    const audience = await page.locator('.audience').boundingBox();
+    expect(audience!.height, 'audience entries').toBeLessThanOrEqual(160);
+    expect(hero!.height - audience!.height).toBeLessThanOrEqual(400);
     const next = await page.locator('main h2').first().boundingBox();
     expect(next!.y + next!.height, 'first section heading').toBeLessThanOrEqual(844);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('ひらかれた老年医学へ。');
@@ -207,7 +210,8 @@ test('public empty screens remove nonfunctional filters and repeated states', as
   await expect(page.getByRole('search')).toHaveCount(0);
   await expect(page.getByText('公開中の研究はまだありません。')).toBeVisible();
   // ヒーローは題と説明だけ（ナビと同じ行き先のリンクを重ねない。次の行動は直後の「基本概念・基準を引く」。公開方針は理念の節で一度だけ）
-  await expect(page.locator('.hero a')).toHaveCount(0);
+  // 2026-12-11：題の直下に読者別の入口（このページの節へのリンクだけ）を置く
+  expect(await page.locator('.hero a').evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(['#concepts', '#latest', '#learn']);
   await expect(page.getByText('監修者が原典と照合して承認したものだけを公開します。')).toHaveCount(1);
   // 公開0件：検索欄・検索への導線は出さない。題の直後の「基本概念・基準を引く」から基準の領域（目次の該当箇所）へたどれる。未承認ページへのリンクはない。制作の予定は書かない
   await expect(page.locator('.header-search')).toHaveCount(0);
@@ -216,7 +220,7 @@ test('public empty screens remove nonfunctional filters and repeated states', as
   await expect(page.locator('a[href^="/reference/sarcopenia"]')).toHaveCount(0);
   // 認知症・MCI は目次がある（2026-12-05）。本文は未公開なので、目次の該当箇所へ移り、ページの見出しはリンクにしない
   const concepts = page.getByRole('navigation', { name: /^基本概念・基準を引く/ });
-  await expect(concepts.getByRole('link', { name: '認知症・MCI', exact: true })).toHaveAttribute('href', '/reference/#dementia');
+  await expect(concepts.getByRole('link', { name: /^認知症・MCI/ })).toHaveAttribute('href', '/reference/#dementia');
   // 目次のまだない領域（骨粗鬆症）も名前で引け、状態だけを添えて目次の該当箇所へ移る（制作の予定は書かない）
   await expect(concepts.getByRole('link', { name: /^骨粗鬆症/ })).toHaveAttribute('href', '/reference/#osteoporosis');
   await expect(concepts.getByRole('link', { name: /^骨粗鬆症/ })).toContainText('目次は準備中');
@@ -350,4 +354,63 @@ test('perspective specimen: statement kinds are labelled and the editorial bylin
   await expect(page.locator('.pv__section--counter h2')).toContainText('異なる立場・反論');
   await page.locator('.pv__st .cite').first().click();
   await expect(page).toHaveURL(/#ref-1$/);
+});
+
+// 2026-12-11 本人の要望：読者別の入口・辞書としてのラベル・RSS・装飾の読み上げ・テーマの露出
+test('home: audience entries move to their sections, concepts carry criteria names, and RSS is linked', async ({ page, request }) => {
+  await page.goto('/');
+  const audience = page.getByRole('navigation', { name: '読者別の入口' });
+  await expect(audience.getByText('医療・介護職の方へ')).toBeVisible();
+  await expect(audience.getByText('ご本人・ご家族の方へ')).toBeVisible();
+  await audience.getByRole('link', { name: '読みもの' }).click();
+  await expect(page).toHaveURL(/#learn$/);
+  await expect(page.getByRole('heading', { level: 2, name: '読みもの' })).toBeInViewport();
+  await audience.getByRole('link', { name: '最新研究' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: '最新研究' })).toBeInViewport();
+  // 辞書：領域名に代表的な基準・評価法の名前を添える。表記は「摂食嚥下」に統一
+  const concepts = page.getByRole('navigation', { name: /^基本概念・基準を引く/ });
+  await expect(concepts.getByRole('link', { name: /^サルコペニア/ })).toContainText('AWGS 2025・EWGSOP2');
+  await expect(concepts.getByRole('link', { name: /^せん妄/ })).toContainText('CAM・4AT');
+  await expect(concepts.getByRole('link', { name: /^摂食嚥下/ })).toHaveAttribute('href', /^\/reference\/(#dysphagia|dysphagia\/)$/);
+  await expect(page.getByText(/(^|[^食])嚥下障害/)).toHaveCount(0);
+  // 重要領域（目次は準備中）と、フレイルの領域で扱う社会的フレイル
+  for (const name of [/^高齢者診療の枠組み/, /^アドバンス・ケア・プランニング/, /^排泄障害（尿失禁・便秘）/, /^感覚器（難聴・視力低下）/]) await expect(concepts.getByRole('link', { name })).toContainText('目次は準備中');
+  await expect(concepts.getByRole('link', { name: /^社会的フレイル/ })).toHaveAttribute('href', /^\/reference\/(#frailty|frailty\/physical-social-cognitive\/)$/);
+  // テーマの索引は、研究か読みもののあるテーマだけ（公開0件のあいだは出さない）
+  if (!specimen) await expect(page.getByRole('region', { name: 'テーマから探す' })).toHaveCount(0);
+  // RSS：head・トップ・フッターから。中身は RSS 2.0
+  await expect(page.locator('link[rel="alternate"][type="application/rss+xml"]')).toHaveAttribute('href', '/feed.xml');
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: '更新情報（RSS）' })).toHaveAttribute('href', '/feed.xml');
+  await expect(page.locator('main a[href="/feed.xml"]')).toHaveCount(1);
+  const feed = await request.get('/feed.xml');
+  expect(feed.status()).toBe(200);
+  expect(await feed.text()).toMatch(/^<\?xml[\s\S]*<rss version="2\.0"[\s\S]*<channel>/);
+  // 装飾の英語ラベル・短い名前は読み上げない（「最新研究最新研究Evidence」と重ならない）
+  const nav = page.getByRole('navigation', { name: '主要' });
+  for (const el of await nav.locator('.nav__hint, .nav__short').all()) await expect(el).toHaveAttribute('aria-hidden', 'true');
+  await expect(nav.getByRole('link', { name: '最新研究', exact: true })).toHaveCount(1);
+  expect(await nav.getByRole('link', { name: '最新研究', exact: true }).evaluate((a) => a.querySelectorAll('.nav__short').length)).toBe(0);
+});
+
+test('research specimen: the 30-second summary comes first with role tags', async ({ page }) => {
+  test.skip(!specimen);
+  await page.goto('/evidence/SPECIMEN-001/');
+  const brief = page.getByRole('region', { name: '30秒サマリー' });
+  await expect(brief).toContainText('現場への一言');
+  await expect(brief.locator('.ev-brief__lines p')).toHaveCount(2);
+  // 職種は決まった順（医師・看護・薬剤・リハ・介護）
+  await expect(brief.getByRole('list', { name: '関係する職種' }).getByRole('listitem')).toHaveText(['医師', '看護', '薬剤', 'リハ', '介護']);
+  // 研究の骨格・結果などの節より前にある
+  const order = await page.locator('.ev__main h2').evaluateAll((hs) => hs.map((h) => h.textContent?.trim()));
+  expect(order[0]).toBe('30秒サマリー');
+});
+
+test('reading article prints as a handout: site chrome hidden, source line shown', async ({ page }) => {
+  test.skip(!specimen);
+  await page.goto('/learn/layout-reading/');
+  await expect(page.getByRole('button', { name: '印刷する（A4）' })).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  for (const sel of ['.site-header', '.site-footer', '.crumbs', '.article__evidence', '.article__print']) await expect(page.locator(sel).first()).toBeHidden();
+  await expect(page.locator('.article__print-source')).toBeVisible();
+  await expect(page.locator('.article__print-source')).toContainText('/learn/layout-reading/');
 });

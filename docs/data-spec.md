@@ -80,6 +80,12 @@ candidate → draft → in_review → approved → published
 }
 ```
 
+研究要約（`evidence_summary`）の `extra` には、研究ページの冒頭の「30秒サマリー」（2026-12-11）を置ける。どちらも任意で、値がなければ枠を出さない。公開版では人の承認済みの版の値だけを表示する（`src/lib/evidence-brief.ts`）。
+- `bottom_line`：現場への一言。2〜3行の文字列の配列（1つの文字列も可。4行目以降は表示しない）
+- `professions`：関係する職種のコードの配列。`physician`（医師）/ `nursing`（看護）/ `pharmacy`（薬剤）/ `rehabilitation`（リハ）/ `care`（介護）。表示はこの順に並べ、知らないコードは無視する
+
+取込（work-clinical/1）と監修作業台からの入力は未実装（`docs/status.md` の未検証・未実装の一覧）。
+
 ## 6. Work から受け取るデータ
 
 ### 6.1 書誌（コネクタ出力 work-metadata/1）

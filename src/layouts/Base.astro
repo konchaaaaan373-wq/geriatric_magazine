@@ -5,6 +5,7 @@ import { serializeJsonLd, type JsonLd } from '../lib/seo';
 import Mark from '../components/Mark.astro';
 import { siteSearchable } from '../lib/site-data';
 import { loadOrganization } from '../lib/organization';
+import { publishedIssues } from '../lib/issues';
 
 interface Props {
   title: string;
@@ -26,6 +27,8 @@ const meta = snapshot().meta;
 const fullTitle = section === 'home' ? '老年医学マガジン' : `${title}｜老年医学マガジン`;
 const canonical = absoluteUrl(canonicalPath ?? Astro.url.pathname);
 // 三本柱（Reference / Evidence / Perspective）を先頭に置く。狭い画面では短い名前にし、5項目までは1段（語の途中で折り返さず、足りなければ項目ごとに折り返す）、6項目以上は3列
+// 読み上げは項目の名前（label）だけ。短い名前と英語などの補足は装飾として aria-hidden にし、二重に読まれないようにする（2026-12-11）
+// 短い名前が名前と同じ項目は短い名前の要素を作らない（文字列として「最新研究最新研究」と重ならないように）
 const nav = [
   { href: '/reference/', label: '基本概念・基準', short: '基準', key: 'reference', hint: 'Reference' },
   { href: '/evidence/', label: '最新研究', short: '最新研究', key: 'evidence', hint: 'Evidence' },
@@ -44,6 +47,8 @@ const ld = jsonLd.filter((x): x is JsonLd => !!x);
 const searchable = siteSearchable() && section !== 'home';
 const navCount = nav.length;
 const operator = loadOrganization().operator.name;
+// 月号の入口は、公開済みの号があるときだけ出す（号のないあいだは、トップに説明のない入口を置かない。2026-12-11）
+const showIssues = publishedIssues().length > 0;
 ---
 <!doctype html>
 <html lang="ja">
@@ -59,6 +64,7 @@ const operator = loadOrganization().operator.name;
     <meta name="theme-color" content="#1d1915" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="canonical" href={canonical} />
+    <link rel="alternate" type="application/rss+xml" title="老年医学マガジン 更新情報" href="/feed.xml" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content={ogType} />
@@ -91,7 +97,7 @@ const operator = loadOrganization().operator.name;
           <Mark size={30} class="masthead__mark" />
           <span class="masthead__text">
             <span class="masthead__name">老年医学マガジン</span>
-            <span class="masthead__tag" lang="en">Geriatrics Magazine</span>
+            <span class="masthead__tag" lang="en" aria-hidden="true">Geriatrics Magazine</span>
           </span>
         </a>
         <nav aria-label="主要" class="site-nav">
@@ -99,7 +105,7 @@ const operator = loadOrganization().operator.name;
             {nav.map((n) => (
               <li>
                 <a href={n.href} aria-label={n.label} aria-current={section === n.key ? 'page' : undefined}>
-                  <span class="nav__label">{n.label}</span><span class="nav__short">{n.short}</span>{n.hint && <span class="nav__hint" lang={/^[A-Za-z]/.test(n.hint) ? 'en' : undefined}>{n.hint}</span>}
+                  <span class:list={['nav__label', { 'nav__label--keep': n.short === n.label }]}>{n.label}</span>{n.short !== n.label && <span class="nav__short" aria-hidden="true">{n.short}</span>}{n.hint && <span class="nav__hint" aria-hidden="true" lang={/^[A-Za-z]/.test(n.hint) ? 'en' : undefined}>{n.hint}</span>}
                 </a>
               </li>
             ))}
@@ -119,17 +125,18 @@ const operator = loadOrganization().operator.name;
     <footer class="site-footer">
       <div class="wrap site-footer__inner">
         <div class="site-footer__about">
-          <p class="site-footer__name"><Mark size={26} /><span>老年医学マガジン</span><span class="site-footer__en" lang="en">Geriatrics Magazine</span></p>
+          <p class="site-footer__name"><Mark size={26} /><span>老年医学マガジン</span><span class="site-footer__en" lang="en" aria-hidden="true">Geriatrics Magazine</span></p>
           {operator && <p>運営：{operator}</p>}
         </div>
         <nav class="site-footer__nav" aria-label="編集と運営">
           <ul class="site-footer__links">
-            <li><a href="/issues/">月号（目次）</a></li>
+            {showIssues && <li><a href="/issues/">月号（目次）</a></li>}
             <li><a href="/about/">理念と編集方針</a></li>
             <li><a href="/methods/">方法論・AIの使い方</a></li>
             <li><a href="/about/#operator">運営者・監修体制</a></li>
             <li><a href="/about/#corrections">訂正の方針</a></li>
             <li><a href="/corrections/">誤りのご指摘</a></li>
+            <li><a href="/feed.xml">更新情報（RSS）</a></li>
           </ul>
         </nav>
         <p class="site-footer__note">
@@ -187,7 +194,7 @@ const operator = loadOrganization().operator.name;
     .nav > li { flex: 1 1 0; }
     .nav--wrap > li { flex-basis: calc((100% - 2 * var(--space-1)) / 3 - 1px); }
     .nav a { width: 100%; justify-content: center; padding: 0 var(--space-1); border-radius: var(--radius); letter-spacing: 0.02em; font-size: clamp(0.8125rem, 3.6vw, 0.875rem); white-space: nowrap; }
-    .nav__label, .nav__hint { display: none; }
+    .nav__label:not(.nav__label--keep), .nav__hint { display: none; }
     .nav__short { display: inline; }
   }
   main:focus { outline: none; }

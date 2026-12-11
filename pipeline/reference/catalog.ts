@@ -98,7 +98,23 @@ export interface ReferenceCluster {
   pages: CatalogPage[];
   /** 制作の段階。active＝ページ制作中、planned＝目次のみ（公開版の一覧には「準備中」とだけ出す） */
   stage: 'active' | 'planned';
+  /**
+   * トップの「基本概念・基準を引く」で名前に添える、代表的な基準・評価法の名前（辞書として引けることを示す補足）。
+   * この領域の目録（ページの題・基準の版名）に現れる名前だけを書く（tests/unit/reference-cluster.test.ts が確かめる）。
+   * 医学的な主張や値は書かない。2〜3個まで
+   */
+  index_labels?: string[];
 }
+
+/**
+ * 他の領域のページで扱う概念を、トップの「基本概念・基準を引く」から名前で直接引くための入口。
+ * 同じ内容のページを二つ作らないために、領域を増やさず、既存のページ（目次の該当箇所）へ案内する。
+ */
+export interface ConceptShortcut { id: string; name: string; cluster: string; page: string }
+export const CONCEPT_SHORTCUTS: ConceptShortcut[] = [
+  // 2026-12-11 本人の要望：社会的フレイルをトップから引けるように。フレイルの領域の「身体的・社会的・認知的フレイル」で扱う
+  { id: 'social-frailty', name: '社会的フレイル', cluster: 'frailty', page: 'frailty-domains' },
+];
 
 // ------------------------------------------------------------------
 // 目録
@@ -110,6 +126,7 @@ const SARCOPENIA: ReferenceCluster = {
   scope: '定義、AWGS・EWGSOP2の版別の診断基準と比較、スクリーニング、測定方法、概念の変遷',
   topic_ids: ['sarcopenia', 'frailty'],
   stage: 'active',
+  index_labels: ['AWGS 2025', 'EWGSOP2'],
   criteria_sets: [
     { key: 'awgs-2014', family: 'awgs', label: 'AWGS 2014', year: 2014, issuer: 'アジアサルコペニアワーキンググループ', issuer_en: 'Asian Working Group for Sarcopenia', region: 'asia', predecessor: null, edition_labels: ['AWGS 2014'] },
     { key: 'awgs-2019', family: 'awgs', label: 'AWGS 2019', year: 2019, issuer: 'アジアサルコペニアワーキンググループ', issuer_en: 'Asian Working Group for Sarcopenia', region: 'asia', predecessor: 'awgs-2014', edition_labels: ['AWGS 2019'], note: '原著の刊行は2020年' },
@@ -139,6 +156,7 @@ const FRAILTY: ReferenceCluster = {
   scope: '定義、J-CHS基準、表現型モデル・欠損累積モデル・CFS・基本チェックリストの違い、多面的なフレイル',
   topic_ids: ['frailty'],
   stage: 'active',
+  index_labels: ['J-CHS', 'CFS'],
   criteria_sets: [
     { key: 'fried-2001', family: 'fried', label: 'Friedの表現型モデル（CHS基準）', year: 2001, issuer: 'Cardiovascular Health Study の研究者', issuer_en: 'Cardiovascular Health Study investigators', region: 'north_america', predecessor: null, edition_labels: ['Fried 2001'] },
     // 旧版（改訂前の日本版CHS基準）は、原典で版と年を確かめてから基準セットとして足し、predecessor でつなぐ
@@ -170,6 +188,7 @@ const MALNUTRITION: ReferenceCluster = {
   scope: 'スクリーニングと診断の区別、GLIM基準とESPEN 2015の比較、主なスクリーニング・評価の尺度',
   topic_ids: ['nutrition'],
   stage: 'active',
+  index_labels: ['GLIM', 'MNA-SF'],
   criteria_sets: [
     { key: 'glim-2019', family: 'glim', label: 'GLIM基準', year: 2019, issuer: 'GLIM（Global Leadership Initiative on Malnutrition）', issuer_en: 'Global Leadership Initiative on Malnutrition', region: 'international', predecessor: null, edition_labels: ['GLIM 2019', 'GLIM基準'],
       note: 'Clin Nutr・JPEN に同時掲載（電子版は2018年9月、巻号は2019年）。筋肉量（2022）・炎症（2024）・5年の更新（2025）などの指針で運用を補う' },
@@ -192,11 +211,12 @@ const MALNUTRITION: ReferenceCluster = {
 
 const DYSPHAGIA: ReferenceCluster = {
   id: 'dysphagia',
-  name: '嚥下障害',
+  name: '摂食嚥下',
   name_en: 'Dysphagia',
   scope: '嚥下スクリーニング・評価法の用途差、重症度の尺度、VF・VE、嚥下調整食の分類（学会分類2021・IDDSI）',
   topic_ids: ['dysphagia'],
   stage: 'active',
+  index_labels: ['学会分類2021', 'IDDSI'],
   criteria_sets: [
     { key: 'jsdr-diet-2013', family: 'jsdr-diet', label: '嚥下調整食分類2013（学会分類2013）', year: 2013, issuer: '日本摂食嚥下リハビリテーション学会', issuer_en: 'Japanese Society of Dysphagia Rehabilitation', region: 'japan', predecessor: null, edition_labels: ['学会分類2013'] },
     { key: 'jsdr-diet-2021', family: 'jsdr-diet', label: '嚥下調整食分類2021（学会分類2021）', year: 2021, issuer: '日本摂食嚥下リハビリテーション学会', issuer_en: 'Japanese Society of Dysphagia Rehabilitation', region: 'japan', predecessor: 'jsdr-diet-2013', edition_labels: ['学会分類2021'] },
@@ -204,11 +224,11 @@ const DYSPHAGIA: ReferenceCluster = {
       note: 'フレームワークの公表は2016年。文書の版は 2.0（2019年）、定義の文書は 2.2（2026年4月）' },
   ],
   pages: [
-    { id: 'dysphagia', type: 'overview', segment: null, title: '高齢者の嚥下障害とは', intent: '摂食嚥下障害の定義と評価の流れ', priority: 1 },
+    { id: 'dysphagia', type: 'overview', segment: null, title: '高齢者の摂食嚥下障害とは', intent: '摂食嚥下障害の定義と評価の流れ', priority: 1 },
     { id: 'dysphagia-screening', type: 'screening', segment: 'screening', title: '嚥下スクリーニングと評価法', intent: 'RSST・改訂水飲みテスト・フードテスト・EAT-10・聖隷式嚥下質問紙の用途差', priority: 1 },
     { id: 'dysphagia-diet-2021', type: 'criteria', segment: 'diet-classification-2021', title: '嚥下調整食分類2021（学会分類2021）', intent: '学会分類2021 コード 早見表の読み方', criteria_set: 'jsdr-diet-2021', criteria_kind: 'diet_texture', priority: 1 },
     { id: 'dysphagia-diet-classification', type: 'comparison', segment: 'diet-classification', title: '嚥下調整食の分類の比較（学会分類2021とIDDSI）', intent: '学会分類と IDDSI の違い（単純な換算を避ける）', compares: ['jsdr-diet-2021', 'iddsi'], priority: 2 },
-    { id: 'dysphagia-severity', type: 'assessment', segment: 'severity-scales', title: '嚥下障害の重症度・摂食状況の尺度', intent: 'FOIS・DSS・藤島グレード・摂食状況のレベル（FILS）の用途差', priority: 2 },
+    { id: 'dysphagia-severity', type: 'assessment', segment: 'severity-scales', title: '摂食嚥下障害の重症度・摂食状況の尺度', intent: 'FOIS・DSS・藤島グレード・摂食状況のレベル（FILS）の用途差', priority: 2 },
     { id: 'dysphagia-instrumental', type: 'measurement', segment: 'vf-ve', title: '嚥下造影検査（VF）と嚥下内視鏡検査（VE）', intent: 'VF・VE の目的と手順書の版', priority: 2 },
     { id: 'dysphagia-iddsi', type: 'criteria', segment: 'iddsi', title: 'IDDSI フレームワーク', intent: 'IDDSI のレベルと検査方法', criteria_set: 'iddsi', criteria_kind: 'diet_texture', priority: 3 },
     { id: 'dysphagia-diet-2013', type: 'criteria', segment: 'diet-classification-2013', title: '嚥下調整食分類2013（学会分類2013）', intent: '学会分類2013（旧版）', criteria_set: 'jsdr-diet-2013', criteria_kind: 'diet_texture', priority: 3 },
@@ -222,6 +242,7 @@ const ORAL_FUNCTION: ReferenceCluster = {
   scope: 'オーラルフレイル（OF-5）と口腔機能低下症の概念・評価・診断・対象の違い、口腔衛生の評価',
   topic_ids: ['oral'],
   stage: 'active',
+  index_labels: ['口腔機能低下症', 'OF-5'],
   criteria_sets: [
     { key: 'oral-hypofunction-2016', family: 'oral-hypofunction', label: '口腔機能低下症（日本老年歯科医学会 2016）', year: 2016, issuer: '日本老年歯科医学会', issuer_en: 'Japanese Society of Gerodontology', region: 'japan', predecessor: null, edition_labels: ['日本老年歯科医学会 2016'],
       note: '学会見解論文（老年歯科医学 2016）。英語版は Gerodontology 2018。2018年度に保険収載。保険診療の検査の解説は版が更新されている' },
@@ -245,6 +266,7 @@ const FALLS: ReferenceCluster = {
   scope: '転倒リスクの層別化（症例発見・歩行の評価）、多因子のリスク評価、ガイドラインの版と対象の場の違い',
   topic_ids: ['falls'],
   stage: 'active',
+  index_labels: ['世界転倒ガイドライン', 'AGS/BGS'],
   criteria_sets: [
     { key: 'wfg-2022', family: 'world-falls', label: '世界転倒ガイドライン（2022）', year: 2022, issuer: '高齢者の転倒の世界ガイドライン作業部会', issuer_en: 'Task Force on Global Guidelines for Falls in Older Adults', region: 'international', predecessor: null, edition_labels: ['World Falls Guidelines 2022', 'WFG 2022'],
       note: 'Age Ageing 2022;51(9):afac205。AGS/BGS の指針の改訂ではなく、新しい国際的な取り組み' },
@@ -271,6 +293,7 @@ const MEDICATION: ReferenceCluster = {
   scope: '高齢者で避けたい薬・見直したい処方の基準（Beers・STOPP/START）の版・対象・違い',
   topic_ids: ['polypharmacy'],
   stage: 'active',
+  index_labels: ['Beers', 'STOPP/START'],
   criteria_sets: [
     { key: 'beers-2012', ...BEERS, label: 'AGS Beers 基準 2012', year: 2012, predecessor: null, edition_labels: ['Beers 2012'], note: 'AGS は2011年から基準を管理し、定期的に改訂している（2023年版の抄録）。AGS による管理より前の版はこの目録に入れていない' },
     { key: 'beers-2015', ...BEERS, label: 'AGS Beers 基準 2015', year: 2015, predecessor: 'beers-2012', edition_labels: ['Beers 2015'] },
@@ -303,6 +326,7 @@ const PHYSICAL_FUNCTION: ReferenceCluster = {
   scope: 'SPPB・TUG・歩行速度・握力の測定条件と、研究ごとに違う区切りの値の読み方（サルコペニア・フレイルの基準との関係）',
   topic_ids: ['frailty'],
   stage: 'active',
+  index_labels: ['SPPB', 'TUG'],
   criteria_sets: [
     { key: 'sppb-1994', family: 'sppb', label: 'SPPB（1994）', year: 1994, issuer: 'SPPB の開発研究者（Guralnik ら）', issuer_en: 'Guralnik JM et al.', region: 'international', predecessor: null, edition_labels: ['SPPB'] },
     { key: 'tug-1991', family: 'tug', label: 'TUG（1991）', year: 1991, issuer: 'TUG の開発研究者（Podsiadlo ら）', issuer_en: 'Podsiadlo D et al.', region: 'international', predecessor: null, edition_labels: ['TUG', 'Timed Up & Go'] },
@@ -325,6 +349,7 @@ const DELIRIUM: ReferenceCluster = {
   scope: '定義・症例発見・評価尺度（CAM・CAM-ICU・3D-CAM・4AT）の用途と対象の違い、尺度の版と権利',
   topic_ids: ['delirium'],
   stage: 'active',
+  index_labels: ['CAM', '4AT'],
   criteria_sets: [
     { key: 'cam-1990', family: 'cam', label: 'CAM（1990）', year: 1990, issuer: 'CAM の開発研究者（Inouye ら）', issuer_en: 'Inouye SK et al.', region: 'international', predecessor: null, edition_labels: ['CAM 1990', 'CAM'] },
     { key: 'cam-icu-2001', family: 'cam-icu', label: 'CAM-ICU（2001）', year: 2001, issuer: 'CAM-ICU の開発研究者（Ely ら）', issuer_en: 'Ely EW et al.', region: 'international', predecessor: null, edition_labels: ['CAM-ICU'],
@@ -352,6 +377,7 @@ const CGA: ReferenceCluster = {
   scope: '定義・構成領域・実施の形、CGA7、ADL・IADL・認知・気分・意欲・介護負担の代表的な尺度と利用条件',
   topic_ids: ['cga'],
   stage: 'active',
+  index_labels: ['CGA7', 'GDS-15'],
   criteria_sets: [],
   pages: [
     { id: 'cga', type: 'overview', segment: null, title: '高齢者総合機能評価（CGA）とは', intent: 'CGA の定義・構成領域・実施方法・効果の根拠', priority: 1 },
@@ -376,6 +402,7 @@ const DEMENTIA: ReferenceCluster = {
   scope: '認知症と軽度認知障害（MCI）の定義、DSM・NIA-AA などの版別の診断基準と比較、主な病型、重症度と行動・心理症状の評価、用語と概念の変遷',
   topic_ids: ['dementia'],
   stage: 'active',
+  index_labels: ['DSM-5-TR', 'NIA-AA'],
   criteria_sets: [
     { key: 'dsm-5', family: 'dsm', label: 'DSM-5', year: 2013, issuer: '米国精神医学会', issuer_en: 'American Psychiatric Association', region: 'north_america', predecessor: null, edition_labels: ['DSM-5'] },
     { key: 'dsm-5-tr', family: 'dsm', label: 'DSM-5-TR', year: 2022, issuer: '米国精神医学会', issuer_en: 'American Psychiatric Association', region: 'north_america', predecessor: 'dsm-5', edition_labels: ['DSM-5-TR'], note: 'DSM-5 の本文改訂版（Text Revision）' },
@@ -406,8 +433,8 @@ const DEMENTIA: ReferenceCluster = {
 };
 
 /** 目次のみ（ページ制作前）。展開の順序と検索意図の設計を残す */
-const planned = (id: string, name: string, name_en: string, scope: string, topic_ids: string[], pages: [string, ReferencePageType, string | null, string, string, CriteriaKind?][]): ReferenceCluster => ({
-  id, name, name_en, scope, topic_ids, stage: 'planned', criteria_sets: [],
+const planned = (id: string, name: string, name_en: string, scope: string, topic_ids: string[], pages: [string, ReferencePageType, string | null, string, string, CriteriaKind?][], index_labels?: string[]): ReferenceCluster => ({
+  id, name, name_en, scope, topic_ids, stage: 'planned', criteria_sets: [], ...(index_labels ? { index_labels } : {}),
   pages: pages.map(([pid, type, segment, title, intent, kind]) => ({ id: pid, type, segment, title, intent, priority: 3, ...(kind ? { criteria_kind: kind } : {}) })),
 });
 
@@ -454,6 +481,26 @@ export const REFERENCE_CLUSTERS: ReferenceCluster[] = [
     ['pressure-injury', 'overview', null, '褥瘡とは', '褥瘡の定義・発生要因・評価の流れ'],
     ['pressure-injury-assessment', 'assessment', 'assessment', '褥瘡のリスク評価と重症度の分類', 'リスク評価の尺度と重症度の分類の用途・版'],
   ]),
+  // 2026-12-11 本人の要望で目次の予定に追加（重要領域）。目次の見出しだけで、医学本文・基準の値は置かない。
+  // 名前の補足（index_labels）は、ここに書いたページの題に現れる枠組み・評価法の名前だけ
+  planned('care-frameworks', '高齢者診療の枠組み', 'Frameworks for geriatric care', '高齢者の診療・ケアを組み立てる枠組みと、内在的能力の評価の区別', [], [
+    ['care-frameworks', 'overview', null, '高齢者診療の枠組みとは', '高齢者の診療・ケアの全体を組み立てる枠組みの考え方'],
+    ['care-frameworks-5ms', 'overview', 'geriatric-5ms', '老年医学の5つのM（Geriatric 5Ms）', 'Geriatric 5Ms の各要素と使い方'],
+    ['care-frameworks-icope', 'screening', 'icope', 'ICOPE（WHO の内在的能力の評価）', 'ICOPE のスクリーニングと評価の流れ'],
+  ], ['5Ms', 'ICOPE']),
+  planned('advance-care-planning', 'アドバンス・ケア・プランニング', 'Advance care planning', '定義・話し合いの進め方・事前指示との区別', [], [
+    ['advance-care-planning', 'overview', null, 'アドバンス・ケア・プランニング（ACP）とは', 'ACP の定義と、事前指示・人生会議との関係'],
+  ], ['ACP', '人生会議']),
+  planned('continence', '排泄障害（尿失禁・便秘）', 'Urinary incontinence and constipation', '尿失禁と便秘の定義・評価・診断基準の区別', [], [
+    ['continence', 'overview', null, '高齢者の排泄障害とは', '尿失禁・便秘の定義と評価の流れ'],
+    ['continence-urinary-incontinence', 'assessment', 'urinary-incontinence', '尿失禁の評価（ICIQ-SF）', '尿失禁の病型と質問票の用途'],
+    ['continence-constipation', 'criteria', 'constipation', '便秘の診断基準（Rome IV）', '機能性便秘の診断基準と便の形状の評価', 'diagnostic'],
+  ], ['ICIQ-SF', 'Rome IV']),
+  planned('sensory', '感覚器（難聴・視力低下）', 'Hearing and vision impairment', '難聴・視力低下の評価とスクリーニングの区別', [], [
+    ['sensory', 'overview', null, '高齢者の難聴・視力低下とは', '加齢に伴う難聴・視力低下の評価の流れ'],
+    ['sensory-hearing', 'screening', 'hearing', '難聴のスクリーニング（HHIE-S）', '聴覚のスクリーニングの方法と質問票の用途'],
+    ['sensory-vision', 'screening', 'vision', '視力低下のスクリーニング', '視力のスクリーニングの方法と受診の目安の考え方'],
+  ], ['HHIE-S']),
 ];
 
 // ------------------------------------------------------------------

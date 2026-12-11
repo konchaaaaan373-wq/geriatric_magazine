@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Body from '../../components/Body.astro';
 import Status from '../../components/Status.astro';
 import ThemeGlyph from '../../components/ThemeGlyph.astro';
+import EvidenceBrief from '../../components/EvidenceBrief.astro';
 import { evidenceList, topicList, articleList, isPreview, isDesignSpecimen } from '../../lib/data';
 import { fieldText } from '../../lib/evidence-compare';
 import { DATA_STATUS_LABEL, FIELD_LABEL, LANG_LABEL, TRANSLATION_LABEL, formatEstimate, formatPartialDateJa, verifiedLabel } from '../../lib/labels';
@@ -73,6 +74,9 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
             <p>この論文は撤回が確認されています。根拠として扱わず、履歴のために掲載しています。</p>
           </section>
         )}
+
+        {/* 30秒サマリー（現場への一言と職種のタグ）。研究の骨格・結果・適用可能性・限界・原典より先に読む */}
+        <EvidenceBrief summary={e.summary} preview={isPreview} />
 
         <section aria-labelledby="h-summary">
           <h2 id="h-summary">編集部の要約</h2>

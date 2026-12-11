@@ -291,9 +291,26 @@ input[type="search"], select {
 .prose ul, .prose ol { padding-left: 1.4em; margin: 0 0 1.2em; }
 .prose li { margin: 0.35em 0; }
 
+/* ページ内の移動（トップの読者別の入口など）は滑らかに。動きを減らす設定では下の規則で即時に移る */
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+/* 印刷：サイトの枠（本文へ移動・試作の帯・ヘッダー・フッター）と画面だけの操作（.no-print）は出さない。
+   画面が暗い配色でも白い紙に黒い文字で刷る。読みものの A4 1枚の配布用の調整は src/pages/learn/[slug].astro */
+@media print {
+  :root {
+    --paper: #fff; --paper-sunk: #fff; --paper-raised: #fff;
+    --ink: #000; --ink-2: #333; --ink-3: #555; --rule: #bbb; --rule-strong: #000;
+    --link: #000; --link-visited: #000;
+  }
+  body { background: #fff; color: #000; }
+  .skip-link, .preview-bar, .site-header, .site-footer, .no-print { display: none !important; }
+  .print-only { display: block !important; }
+}
+.print-only { display: none; }
 
 /* 研究一覧の行（サーバー描画とクライアント再描画で共通） */
 .ev-row { padding: var(--space-5) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); }

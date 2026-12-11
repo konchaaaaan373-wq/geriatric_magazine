@@ -207,6 +207,17 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     const pp = path.match(/^\/perspectives\/([^/]+)\/$/);
     if (pp && !approvedPerspectives.has(pp[1]!)) add('sitemap.xml', 'sitemap-unapproved', path);
   }
+  // 更新情報の RSS（2026-12-11）：サイトマップと同じく、人の承認を経たページだけを載せる
+  const feed = existsSync(join(dist, 'feed.xml')) ? readFileSync(join(dist, 'feed.xml'), 'utf8') : '';
+  for (const m of feed.matchAll(/<link>([^<]+)<\/link>/g)) {
+    const path = m[1]!.replace(/^https?:\/\/[^/]+/, '');
+    if (path === '/') continue;
+    const ev = path.match(/^\/evidence\/(GME-\d{6})\/$/);
+    const ar = path.match(/^\/learn\/([^/]+)\/$/);
+    const ip = path.match(/^\/issues\/([^/]+)\/$/);
+    const ok = ev ? approvedEvidence.has(ev[1]!) : ar ? approvedSlugs.has(ar[1]!) : ip ? publishedIssueIds.has(ip[1]!) : path.startsWith('/reference/') ? allowedReference.has(path) : false;
+    if (!ok) add('feed.xml', 'feed-unapproved', path);
+  }
   return v;
 }
 
