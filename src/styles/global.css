@@ -299,12 +299,16 @@ input[type="search"], select {
 }
 
 /* 印刷：サイトの枠（本文へ移動・試作の帯・ヘッダー・フッター）と画面だけの操作（.no-print）は出さない。
-   画面が暗い配色でも白い紙に黒い文字で刷る。読みものの A4 1枚の配布用の調整は src/pages/learn/[slug].astro */
+   画面が暗い配色でも白い紙に黒い文字で刷る。読みものの A4 1枚の配布用の調整は src/pages/learn/[slug].astro
+   暗い配色の規則（:root:not([data-theme="light"])）は :root より詳細度が高いので、同じ選択子を並べて上書きする。
+   識別色も白い紙で読める濃さ（明るい配色の値）に戻す */
 @media print {
-  :root {
+  :root, :root:not([data-theme="light"]) {
     --paper: #fff; --paper-sunk: #fff; --paper-raised: #fff;
     --ink: #000; --ink-2: #333; --ink-3: #555; --rule: #bbb; --rule-strong: #000;
     --link: #000; --link-visited: #000;
+    --accent: #a3451f; --sage: #46664f; --indigo: #2f4f78; --terracotta: #a3451f;
+    --tint-sage: #fff; --tint-indigo: #fff; --tint-terracotta: #fff;
   }
   body { background: #fff; color: #000; }
   .skip-link, .preview-bar, .site-header, .site-footer, .no-print { display: none !important; }

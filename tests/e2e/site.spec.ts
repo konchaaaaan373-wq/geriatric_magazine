@@ -391,7 +391,10 @@ test('readers can report an error through the site form, reached from the about 
 
 // 月号（ADR-0017）：試作版では準備中の号のページも作り、未公開と明示する。収録がなければコーナーごとに「まだありません」
 test('issues: the December 2026 issue follows its committed state (preparation label, empty corners)', async ({ page }) => {
-  await page.goto('/issues/');
+  // 試作版では準備中の号もフッターからたどれる（監修前の号を確かめる入口。公開版は公開済みの号があるときだけ）
+  await page.goto('/');
+  await page.getByRole('contentinfo').getByRole('link', { name: '月号（目次）' }).click();
+  await expect(page).toHaveURL(/\/issues\/$/);
   await expect(page.locator('.issues-preparing')).toContainText('2026年12月号');
   await page.goto('/issues/2026-12/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('2026年12月号');

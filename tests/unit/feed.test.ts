@@ -29,14 +29,17 @@ describe('RSS feed (/feed.xml)', () => {
     const items = feedItems(input);
     expect(items.map((x) => x.path)).toEqual(['/issues/2026-12/', '/reference/sarcopenia/awgs-2025/', '/evidence/GME-000001/', '/learn/walk/']);
     expect(items.find((x) => x.path.startsWith('/reference/'))!.guid).toBe('/reference/sarcopenia/awgs-2025/#v2');
-    expect(items.find((x) => x.path.startsWith('/evidence/'))!.guid).toBe('/evidence/GME-000001/#c1');
+    expect(items.find((x) => x.path.startsWith('/evidence/'))!.guid).toBe('/evidence/GME-000001/#card');
   });
   it('dates a revised research summary by its latest publication, not by the first listing', () => {
     const items = feedItems({ reference: [], articles: [], issues: [], evidence: [ev('GME-000010', { summary: true, listed_at: '2026-11-01T00:00:00Z' }), ev('GME-000011', { card: true, listed_at: '2026-12-01T00:00:00Z' })] });
     expect(items.map((x) => [x.path, x.date, x.guid])).toEqual([
       ['/evidence/GME-000010/', '2026-12-15T00:00:00Z', '/evidence/GME-000010/#s2'],
-      ['/evidence/GME-000011/', '2026-12-01T00:00:00Z', '/evidence/GME-000011/#c1'],
+      ['/evidence/GME-000011/', '2026-12-01T00:00:00Z', '/evidence/GME-000011/#card'],
     ]);
+    // 書誌カードの改訂（版2）は、古い日付の新しい項目にしない（guid を変えない）
+    const revisedCard = { ...ev('GME-000011', { card: true, listed_at: '2026-12-01T00:00:00Z' }), card: { version_no: 2, human_approved: true, editorial_status: 'published' } } as unknown as EvidenceView;
+    expect(feedItems({ reference: [], articles: [], issues: [], evidence: [revisedCard] })[0]!.guid).toBe('/evidence/GME-000011/#card');
     // 上限で切るときも新しい公開が残る
     expect(feedItems({ reference: [], articles: [], issues: [], evidence: [ev('GME-000010', { summary: true, listed_at: '2026-11-01T00:00:00Z' }), ev('GME-000011', { card: true, listed_at: '2026-12-01T00:00:00Z' })] }, 1).map((x) => x.path)).toEqual(['/evidence/GME-000010/']);
   });

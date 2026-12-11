@@ -73,7 +73,7 @@
 | **リポジトリの非公開化（本人の操作が必要）** | 2026-12-02 に HEAD から外した未監修の下書き（実研究20件・記事6本・Claude の AI 下書き）は、過去のコミット（`80f4350`・`74d9140` 以前）と、20本のブランチ・48件の PR の参照に残る。履歴の書き換えでは PR の参照を消せないため、**非公開化を推奨**（全ブランチ・全 PR・履歴をまとめて閉じ、元にも戻せる）。開発の環境からは GitHub がリポジトリの設定の書き込みを拒否するため、本人が GitHub の Settings → General → Danger Zone → Change repository visibility で行う。Netlify・Codex は GitHub App の接続なので配信・レビューは続く。非公開のリポジトリでは GitHub Actions の無料枠（Free は月2,000分）を超えると CI が止まる（既定では課金されない） | ADR-0016 | ADR-0016 |
 | 監修者の役割の割当と職務の分離 | 〔2026-12-01 決定：当面は本人ひとりが全役割、自己承認可。体制が増えたら分ける〕 | ADR-0014・ADR-0015 |
 | 論説の署名に役割を要求するか（保留） | 論説の署名（`perspective_signoffs`）と承認・公開（`perspective_blockers`）にも役割を要求するか。要求するなら執筆者の役割（例：author）を ADR-0014 の役割に足す。2026-12-01 の本人の方針（論説は事業化まで行わない）により保留。両ブランチは統合済みで、承認・公開は既存の役割（medical_reviewer・publisher）で DB が検査する | ADR-0013（三本柱）・ADR-0014 |
-| トップと型の改善（2026-12-11 本人の要望：`src/pages/index.astro` `src/layouts/Base.astro` `src/pages/evidence/[id].astro` `src/pages/learn/[slug].astro` `src/pages/feed.xml.ts` `src/lib/{feed,evidence-brief,search-vocab}.ts` `src/components/{EvidenceBrief,RoleTags}.astro` `pipeline/reference/catalog.ts` の `index_labels`・`CONCEPT_SHORTCUTS`・準備中の4領域、`scripts/verify-public-build.ts` の RSS の検査、対応試験） | Claude（session laughing-pascal、ブランチ `claude/laughing-pascal-ooxddd`） | 実装（2026-12-11） | 詳細は `docs/design/home-ia-20261203.md` §9。準備中の4領域（高齢者診療の枠組み・ACP・排泄障害・感覚器）は目次の見出しと評価法の名前だけで、医学本文・基準の値・書誌は未作成。補足ラベルは目録の題にある名前だけ（各原典での確認は未検証） |
+| トップと型の改善（2026-12-11 本人の要望：`src/pages/index.astro` `src/layouts/Base.astro` `src/pages/evidence/[id].astro` `src/pages/learn/[slug].astro` `src/pages/feed.xml.ts` `src/lib/{feed,evidence-brief,search-vocab}.ts` `src/components/{EvidenceBrief,RoleTags}.astro` `pipeline/reference/catalog.ts` の `index_labels`・`CONCEPT_SHORTCUTS`・準備中の4領域、`scripts/verify-public-build.ts` の RSS の検査、対応試験） | Claude（session laughing-pascal、ブランチ `claude/laughing-pascal-ooxddd`） | 実装（2026-12-11） | 詳細は `docs/design/home-ia-20261203.md` §9。準備中の4領域（診療の枠組み・ACP・排泄障害・感覚器）は目次の見出しだけで、医学本文・基準の値・書誌は未作成（公開版は名前と状態だけ）。補足ラベルは目録の題にある名前だけ（各原典での確認は未検証）。同日、PR のコードレビューの指摘10件を修正（§9 の表） |
 
 ## 未実装
 
@@ -97,7 +97,7 @@
 
 ## 未検証（「合格」と書いていないもの）
 
-- 読みものの印刷用CSS（2026-12-11）：Chromium の印刷（PDF・A4）で表示見本の記事が1ページに収まることを確認。実際の公開記事の長さでの1枚への収まり、Safari・Firefox の印刷、実機のプリンタは未確認
+- 読みものの印刷用CSS（2026-12-11）：Chromium の印刷（PDF・A4）で表示見本の記事が1ページに収まること、暗い配色の画面でも濃い文字で刷られること（印刷の模擬）を確認。実際の公開記事の長さでの1枚への収まり、Safari・Firefox の印刷、実機のプリンタは未確認
 - RSS（2026-12-11）：RSS 2.0 の形と、公開版の漏えい検査（承認済みのページだけ）は試験済み。公開中の項目が0件のため、実際のフィードリーダーでの購読・表示は未確認
 - 認知症・MCI の基準セットの書誌（2026-12-05）：DSM-5 の刊行年（2013）は出版社の書誌で確かめていない（この開発環境から米国精神医学会のサイトに接続できない）。ほかの6件は PubMed の書誌・抄録で確認。基準の用途（すべて「診断基準」）は表題から判断したもので、原典での確認は未検証
 - 誤りのご指摘のフォーム（2026-12-02。2026-12-08 の再評価で、配信中の Netlify は Forms の検出が未設定・登録フォーム0件と報告されたため、`form_status: preparing` でフォームを出さない表示にした）：Netlify が配信時にフォームを検出して送信を受け付けること、通知が届くことは未確認（この開発環境からは配信中のサイトに送信できず、Netlify のフォーム検出の設定も見られない）。画面・HTML の属性・e2e（ラベル・必須・axe）は確認済み

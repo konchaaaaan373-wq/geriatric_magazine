@@ -101,7 +101,7 @@ export interface ReferenceCluster {
   /**
    * トップの「基本概念・基準を引く」で名前に添える、代表的な基準・評価法の名前（辞書として引けることを示す補足）。
    * この領域の目録（ページの題・基準の版名）に現れる名前だけを書く（tests/unit/reference-cluster.test.ts が確かめる）。
-   * 医学的な主張や値は書かない。2〜3個まで
+   * 医学的な主張や値は書かない。2〜3個まで。準備中（planned）の領域には付けない（公開版は名前と状態だけ。制作の予定・構成を書かない）
    */
   index_labels?: string[];
 }
@@ -433,8 +433,8 @@ const DEMENTIA: ReferenceCluster = {
 };
 
 /** 目次のみ（ページ制作前）。展開の順序と検索意図の設計を残す */
-const planned = (id: string, name: string, name_en: string, scope: string, topic_ids: string[], pages: [string, ReferencePageType, string | null, string, string, CriteriaKind?][], index_labels?: string[]): ReferenceCluster => ({
-  id, name, name_en, scope, topic_ids, stage: 'planned', criteria_sets: [], ...(index_labels ? { index_labels } : {}),
+const planned = (id: string, name: string, name_en: string, scope: string, topic_ids: string[], pages: [string, ReferencePageType, string | null, string, string, CriteriaKind?][]): ReferenceCluster => ({
+  id, name, name_en, scope, topic_ids, stage: 'planned', criteria_sets: [],
   pages: pages.map(([pid, type, segment, title, intent, kind]) => ({ id: pid, type, segment, title, intent, priority: 3, ...(kind ? { criteria_kind: kind } : {}) })),
 });
 
@@ -482,25 +482,25 @@ export const REFERENCE_CLUSTERS: ReferenceCluster[] = [
     ['pressure-injury-assessment', 'assessment', 'assessment', '褥瘡のリスク評価と重症度の分類', 'リスク評価の尺度と重症度の分類の用途・版'],
   ]),
   // 2026-12-11 本人の要望で目次の予定に追加（重要領域）。目次の見出しだけで、医学本文・基準の値は置かない。
-  // 名前の補足（index_labels）は、ここに書いたページの題に現れる枠組み・評価法の名前だけ
-  planned('care-frameworks', '高齢者診療の枠組み', 'Frameworks for geriatric care', '高齢者の診療・ケアを組み立てる枠組みと、内在的能力の評価の区別', [], [
+  // 公開版では名前と状態だけを出す（index_labels は付けない）。本人が挙げた語（5Ms・ICOPE、尿失禁・便秘、難聴・視力低下）は名前に含める
+  planned('care-frameworks', '診療の枠組み（5Ms・ICOPE）', 'Frameworks for geriatric care', '高齢者の診療・ケアを組み立てる枠組みと、内在的能力の評価の区別', [], [
     ['care-frameworks', 'overview', null, '高齢者診療の枠組みとは', '高齢者の診療・ケアの全体を組み立てる枠組みの考え方'],
     ['care-frameworks-5ms', 'overview', 'geriatric-5ms', '老年医学の5つのM（Geriatric 5Ms）', 'Geriatric 5Ms の各要素と使い方'],
     ['care-frameworks-icope', 'screening', 'icope', 'ICOPE（WHO の内在的能力の評価）', 'ICOPE のスクリーニングと評価の流れ'],
-  ], ['5Ms', 'ICOPE']),
+  ]),
   planned('advance-care-planning', 'アドバンス・ケア・プランニング', 'Advance care planning', '定義・話し合いの進め方・事前指示との区別', [], [
     ['advance-care-planning', 'overview', null, 'アドバンス・ケア・プランニング（ACP）とは', 'ACP の定義と、事前指示・人生会議との関係'],
-  ], ['ACP', '人生会議']),
+  ]),
   planned('continence', '排泄障害（尿失禁・便秘）', 'Urinary incontinence and constipation', '尿失禁と便秘の定義・評価・診断基準の区別', [], [
     ['continence', 'overview', null, '高齢者の排泄障害とは', '尿失禁・便秘の定義と評価の流れ'],
     ['continence-urinary-incontinence', 'assessment', 'urinary-incontinence', '尿失禁の評価（ICIQ-SF）', '尿失禁の病型と質問票の用途'],
     ['continence-constipation', 'criteria', 'constipation', '便秘の診断基準（Rome IV）', '機能性便秘の診断基準と便の形状の評価', 'diagnostic'],
-  ], ['ICIQ-SF', 'Rome IV']),
+  ]),
   planned('sensory', '感覚器（難聴・視力低下）', 'Hearing and vision impairment', '難聴・視力低下の評価とスクリーニングの区別', [], [
     ['sensory', 'overview', null, '高齢者の難聴・視力低下とは', '加齢に伴う難聴・視力低下の評価の流れ'],
     ['sensory-hearing', 'screening', 'hearing', '難聴のスクリーニング（HHIE-S）', '聴覚のスクリーニングの方法と質問票の用途'],
     ['sensory-vision', 'screening', 'vision', '視力低下のスクリーニング', '視力のスクリーニングの方法と受診の目安の考え方'],
-  ], ['HHIE-S']),
+  ]),
 ];
 
 // ------------------------------------------------------------------

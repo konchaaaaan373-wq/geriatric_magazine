@@ -238,10 +238,12 @@ describe('topic links to Reference', () => {
       for (const l of c.index_labels ?? []) expect(text, `${c.id}: ${l}`).toContain(l);
       // 「・」で並べるため、名前の中に「・」を含めない
       for (const l of c.index_labels ?? []) expect(l).not.toContain('・');
+      // 準備中の領域には付けない（公開版は名前と状態だけ。制作の予定・構成を書かない）
+      if (c.stage === 'planned') expect(c.index_labels, c.id).toBeUndefined();
     }
     // 2026-12-11：トップから引く重要領域（準備中を含む）と、摂食嚥下の表記の統一
     const names = REFERENCE_CLUSTERS.map((c) => c.name);
-    for (const n of ['高齢者診療の枠組み', 'アドバンス・ケア・プランニング', '排泄障害（尿失禁・便秘）', '感覚器（難聴・視力低下）', '摂食嚥下']) expect(names).toContain(n);
+    for (const n of ['診療の枠組み（5Ms・ICOPE）', 'アドバンス・ケア・プランニング', '排泄障害（尿失禁・便秘）', '感覚器（難聴・視力低下）', '摂食嚥下']) expect(names).toContain(n);
     // 「嚥下障害」単独の表記は使わない（「摂食嚥下障害」は可）
     for (const t of REFERENCE_CLUSTERS.flatMap((c) => [c.name, ...c.pages.map((p) => p.title)])) expect(t).not.toMatch(/(^|[^食])嚥下障害/);
   });

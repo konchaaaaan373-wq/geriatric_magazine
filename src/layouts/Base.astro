@@ -5,7 +5,7 @@ import { serializeJsonLd, type JsonLd } from '../lib/seo';
 import Mark from '../components/Mark.astro';
 import { siteSearchable } from '../lib/site-data';
 import { loadOrganization } from '../lib/organization';
-import { publishedIssues } from '../lib/issues';
+import { issuesWithPages } from '../lib/issues';
 
 interface Props {
   title: string;
@@ -47,8 +47,9 @@ const ld = jsonLd.filter((x): x is JsonLd => !!x);
 const searchable = siteSearchable() && section !== 'home';
 const navCount = nav.length;
 const operator = loadOrganization().operator.name;
-// 月号の入口は、公開済みの号があるときだけ出す（号のないあいだは、トップに説明のない入口を置かない。2026-12-11）
-const showIssues = publishedIssues().length > 0;
+// 月号の入口は、号のページがあるときだけ出す（号のないあいだは、トップに説明のない入口を置かない。2026-12-11）。
+// 公開版は公開済みの号だけ、試作版は準備中の号も（監修前の号を確かめる入口を残す）。ページを作る条件（issuesWithPages）と同じ
+const showIssues = issuesWithPages().length > 0;
 ---
 <!doctype html>
 <html lang="ja">

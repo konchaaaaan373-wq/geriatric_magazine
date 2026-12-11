@@ -62,7 +62,8 @@ const concepts: ConceptEntry[] = [
     { id: c.id, glyph: c.id, name: c.name, labels: c.index_labels ?? [], href: publishedIn(c) > 0 ? `/reference/${c.id}/` : `/reference/#${c.id}`, state: anyConceptPublished && publishedIn(c) === 0 ? '本文は監修中' : null },
     ...shortcutsOf(c),
   ]),
-  ...plannedClusters().map((c) => ({ id: c.id, glyph: c.id, name: c.name, labels: c.index_labels ?? [], href: `/reference/#${c.id}`, state: '目次は準備中' })),
+  // 準備中の領域は名前と状態だけ（基準・評価法の名前を添えない。公開版に制作の予定・構成を書かない：site-definition.md §5）
+  ...plannedClusters().map((c) => ({ id: c.id, glyph: c.id, name: c.name, labels: [] as string[], href: `/reference/#${c.id}`, state: '目次は準備中' })),
 ];
 // テーマから探す：研究か読みもののあるテーマだけ（記事が充実するまで、読めるもののないテーマの索引をトップに出さない）
 const topicRows = rows.filter((r) => r.topic.evidence_ids.length + r.topic.article_ids.length > 0);
@@ -79,7 +80,8 @@ const perspectives = perspectiveList().slice(0, 3);
 // 準備中の題は試作版だけ（公開版に制作の予定を出さない。2026-12-04 本人方針）
 const plannedPerspectives = isPreview ? PERSPECTIVE_PLANS.filter((x) => !perspectives.some((p) => p.slug === x.id)).slice(0, 2) : [];
 // 研究ページの骨格（/evidence/[id] の節の順と同じ）。公開0件のあいだだけ「何が読めるか」を示す
-// 研究ページの冒頭に置く「30秒サマリー」（現場への一言と職種のタグ。src/components/EvidenceBrief.astro）
+// 研究ページの冒頭に置く「30秒サマリー」（現場への一言と職種のタグ。src/components/EvidenceBrief.astro）。
+// 一言の入力（取込・作業台）はまだないので、すべての研究にあるとは書かない（用意できた研究だけ）
 const anatomy = [
   { label: '研究の骨格', body: '問い・研究デザイン・対象集団・比較対照・追跡期間' },
   { label: '主要な結果', body: '効果量と信頼区間を、原典の表・本文の位置とともに' },
@@ -134,7 +136,8 @@ const anatomy = [
         <p class="home-concepts__sub">定義・診断基準・評価法のリファレンス</p>
       </div>
       <ul class="plain-list home-concepts__list">
-        {concepts.map((c) => <li><a class="glyph-link" href={c.href}><ThemeGlyph name={c.glyph} /><span class="home-concepts__text"><span class="home-concepts__name">{c.name}</span>{c.labels.length > 0 && <span class="home-concepts__labels">{c.labels.join('・')}</span>}{c.state && <span class="home-concepts__state">{c.state}</span>}</span></a></li>)}
+        {/* 名前・基準の名前・状態は縦に並べて見せる。読み上げでは続けて一語に聞こえないよう、見えない「、」で区切る */}
+        {concepts.map((c) => <li><a class="glyph-link" href={c.href}><ThemeGlyph name={c.glyph} /><span class="home-concepts__text"><span class="home-concepts__name">{c.name}</span>{c.labels.length > 0 && <><span class="visually-hidden">、</span><span class="home-concepts__labels">{c.labels.join('・')}</span></>}{c.state && <><span class="visually-hidden">、</span><span class="home-concepts__state">{c.state}</span></>}</span></a></li>)}
       </ul>
       {active.length > 0 && !anyConceptPublished && <p class="home-concepts__note">本文は監修中です。いまは各領域の目次をご覧いただけます。</p>}
     </nav>
@@ -183,7 +186,7 @@ const anatomy = [
       ) : (
         <div class="home-ev__anatomy">
           <h3 class="home-ev__sub">研究ページで読めること</h3>
-          <p class="anatomy__brief"><span class="anatomy__brief-label">30秒サマリー</span><span class="anatomy__brief-body">冒頭に、現場への一言（2〜3行）と関係する職種（医師・看護・薬剤・リハ・介護）</span></p>
+          <p class="anatomy__brief"><span class="anatomy__brief-label">30秒サマリー</span><span class="anatomy__brief-body">用意できた研究では冒頭に、現場への一言（2〜3行）と関係する職種（医師・看護・薬剤・リハ・介護）を示します。</span></p>
           <ol class="plain-list anatomy">
             {anatomy.map((a, i) => (
               <li class:list={['anatomy__item', { 'anatomy__item--key': i === 2 }]}>

@@ -28,10 +28,12 @@ export function feedItems(i: FeedInput, limit = FEED_LIMIT): FeedItem[] {
     ...i.evidence.filter(evidencePublished).map((e) => {
       const path = `/evidence/${e.evidence_id}/`;
       const approvedSummary = e.summary?.human_approved ? e.summary : null;
-      const version = approvedSummary ? `s${approvedSummary.version_no}` : `c${e.card?.version_no ?? 1}`;
       // 日付は、承認済みの要約があればその最新の公開日時（改訂・書誌カードのあとの要約の公開も新しい日付で並ぶ）。
       // なければ掲載日（listed_at は最初の公開日時）
       const date = approvedSummary?.revisions?.at(-1)?.published_at ?? e.listed_at ?? null;
+      // guid は日付と同じ単位で変える。書誌カードはスナップショットに公開の履歴がなく改訂の日付を示せないため、
+      // 版の番号を入れない（改訂を、古い日付の新しい項目として見せない）
+      const version = approvedSummary ? `s${approvedSummary.version_no}` : 'card';
       return {
         title: e.title_ja?.text ?? e.title_original, path, guid: `${path}#${version}`, date, category: '最新研究',
         description: [e.design?.label_ja, e.journal].filter(Boolean).join('・'),

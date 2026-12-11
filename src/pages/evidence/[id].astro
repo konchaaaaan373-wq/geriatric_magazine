@@ -75,8 +75,8 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
           </section>
         )}
 
-        {/* 30秒サマリー（現場への一言と職種のタグ）。研究の骨格・結果・適用可能性・限界・原典より先に読む */}
-        <EvidenceBrief summary={e.summary} preview={isPreview} />
+        {/* 30秒サマリー（現場への一言と職種のタグ）。研究の骨格・結果・適用可能性・限界・原典より先に読む。撤回された論文には出さない */}
+        <EvidenceBrief summary={e.summary} preview={isPreview} retracted={e.retracted} />
 
         <section aria-labelledby="h-summary">
           <h2 id="h-summary">編集部の要約</h2>

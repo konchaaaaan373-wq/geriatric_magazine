@@ -374,7 +374,14 @@ test('home: audience entries move to their sections, concepts carry criteria nam
   await expect(concepts.getByRole('link', { name: /^摂食嚥下/ })).toHaveAttribute('href', /^\/reference\/(#dysphagia|dysphagia\/)$/);
   await expect(page.getByText(/(^|[^食])嚥下障害/)).toHaveCount(0);
   // 重要領域（目次は準備中）と、フレイルの領域で扱う社会的フレイル
-  for (const name of [/^高齢者診療の枠組み/, /^アドバンス・ケア・プランニング/, /^排泄障害（尿失禁・便秘）/, /^感覚器（難聴・視力低下）/]) await expect(concepts.getByRole('link', { name })).toContainText('目次は準備中');
+  // 準備中の領域は名前と状態だけ（基準・評価法の名前を添えない）。読み上げでは名前・基準の名前・状態を「、」で区切る
+  for (const name of [/^診療の枠組み（5Ms・ICOPE）\s*、\s*目次は準備中$/, /^アドバンス・ケア・プランニング\s*、\s*目次は準備中$/, /^排泄障害（尿失禁・便秘）\s*、\s*目次は準備中$/, /^感覚器（難聴・視力低下）\s*、\s*目次は準備中$/]) {
+    const link = concepts.getByRole('link', { name });
+    await expect(link).toHaveCount(1);
+    await expect(link.locator('.home-concepts__labels')).toHaveCount(0);
+    await expect(link.locator('svg circle')).not.toHaveCount(3); // 輪だけの図像（円3つ）ではない
+  }
+  await expect(concepts.getByRole('link', { name: /^サルコペニア\s*、\s*AWGS 2025・EWGSOP2(\s*、|$)/ })).toHaveCount(1);
   await expect(concepts.getByRole('link', { name: /^社会的フレイル/ })).toHaveAttribute('href', /^\/reference\/(#frailty|frailty\/physical-social-cognitive\/)$/);
   // テーマの索引は、研究か読みもののあるテーマだけ（公開0件のあいだは出さない）
   if (!specimen) await expect(page.getByRole('region', { name: 'テーマから探す' })).toHaveCount(0);
@@ -413,4 +420,10 @@ test('reading article prints as a handout: site chrome hidden, source line shown
   for (const sel of ['.site-header', '.site-footer', '.crumbs', '.article__evidence', '.article__print']) await expect(page.locator(sel).first()).toBeHidden();
   await expect(page.locator('.article__print-source')).toBeVisible();
   await expect(page.locator('.article__print-source')).toContainText('/learn/layout-reading/');
+  // 画面が暗い配色でも、白い紙に濃い文字で刷る（暗い配色の規則に印刷の色が負けない）
+  await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
+  for (const sel of ['.article__dek', '.byline', '.article__disclaimer', '.article .kicker']) {
+    const rgb = await page.locator(sel).first().evaluate((el) => getComputedStyle(el).color.match(/\d+/g)!.slice(0, 3).map(Number));
+    expect(Math.max(...rgb), `${sel} ${rgb}`).toBeLessThanOrEqual(170);
+  }
 });

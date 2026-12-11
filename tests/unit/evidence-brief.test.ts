@@ -13,13 +13,23 @@ describe('30-second summary and role tags on research pages', () => {
   it('shows nothing in the public build unless the summary is human-approved', () => {
     const extra = { bottom_line: ['一行目', '二行目'], professions: ['physician'] };
     expect(evidenceBrief(summary(false, extra), false)).toBeNull();
-    expect(evidenceBrief(summary(true, extra), false)).toEqual({ lines: ['一行目', '二行目'], professions: ['physician'], approved: true });
+    expect(evidenceBrief(summary(true, extra), false)).toEqual({ lines: ['一行目', '二行目'], professions: ['physician'], approved: true, overLimit: false });
     expect(evidenceBrief(summary(false, extra), true)?.approved).toBe(false);
     expect(evidenceBrief(null, true)).toBeNull();
   });
-  it('keeps at most three lines and shows no empty box', () => {
-    expect(evidenceBrief(summary(true, { bottom_line: ['a', ' ', 'b', 'c', 'd'] }), false)!.lines).toEqual(['a', 'b', 'c']);
+  it('shows nothing for a retracted study (the page says not to use it as evidence)', () => {
+    const extra = { bottom_line: ['一言'], professions: ['physician'] };
+    expect(evidenceBrief(summary(true, extra), false, true)).toBeNull();
+    expect(evidenceBrief(summary(false, extra), true, true)).toBeNull();
+  });
+  it('never cuts approved lines; marks more than three lines instead', () => {
+    const long = evidenceBrief(summary(true, { bottom_line: ['a', ' ', 'b', 'c', 'd'] }), false)!;
+    expect(long.lines).toEqual(['a', 'b', 'c', 'd']);
+    expect(long.overLimit).toBe(true);
     expect(evidenceBrief(summary(true, { bottom_line: '一言' }), false)!.lines).toEqual(['一言']);
+  });
+  it('shows no box without a line, even when professions are set', () => {
     expect(evidenceBrief(summary(true, {}), false)).toBeNull();
+    expect(evidenceBrief(summary(true, { professions: ['nursing'] }), false)).toBeNull();
   });
 });
