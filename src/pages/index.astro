@@ -18,6 +18,7 @@ import ThemeGlyph from '../components/ThemeGlyph.astro';
 import { evidenceList, articleList, topicList, perspectiveList, isPreview, perspectivesVisible } from '../lib/data';
 import { activeClusters, clusterPages, plannedClusters } from '../lib/reference';
 import { publishedIssues } from '../lib/issues';
+import { latestPublishedIssue } from '../../pipeline/issues';
 import { CONCEPT_SHORTCUTS } from '../../pipeline/reference/catalog';
 import { buildTopicIndex, lastPublished, latestEvidence, pickFeaturedReference } from '../lib/home';
 import { referenceEntries, searchCounts } from '../lib/site-data';
@@ -66,7 +67,7 @@ const concepts: ConceptEntry[] = [
 // テーマから探す：研究か読みもののあるテーマだけ（記事が充実するまで、読めるもののないテーマの索引をトップに出さない）
 const topicRows = rows.filter((r) => r.topic.evidence_ids.length + r.topic.article_ids.length > 0);
 // 月号は公開済みの号があるときだけ案内する（フッターと同じ条件）
-const latestIssue = publishedIssues().at(-1);
+const latestIssue = latestPublishedIssue(publishedIssues());
 // 検索できるものを種類ごとに示す（0件の種類は書かない）
 const nf = (n: number) => n.toLocaleString('ja-JP');
 const scopeKinds = ([['reference', counts.reference, 'ページ'], ['evidence', counts.evidence, '件'], ['learn', counts.learn, '本'], ['topic', counts.topic, '件']] as const).filter(([, n]) => n > 0);

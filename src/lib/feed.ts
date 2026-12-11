@@ -27,9 +27,13 @@ export function feedItems(i: FeedInput, limit = FEED_LIMIT): FeedItem[] {
     })),
     ...i.evidence.filter(evidencePublished).map((e) => {
       const path = `/evidence/${e.evidence_id}/`;
-      const version = e.summary?.human_approved ? `s${e.summary.version_no}` : `c${e.card?.version_no ?? 1}`;
+      const approvedSummary = e.summary?.human_approved ? e.summary : null;
+      const version = approvedSummary ? `s${approvedSummary.version_no}` : `c${e.card?.version_no ?? 1}`;
+      // 日付は、承認済みの要約があればその最新の公開日時（改訂・書誌カードのあとの要約の公開も新しい日付で並ぶ）。
+      // なければ掲載日（listed_at は最初の公開日時）
+      const date = approvedSummary?.revisions?.at(-1)?.published_at ?? e.listed_at ?? null;
       return {
-        title: e.title_ja?.text ?? e.title_original, path, guid: `${path}#${version}`, date: e.listed_at ?? null, category: '最新研究',
+        title: e.title_ja?.text ?? e.title_original, path, guid: `${path}#${version}`, date, category: '最新研究',
         description: [e.design?.label_ja, e.journal].filter(Boolean).join('・'),
       };
     }),
