@@ -25,7 +25,7 @@
 初回の本番デプロイが `snapshot not found: data/snapshots/public/snapshot.json` で失敗した。旧設定は、Git 管理外の生成物がある前提で `npm run build` を実行していた。
 
 本人の方針：
-- 当面は GitHub・Netlify とも Public。noindex は維持する。
+- 当面は GitHub・Netlify とも Public。noindex は維持する（2026-12-11 本人の承認で、本番の公開版だけ解除）。
 - クリーンな checkout から、DB 接続なしでビルドできること。
 - Netlify のビルドのためだけに DB や追加のクラウドサービスを入れない。
 - 将来の日次更新でも、人の手作業がいらないこと。
@@ -65,4 +65,4 @@
 
 ### 以前の決定
 - 承認が出るまで3を採る。`netlify.toml` は用意するが、デプロイしない。
-- public ビルドは公開承認まで常に noindex・robots 全拒否（ビルド検査で強制）。
+- public ビルドは公開承認まで常に noindex・robots 全拒否（ビルド検査で強制）。2026-12-11 に承認：本番（`CONTEXT=production`）の公開版だけ索引を許可し、PR の確認用配信・ブランチ配信・試作版は `scripts/netlify-build.ts` が noindex（meta・robots・`_headers` の X-Robots-Tag）にする。承認後は robots が開いていること、全体の noindex がないことをビルド検査で確かめる。

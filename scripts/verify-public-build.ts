@@ -114,6 +114,8 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
       if (!LEGEND_PAGES.has(file) && /status--draft/.test(markup)) add(file, 'draft-badge', 'draft/unverified badge rendered');
       const noindex = /<meta name="robots" content="noindex/.test(text);
       if (!allowIndexing && !noindex) add(file, 'missing-noindex', 'noindex meta missing');
+      // 公開の承認後に残してよいのは、検索結果などのページごとの noindex（follow つき）だけ
+      if (allowIndexing && /<meta name="robots" content="[^"]*nofollow/.test(text)) add(file, 'stray-noindex', 'site-wide noindex/nofollow meta after launch approval');
     }
   }
 
@@ -188,6 +190,7 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
   }
   const robots = existsSync(join(dist, 'robots.txt')) ? readFileSync(join(dist, 'robots.txt'), 'utf8') : '';
   if (!allowIndexing && !/Disallow: \/\s*$/m.test(robots)) add('robots.txt', 'robots-open', 'robots.txt must disallow all before launch approval');
+  if (allowIndexing && (/^Disallow: \/\s*$/m.test(robots) || !/^Allow: \/\s*$/m.test(robots))) add('robots.txt', 'robots-closed', 'robots.txt must allow crawling after launch approval');
   const sitemap = existsSync(join(dist, 'sitemap.xml')) ? readFileSync(join(dist, 'sitemap.xml'), 'utf8') : '';
   for (const m of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)) {
     const path = m[1]!.replace(/^https?:\/\/[^/]+/, '');
