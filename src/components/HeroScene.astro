@@ -4,7 +4,7 @@
  * 室内の窓辺（本・湯呑み・鉢植え）から、丘の家、道を連れ立って出かける三人（先頭の一人は自分で車椅子をこぐ）、木陰で本を読む人を望む。
  * 肌・髪の色と体格を人ごとに変える（--m-skin / -2 / -3、--m-hair / -2 / -3）。狭い画面では人物の周りだけを切り出して見せる（index.astro）。
  * 高齢者を「守られる人」ではなく、歩き、話し、読む生活者として描く。身体機能や障害の有無にかかわらず、自分で選んで出かける人として描く。顔・手指は描かない（不自然さと画一的な笑顔を避ける）。
- * 背後の輪は年輪と灯り。色はトークン（--m-*）で、夜の配色では夕暮れの灯りになる。装飾なので読み上げない。
+ * 背後の輪は年輪と灯り。色はトークン（--m-*）で、夜の配色では夕暮れの灯りになる。夜は最外周だけ明るい線（外形）、内側は暖色の輪（年輪）に分けて、的に見えないようにする（direction.md §4）。装飾なので読み上げない。
  */
 interface Props { class?: string; [attr: string]: unknown }
 const { class: cls, ...rest } = Astro.props;
@@ -15,8 +15,8 @@ const { class: cls, ...rest } = Astro.props;
   </defs>
   <g clip-path="url(#scene-window)">
     <rect class="sky" x="0" y="0" width="480" height="400" />
-    <circle class="ring" cx="330" cy="132" r="104" />
-    <circle class="ring" cx="327" cy="134" r="80" />
+    <circle class="ring ring--edge" cx="330" cy="132" r="104" />
+    <circle class="ring ring--inner" cx="327" cy="134" r="80" />
     <circle class="sun" cx="324" cy="136" r="54" />
     <path class="hill-far" d="M0 238C80 208 170 214 250 226S410 214 480 202V400H0Z" />
     <g class="house">
@@ -90,7 +90,15 @@ const { class: cls, ...rest } = Astro.props;
   .scene { display: block; width: 100%; height: auto; }
   .sky { fill: var(--m-sky); }
   .ring { fill: none; stroke: var(--m-sun-ring); stroke-width: 1.4; opacity: .55; }
+  .ring--edge { stroke: var(--m-ring-edge); }
   .sun { fill: var(--m-sun); }
+  /* 夜：最外周は少し太く、内側の輪は少し細く、陽と木の葉の輪は少し控えめに（同心円が的に見えないように）。画面だけに当て、印刷は昼の描き方（global.css の --m-* と同じ） */
+  @media screen and (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .ring--edge { stroke-width: 1.8; opacity: .75; }
+    :global(:root:not([data-theme="light"])) .ring--inner { stroke-width: 1.2; }
+    :global(:root:not([data-theme="light"])) .sun { opacity: .88; }
+    :global(:root:not([data-theme="light"])) .leaf-ring { opacity: .55; }
+  }
   .hill-far { fill: var(--m-hill-far); }
   .hill-near { fill: var(--m-hill-near); }
   .path { fill: var(--m-path); }

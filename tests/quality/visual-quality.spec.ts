@@ -547,3 +547,17 @@ test('reading article prints as a handout: site chrome hidden, source line shown
     expect(Math.max(...rgb), `${sel} ${rgb}`).toBeLessThanOrEqual(170);
   }
 });
+
+// 挿絵の夜の色と描き方は画面だけ（docs/design/direction.md §4）。夜は陽の年輪の最外周だけが明るい外形の線になり、
+// 暗い配色の端末から刷っても、白い紙に暗い空の面を刷らない（昼の色で刷る）
+test('scene night palette applies on screen only, print uses the day palette', async ({ page }) => {
+  await page.goto('/');
+  const look = () => page.locator('svg.scene').first().evaluate((svg) => {
+    const css = (sel: string, prop: string) => getComputedStyle(svg.querySelector(sel)!).getPropertyValue(prop);
+    return { sky: css('.sky', 'fill'), edge: css('.ring--edge', 'stroke'), inner: css('.ring--inner', 'stroke') };
+  });
+  await page.emulateMedia({ media: 'screen', colorScheme: 'dark' });
+  expect(await look()).toEqual({ sky: 'rgb(42, 35, 29)', edge: 'rgb(242, 226, 198)', inner: 'rgb(211, 154, 94)' });
+  await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
+  expect(await look()).toEqual({ sky: 'rgb(243, 233, 217)', edge: 'rgb(226, 168, 119)', inner: 'rgb(226, 168, 119)' });
+});

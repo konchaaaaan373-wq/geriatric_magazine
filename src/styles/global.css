@@ -33,6 +33,7 @@
   --m-sky: #f3e9d9;
   --m-sun: #f2d3b0;
   --m-sun-ring: #e2a877;
+  --m-ring-edge: var(--m-sun-ring);  /* 陽の年輪の最外周（外形）。昼は内側の輪と同じ色 */
   --m-hill-far: #cdd6bb;
   --m-hill-near: #a7b998;
   --m-path: #ecdcc3;
@@ -127,9 +128,25 @@
     --tint-sage: #252b23;
     --tint-indigo: #23262d;
     --tint-terracotta: #2f241d;
+    --status-draft-bg: #3a2f10;
+    --status-draft-ink: #ffd88a;
+    --status-ok-bg: #173224;
+    --status-ok-ink: #a8e2bd;
+    --status-warn-bg: #3e1810;
+    --status-warn-ink: #ffb4a3;
+    --status-neutral-bg: #2e2924;
+    --status-neutral-ink: #d8d6cf;
+    --section-line: #5a4e42;
+  }
+}
+
+/* 挿絵の夜の色（--m-*）。画面だけに当て、印刷では昼の色で刷る（暗い配色の端末から刷っても、白い紙に暗い空の面を刷らない） */
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
     --m-sky: #2a231d;
     --m-sun: #b77a45;         /* 夜は灯りの色（暗い穴に見えないように） */
     --m-sun-ring: #d39a5e;
+    --m-ring-edge: #f2e2c6;   /* 夜は最外周だけ温かいオフホワイトにして外形と年輪を分ける（同じ色の同心円だと的に見える） */
     --m-hill-far: #353b30;
     --m-hill-near: #434e3d;
     --m-path: #3b3229;
@@ -150,15 +167,6 @@
     --m-skin: #c99670;
     --m-skin-2: #9a6849;
     --m-skin-3: #dcb692;
-    --status-draft-bg: #3a2f10;
-    --status-draft-ink: #ffd88a;
-    --status-ok-bg: #173224;
-    --status-ok-ink: #a8e2bd;
-    --status-warn-bg: #3e1810;
-    --status-warn-ink: #ffb4a3;
-    --status-neutral-bg: #2e2924;
-    --status-neutral-ink: #d8d6cf;
-    --section-line: #5a4e42;
   }
 }
 
