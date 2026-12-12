@@ -63,7 +63,9 @@ const showIssues = issuesWithPages().length > 0;
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f8f3ea" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1d1915" media="(prefers-color-scheme: dark)" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {/* ブラウザのタブは透明背景のSVG（?v= は旧版のキャッシュ対策。絵を変えたら日付を上げる）。/favicon.ico は SVG を読まない取得元向けで、リンクしない。ホーム画面のアイコンは背景つきの別画像（docs/design/direction.md §1） */}
+    <link rel="icon" href="/favicon.svg?v=20261212" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="canonical" href={canonical} />
     <link rel="alternate" type="application/rss+xml" title="老年医学マガジン 更新情報" href="/feed.xml" />
     <meta property="og:title" content={fullTitle} />
