@@ -13,18 +13,21 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import FigureTableView from '../../components/FigureTableView.astro';
 import EditionTimeline from '../../components/EditionTimeline.astro';
 import EvidenceRow from '../../components/EvidenceRow.astro';
+import JchsFlow from '../../components/JchsFlow.astro';
+import ReferenceCitations from '../../components/ReferenceCitations.astro';
 import { conceptSources, evidenceList, topicList, isPreview } from '../../lib/data';
 import {
   activeClusters, clusterHasPages, clusterPages, conceptOf, perspectivesForCluster, resolvedPages, setLink, timelineFor, type ResolvedPage,
 } from '../../lib/reference';
 import { figuresFor } from '../../lib/figures';
+import { jchsFlow } from '../../lib/jchs-flow';
 import { figureUrl } from '../../lib/reference';
 import { formatUpdated } from '../../lib/labels';
 import { articleJsonLd, breadcrumbJsonLd } from '../../lib/seo';
 import {
   pageTypeLabel, breadcrumbs, comparisonsFor, criteriaSet, editionNeighbours, pagePath, type ReferenceCluster,
 } from '../../../pipeline/reference/catalog';
-import { SOURCE_KIND_LABEL, conceptItems, itemSourceKeys } from '../../../pipeline/concept/content';
+import { SOURCE_KIND_LABEL } from '../../../pipeline/concept/content';
 import { FORMAT_LABEL } from '../../../pipeline/perspective/content';
 
 type Props = { kind: 'page'; r: ResolvedPage } | { kind: 'hub'; cluster: ReferenceCluster };
@@ -51,19 +54,38 @@ const cluster = ref?.cluster ?? hub;
 const page = ref?.page ?? null;
 const crumbs = ref ? breadcrumbs(ref) : hub ? [{ label: 'ホーム', href: '/' }, { label: '基本概念・基準', href: '/reference/' }, { label: hub.name, href: `/reference/${hub.id}/` }] : [];
 const figures = r ? figuresFor(r) : [];
+const set = cluster && page?.criteria_set ? criteriaSet(cluster, page.criteria_set) ?? null : null;
+const flow = concept && set?.key === 'j-chs-2020' ? jchsFlow(concept, set.edition_labels) : null;
+const sections = flow && concept
+  ? concept.sections.map((section) => ({
+      ...section,
+      paragraphs: section.paragraphs.filter((paragraph) => paragraph.id !== 'jchs-exhaustion'),
+    })).filter((section) => section.paragraphs.length > 0)
+  : concept?.sections ?? [];
 
-// 出典番号：本文で最初に現れた順、続いて図表（比較表は他の基準ページの出典を含む）
-const order: string[] = [];
-if (concept) for (const i of conceptItems(concept)) for (const k of itemSourceKeys(i.item)) if (!order.includes(k)) order.push(k);
-for (const f of figures) for (const s of f.sources) if (!order.includes(s.key)) order.push(s.key);
+// 出典番号は、実際にページで最初に現れる順に付ける。
+const order = new Set<string>();
+for (const citation of concept?.definition.citations ?? []) order.add(citation.source_id);
+if (flow) {
+  const lines = [...flow.items.flatMap((item) => item.lines), ...flow.results.map((result) => result.line)];
+  for (const line of lines) for (const citation of line.citations) order.add(citation.source_id);
+}
+for (const figure of figures) {
+  for (const cell of figure.groups.flatMap((group) => group.rows.flatMap((row) => row.cells))) {
+    if (cell.sourceKey) order.add(cell.sourceKey);
+  }
+  for (const source of figure.sources) order.add(source.key);
+}
+if (concept) {
+  const paragraphs = [...sections.flatMap((section) => section.paragraphs), ...concept.timeline];
+  for (const paragraph of paragraphs) for (const citation of paragraph.citations) order.add(citation.source_id);
+}
 const allSources = new Map(conceptSources().map((s) => [s.source_key, s]));
-const sources = order.map((k) => allSources.get(k)).filter((s): s is NonNullable<typeof s> => !!s);
+const sources = [...order].map((k) => allSources.get(k)).filter((s): s is NonNullable<typeof s> => !!s);
 const num = new Map(sources.map((s, n) => [s.source_key, n + 1]));
 const sourceNumber = (k: string) => num.get(k);
-const cites = (keys: { source_id: string; locator: string }[]) => keys.map((k) => ({ n: num.get(k.source_id), key: k.source_id, locator: k.locator })).filter((x) => x.n);
 
 // 版の前後（基準ページ）
-const set = cluster && page?.criteria_set ? criteriaSet(cluster, page.criteria_set) ?? null : null;
 const ed = cluster && set ? editionNeighbours(cluster, set.key) : null;
 const newer = cluster && ed ? setLink(cluster, ed.newer) : null;
 const older = cluster && ed ? setLink(cluster, ed.older) : null;
@@ -72,16 +94,21 @@ const comparisons = cluster && set ? comparisonsFor(cluster, set.key).map((p) =>
 const compared = cluster && page?.type === 'comparison' ? (page.compares ?? []).map((k) => setLink(cluster, criteriaSet(cluster, k) ?? null)).filter((x) => !!x) : [];
 
 const leadHeading = !page || page.type === 'overview' ? '定義' : page.type === 'criteria' ? 'この基準の要点' : page.type === 'comparison' ? '比較の要点' : '要点';
+const tableHeading = page?.type === 'comparison' ? '比較表' : flow ? '測定条件・出典位置' : '基準表';
 const jump = concept ? [
   { id: 'lead', label: leadHeading },
-  ...(figures.length ? [{ id: 'tables', label: page?.type === 'comparison' ? '比較表' : '基準表' }] : []),
-  ...concept.sections.map((s) => ({ id: `s-${s.id}`, label: s.heading })),
+  ...(flow ? [{ id: 'assessment-flow', label: '判定の流れ' }] : []),
+  ...(figures.length ? [{ id: 'tables', label: tableHeading }] : []),
+  ...sections.map((s) => ({ id: `s-${s.id}`, label: s.heading })),
   ...(concept.timeline.length ? [{ id: 'history', label: '変遷' }] : []),
   { id: 'sources', label: '原典' },
   { id: 'updates', label: '監修・更新履歴' },
 ] : [];
 
 const members = cluster ? clusterPages(cluster) : [];
+const quickCriteria = page?.type === 'overview' && !page.segment
+  ? members.filter((member) => member.asset && member.page.type === 'criteria' && member.page.priority === 1)
+  : [];
 // 版の年表は、ハブ・概要（〜とは）・変遷のページに出す（目録の書誌情報だけ）
 const timeline = cluster && (hub || page?.type === 'overview' || page?.type === 'history') ? timelineFor(cluster) : null;
 const perspectives = cluster ? perspectivesForCluster(cluster) : [];
@@ -141,6 +168,27 @@ const jsonLd = [
           </p>
         )}
 
+        <section id="lead" class="ref__lead" aria-labelledby="h-lead">
+          <h2 id="h-lead">{leadHeading}</h2>
+          <p>{concept.definition.text}<ReferenceCitations citations={concept.definition.citations} sourceNumber={sourceNumber} /></p>
+          {quickCriteria.length > 0 && (
+            <ul class="plain-list ref__quick-links">
+              {quickCriteria.map((member) => <li><a class="arrow-link" href={member.path}>{member.page.title}</a></li>)}
+            </ul>
+          )}
+        </section>
+
+        <nav class="ref__jump" aria-label={`${c.title}の内容`}>
+          <ul>{jump.map((j) => <li><a href={`#${j.id}`}>{j.label}</a></li>)}</ul>
+        </nav>
+
+        {flow && (
+          <section id="assessment-flow" aria-labelledby="h-assessment-flow">
+            <h2 id="h-assessment-flow">判定の流れ</h2>
+            <JchsFlow flow={flow} sourceNumber={sourceNumber} />
+          </section>
+        )}
+
         {set && (
           <dl class="ref__facts">
             <div><dt>基準</dt><dd>{set.label}</dd></div>
@@ -163,30 +211,26 @@ const jsonLd = [
           <p class="ref__compared"><span>比較する基準</span>{compared.map((x) => x.href ? <a class="glyph-link glyph-link--sm" href={x.href}><ThemeGlyph name={cluster?.id ?? ''} /><span>{x.label}</span></a> : <span>{x.label}（監修中）</span>)}</p>
         )}
 
-        <nav class="ref__jump" aria-label={`${c.title}の内容`}>
-          <ul>{jump.map((j) => <li><a href={`#${j.id}`}>{j.label}</a></li>)}</ul>
-        </nav>
-
-        <section id="lead" class="ref__lead" aria-labelledby="h-lead">
-          <h2 id="h-lead">{leadHeading}</h2>
-          <p>{concept.definition.text}{cites(concept.definition.citations).map((x) => <a class="cite" href={`#src-${x.key}`} title={x.locator} aria-label={`原典${x.n}（${x.locator}）`}>[{x.n}]</a>)}</p>
-        </section>
-
         {figures.length > 0 && (
           <section id="tables" class="ref__tables" aria-labelledby="h-tables">
-            <h2 id="h-tables">{page?.type === 'comparison' ? '比較表' : '基準表'}</h2>
+            <h2 id="h-tables">{tableHeading}</h2>
             <p class="ref__note text-links">基準は版・対象集団・性別・測定法・補正ごとに異なります。値だけを取り出して使わず、原典の該当箇所を確かめてください。個人の診断・治療の判断に使うものではありません。</p>
-            {figures.map((f) => <FigureTableView table={f} sourceNumber={sourceNumber} />)}
+            {flow ? (
+              <details class="ref__table-details">
+                <summary>基準表を表示</summary>
+                {figures.map((f) => <FigureTableView table={f} sourceNumber={sourceNumber} />)}
+              </details>
+            ) : figures.map((f) => <FigureTableView table={f} sourceNumber={sourceNumber} />)}
           </section>
         )}
         {page?.type === 'comparison' && figures.length === 0 && (
           <p class="ref__note text-links">比較する基準ページが2つ以上公開されると、ここに比較表を表示します。</p>
         )}
 
-        {concept.sections.map((s) => (
+        {sections.map((s) => (
           <section id={`s-${s.id}`} class="ref__section" aria-labelledby={`h-${s.id}`}>
             <h2 id={`h-${s.id}`}>{s.heading}</h2>
-            {s.paragraphs.map((p) => <p>{p.text}{cites(p.citations).map((x) => <a class="cite" href={`#src-${x.key}`} title={x.locator} aria-label={`原典${x.n}（${x.locator}）`}>[{x.n}]</a>)}</p>)}
+            {s.paragraphs.map((p) => <p>{p.text}<ReferenceCitations citations={p.citations} sourceNumber={sourceNumber} /></p>)}
           </section>
         ))}
 
@@ -197,19 +241,25 @@ const jsonLd = [
             <h2 id="h-history">変遷</h2>
             <ol>
               {concept.timeline.map((t) => (
-                <li><span class="year num">{t.year}</span><p>{t.text}{cites(t.citations).map((x) => <a class="cite" href={`#src-${x.key}`} title={x.locator} aria-label={`原典${x.n}（${x.locator}）`}>[{x.n}]</a>)}</p></li>
+                <li><span class="year num">{t.year}</span><p>{t.text}<ReferenceCitations citations={t.citations} sourceNumber={sourceNumber} /></p></li>
               ))}
             </ol>
           </section>
         )}
 
         <section id="sources" class="ref__sources" aria-labelledby="h-sources">
-          <h2 id="h-sources">原典</h2>
+          <h2 id="h-sources">出典・参考文献</h2>
           <ol class="title-list">
             {sources.map((s) => (
               <li id={`src-${s.source_key}`}>
                 <a href={s.url} rel="noopener noreferrer">{s.title}</a>
-                <span class="sub">{SOURCE_KIND_LABEL[s.kind]}・{s.edition}{s.pmid && <>・<a href={`https://pubmed.ncbi.nlm.nih.gov/${s.pmid}/`} rel="noopener noreferrer">PubMed {s.pmid}</a></>}{s.doi && <>・<a href={`https://doi.org/${s.doi}`} rel="noopener noreferrer">DOI</a></>}</span>
+                <span class="sub">{SOURCE_KIND_LABEL[s.kind]}・{s.edition}</span>
+                {(s.doi || s.pmid) && (
+                  <div class="ref__source-ids">
+                    {s.doi && <a href={`https://doi.org/${s.doi}`} rel="noopener noreferrer">DOI {s.doi}</a>}
+                    {s.pmid && <a href={`https://pubmed.ncbi.nlm.nih.gov/${s.pmid}/`} rel="noopener noreferrer">PMID {s.pmid}</a>}
+                  </div>
+                )}
               </li>
             ))}
           </ol>
@@ -281,7 +331,9 @@ const jsonLd = [
   .ref h3 { font-size: var(--fs-md); margin: var(--space-5) 0 var(--space-2); }
   .ref p { max-width: 42rem; line-height: 1.9; }
   .ref__lead p { font-size: var(--fs-md); }
-  .cite { font-size: 0.8em; margin-left: 0.15em; vertical-align: super; text-decoration: none; }
+  .ref__quick-links { margin: var(--space-2) 0 0; }
+  .ref__quick-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .ref__table-details summary { min-height: 44px; padding-block: var(--space-2); cursor: pointer; }
   .ref__note { font-size: var(--fs-sm); color: var(--ink-2); }
   .sub { display: block; color: var(--ink-2); font-size: max(0.92em, var(--fs-xs)); font-weight: var(--fw-regular); }
   .ref__history ol { list-style: none; padding: 0; margin: 0; }
@@ -292,6 +344,7 @@ const jsonLd = [
   .ref__sources ol { padding-left: 1.5em; }
   .ref__sources li { padding: var(--space-2) 0; }
   .ref__sources li:target { background: var(--status-draft-bg); }
+  .ref__source-ids { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-size: var(--fs-sm); overflow-wrap: anywhere; }
   .ref__revisions { padding-left: 1.2em; font-size: var(--fs-sm); }
   .ref-members { border-top: 1px solid var(--rule); }
   .ref-members li { display: grid; grid-template-columns: 7rem 1fr; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); align-items: baseline; }

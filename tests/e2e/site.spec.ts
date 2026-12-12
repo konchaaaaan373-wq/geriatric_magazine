@@ -318,8 +318,13 @@ test('topics lead to the Reference catalog, the home counts the domains it lists
   await page.goto('/topics/frailty/');
   // テーマのページは種類ごとの節（横断検索と同じ種類名）。冒頭の「このテーマにあるもの」から各節へ移れる
   const ref = page.getByRole('region', { name: '基本概念・基準' });
-  await expect(ref.getByRole('link', { name: 'フレイルの目次' })).toHaveAttribute('href', '/reference/#frailty');
-  await expect(ref).toContainText('本文は監修中');
+  const frailtyPages = CONCEPT_PAGES.filter((path) => path.startsWith('/reference/frailty/'));
+  if (frailtyPages.length) {
+    for (const path of frailtyPages) await expect(ref.locator(`a[href="${path}"]`)).toBeVisible();
+  } else {
+    await expect(ref.getByRole('link', { name: 'フレイルの目次' })).toHaveAttribute('href', '/reference/#frailty');
+    await expect(ref).toContainText('本文は監修中');
+  }
   const contents = page.getByRole('navigation', { name: 'このテーマにあるもの' });
   await expect(contents.getByRole('link', { name: /^基本概念・基準/ })).toHaveAttribute('href', '#reference');
   // トップ：テーマの索引のリンクはテーマのページだけ。基準の領域は題の下の「基本概念・基準を引く」から、目次の該当箇所か領域のページへ。数の主張はしない
