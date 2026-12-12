@@ -50,6 +50,8 @@ const operator = loadOrganization().operator.name;
 // 月号の入口は、号のページがあるときだけ出す（号のないあいだは、トップに説明のない入口を置かない。2026-12-11）。
 // 公開版は公開済みの号だけ、試作版は準備中の号も（監修前の号を確かめる入口を残す）。ページを作る条件（issuesWithPages）と同じ
 const showIssues = issuesWithPages().length > 0;
+// タブとホーム画面のアイコンの版。絵を変えたら日付を上げる（ブラウザが別に保存する旧版を取り直させる）
+const ICON_VERSION = '20261212';
 ---
 <!doctype html>
 <html lang="ja">
@@ -63,9 +65,9 @@ const showIssues = issuesWithPages().length > 0;
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f8f3ea" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1d1915" media="(prefers-color-scheme: dark)" />
-    {/* ブラウザのタブは透明背景のSVG（?v= は旧版のキャッシュ対策。絵を変えたら日付を上げる）。/favicon.ico は SVG を読まない取得元向けで、リンクしない。ホーム画面のアイコンは背景つきの別画像（docs/design/direction.md §1） */}
-    <link rel="icon" href="/favicon.svg?v=20261212" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {/* ブラウザのタブは透明背景のSVG。/favicon.ico は SVG を読まない取得元向けで、リンクしない。ホーム画面のアイコンは背景つきの別画像（docs/design/direction.md §1） */}
+    <link rel="icon" href={`/favicon.svg?v=${ICON_VERSION}`} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={`/apple-touch-icon.png?v=${ICON_VERSION}`} />
     <link rel="canonical" href={canonical} />
     <link rel="alternate" type="application/rss+xml" title="老年医学マガジン 更新情報" href="/feed.xml" />
     <meta property="og:title" content={fullTitle} />
