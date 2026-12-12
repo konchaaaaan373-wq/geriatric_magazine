@@ -45,7 +45,7 @@ const searchable = isSearchable(counts);
 const active = activeClusters();
 const publishedIn = (c: (typeof active)[number]) => clusterPages(c).filter((p) => p.asset).length;
 const { rows } = buildTopicIndex(topics, active, publishedIn);
-// 目次のまだない領域（骨粗鬆症・褥瘡）も名前で引けるようにし、状態だけを添える（制作の予定は書かない。site-definition.md §5）
+// 目次のまだない領域（骨粗鬆症・褥瘡など）も名前は出し、引ける領域とは分けて並べる（制作の予定は書かない。site-definition.md §5）
 // 本文の公開状態：1件もないあいだは見出しの近くに一文だけ添え、一部だけ公開されたら本文のない領域にだけ状態を添える
 // （すべての入口に長い札を付けない。2026-12-08 再評価 REV-01）
 const anyConceptPublished = active.some((c) => publishedIn(c) > 0);
@@ -57,14 +57,13 @@ const shortcutsOf = (c: (typeof active)[number]): ConceptEntry[] => CONCEPT_SHOR
   if (!p) return [];
   return [{ id: s.id, glyph: c.id, name: s.name, labels: [], href: p.asset ? p.path : `/reference/#${c.id}`, state: anyConceptPublished && !p.asset ? '本文は監修中' : null }];
 });
-const concepts: ConceptEntry[] = [
-  ...active.flatMap((c) => [
-    { id: c.id, glyph: c.id, name: c.name, labels: c.index_labels ?? [], href: publishedIn(c) > 0 ? `/reference/${c.id}/` : `/reference/#${c.id}`, state: anyConceptPublished && publishedIn(c) === 0 ? '本文は監修中' : null },
-    ...shortcutsOf(c),
-  ]),
-  // 準備中の領域は名前と状態だけ（基準・評価法の名前を添えない。公開版に制作の予定・構成を書かない：site-definition.md §5）
-  ...plannedClusters().map((c) => ({ id: c.id, glyph: c.id, name: c.name, labels: [] as string[], href: `/reference/#${c.id}`, state: '目次は準備中' })),
-];
+const concepts: ConceptEntry[] = active.flatMap((c) => [
+  { id: c.id, glyph: c.id, name: c.name, labels: c.index_labels ?? [], href: publishedIn(c) > 0 ? `/reference/${c.id}/` : `/reference/#${c.id}`, state: anyConceptPublished && publishedIn(c) === 0 ? '本文は監修中' : null },
+  ...shortcutsOf(c),
+]);
+// 目次のまだない領域は、引ける領域の札と分けて名前だけを控えめに並べる（リンクにしない：たどった先に読めるものがないため。
+// 札の形にしない：「準備中」の箱を並べない（site-definition.md §5）。基準・評価法の名前や制作の予定も添えない。2026-12-12 本人の要望で再設計）
+const plannedConcepts = plannedClusters().map((c) => ({ id: c.id, name: c.name }));
 // テーマから探す：研究か読みもののあるテーマだけ（記事が充実するまで、読めるもののないテーマの索引をトップに出さない）
 const topicRows = rows.filter((r) => r.topic.evidence_ids.length + r.topic.article_ids.length > 0);
 // 月号は公開済みの号があるときだけ案内する（フッターと同じ条件）
@@ -96,21 +95,18 @@ const anatomy = [
       <div class="hero__text">
         <h1 id="h-hero" class="hero__title">ひらかれた<wbr />老年医学へ。</h1>
         <p class="hero__lead"><span>基本概念や診断・評価基準から、世界の最新研究まで。</span><span>専門や職種を越えて、老年医学の知識を届けます。</span></p>
-        {/* 読者別の入口（2026-12-11 本人の要望）。行き先はこのページの節だけ（ヘッダーと同じ行き先を重ねない） */}
-        <nav class="audience" aria-label="読者別の入口">
-          <ul class="plain-list audience__list">
-            <li class="audience__card audience__card--pro">
-              <p class="audience__who">医療・介護職の方へ</p>
-              <p class="audience__desc">基準の確認と、研究の読み解きに。</p>
-              <p class="audience__links"><a href="#concepts">基本概念・基準</a><a href="#latest">最新研究</a></p>
-            </li>
-            <li class="audience__card audience__card--public">
-              <p class="audience__who">ご本人・ご家族の方へ</p>
-              <p class="audience__desc">高齢期の健康と医療を、暮らしの言葉で。</p>
-              <p class="audience__links"><a href="#learn">読みもの</a></p>
-            </li>
-          </ul>
-        </nav>
+        {/* 読者別の入口（2026-12-12 本人の要望で再設計）。主な読者は医療・介護職：二つの行き先（このページの節）を札や枠に入れず、柱の色の線と矢印で並べる。
+            ヘッダーと同じ行き先（/reference/・/evidence/）は重ねない。一般向けは独立したサイトを検討中のため、リンクを置かず「準備中」とだけ示す（読みもののページ・URL は残す） */}
+        <div class="audience">
+          <nav aria-labelledby="audience-pro">
+            <p class="kicker kicker--pro audience__who" id="audience-pro">医療・介護職の方へ</p>
+            <ul class="plain-list audience__routes">
+              <li><a class="audience__route audience__route--reference" href="#concepts">基本概念・基準を引く</a></li>
+              <li><a class="audience__route audience__route--evidence" href="#latest">最新研究を読む</a></li>
+            </ul>
+          </nav>
+          <p class="audience__public">ご本人・ご家族の方へ<span class="visually-hidden">、</span><span class="status audience__soon">準備中</span></p>
+        </div>
         {searchable && (
           <form class="hero-search" action="/search/" method="get" role="search" aria-label="サイト内検索">
             <label for="hero-q" class="hero-search__label">キーワード・識別子で探す</label>
@@ -128,18 +124,27 @@ const anatomy = [
 
   {/* 次の行動：主な概念を一つずつ引けるようにする（テーマの下位に見せない。2026-12-04 本人方針・Project MASTER §22.2）。
       行き先は基本概念・基準の領域（公開ページがあれば領域のページ、なければ目次の該当箇所）。テーマの索引とは目的で分ける */}
-  {concepts.length > 0 && (
+  {concepts.length + plannedConcepts.length > 0 && (
     <nav class="wrap home-concepts" id="concepts" aria-labelledby="h-concepts">
       {/* 副題は見出しの外に置く（ランドマークの名前に続けて読まれないように） */}
-      <div class="home-concepts__head">
-        <h2 id="h-concepts" class="home-concepts__title">基本概念・基準を引く</h2>
+      <div class="section-head section-head--reference home-concepts__head">
+        <h2 id="h-concepts">基本概念・基準を引く</h2>
         <p class="home-concepts__sub">定義・診断基準・評価法のリファレンス</p>
       </div>
-      <ul class="plain-list home-concepts__list">
-        {/* 名前・基準の名前・状態は縦に並べて見せる。読み上げでは続けて一語に聞こえないよう、見えない「、」で区切る */}
+      {!anyConceptPublished && <p class="home-concepts__note">本文は監修中です。いまは各領域の目次をご覧いただけます。</p>}
+      {/* 格子（.index-grid）：列の幅・間隔・行の高さをそろえ、図像・名前・基準の名前の位置を縦にそろえる。
+          名前・基準の名前・状態は縦に並べて見せる。読み上げでは続けて一語に聞こえないよう、見えない「、」で区切る */}
+      <ul class="plain-list index-grid home-concepts__list">
         {concepts.map((c) => <li><a class="glyph-link" href={c.href}><ThemeGlyph name={c.glyph} /><span class="home-concepts__text"><span class="home-concepts__name">{c.name}</span>{c.labels.length > 0 && <><span class="visually-hidden">、</span><span class="home-concepts__labels">{c.labels.join('・')}</span></>}{c.state && <><span class="visually-hidden">、</span><span class="home-concepts__state">{c.state}</span></>}</span></a></li>)}
       </ul>
-      {active.length > 0 && !anyConceptPublished && <p class="home-concepts__note">本文は監修中です。いまは各領域の目次をご覧いただけます。</p>}
+      {plannedConcepts.length > 0 && (
+        <div class="home-concepts__planned">
+          <p class="home-concepts__planned-title" id="concepts-planned">目次を準備中の領域</p>
+          <ul class="plain-list index-grid home-concepts__planned-list" aria-labelledby="concepts-planned">
+            {plannedConcepts.map((c) => <li>{c.name}</li>)}
+          </ul>
+        </div>
+      )}
     </nav>
   )}
 
@@ -259,55 +264,54 @@ const anatomy = [
 </Base>
 
 <style>
-  /* 題と入口：見出しを短くした分、図像を小さくし、PC・スマートフォンとも最初の画面に次の節の頭が入る高さにする */
-  .hero { padding: var(--space-6) 0; border-bottom: 1px solid var(--rule); }
+  /* 題と入口：左に題・説明・入口（7）、右に窓辺の図（5）。図は右の基準線（ヘッダーのナビの右端）にそろえ、上下は文字の塊の中央に置く。
+     節の境目はヒーローの罫線ではなく、次の節の見出しの線で示す（線を二重にしない） */
+  .hero { padding: var(--space-6) 0 var(--space-7); }
   .hero__inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: center; }
-  @media (min-width: 48rem) { .hero__inner { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--space-6); } }
-  @media (min-width: 60rem) { .hero__inner { gap: var(--space-8); } }
+  @media (min-width: 48rem) { .hero__inner { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+  @media (min-width: 60rem) { .hero__inner { column-gap: var(--space-8); } }
   /* 大見出しは太さを据え置く（700。誌名と同じく擬似ボールドも従来どおり許す） */
   .hero__title { font-family: var(--font-serif); font-size: var(--fs-hero); font-weight: var(--fw-bold); font-synthesis-weight: auto; line-height: 1.35; letter-spacing: 0.06em; margin-bottom: var(--space-4); }
   /* 改行は <wbr> の位置だけ（読み上げの名前に空白を入れないため span で区切らない） */
   .hero__title, .home-policy__statement { word-break: keep-all; overflow-wrap: anywhere; }
   .hero__lead > span { display: inline-block; text-wrap: balance; }
   .hero__lead { margin: 0 0 var(--space-5); max-width: 36rem; font-size: var(--fs-md); line-height: 1.9; color: var(--ink-2); word-break: auto-phrase; }
-  /* 基本概念・基準を引く：区切り記号を使わず、名前の欄を並べる（名前の中の「・」と紛れないように） */
-  .home-concepts { margin-top: var(--space-5); }
-  .home-concepts__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
-  .home-concepts__title { font-size: var(--fs-md); }
-  .home-concepts__sub { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); letter-spacing: 0.02em; }
-  /* 挿絵リンク（図像＋名前）の札を並べる。札の幅は名前の長さで決め（短い名前は 9rem にそろえる）、行の余りは札で分け合う。
-     最後の行だけは余りを空けたままにする（::after）。字数の目安や画面幅の条件は使わない。
-     並びは文書の順のまま（詰め直さない。キーボードで移る順・読み上げの順と見た目をそろえる）。
-     一覧の幅より長い名前（文字を拡大した狭い画面）だけが、札の中で折り返す（横にはみ出さない） */
-  /* 行の間隔は gap ではなく札の下の余白でとる（::after だけが次の行に送られたとき、空の行の分の間隔を足さないため） */
-  .home-concepts__list { display: flex; flex-wrap: wrap; column-gap: var(--space-2); margin: var(--space-3) 0 calc(-1 * var(--space-2)); }
-  .home-concepts__list::after { content: ''; flex: 999 0 0; }
-  .home-concepts__list > li { display: flex; flex: 1 0 auto; min-width: min(9rem, 100%); max-width: 100%; margin-bottom: var(--space-2); }
-  .home-concepts__list .glyph-link { flex: 1; min-width: 0; font-size: var(--fs-sm); }
-  .home-concepts__text { display: flex; flex-direction: column; min-width: 0; word-break: auto-phrase; }
-  /* 代表的な基準・評価法の名前（辞書として引ける手がかり）。名前（中字・焦げ茶）より小さく細い補足：本文の太さと補助文字の色（7:1 以上） */
-  .home-concepts__labels, .home-concepts__state { font-size: var(--fs-xs); font-weight: var(--fw-regular); color: var(--ink-2); letter-spacing: 0.02em; line-height: 1.5; }
-  .home-concepts__labels { overflow-wrap: anywhere; }
-  .home-concepts__note { margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
-  /* 読者別の入口：広い画面では2枚の札を横に並べる。狭い画面では札にせず、「誰へ」と行き先を1行ずつ並べる（下の @media）。
-     スマートフォンでも題・説明・入口のあとに次の節の頭が最初の画面に入る高さにする（tests/quality/visual-quality.spec.ts） */
-  .audience { max-width: 36rem; margin: 0 0 var(--space-5); }
-  .audience__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
-  .audience__card { display: grid; align-content: start; gap: var(--space-1); padding: var(--space-3) var(--space-4); background: var(--paper-raised); border: 1px solid var(--rule); border-top: 3px solid var(--card-accent); border-radius: var(--radius); }
-  .audience__card--pro { --card-accent: var(--sage); }
-  .audience__card--public { --card-accent: var(--terracotta); }
-  .audience__who { margin: 0; font-weight: var(--fw-medium); font-size: var(--fs-base); }
-  .audience__desc { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); word-break: auto-phrase; text-wrap: pretty; }
-  .audience__links { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0 0; }
-  .audience__links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-3); color: var(--ink); font-weight: var(--fw-medium); font-size: var(--fs-sm); text-decoration: none; border: 1px solid var(--rule-strong); border-radius: 999px; background: var(--paper); }
-  .audience__links a:visited { color: var(--ink); }
-  .audience__links a:hover { border-color: var(--card-accent); background: var(--paper-sunk); }
-  .hero-search { max-width: 36rem; }
+  /* 読者別の入口：医療・介護職へ二つの行き先。札・枠・丸いボタンを重ねず、柱の色の線（基本概念・基準＝セージ、研究＝藍）と下向きの矢印（このページの節へ移る）で示す */
+  .audience { max-width: 36rem; }
+  .audience__who { margin-bottom: var(--space-2); }
+  /* 二つの行き先は、名前が一行に収まる幅（12rem）がとれるときだけ横に並べ、狭い画面では縦に積む（「基本概念・基準を／引く」と折らない） */
+  .audience__routes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0 var(--space-5); }
+  .audience__route { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 44px; padding: var(--space-2) 0; border-top: 2px solid var(--route); color: var(--ink); font-weight: var(--fw-medium); line-height: 1.45; text-decoration: none; word-break: auto-phrase; }
+  .audience__route:visited { color: var(--ink); }
+  .audience__route:hover { color: var(--link); }
+  .audience__route::after { content: '↓'; content: '↓' / ''; flex: none; color: var(--route); transition: transform .15s ease; }
+  .audience__route:hover::after { transform: translateY(2px); }
+  @media (prefers-reduced-motion: reduce) { .audience__route::after { transition: none; } }
+  .audience__route--reference { --route: var(--sage); }
+  .audience__route--evidence { --route: var(--indigo); }
+  /* 一般向けは補助：医療・介護職の入口の直後に、リンクにせず小さな文字と「準備中」の札だけを置く（独立したサイトを検討中。docs/design/site-definition.md） */
+  .audience__public { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  .audience__soon { font-size: var(--fs-xs); font-weight: var(--fw-regular); }
+  .hero-search { max-width: 36rem; margin-top: var(--space-5); }
   .hero-search__label { display: block; font-weight: var(--fw-medium); font-size: var(--fs-sm); margin-bottom: var(--space-2); }
   .hero-search__row { display: flex; gap: var(--space-2); }
   .hero-search__row input { flex: 1; width: 100%; min-width: 0; min-height: 48px; font-size: var(--fs-base); }
   .hero-search__scope { margin: var(--space-2) 0 0; font-size: var(--fs-xs); color: var(--ink-2); }
-  .hero__art { max-width: 22rem; justify-self: center; width: 100%; }
+  .hero__art { max-width: 22rem; justify-self: end; width: 100%; }
+  /* 基本概念・基準を引く：見出しは他の節と同じ形（柱の色の線と明朝）。札は .index-grid（global.css）で格子に並べる */
+  .home-concepts__sub { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); letter-spacing: 0.02em; }
+  .home-concepts__note { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  .home-concepts__list { margin-top: var(--space-3); }
+  .home-concepts__text { display: flex; flex-direction: column; min-width: 0; }
+  .home-concepts__name { word-break: auto-phrase; }
+  /* 代表的な基準・評価法の名前（辞書として引ける手がかり）。名前（16px・中字・焦げ茶）より小さく細い補足：13px・本文の太さ・補助文字の色（7:1 以上） */
+  .home-concepts__labels, .home-concepts__state { font-size: var(--fs-xs); font-weight: var(--fw-regular); color: var(--ink-2); letter-spacing: 0.02em; line-height: 1.5; }
+  .home-concepts__labels { overflow-wrap: anywhere; }
+  /* 目次を準備中の領域：札にせず、同じ列の位置に名前だけを補助文字の色で並べる（リンクではないことが形で分かるように） */
+  .home-concepts__planned { margin-top: var(--space-4); }
+  .home-concepts__planned-title { margin: 0 0 var(--space-1); font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--ink-2); letter-spacing: 0.04em; }
+  .home-concepts__planned-list { row-gap: 0; }
+  .home-concepts__planned-list > li { padding: var(--space-1) 0; font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.6; word-break: auto-phrase; }
   /* 狭い画面：図像を題の横に小さく置く。題は2行（ひらかれた／老年医学へ。） */
   @media (max-width: 47.99rem) {
     .hero { padding: var(--space-4) 0 var(--space-5); }
@@ -320,14 +324,9 @@ const anatomy = [
        切り出し：図の座標 x 160〜300・y 248〜365（全景と同じ 6:5。幅 480/140、左 -160/140、上 -248/140×400/480）。上端を窓と同じアーチにする */
     .hero__art { aspect-ratio: 6 / 5; overflow: hidden; border-radius: 999px 999px var(--radius) var(--radius); }
     .hero__art :global(.scene) { width: 342.86%; max-width: none; margin: -177.14% 0 0 -114.29%; }
-    .hero__lead { margin: var(--space-3) 0; font-size: var(--fs-base); line-height: 1.8; }
+    .hero__lead { margin: var(--space-3) 0 var(--space-4); font-size: var(--fs-base); line-height: 1.8; }
     .hero__lead > span { display: inline; }
-    .audience { margin: 0 0 var(--space-4); }
-    .audience__list { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
-    .audience__card { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-1) 0 var(--space-1) var(--space-3); background: none; border: 0; border-left: 3px solid var(--card-accent); border-radius: 0; }
-    .audience__who { font-size: var(--fs-sm); }
-    .audience__desc { display: none; }
-    .audience__links { margin: 0; gap: var(--space-1) var(--space-2); }
+    .hero-search { margin-top: var(--space-4); }
   }
   /* 入口から移る節：見出しが画面の上端に貼りつかないよう少し余白をとる */
   #concepts, #latest, #learn { scroll-margin-top: var(--space-4); }
@@ -373,7 +372,7 @@ const anatomy = [
   .home-persp__pending { color: var(--ink-2); }
 
   /* 読みもの：記事があるときは淡い灯りの面で特集を1本、ないときは予告の1行だけ（空の大きな箱を置かない） */
-  .home-learn { margin-top: var(--space-8); }
+  .home-learn { margin-top: var(--space-7); }
   .home-learn__head { border-top: 1px solid var(--rule); padding-top: var(--space-4); position: relative; }
   .home-learn__head::before { content: ''; position: absolute; top: -2px; left: 0; width: 3rem; height: 3px; background: var(--terracotta); }
   .home-learn__head h2 { font-family: var(--font-serif); font-size: var(--fs-lg); }
@@ -388,7 +387,7 @@ const anatomy = [
   .home-learn__all { margin: var(--space-3) 0 0; font-size: var(--fs-sm); }
 
   /* 理念と編集方針：標語はここと理念のページに置く（ヘッダー・題・フッターでは繰り返さない） */
-  .home-policy { margin-top: var(--space-8); }
+  .home-policy { margin-top: var(--space-7); }
   .home-policy__inner { border-top: 1px solid var(--rule); padding-top: var(--space-5); }
   .home-policy__inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
   @media (min-width: 60rem) { .home-policy__inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-8); } }

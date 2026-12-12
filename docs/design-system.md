@@ -26,6 +26,7 @@
 - 書体：Webフォントを読み込まない（外部依存・表示遅延を避ける）。見出しは明朝系、本文はゴシック系のシステムフォント。Android・Linux の実名（`Noto Serif CJK JP` 等）も並べる。
 - 文字：rem 基準（利用者の文字拡大に追従）。13px（`--fs-xs`）を下限とし、文の補足は 14px（`--fs-sm`）以上、13px の文字は `--ink-2` 以上の濃さ。本文 1rem・行間 1.85・字間 0.02em、見出しは `palt`、一般向け記事本文は 1.0625rem・行間 1.9、読み幅 38rem（約36〜40字）。
 - 操作部品の最小高 44px。フォーカスは 3px の輪郭線。
+- 配置（2026-12-12）：左右の基準線は `.wrap` の内側、文の読み幅は 46rem（説明・注記）と 38rem（一般向けの本文、`--measure`）の2つ。名前を並べる索引は `.index-grid`（列の上限 `--index-cols`・最小幅 `--index-min`・間隔 `--index-gap`）、トップの節の間は `--space-7`、節の見出しは `.section-head`。規則と数値の根拠は direction.md §5「配置の規則」。
 
 ## 状態の表示（色だけに頼らず文言を必ず併記）
 | 表示 | 用途 |
@@ -45,6 +46,7 @@
 - 検索の索引は公開データだけ。新しい種類を足すときは `scripts/verify-public-build.ts` の検査も足す。
 - 日本語の題の改行位置は `<wbr>` と `word-break: keep-all` で決める（`<span>` で分けると読み上げ名に空白が入る）。
 - それ以外の見出し（h1〜h4）とヒーローの説明文は `word-break: auto-phrase`（対応ブラウザだけ。語の途中で折り返さない）。説明文の各文は `text-wrap: balance` で行の長さをそろえる（2026-12-04）。
+- 読者別の入口（2026-12-12）：医療・介護職へ二つの行き先（柱の色の線と下向きの矢印。札・枠・丸いボタンにしない）と、一般向けの「準備中」の1行（リンクなし）。「基本概念・基準を引く」は `.index-grid` の札（PC 4列）と、リンクにしない「目次を準備中の領域」の行。単体の幅の試験は画面品質試験の「home concept grid keeps equal columns, aligned rows and starts, document order, and full names」（320〜1440px を 4px ごと、文字200%）。
 
 ## 長い語・数値
 - `overflow-wrap: anywhere` と `line-break: strict` で、長い医学用語・DOI・URL でも横スクロールさせない。
