@@ -22,7 +22,7 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
   <div class="wrap">
     <Breadcrumbs items={crumbs} />
     <header class="page-head">
-      <p class="kicker kicker--pro">定義・基準・評価方法<span class="kicker__en" lang="en" aria-hidden="true">Reference</span></p>
+      <p class="kicker kicker--pro">定義・基準・評価方法</p>
       <h1>基本概念・基準</h1>
       <p class="page-head__lead">
         定義、基準（診断基準・分類など）、評価方法を、一つの問いごとに一ページで扱います。基準は版ごとにページを分け、新しい版と旧版を行き来できるようにします。
@@ -32,8 +32,8 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
     </header>
 
     <nav class="ref-jump" aria-label="領域へ移動">
-      <ul class="plain-list">
-        {active.map(({ cluster }) => <li><a href={`#${cluster.id}`}><ThemeGlyph name={cluster.id} /><span class="ref-jump__name">{cluster.name}</span></a></li>)}
+      <ul class="plain-list index-grid ref-jump__list">
+        {active.map(({ cluster }) => <li><a class="glyph-link" href={`#${cluster.id}`}><ThemeGlyph name={cluster.id} /><span class="ref-jump__name">{cluster.name}</span></a></li>)}
       </ul>
     </nav>
 
@@ -86,13 +86,12 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
 <style>
   .ref-index__state { margin: var(--space-3) 0 0; color: var(--ink-2); font-size: var(--fs-sm); max-width: 46rem; }
   .ref-jump { margin-top: var(--space-5); }
-  .ref-jump ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
-  @media (min-width: 48rem) { .ref-jump ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  /* 6列では「高齢者総合機能評価」が一つの欄に収まらず語の途中で切れるため、広い画面でも4列まで */
-  @media (min-width: 72rem) { .ref-jump ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-  .ref-jump a { display: flex; align-items: center; gap: var(--space-2); min-height: 52px; padding: var(--space-2) var(--space-3); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--radius); color: var(--ink); text-decoration: none; font-weight: var(--fw-medium); font-size: var(--fs-sm); line-height: 1.4; }
-  .ref-jump a:hover { border-color: var(--sage); }
-  .ref-jump .glyph { flex: none; width: 1.75rem; height: 1.75rem; }
+  /* トップの「基本概念・基準を引く」と同じ格子（.index-grid）と挿絵リンク。移動のための目次なので名前だけを 14px で並べ、狭い画面でも2列にして縦に長くしない。
+     列の上限は画面幅で 2→3→4（6列では「高齢者総合機能評価」が一つの欄に収まらない）。文字を拡大して1列が 8.75rem より狭くなるときは列を減らす */
+  .ref-jump__list { --index-min: 8.75rem; --index-cols: 2; }
+  @media (min-width: 48rem) { .ref-jump__list { --index-cols: 3; } }
+  @media (min-width: 72rem) { .ref-jump__list { --index-cols: 4; } }
+  .ref-jump .glyph-link { font-size: var(--fs-sm); }
   /* 名前が2行になるとき、語の途中で切らない */
   .ref-jump__name { text-wrap: balance; }
   @supports (word-break: auto-phrase) { .ref-jump__name { word-break: auto-phrase; } }

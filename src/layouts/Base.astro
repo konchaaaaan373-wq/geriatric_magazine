@@ -27,12 +27,13 @@ const meta = snapshot().meta;
 const fullTitle = section === 'home' ? '老年医学マガジン' : `${title}｜老年医学マガジン`;
 const canonical = absoluteUrl(canonicalPath ?? Astro.url.pathname);
 // 三本柱（Reference / Evidence / Perspective）を先頭に置く。狭い画面では短い名前にし、5項目までは1段（語の途中で折り返さず、足りなければ項目ごとに折り返す）、6項目以上は3列
-// 読み上げは項目の名前（label）だけ。短い名前と英語などの補足は装飾として aria-hidden にし、二重に読まれないようにする（2026-12-11）
+// 読み上げは項目の名前（label）だけ。短い名前と補足は装飾として aria-hidden にし、二重に読まれないようにする（2026-12-11）。
+// 補足は読者を示すもの（読みもの＝一般向け）だけ。日本語の名前をなぞる英語（Reference・Evidence）は添えない（2026-12-12 本人の要望：無意味な英語表記を除く）
 // 短い名前が名前と同じ項目は短い名前の要素を作らない（文字列として「最新研究最新研究」と重ならないように）
 const nav = [
-  { href: '/reference/', label: '基本概念・基準', short: '基準', key: 'reference', hint: 'Reference' },
-  { href: '/evidence/', label: '最新研究', short: '最新研究', key: 'evidence', hint: 'Evidence' },
-  { href: '/perspectives/', label: '論説', short: '論説', key: 'perspectives', hint: 'Perspective' },
+  { href: '/reference/', label: '基本概念・基準', short: '基準', key: 'reference', hint: '' },
+  { href: '/evidence/', label: '最新研究', short: '最新研究', key: 'evidence', hint: '' },
+  { href: '/perspectives/', label: '論説', short: '論説', key: 'perspectives', hint: '' },
   { href: '/learn/', label: '読みもの', short: '読みもの', key: 'learn', hint: '一般向け' },
   { href: '/topics/', label: 'テーマ', short: 'テーマ', key: 'topics', hint: '' },
   { href: '/about/', label: '理念と方法', short: '理念', key: 'about', hint: '' },
@@ -110,7 +111,7 @@ const ICON_VERSION = '20261212';
             {nav.map((n) => (
               <li>
                 <a href={n.href} aria-label={n.label} aria-current={section === n.key ? 'page' : undefined}>
-                  <span class:list={['nav__label', { 'nav__label--keep': n.short === n.label }]}>{n.label}</span>{n.short !== n.label && <span class="nav__short" aria-hidden="true">{n.short}</span>}{n.hint && <span class="nav__hint" aria-hidden="true" lang={/^[A-Za-z]/.test(n.hint) ? 'en' : undefined}>{n.hint}</span>}
+                  <span class:list={['nav__label', { 'nav__label--keep': n.short === n.label }]}>{n.label}</span>{n.short !== n.label && <span class="nav__short" aria-hidden="true">{n.short}</span>}{n.hint && <span class="nav__hint" aria-hidden="true">{n.hint}</span>}
                 </a>
               </li>
             ))}
