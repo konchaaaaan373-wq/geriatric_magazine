@@ -33,7 +33,6 @@
   --m-sky: #f3e9d9;
   --m-sun: #f2d3b0;
   --m-sun-ring: #e2a877;
-  --m-ring-edge: var(--m-sun-ring);  /* 陽の年輪の最外周（外形）。昼は内側の輪と同じ色 */
   --m-hill-far: #cdd6bb;
   --m-hill-near: #a7b998;
   --m-path: #ecdcc3;
@@ -146,7 +145,7 @@
     --m-sky: #2a231d;
     --m-sun: #b77a45;         /* 夜は灯りの色（暗い穴に見えないように） */
     --m-sun-ring: #d39a5e;
-    --m-ring-edge: #f2e2c6;   /* 夜は最外周だけ温かいオフホワイトにして外形と年輪を分ける（同じ色の同心円だと的に見える） */
+    --m-ring-edge: #f2e2c6;   /* 陽の年輪の最外周（外形）。夜だけ温かいオフホワイトにして年輪と分ける（同じ色の同心円だと的に見える）。昼は定義せず、部品が内側の輪の色（--m-sun-ring）に戻す */
     --m-hill-far: #353b30;
     --m-hill-near: #434e3d;
     --m-path: #3b3229;

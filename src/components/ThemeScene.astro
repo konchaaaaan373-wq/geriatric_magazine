@@ -203,7 +203,7 @@ const clipId = `ts-clip-${name}`;
   .tscene { display: block; width: 100%; height: auto; }
   .sky { fill: var(--m-sky); }
   .ring { fill: none; stroke: var(--m-sun-ring); stroke-width: 1.2; opacity: .55; }
-  .ring--edge { stroke: var(--m-ring-edge); }
+  .ring--edge { stroke: var(--m-ring-edge, var(--m-sun-ring)); } /* 昼は --m-ring-edge がなく、この要素の --m-sun-ring に従う（内側の輪と同じ色） */
   .sun { fill: var(--m-sun); }
   /* 夜の年輪はトップの図像（HeroScene）と同じ考え方：最外周は外形として明るく少し太く、内側は少し細く、陽と木の葉の輪は少し控えめに。画面だけに当てる */
   @media screen and (prefers-color-scheme: dark) {
