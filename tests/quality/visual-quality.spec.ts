@@ -122,43 +122,68 @@ for (const width of [320, 360, 390]) {
   });
 }
 
-// トップの「基本概念・基準を引く」（2026-12-06）：名前は一行（一覧の幅より長い名前だけが欄の中で折り返す）。
-// 並びは文書の順のまま（見た目・キーボード・読み上げで同じ）。欄は一覧から、札（このサイトの重点）は画面からはみ出さない。
-// 幅は 320〜1440px を 4px ごとに見る（主な幅の4つだけでは、欄の数が変わる境目の 360px 前後の折り返しを見逃した）
-test('home concept names stay on one line, in document order, inside the list', async ({ page }) => {
+// トップの「基本概念・基準を引く」（2026-12-12 再設計。以前の「名前は一行」の方針は、整列・読みやすさ・増やせることを優先して改めた）：
+// 札は格子に並べる。列の幅・行の上端と高さ・図像と名前と基準の名前の位置がそろい、最後の行も伸びない。並びは文書の順のまま（見た目・キーボード・読み上げで同じ）。
+// 名前は省略・切り捨てをせず、小さくしすぎない（名前 16px・基準の名前 13px 以上）。長い名前は欄の中で折り返してよいが、欄からも画面からもはみ出さない。
+// 目次を準備中の領域はリンクにせず、札の列と同じ位置に名前だけを並べる。
+// 幅は 320〜1440px を 4px ごとに見る（列の数が変わる境目を見逃さない）。列の数の決定（PC 4列・中間 3列・タブレット 2列・スマートフォン 1列）もここで固定する
+test('home concept grid keeps equal columns, aligned rows and starts, document order, and full names', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  const inspect = () => page.locator('.home-concepts__list').evaluate((list) => {
+  const inspect = () => page.locator('.home-concepts').evaluate((section) => {
+    const list = section.querySelector('.home-concepts__list')!;
     const lr = list.getBoundingClientRect();
     const vw = document.documentElement.clientWidth;
+    const px = (n: number) => Math.round(n);
     const items = [...list.children].map((li, i) => {
-      const name = li.querySelector('.home-concepts__name')!;
-      // 名前は flex の子（ブロック）なので、文字の範囲（Range）の行の数で数える
-      const r = document.createRange(); r.selectNodeContents(name);
-      const lines = new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size;
-      const b = li.getBoundingClientRect();
-      return { i, name: name.textContent ?? '', lines, top: Math.round(b.top), left: b.left, right: b.right };
+      const name = li.querySelector('.home-concepts__name') as HTMLElement;
+      const labels = li.querySelector('.home-concepts__labels') as HTMLElement | null;
+      const glyph = li.querySelector('svg.glyph')!;
+      const b = li.getBoundingClientRect(); const n = name.getBoundingClientRect(); const g = glyph.getBoundingClientRect();
+      const cut = (e: HTMLElement) => e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).textOverflow === 'ellipsis' || getComputedStyle(e).webkitLineClamp !== 'none';
+      return {
+        i, name: name.textContent ?? '', top: px(b.top), left: px(b.left), right: b.right, width: px(b.width), height: px(b.height),
+        glyphX: px(g.left - b.left), nameX: px(n.left - b.left), nameY: px(n.top - b.top),
+        labelsX: labels ? px(labels.getBoundingClientRect().left - b.left) : null,
+        cut: cut(name) || (labels ? cut(labels) : false),
+        small: parseFloat(getComputedStyle(name).fontSize) < 16 || (labels ? parseFloat(getComputedStyle(labels).fontSize) < 13 : false),
+      };
     });
     const visual = [...items].sort((a, b) => a.top - b.top || a.left - b.left).map((x) => x.i);
+    const columns = [...new Set(items.map((x) => x.left))].sort((a, b) => a - b);
+    const rows = new Map<number, typeof items>();
+    for (const x of items) rows.set(x.top, [...(rows.get(x.top) ?? []), x]);
+    const spread = (a: number[]) => Math.max(...a) - Math.min(...a);
+    const planned = [...section.querySelectorAll('.home-concepts__planned-list > li')].map((li) => px(li.getBoundingClientRect().left));
     const badges = [...document.querySelectorAll('.anatomy__badge')].map((e) => e.getBoundingClientRect().right);
     return {
-      wrapped: items.filter((x) => x.lines > 1).map((x) => x.name),
+      columns: columns.length,
+      unequalWidths: spread(items.map((x) => x.width)) > 1,
+      raggedRows: [...rows.values()].some((r) => spread(r.map((x) => x.height)) > 1),
+      unalignedStarts: spread(items.map((x) => x.glyphX)) > 1 || spread(items.map((x) => x.nameX)) > 1 || spread(items.map((x) => x.nameY)) > 1
+        || items.some((x) => x.labelsX !== null && Math.abs(x.labelsX - x.nameX) > 1),
       outOfOrder: visual.some((v, k) => v !== k),
       overflow: items.filter((x) => x.right > lr.right + 0.5 || x.left < lr.left - 0.5).map((x) => x.name),
+      cut: items.filter((x) => x.cut).map((x) => x.name),
+      small: items.filter((x) => x.small).map((x) => x.name),
+      plannedOffGrid: planned.filter((x) => !columns.some((c) => Math.abs(c - x) <= 1)).length,
+      plannedLinks: section.querySelectorAll('.home-concepts__planned a').length,
       badgeOverflow: badges.some((r) => r > vw + 0.5),
     };
   });
+  const ok = { unequalWidths: false, raggedRows: false, unalignedStarts: false, outOfOrder: false, overflow: [], cut: [], small: [], plannedOffGrid: 0, plannedLinks: 0, badgeOverflow: false };
   for (let width = 320; width <= 1440; width += 4) {
     await page.setViewportSize({ width, height: 844 });
-    const r = await inspect();
-    expect(r, `${width}px`).toEqual({ wrapped: [], outOfOrder: false, overflow: [], badgeOverflow: false });
+    const { columns, ...r } = await inspect();
+    expect(r, `${width}px`).toEqual(ok);
+    if ([390, 768, 1024, 1440].includes(width)) expect(columns, `columns at ${width}px`).toBe({ 390: 1, 768: 2, 1024: 3, 1440: 4 }[width]);
   }
-  // 文字を200%に拡大：一覧の幅より長い名前は折り返してよいが、順と、はみ出さないことは同じ
+  // 文字を200%に拡大：列が減るだけで、整列・順・はみ出さないことは同じ
   await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
   for (const width of [320, 360, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 });
-    const r = await inspect();
-    expect({ outOfOrder: r.outOfOrder, overflow: r.overflow, badgeOverflow: r.badgeOverflow }, `${width}px, text 200%`).toEqual({ outOfOrder: false, overflow: [], badgeOverflow: false });
+    const { columns: _columns, ...r } = await inspect();
+    expect(r, `${width}px, text 200%`).toEqual(ok);
   }
 });
 
@@ -295,8 +320,8 @@ test('public empty screens remove nonfunctional filters and repeated states', as
   await expect(page.getByRole('search')).toHaveCount(0);
   await expect(page.getByText('公開中の研究はまだありません。')).toBeVisible();
   // ヒーローは題と説明だけ（ナビと同じ行き先のリンクを重ねない。次の行動は直後の「基本概念・基準を引く」。公開方針は理念の節で一度だけ）
-  // 2026-12-11：題の直下に読者別の入口（このページの節へのリンクだけ）を置く
-  expect(await page.locator('.hero a').evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(['#concepts', '#latest', '#learn']);
+  // 2026-12-11：題の直下に読者別の入口（このページの節へのリンクだけ）を置く。2026-12-12：一般向けはリンクを置かず「準備中」とだけ示す
+  expect(await page.locator('.hero a').evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(['#concepts', '#latest']);
   await expect(page.getByText('監修者が原典と照合して承認したものだけを公開します。')).toHaveCount(1);
   // 公開0件：検索欄・検索への導線は出さない。題の直後の「基本概念・基準を引く」から基準の領域（目次の該当箇所）へたどれる。未承認ページへのリンクはない。制作の予定は書かない
   await expect(page.locator('.header-search')).toHaveCount(0);
@@ -306,9 +331,9 @@ test('public empty screens remove nonfunctional filters and repeated states', as
   // 認知症・MCI は目次がある（2026-12-05）。本文は未公開なので、目次の該当箇所へ移り、ページの見出しはリンクにしない
   const concepts = page.getByRole('navigation', { name: /^基本概念・基準を引く/ });
   await expect(concepts.getByRole('link', { name: /^認知症・MCI/ })).toHaveAttribute('href', '/reference/#dementia');
-  // 目次のまだない領域（骨粗鬆症）も名前で引け、状態だけを添えて目次の該当箇所へ移る（制作の予定は書かない）
-  await expect(concepts.getByRole('link', { name: /^骨粗鬆症/ })).toHaveAttribute('href', '/reference/#osteoporosis');
-  await expect(concepts.getByRole('link', { name: /^骨粗鬆症/ })).toContainText('目次は準備中');
+  // 目次のまだない領域（骨粗鬆症）も名前は出すが、リンクにはしない（たどった先に読めるものがない。2026-12-12）。制作の予定は書かない
+  await expect(concepts.getByRole('list', { name: '目次を準備中の領域' }).getByRole('listitem').filter({ hasText: /^骨粗鬆症$/ })).toHaveCount(1);
+  await expect(concepts.getByRole('link', { name: /^骨粗鬆症/ })).toHaveCount(0);
   await page.goto('/reference/#dementia');
   const dementia = page.locator('#dementia');
   await expect(dementia).toContainText('認知症・MCI');
@@ -441,31 +466,40 @@ test('perspective specimen: statement kinds are labelled and the editorial bylin
   await expect(page).toHaveURL(/#ref-1$/);
 });
 
-// 2026-12-11 本人の要望：読者別の入口・辞書としてのラベル・RSS・装飾の読み上げ・テーマの露出
+// 2026-12-11 本人の要望：読者別の入口・辞書としてのラベル・RSS・装飾の読み上げ・テーマの露出。
+// 2026-12-12 再設計：入口は医療・介護職へ二つの行き先（札・ボタンにしない）。一般向けはリンクのない「準備中」の1行（読みもののページは残す）
 test('home: audience entries move to their sections, concepts carry criteria names, and RSS is linked', async ({ page, request }) => {
   await page.goto('/');
-  const audience = page.getByRole('navigation', { name: '読者別の入口' });
-  await expect(audience.getByText('医療・介護職の方へ')).toBeVisible();
-  await expect(audience.getByText('ご本人・ご家族の方へ')).toBeVisible();
-  await audience.getByRole('link', { name: '読みもの' }).click();
-  await expect(page).toHaveURL(/#learn$/);
-  await expect(page.getByRole('heading', { level: 2, name: '読みもの' })).toBeInViewport();
-  await audience.getByRole('link', { name: '最新研究' }).click();
+  const audience = page.getByRole('navigation', { name: '医療・介護職の方へ' });
+  await expect(audience.getByRole('link')).toHaveCount(2);
+  await audience.getByRole('link', { name: '最新研究を読む' }).click();
+  await expect(page).toHaveURL(/#latest$/);
   await expect(page.getByRole('heading', { level: 2, name: '最新研究' })).toBeInViewport();
+  await audience.getByRole('link', { name: '基本概念・基準を引く' }).click();
+  await expect(page).toHaveURL(/#concepts$/);
+  await expect(page.getByRole('heading', { level: 2, name: '基本概念・基準を引く' })).toBeInViewport();
+  // 札や丸いボタンの枠を重ねない（入口のリンクに面・四方の枠がない）
+  for (const a of await audience.getByRole('link').all()) {
+    expect(await a.evaluate((e) => { const cs = getComputedStyle(e); return [cs.backgroundColor, cs.borderLeftWidth, cs.borderBottomWidth]; })).toEqual(['rgba(0, 0, 0, 0)', '0px', '0px']);
+  }
+  // 一般向け：リンクも働かないボタンも置かず、「準備中」とだけ示す。読みもののページと URL は残す
+  const publicLine = page.locator('.audience__public');
+  await expect(publicLine).toHaveText(/^ご本人・ご家族の方へ\s*、?\s*準備中$/);
+  await expect(publicLine.locator('a, button')).toHaveCount(0);
+  expect((await request.get('/learn/')).status()).toBe(200);
   // 辞書：領域名に代表的な基準・評価法の名前を添える。表記は「摂食嚥下」に統一
   const concepts = page.getByRole('navigation', { name: /^基本概念・基準を引く/ });
   await expect(concepts.getByRole('link', { name: /^サルコペニア/ })).toContainText('AWGS 2025・EWGSOP2');
   await expect(concepts.getByRole('link', { name: /^せん妄/ })).toContainText('CAM・4AT');
   await expect(concepts.getByRole('link', { name: /^摂食嚥下/ })).toHaveAttribute('href', /^\/reference\/(#dysphagia|dysphagia\/)$/);
   await expect(page.getByText(/(^|[^食])嚥下障害/)).toHaveCount(0);
-  // 重要領域（目次は準備中）と、フレイルの領域で扱う社会的フレイル
-  // 準備中の領域は名前と状態だけ（基準・評価法の名前を添えない）。読み上げでは名前・基準の名前・状態を「、」で区切る
-  for (const name of [/^診療の枠組み（5Ms・ICOPE）\s*、\s*目次は準備中$/, /^アドバンス・ケア・プランニング\s*、\s*目次は準備中$/, /^排泄障害（尿失禁・便秘）\s*、\s*目次は準備中$/, /^感覚器（難聴・視力低下）\s*、\s*目次は準備中$/]) {
-    const link = concepts.getByRole('link', { name });
-    await expect(link).toHaveCount(1);
-    await expect(link.locator('.home-concepts__labels')).toHaveCount(0);
-    await expect(link.locator('svg circle')).not.toHaveCount(3); // 輪だけの図像（円3つ）ではない
+  // 目次を準備中の領域は、引ける領域の札と分け、名前だけをリンクにせず並べる（基準・評価法の名前・図像・状態の札を添えない）
+  const planned = concepts.getByRole('list', { name: '目次を準備中の領域' });
+  for (const name of ['診療の枠組み（5Ms・ICOPE）', 'アドバンス・ケア・プランニング', '排泄障害（尿失禁・便秘）', '感覚器（難聴・視力低下）']) {
+    await expect(planned.getByRole('listitem').filter({ hasText: new RegExp(`^${name.replace(/[()（）・]/g, '.')}$`) })).toHaveCount(1);
+    await expect(concepts.getByRole('link', { name: new RegExp(`^${name.replace(/[()（）・]/g, '.')}`) })).toHaveCount(0);
   }
+  await expect(planned.locator('a, svg, .home-concepts__labels')).toHaveCount(0);
   await expect(concepts.getByRole('link', { name: /^サルコペニア\s*、\s*AWGS 2025・EWGSOP2(\s*、|$)/ })).toHaveCount(1);
   await expect(concepts.getByRole('link', { name: /^社会的フレイル/ })).toHaveAttribute('href', /^\/reference\/(#frailty|frailty\/physical-social-cognitive\/)$/);
   // テーマの索引は、研究か読みもののあるテーマだけ（公開0件のあいだは出さない）
@@ -477,9 +511,10 @@ test('home: audience entries move to their sections, concepts carry criteria nam
   const feed = await request.get('/feed.xml');
   expect(feed.status()).toBe(200);
   expect(await feed.text()).toMatch(/^<\?xml[\s\S]*<rss version="2\.0"[\s\S]*<channel>/);
-  // 装飾の英語ラベル・短い名前は読み上げない（「最新研究最新研究Evidence」と重ならない）
+  // 補足・短い名前は読み上げない（「最新研究最新研究」と重ならない）。日本語の名前をなぞる英語（Reference・Evidence）は添えない（2026-12-12）
   const nav = page.getByRole('navigation', { name: '主要' });
   for (const el of await nav.locator('.nav__hint, .nav__short').all()) await expect(el).toHaveAttribute('aria-hidden', 'true');
+  expect(await nav.locator('.nav__hint').allTextContents()).toEqual(['一般向け']);
   await expect(nav.getByRole('link', { name: '最新研究', exact: true })).toHaveCount(1);
   expect(await nav.getByRole('link', { name: '最新研究', exact: true }).evaluate((a) => a.querySelectorAll('.nav__short').length)).toBe(0);
 });
