@@ -53,7 +53,8 @@ const COLS = ['研究', '研究デザイン', '対象者数', '追跡期間', '�
 </div>
 <style>
   .compare { margin-top: var(--space-4); }
-  .compare__title { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--ink-2); }
+  /* 見出しは続く説明（14px・補助文字の色）より一段大きく本文の色にする。太さだけで見分けさせない（direction.md §3） */
+  .compare__title { font-size: var(--fs-base); font-weight: var(--fw-medium); }
   .compare__note { margin: var(--space-1) 0 var(--space-3); font-size: var(--fs-sm); color: var(--ink-2); max-width: 46rem; }
   .compare__scroll { overflow-x: auto; border-top: 1px solid var(--rule-strong); }
   .compare__table { width: 100%; min-width: 44rem; font-size: var(--fs-sm); }

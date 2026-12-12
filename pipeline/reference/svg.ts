@@ -8,6 +8,9 @@ import { STATE_LABEL, type FigureTable, type TableCell } from './figure-table.ts
 const W = 1200;
 const PAD = 40;
 const FONT = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic",Meiryo,sans-serif';
+/** 図の文字の太さ（docs/design/direction.md §3「文字の太さ」の4段に合わせる）。
+ *  HTML の表（FigureTableView）と同じ役割に同じ太さを使い、太字（700）は使わない：図の題は 600、列見出し・群の見出し・状態・強調の値は 500 */
+export const FW = { medium: '500', semibold: '600' } as const;
 const C = { ink: '#1b1b1b', sub: '#4d4d4d', rule: '#c9c6bd', head: '#efece4', changed: '#fff1cc', paper: '#ffffff', accent: '#7a4a00', muted: '#6b6b6b' };
 
 export function escapeXml(s: string): string {
@@ -82,14 +85,14 @@ export function figureSvg(t: FigureTable, opt: SvgOptions = {}): string {
     `<text x="${x.toFixed(1)}" y="${yy.toFixed(1)}" font-size="${size}"${attrs}>${escapeXml(s)}</text>`;
 
   // 見出し
-  for (const l of wrap(t.title, W - PAD * 2, 26)) { y += lh(26); parts.push(text(PAD, y, l, 26, ' font-weight="700"')); }
+  for (const l of wrap(t.title, W - PAD * 2, 26)) { y += lh(26); parts.push(text(PAD, y, l, 26, ` font-weight="${FW.semibold}"`)); }
   for (const l of wrap(t.caption, W - PAD * 2, 16)) { y += lh(16); parts.push(text(PAD, y, l, 16, ` fill="${C.sub}"`)); }
   y += 18;
 
   type Line = { s: string; size: number; weight?: string | undefined; fill?: string | undefined };
   const cellLines = (c: TableCell, w: number, isHeader: boolean): Line[] => {
     const out: Line[] = [];
-    if (c.state && c.state !== 'none' && c.state !== 'same' && c.state !== 'unavailable') out.push({ s: `［${STATE_LABEL[c.state]}］`, size: small, weight: '700', fill: C.accent });
+    if (c.state && c.state !== 'none' && c.state !== 'same' && c.state !== 'unavailable') out.push({ s: `［${STATE_LABEL[c.state]}］`, size: small, weight: FW.medium, fill: C.accent });
     c.lines.forEach((line, i) => {
       let s = line;
       if (i === 0 && c.sourceKey && t.kind === 'criteria' && !isHeader) {
@@ -99,7 +102,7 @@ export function figureSvg(t: FigureTable, opt: SvgOptions = {}): string {
       const strong = (c.emphasis && (t.kind === 'comparison' || i === 0)) || (isHeader && i === 0);
       const size = strong || i === 0 ? body : small;
       for (const w2 of wrap(s, w - cellPadX * 2, size)) {
-        out.push({ s: w2, size, weight: strong ? '700' : undefined, fill: c.state === 'unavailable' ? C.muted : i === 0 ? C.ink : C.sub });
+        out.push({ s: w2, size, weight: strong ? FW.medium : undefined, fill: c.state === 'unavailable' ? C.muted : i === 0 ? C.ink : C.sub });
       }
     });
     return out;
@@ -108,12 +111,12 @@ export function figureSvg(t: FigureTable, opt: SvgOptions = {}): string {
     Math.max(...cells.map((ls) => ls.reduce((a, l) => a + lh(l.size), 0))) + cellPadY * 2;
 
   // 列見出し
-  const headCells = [t.rowHeader, ...t.columns].map((h, i) => wrap(h, cols[i]!.w - cellPadX * 2, small).map((s) => ({ s, size: small, weight: '700' })));
+  const headCells = [t.rowHeader, ...t.columns].map((h, i) => wrap(h, cols[i]!.w - cellPadX * 2, small).map((s) => ({ s, size: small, weight: FW.medium })));
   const hh = rowHeight(headCells);
   parts.push(`<rect x="${PAD}" y="${y}" width="${W - PAD * 2}" height="${hh}" fill="${C.head}"/>`);
   headCells.forEach((ls, i) => {
     let yy = y + cellPadY;
-    for (const l of ls) { yy += lh(l.size); parts.push(text(cols[i]!.x + cellPadX, yy - 4, l.s, l.size, ' font-weight="700"')); }
+    for (const l of ls) { yy += lh(l.size); parts.push(text(cols[i]!.x + cellPadX, yy - 4, l.s, l.size, ` font-weight="${FW.medium}"`)); }
   });
   y += hh;
   parts.push(`<line x1="${PAD}" y1="${y}" x2="${W - PAD}" y2="${y}" stroke="${C.ink}" stroke-width="1.5"/>`);
@@ -122,7 +125,7 @@ export function figureSvg(t: FigureTable, opt: SvgOptions = {}): string {
     // 群の見出し（役割）
     const gh = lh(small) + 10;
     parts.push(`<rect x="${PAD}" y="${y}" width="${W - PAD * 2}" height="${gh}" fill="${C.paper}"/>`);
-    parts.push(text(PAD + cellPadX, y + gh - 9, g.label, small, ` font-weight="700" fill="${C.sub}"`));
+    parts.push(text(PAD + cellPadX, y + gh - 9, g.label, small, ` font-weight="${FW.medium}" fill="${C.sub}"`));
     y += gh;
     parts.push(`<line x1="${PAD}" y1="${y}" x2="${W - PAD}" y2="${y}" stroke="${C.rule}"/>`);
     for (const r of g.rows) {

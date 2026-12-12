@@ -222,14 +222,18 @@ test(`links are glyph links, arrows or title lines, and underlined only in runni
 // 文字の太さは4段（docs/design/direction.md §3「文字の太さ」、2026-12-12）。あらゆる要素を太字にしない：
 // 700 はトップの大見出しと誌名だけ、600 は見出し（h1〜h4）・本文の強調（strong・b）・図表の題などの決めた部品だけ。
 // 太い字形のない環境で擬似ボールドにしない（font-synthesis-weight: none）。許すのは強調と、太さを据え置いた大見出し・誌名だけ。
-// 読ませる文字は 13px 以上（誌名の英語表記は誌名の一部として据え置く）
+// 読ませる文字は 13px 以上（誌名の英語表記は誌名の一部として据え置く）。
+// 見出しは、すぐ後の文字と大きさ・色・書体のどれかで見分けられること（太さは数えない：中字・太字の字形がない環境では本文の太さで描かれる）。
+// 内部ページ（試作版だけ）も同じ規則。太さの見本（.sp-weights）と見本の題・指標の数値は、見本・数値として 600/700 を許す
 test(`font weights stay on the four-step scale and avoid synthetic bold (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
-  for (const p of [...pages, '/about/', '/methods/', '/issues/', ...(specimen ? ['/issues/2026-11/'] : [])]) {
+  const problems: string[] = []; // 全ページ分を集めてから判定する
+  const internal = specimen ? ['/internal/', '/internal/design/', '/internal/quality/', '/internal/sources/'] : [];
+  for (const p of [...pages, '/about/', '/corrections/', '/methods/', '/issues/', ...(specimen ? ['/issues/2026-11/'] : []), ...internal]) {
     await page.goto(p);
     if (p.includes('?q=')) await page.waitForFunction(() => /「/.test(document.getElementById('s-status')?.textContent ?? ''));
     const bad = await page.evaluate(() => {
-      const bold = '.hero__title, .masthead__name, .site-footer__name';
-      const semibold = 'h1, h2, h3, h4, strong, b, .ftable__title, .publication-empty__title, .statement';
+      const bold = '.hero__title, .masthead__name, .site-footer__name, .sp-weights__bold';
+      const semibold = 'h1, h2, h3, h4, strong, b, .ftable__title, .publication-empty__title, .statement, .kpis dd, .sp-2xl, .sp-xl, .sp-weights__semibold';
       const out: string[] = [];
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       const seen = new Set<Element>();
@@ -247,10 +251,29 @@ test(`font weights stay on the four-step scale and avoid synthetic bold (${speci
         if (cs.fontSynthesisWeight !== 'none' && !el.closest(`strong, b, ${bold}`)) out.push(`擬似ボールドを許可：${label}`);
         if (parseFloat(cs.fontSize) < 13 && !el.closest('.masthead__tag, .cite, sup')) out.push(`${cs.fontSize}：${label}`);
       }
+      // 見出しとすぐ後の文字のまとまり：大きさ（1px 未満の差は同じとみなす）・色・書体のどれも同じなら、太さでしか見分けられない
+      for (const h of document.querySelectorAll('h1, h2, h3, h4')) {
+        if (h.closest('.visually-hidden') || h.getClientRects().length === 0) continue;
+        let next = h.nextElementSibling;
+        while (next && (next.getClientRects().length === 0 || !(next.textContent ?? '').trim())) next = next.nextElementSibling;
+        if (!next) continue;
+        // 続くまとまりの最初の文字の要素で比べる
+        const walker = document.createTreeWalker(next, NodeFilter.SHOW_TEXT);
+        let t: Element | null = null;
+        while (walker.nextNode()) { if ((walker.currentNode.textContent ?? '').trim()) { t = walker.currentNode.parentElement; break; } }
+        // 枠や面のある部品（挿絵リンク・ボタン・状態ラベル）は、その枠で見出しと見分けられる
+        if (!t || t.closest('.glyph-link, .button, .status')) continue;
+        const hs = getComputedStyle(h);
+        const ts = getComputedStyle(t);
+        if (Math.abs(parseFloat(hs.fontSize) - parseFloat(ts.fontSize)) < 1 && hs.color === ts.color && hs.fontFamily === ts.fontFamily) {
+          out.push(`見出しが続く文字と大きさ・色・書体で見分けられない：${(h.textContent ?? '').trim().slice(0, 20)} (${h.tagName.toLowerCase()}.${h.className})`);
+        }
+      }
       return out;
     });
-    expect(bad, p).toEqual([]);
+    problems.push(...bad.map((b) => `${p} ${b}`));
   }
+  expect(problems).toEqual([]);
 });
 
 // 夜の配色（prefers-color-scheme: dark）も同じ WCAG 規則で確かめる（docs/design/direction.md：暖色の暗色）
