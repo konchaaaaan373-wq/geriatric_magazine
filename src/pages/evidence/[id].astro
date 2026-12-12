@@ -246,14 +246,15 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
   .outcomes th:last-child, .outcomes td:last-child { white-space: nowrap; }
   .num-cell { font-variant-numeric: tabular-nums; }
   .outcome-notes { margin-top: var(--space-4); border-left: 3px solid var(--status-draft-ink); padding-left: var(--space-4); font-size: var(--fs-sm); }
-  .outcome-notes h3 { font-size: var(--fs-sm); }
+  .outcome-notes h3 { font-size: var(--fs-base); }
   .outcome-notes ul { padding-left: 1.2em; }
   .outcome-notes li { margin-bottom: var(--space-4); }
   .outcome-notes p { margin: var(--space-1) 0; }
   .sub { display: block; font-weight: var(--fw-regular); color: var(--ink-2); font-size: var(--fs-xs); }
   .ev__side section { border-top: 1px solid var(--rule); padding-top: var(--space-3); margin-bottom: var(--space-5); }
   /* 脇の欄の見出しは小さなラベル（中字・補助文字の色・字間）。内容と同じ大きさなので太字にしない */
-  .ev__side h2 { font-size: var(--fs-sm); font-weight: var(--fw-medium); letter-spacing: 0.06em; color: var(--ink-2); margin-bottom: var(--space-2); }
+  /* 脇の欄の見出し：内容（14px）より一段大きく本文の色にする。太さだけで見分けさせない（direction.md §3） */
+  .ev__side h2 { font-size: var(--fs-base); font-weight: var(--fw-medium); margin-bottom: var(--space-2); }
   .meta { margin: 0; font-size: var(--fs-sm); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-3); }
   .meta dt { color: var(--ink-2); white-space: nowrap; }
   .meta dd { margin: 0; }

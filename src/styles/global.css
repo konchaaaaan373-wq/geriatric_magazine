@@ -195,6 +195,8 @@ img, svg { max-width: 100%; height: auto; }
 
 /* 本文の中の強調：既定の bolder（700）ではなく 600。太い字形がない環境でも強調が消えないよう、ここだけ擬似ボールドを許す */
 strong, b { font-weight: var(--fw-semibold); font-synthesis-weight: auto; }
+/* 一覧の項目名（「収集：……」の「収集」）：強調（strong）にせず、項目名と全角のコロンの形・中字で示す（direction.md §3） */
+.term { font-weight: var(--fw-medium); color: var(--ink); }
 
 /* リンクの見せ方（2026-12-06 本人決定）：下線つきの文字リンクは UI に使わない。
    行き先を選ぶリンクは挿絵リンク（.glyph-link：図像＋名前）、移動の補助（すべて・戻る・送る）は矢印の印（.arrow-link）。
