@@ -189,12 +189,12 @@ const kinds = KIND_ORDER.filter((k) => countOf[k] > 0);
 
 <style>
   .site-search { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin-top: var(--space-4); padding: var(--space-4); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--radius); }
-  .site-search__q label { display: block; font-weight: 700; font-size: var(--fs-sm); margin-bottom: var(--space-2); }
+  .site-search__q label { display: block; font-weight: var(--fw-medium); font-size: var(--fs-sm); margin-bottom: var(--space-2); }
   .site-search__row { display: flex; gap: var(--space-2); max-width: 40rem; }
   .site-search__row input { flex: 1; width: 100%; min-width: 0; min-height: 48px; }
-  .site-search__hint { margin: var(--space-2) 0 0; font-size: var(--fs-xs); color: var(--ink-2); }
+  .site-search__hint { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
   .site-search__kinds { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
-  .site-search__kinds legend { font-weight: 700; font-size: var(--fs-sm); margin-bottom: var(--space-2); padding: 0; }
+  .site-search__kinds legend { font-weight: var(--fw-medium); font-size: var(--fs-sm); margin-bottom: var(--space-2); padding: 0; }
   .site-search__kinds label { display: inline-flex; align-items: center; gap: 0.4em; min-height: 44px; font-size: var(--fs-sm); }
   .site-search__kinds input { width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--rule-strong); }
   .site-search__n { font-size: var(--fs-xs); color: var(--ink-2); }

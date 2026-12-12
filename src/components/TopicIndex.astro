@@ -39,7 +39,7 @@ const lead = topicIndexLead(rows);
   @media (min-width: 40rem) { .topic-index { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (min-width: 64rem) { .topic-index { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .topic-index__row { padding: var(--space-1) 0; }
-  .topic-index__name { font-family: var(--font-serif); font-size: var(--fs-base); line-height: 1.45; }
+  .topic-index__name { font-family: var(--font-serif); font-size: var(--fs-base); font-weight: var(--fw-medium); line-height: 1.45; }
   /* 挿絵リンク：図像と名前をひとつのリンクにする（下線は付けない。2026-12-06 本人決定）。名前はリンクの色で、見出しと見分ける */
   /* 名前が2行に折れても、図像は1行目にそろえる（中央に寄せると、どの行の図像か分かりにくい）。1行のときは上下の余白で 44px の中央に置く */
   .topic-index__name a { display: flex; align-items: flex-start; gap: var(--space-3); min-height: 44px; padding-block: calc((44px - 1lh) / 2); color: var(--link); }

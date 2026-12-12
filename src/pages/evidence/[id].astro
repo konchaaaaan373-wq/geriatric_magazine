@@ -218,7 +218,7 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
 
 <style>
   .crumbs { font-size: var(--fs-sm); padding-top: var(--space-4); color: var(--ink-2); }
-  .crumbs a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+  .crumbs a { display: inline-flex; align-items: center; min-height: 44px; font-weight: var(--fw-medium); }
   .ev__head { padding: var(--space-4) 0 var(--space-5); border-bottom: 2px solid var(--section-line); }
   .ev__title { font-size: var(--fs-xl); line-height: 1.5; max-width: 52rem; margin-bottom: var(--space-2); }
   .ev__original { margin: 0 0 var(--space-3); color: var(--ink-2); max-width: 52rem; line-height: 1.55; }
@@ -235,7 +235,7 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
   .fields { margin: 0; }
   .fields__row { display: grid; grid-template-columns: minmax(7rem, 12rem) 1fr; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); }
   @media (max-width: 30rem) { .fields__row { grid-template-columns: 1fr; gap: 0; } }
-  .fields dt { font-weight: 700; font-size: var(--fs-sm); }
+  .fields dt { font-weight: var(--fw-medium); font-size: var(--fs-sm); }
   .fields dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0 var(--space-3); align-items: baseline; }
   .fields__status { font-size: var(--fs-xs); color: var(--ink-2); }
   .muted { color: var(--ink-3); }
@@ -250,9 +250,10 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
   .outcome-notes ul { padding-left: 1.2em; }
   .outcome-notes li { margin-bottom: var(--space-4); }
   .outcome-notes p { margin: var(--space-1) 0; }
-  .sub { display: block; font-weight: 400; color: var(--ink-2); font-size: var(--fs-xs); }
+  .sub { display: block; font-weight: var(--fw-regular); color: var(--ink-2); font-size: var(--fs-xs); }
   .ev__side section { border-top: 1px solid var(--rule); padding-top: var(--space-3); margin-bottom: var(--space-5); }
-  .ev__side h2 { font-size: var(--fs-sm); margin-bottom: var(--space-2); }
+  /* 脇の欄の見出しは小さなラベル（中字・補助文字の色・字間）。内容と同じ大きさなので太字にしない */
+  .ev__side h2 { font-size: var(--fs-sm); font-weight: var(--fw-medium); letter-spacing: 0.06em; color: var(--ink-2); margin-bottom: var(--space-2); }
   .meta { margin: 0; font-size: var(--fs-sm); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-3); }
   .meta dt { color: var(--ink-2); white-space: nowrap; }
   .meta dd { margin: 0; }
@@ -263,7 +264,7 @@ const jsonLd = [breadcrumbJsonLd([{ label: 'ホーム', href: '/' }, { label: '�
   .glyph-links li { padding: 0; }
   /* 識別子（DOI など）は長い英数字の続きなので、狭い画面では途中で折り返す */
   .ids a { overflow-wrap: anywhere; }
-  .ids__type { display: inline-block; min-width: 3.5em; font-size: var(--fs-xs); font-weight: 700; color: var(--ink-2); }
+  .ids__type { display: inline-block; min-width: 3.5em; font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--ink-2); }
   .small { font-size: var(--fs-sm); }
   .tnum { font-variant-numeric: tabular-nums; }
   .related { border-top: 2px solid var(--section-line); padding-top: var(--space-3); margin-top: var(--space-5); }

@@ -264,11 +264,11 @@ const jsonLd = [
   .ref { max-width: 62rem; }
   .ref__state { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; font-size: var(--fs-sm); color: var(--ink-2); margin: var(--space-3) 0 0; }
   .ref__warn, .ref__edition-note { margin: var(--space-3) 0 0; padding: var(--space-3); background: var(--status-draft-bg); color: var(--status-draft-ink); font-size: var(--fs-sm); }
-  .ref__edition-note a { color: inherit; font-weight: 700; }
+  .ref__edition-note a { color: inherit; font-weight: var(--fw-medium); }
   .ref__facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: var(--space-4) 0 0; border-top: 1px solid var(--rule); }
   @media (min-width: 48rem) { .ref__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); } }
   .ref__facts > div { display: grid; grid-template-columns: 6rem 1fr; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); font-size: var(--fs-sm); }
-  .ref__facts dt { font-weight: 700; color: var(--ink-2); }
+  .ref__facts dt { font-weight: var(--fw-regular); color: var(--ink-2); }
   .ref__facts dd { margin: 0; }
   .ref__ed { display: block; }
   .ref__ed a { display: inline-flex; min-height: 44px; align-items: center; }
@@ -283,12 +283,12 @@ const jsonLd = [
   .ref__lead p { font-size: var(--fs-md); }
   .cite { font-size: 0.8em; margin-left: 0.15em; vertical-align: super; text-decoration: none; }
   .ref__note { font-size: var(--fs-sm); color: var(--ink-2); }
-  .sub { display: block; color: var(--ink-2); font-size: 0.92em; font-weight: 400; }
+  .sub { display: block; color: var(--ink-2); font-size: max(0.92em, var(--fs-xs)); font-weight: var(--fw-regular); }
   .ref__history ol { list-style: none; padding: 0; margin: 0; }
   .ref__history li { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); }
   @media (min-width: 48rem) { .ref__history li { grid-template-columns: 9rem 1fr; gap: var(--space-4); } }
   .ref__history p { margin: 0; }
-  .year { font-weight: 700; }
+  .year { font-weight: var(--fw-medium); }
   .ref__sources ol { padding-left: 1.5em; }
   .ref__sources li { padding: var(--space-2) 0; }
   .ref__sources li:target { background: var(--status-draft-bg); }

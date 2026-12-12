@@ -51,7 +51,7 @@ const planned = PERSPECTIVE_PLANS.filter((x) => !items.some((p) => p.slug === x.
       <section class="pv-planned" aria-labelledby="h-planned">
         <h2 id="h-planned">準備中の論説</h2>
         <ul class="plain-list">
-          {planned.map((x) => <li><span class="pv-list__format">{FORMAT_LABEL[x.format]}</span><strong>{x.title}</strong></li>)}
+          {planned.map((x) => <li><span class="pv-list__format">{FORMAT_LABEL[x.format]}</span><span class="pv-list__title">{x.title}</span></li>)}
         </ul>
       </section>
     )}
@@ -64,7 +64,8 @@ const planned = PERSPECTIVE_PLANS.filter((x) => !items.some((p) => p.slug === x.
   .pv-list li { padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); }
   .pv-list h2 { font-family: var(--font-serif); font-size: var(--fs-lg); line-height: 1.5; }
   .pv-list h2 a { color: var(--ink); }
-  .pv-list__format { margin: 0 0 var(--space-1); font-size: var(--fs-xs); font-weight: 700; color: var(--pro); display: block; }
+  .pv-list__format { margin: 0 0 var(--space-1); font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--pro); display: block; }
+  .pv-list__title { font-family: var(--font-serif); font-size: var(--fs-md); }
   .pv-list__dek { margin: var(--space-2) 0 0; color: var(--ink-2); }
   .pv-list__meta { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); display: flex; gap: var(--space-2); align-items: center; }
   .pv-planned { margin-top: var(--space-7); }

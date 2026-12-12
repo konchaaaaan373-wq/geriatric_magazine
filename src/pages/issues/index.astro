@@ -64,13 +64,13 @@ const preparing = allIssues().filter((i) => i.status === 'in_preparation');
   .issues-corners h2, section h2 { font-size: var(--fs-lg); font-family: var(--font-serif); margin: var(--space-5) 0 var(--space-3); }
   .issues-corners dl { margin: 0; border-top: 2px solid var(--section-line); }
   .issues-corners dl > div { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); }
-  .issues-corners dt { font-weight: 700; }
+  .issues-corners dt { font-weight: var(--fw-medium); }
   .issues-corners dd { margin: var(--space-1) 0 0; color: var(--ink-2); }
   .issues-note { color: var(--ink-2); font-size: var(--fs-sm); margin-top: var(--space-3); }
   .issues-list, .issues-preparing { max-width: 46rem; border-top: 2px solid var(--section-line); }
   .issues-list li, .issues-preparing li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); min-height: 44px; padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); }
-  .issues-list a, .issues-preparing a { font-family: var(--font-serif); font-size: var(--fs-lg); font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; }
-  .issues-preparing span:first-child { font-family: var(--font-serif); font-size: var(--fs-lg); font-weight: 700; }
+  .issues-list a, .issues-preparing a { font-family: var(--font-serif); font-size: var(--fs-lg); font-weight: var(--fw-medium); display: inline-flex; align-items: center; min-height: 44px; }
+  .issues-preparing span:first-child { font-family: var(--font-serif); font-size: var(--fs-lg); font-weight: var(--fw-medium); }
   .issues-preparing { margin-top: var(--space-4); border-top-width: 1px; }
   .issues-meta { color: var(--ink-2); font-size: var(--fs-sm); }
 </style>

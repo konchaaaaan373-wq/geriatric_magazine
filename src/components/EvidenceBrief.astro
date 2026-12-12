@@ -29,9 +29,10 @@ const brief = evidenceBrief(summary, preview, retracted);
   .ev-brief { margin: var(--space-5) 0 0; padding: var(--space-4) var(--space-5); background: var(--paper-raised); border: 1px solid var(--rule); border-left: 4px solid var(--indigo); border-radius: var(--radius); }
   .ev-brief__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
   .ev-brief__head h2 { font-size: var(--fs-md); margin: 0; }
-  .ev-brief__sub { margin: 0; font-size: var(--fs-xs); color: var(--ink-2); }
+  .ev-brief__sub { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
   .ev-brief__lines { margin: var(--space-2) 0 var(--space-3); }
-  .ev-brief__lines p { margin: 0; line-height: 1.8; font-weight: 700; max-width: var(--measure); }
+  /* 一言は太字にせず、本文より一段大きい文字と枠・左の色線で目立たせる */
+  .ev-brief__lines p { margin: 0; font-size: var(--fs-md); line-height: 1.75; max-width: var(--measure); }
   .ev-brief__lines p + p { margin-top: var(--space-1); }
   .ev-brief__caution { margin: 0 0 var(--space-3); font-size: var(--fs-sm); color: var(--ink-2); }
 </style>

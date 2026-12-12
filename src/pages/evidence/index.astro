@@ -255,13 +255,13 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: '最新研究', href
   .page-head__lead { max-width: 46rem; margin: 0; }
   .page-head__caution { max-width: 46rem; margin: var(--space-3) 0 0; padding: var(--space-3); background: var(--status-draft-bg); color: var(--status-draft-ink); font-size: var(--fs-sm); }
   .filters { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); padding: var(--space-4) 0; border-top: 2px solid var(--section-line); border-bottom: 1px solid var(--rule); align-items: end; }
-  .filters label { display: block; font-size: var(--fs-sm); font-weight: 700; margin-bottom: var(--space-1); }
+  .filters label { display: block; font-size: var(--fs-sm); font-weight: var(--fw-medium); margin-bottom: var(--space-1); }
   .filters input, .filters select { width: 100%; }
-  .filters__hint { margin: var(--space-1) 0 0; font-size: var(--fs-xs); color: var(--ink-2); }
+  .filters__hint { margin: var(--space-1) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
   .filters__q { grid-column: 1 / -1; }
   .filters__advanced { grid-column: 1 / -1; }
-  .filters__advanced summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--link); font-weight: 700; }
-  .filters__advanced summary::before { content: '+'; margin-right: var(--space-2); font-weight: 700; }
+  .filters__advanced summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--link); font-weight: var(--fw-medium); }
+  .filters__advanced summary::before { content: '+'; margin-right: var(--space-2); font-weight: var(--fw-medium); }
   .filters__advanced[open] summary::before { content: '−'; }
   .filters__advanced-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); padding: var(--space-2) 0; }
   @media (min-width: 48rem) { .filters { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } .filters__q { grid-column: auto; } }
