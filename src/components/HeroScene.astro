@@ -92,11 +92,12 @@ const { class: cls, ...rest } = Astro.props;
   .ring { fill: none; stroke: var(--m-sun-ring); stroke-width: 1.4; opacity: .55; }
   .ring--edge { stroke: var(--m-ring-edge); }
   .sun { fill: var(--m-sun); }
-  /* 夜：最外周は少し太く、内側の輪は細く、陽は少し控えめに（配色の切替は Mark.astro と同じ書き方） */
-  @media (prefers-color-scheme: dark) {
+  /* 夜：最外周は少し太く、内側の輪は少し細く、陽と木の葉の輪は少し控えめに（同心円が的に見えないように）。画面だけに当て、印刷は昼の描き方（global.css の --m-* と同じ） */
+  @media screen and (prefers-color-scheme: dark) {
     :global(:root:not([data-theme="light"])) .ring--edge { stroke-width: 1.8; opacity: .75; }
-    :global(:root:not([data-theme="light"])) .ring--inner { stroke-width: 1; }
+    :global(:root:not([data-theme="light"])) .ring--inner { stroke-width: 1.2; }
     :global(:root:not([data-theme="light"])) .sun { opacity: .88; }
+    :global(:root:not([data-theme="light"])) .leaf-ring { opacity: .55; }
   }
   .hill-far { fill: var(--m-hill-far); }
   .hill-near { fill: var(--m-hill-near); }
