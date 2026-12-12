@@ -1,0 +1,104 @@
+---
+import ReferenceCitations from './ReferenceCitations.astro';
+import type { JchsFlow } from '../lib/jchs-flow';
+
+interface Props {
+  flow: JchsFlow;
+  sourceNumber: (key: string) => number | undefined;
+}
+
+const { flow, sourceNumber } = Astro.props;
+---
+<ol class="flow" role="list">
+    <li class="flow__step">
+      <h3>{flow.items.length}項目を確認する</h3>
+      <dl class="flow__items">
+        {flow.items.map((item) => (
+          <div>
+            <dt>{item.label}</dt>
+            {item.lines.map((line) => (
+              <dd>
+                <span class="flow__measure">{line.text}</span><ReferenceCitations citations={line.citations} sourceNumber={sourceNumber} />
+                {line.detail && <span class="flow__method">{line.detail}</span>}
+              </dd>
+            ))}
+          </div>
+        ))}
+      </dl>
+    </li>
+    <li class="flow__step">
+      <h3>該当した項目を数える</h3>
+      <p>{flow.items.length}項目それぞれの該当・非該当を確認し、該当数を合計します。</p>
+    </li>
+    <li class="flow__step">
+      <h3>該当数で区分を確認する</h3>
+      <dl class="flow__results">
+        {flow.results.map(({ label, line }) => (
+          <div>
+            <dt>{line.text}</dt>
+            <dd>{label}<ReferenceCitations citations={line.citations} sourceNumber={sourceNumber} /></dd>
+          </div>
+        ))}
+      </dl>
+    </li>
+</ol>
+<style>
+  .flow {
+    display: grid;
+    gap: var(--space-5);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+  .flow__step {
+    position: relative;
+    padding: var(--space-3) var(--space-4);
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-inline-start: 3px solid var(--section-line);
+  }
+  .flow__step + .flow__step::before {
+    position: absolute;
+    inset-block-start: calc(-0.63 * var(--space-5));
+    inset-inline-start: var(--space-4);
+    width: 0.55rem;
+    height: 0.55rem;
+    border-inline-end: 2px solid var(--ink-2);
+    border-block-end: 2px solid var(--ink-2);
+    transform: rotate(45deg);
+    content: '';
+  }
+  .flow__step h3 {
+    margin: 0 0 var(--space-2);
+    color: var(--ink);
+    font: var(--fw-semibold) var(--fs-md) / 1.45 var(--font-sans);
+  }
+  .flow__step p, .flow__step dl, .flow__step dd { margin: 0; }
+  .flow__items > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: var(--space-2);
+    gap: var(--space-1);
+    border-block-start: 1px solid var(--rule);
+  }
+  .flow__items dt { color: var(--ink-2); font-weight: var(--fw-medium); }
+  .flow__measure { font-variant-numeric: tabular-nums; font-weight: var(--fw-medium); }
+  .flow__method { display: block; color: var(--ink-2); font-size: var(--fs-sm); }
+  .flow__results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
+    gap: var(--space-2);
+  }
+  .flow__results > div {
+    padding: var(--space-2) var(--space-3);
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    overflow-wrap: anywhere;
+  }
+  .flow__results dt { font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
+  .flow__results dd { font-size: var(--fs-sm); }
+  @media (min-width: 42rem) {
+    .flow__items > div { grid-template-columns: minmax(8rem, 0.6fr) minmax(0, 2fr); gap: var(--space-3); }
+    .flow__items dd { grid-column: 2; }
+  }
+</style>

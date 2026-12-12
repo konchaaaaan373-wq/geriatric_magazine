@@ -9,6 +9,7 @@ import type { FigureTable } from '../../pipeline/reference/figure-table';
 import { STATE_LABEL } from '../../pipeline/reference/figure-table';
 import { figureAlt } from '../../pipeline/reference/svg';
 import { figureUrl } from '../lib/reference';
+import ReferenceCitations from './ReferenceCitations.astro';
 
 interface Props { table: FigureTable; sourceNumber: (key: string) => number | undefined; showImage?: boolean }
 const { table: t, sourceNumber, showImage = true } = Astro.props;
@@ -33,11 +34,15 @@ const capId = `cap-${t.id}`;
               {r.cells.map((c, ci) => (
                 <td role="cell" data-label={t.columns[ci]} class:list={[c.state && c.state !== 'none' && `is-${c.state}`]}>
                   {c.state && !['none', 'same'].includes(c.state) && <span class="ftable__state">{STATE_LABEL[c.state]}</span>}
-                  {c.lines.map((l, i) => (c.emphasis && (t.kind === 'comparison' || i === 0))
-                    ? <strong class="ftable__value">{l}</strong>
-                    : i === 0 && c.sourceKey && sourceNumber(c.sourceKey)
-                      ? <span><a class="ftable__cite" href={`#src-${c.sourceKey}`}>[{sourceNumber(c.sourceKey)}]</a> {l}</span>
-                      : <span class:list={[i > 0 && 'sub']}>{l}</span>)}
+                  {c.lines.map((line, index) => {
+                    const emphasis = c.emphasis && (t.kind === 'comparison' || index === 0);
+                    const Text = emphasis ? 'strong' : 'span';
+                    return (
+                      <Text class:list={[emphasis ? 'ftable__value' : index > 0 && 'sub']}>
+                        {line}{index === 0 && c.sourceKey && c.locator && <ReferenceCitations citations={[{ source_id: c.sourceKey, locator: c.locator }]} sourceNumber={sourceNumber} />}
+                      </Text>
+                    );
+                  })}
                 </td>
               ))}
             </tr>
@@ -58,8 +63,6 @@ const capId = `cap-${t.id}`;
 </figure>
 
 <style>
-  /* 原典の番号へのリンク：下線の代わりに角括弧の番号の形（本文の .cite と同じ）で、周りの文字と見分ける。太さは目印に数えない（direction.md §5 の6） */
-  .ftable__cite { font-weight: var(--fw-medium); }
   .ftable { margin: var(--space-5) 0 0; }
   .ftable__cap { display: grid; gap: var(--space-1); margin-bottom: var(--space-2); }
   .ftable__title { font-weight: var(--fw-semibold); font-size: var(--fs-md); }
