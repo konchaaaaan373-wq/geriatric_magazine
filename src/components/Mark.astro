@@ -2,7 +2,8 @@
 /**
  * 誌名の印（年輪）。年を重ねることを「衰え」ではなく「積み重なり」として描く。
  * 2026-12-08 本人採用のA案：中心が少し偏った、不均一な間隔の4本の閉じた輪。
- * 同じパスを public/favicon.svg でも使用する。装飾なので読み上げない。
+ * 同じパスを public/favicon.svg（透明背景。タブの明暗に合わせて線幅と中の2色を微調整）、
+ * public/favicon.ico・public/apple-touch-icon.png（この SVG から書き出した画像）でも使用する。装飾なので読み上げない。
  */
 interface Props { size?: number; class?: string; [attr: string]: unknown }
 const { size = 32, class: cls, ...rest } = Astro.props;
