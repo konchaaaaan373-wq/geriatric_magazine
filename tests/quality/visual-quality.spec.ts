@@ -164,9 +164,12 @@ test('home concept names stay on one line, in document order, inside the list', 
 
 // 下線つきの文字リンクは UI に使わない（2026-12-06 本人決定。docs/design/direction.md §5 の6「リンクの見せ方」）。
 // 下線が残ってよいのは本文の文中のリンク（.prose・.text-links・.page-head__lead・.note の中）だけ。挿絵リンク・矢印の印はそこでも下線なし。
-// 下線を外したまま目印のないリンク（色だけの文字）も失敗にする：挿絵リンク・矢印の印・中字（500）以上・見出し・ナビ・パンくず・原典の番号（.cite）のどれか
-// （2026-12-12 タイポグラフィの改善：題の一覧・パンくず・表の出典は太字（700）ではなく中字（500）。direction.md §3・§5 の6）
-test(`links are glyph links, arrows or medium weight, and underlined only in running text (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
+// 下線を外したまま目印のないリンク（色だけの文字）も失敗にする：挿絵リンク・矢印の印・見出し・ナビ・パンくず・原典の番号（.cite）のどれかか、
+// 題の一覧のように「題が行を占める」リンク。題のリンクと同じ行に地の文を置くときは、大きさか書体を変える（色だけで見分けさせない。WCAG 1.4.1）。
+// 太さは目印に数えない（2026-12-12 タイポグラフィの改善）：中字（500）は游ゴシック UI・明朝・標準の Android など中字の字形がない環境では
+// 普通の太さで描かれ、擬似ボールドも止めているため。direction.md §3「文字の太さ」・§5 の6
+test(`links are glyph links, arrows or title lines, and underlined only in running text (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
+  const problems: string[] = []; // 全ページ分を集めてから判定する（最初の1ページで止めない）
   for (const p of [...pages, '/about/', '/corrections/', '/methods/', '/issues/', ...(specimen ? ['/issues/2026-11/'] : [])]) {
     await page.goto(p);
     // 検索結果は読み込み後に JS が描く。結果（または該当なし）が出てから調べる
@@ -182,14 +185,38 @@ test(`links are glyph links, arrows or medium weight, and underlined only in run
         .map((a) => `下線：${label(a)}`);
       const unmarked = links
         .filter((a) => (a.textContent ?? '').trim() !== '' && !a.closest(runningText))
-        .filter((a) => !a.matches('.glyph-link, .arrow-link, .button, .section-head__more, .cite, .skip-link, .masthead'))
+        .filter((a) => !a.matches('.glyph-link, .arrow-link, .button, .section-head__more, .cite, .ftable__cite, .skip-link, .masthead'))
         .filter((a) => !a.closest('h1, h2, h3, h4, nav, .crumbs'))
-        .filter((a) => Number(getComputedStyle(a).fontWeight) < 500)
+        // 図像を添えたリンク（.glyph-link と同じ「図像＋名前」。記事の小見出しラベルのテーマなど）
+        .filter((a) => ![...a.querySelectorAll('svg.glyph')].some((g) => g.getClientRects().length > 0))
+        .filter((a) => {
+          // リンクを含む行のまとまり（インラインでない最初の祖先）で、リンクと同じ行に並ぶ地の文を探す
+          let blk = a.parentElement;
+          while (blk && /^(inline|contents)/.test(getComputedStyle(blk).display)) blk = blk.parentElement;
+          if (!blk) return false;
+          const lines = [...a.getClientRects()];
+          const sameLine = (r: DOMRect) => lines.some((l) => r.top < l.bottom - 2 && r.bottom > l.top + 2);
+          const ls = getComputedStyle(a);
+          const walker = document.createTreeWalker(blk, NodeFilter.SHOW_TEXT);
+          while (walker.nextNode()) {
+            const node = walker.currentNode as Text;
+            const t = node.parentElement;
+            if (!t || !(node.textContent ?? '').trim() || t.closest('a, .status, .visually-hidden, [aria-hidden="true"]')) continue;
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            if (![...range.getClientRects()].some(sameLine)) continue;
+            const ts = getComputedStyle(t);
+            // 同じ行・同じ大きさ・同じ書体の地の文があれば、リンクは色（と描かれないかもしれない太さ）でしか見分けられない
+            if (ts.fontSize === ls.fontSize && ts.fontFamily === ls.fontFamily) return true;
+          }
+          return false;
+        })
         .map((a) => `目印なし：${label(a)}`);
       return [...stray, ...unmarked];
     });
-    expect(bad, p).toEqual([]);
+    problems.push(...bad.map((b) => `${p} ${b}`));
   }
+  expect(problems).toEqual([]);
 });
 
 // 文字の太さは4段（docs/design/direction.md §3「文字の太さ」、2026-12-12）。あらゆる要素を太字にしない：

@@ -221,7 +221,8 @@ strong, b { font-weight: var(--fw-semibold); font-synthesis-weight: auto; }
 .arrow-link:hover::after { transform: translateX(2px); }
 .arrow-link--back:hover::before { transform: translateX(-2px); }
 @media (prefers-reduced-motion: reduce) { .arrow-link::after, .arrow-link--back::before { transition: none; } }
-/* 題の一覧（研究・記事・原典の題、版の名前など）：題そのものがリンク。下線の代わりに、題の書体・大きさと中字（500）・リンクの色で示す */
+/* 題の一覧（研究・記事・原典の題、版の名前など）：題そのものがリンク。下線の代わりに、題が項目の行を占める形と題の書体・大きさ・リンクの色で示す。
+   中字（500）は補助（中字の字形がない環境では普通の太さで描かれるため、目印に数えない。direction.md §5 の6） */
 .title-list a:not(.arrow-link):not(.glyph-link) { font-weight: var(--fw-medium); }
 
 :focus-visible {
