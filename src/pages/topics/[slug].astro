@@ -182,10 +182,10 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
   .topic-section { margin-top: var(--space-7); scroll-margin-top: var(--space-4); }
   .topic-ref, .topic-learn { margin-top: var(--space-2); }
   .topic-ref li, .topic-learn li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); }
-  .topic-ref a, .topic-learn a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+  .topic-ref a, .topic-learn a { display: inline-flex; align-items: center; min-height: 44px; font-weight: var(--fw-medium); }
   .topic-learn li { flex-direction: column; align-items: flex-start; }
   .sub { color: var(--ink-2); font-size: var(--fs-xs); }
-  .topic-sub { margin: var(--space-5) 0 0; font-size: var(--fs-sm); color: var(--ink-2); font-weight: 700; }
-  .topic-sub .num { font-weight: 400; margin-left: 0.25em; }
+  .topic-sub { margin: var(--space-5) 0 0; font-size: var(--fs-sm); color: var(--ink-2); font-weight: var(--fw-medium); }
+  .topic-sub .num { font-weight: var(--fw-regular); margin-left: 0.25em; }
   .topic-more { margin: var(--space-3) 0 0; }
 </style>

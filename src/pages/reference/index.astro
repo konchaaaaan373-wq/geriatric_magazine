@@ -69,7 +69,7 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
       <h2 id="h-planned">目次がまだない領域</h2>
       <ul class="plain-list ref-planned__list">
         {plannedClusters().map((c) => (
-          <li id={c.id}><strong>{c.name}</strong><span lang="en">{c.name_en}</span></li>
+          <li id={c.id}><span class="ref-planned__name">{c.name}</span><span lang="en">{c.name_en}</span></li>
         ))}
       </ul>
     </section>
@@ -90,7 +90,7 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
   @media (min-width: 48rem) { .ref-jump ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   /* 6列では「高齢者総合機能評価」が一つの欄に収まらず語の途中で切れるため、広い画面でも4列まで */
   @media (min-width: 72rem) { .ref-jump ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-  .ref-jump a { display: flex; align-items: center; gap: var(--space-2); min-height: 52px; padding: var(--space-2) var(--space-3); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--radius); color: var(--ink); text-decoration: none; font-weight: 700; font-size: var(--fs-sm); line-height: 1.4; }
+  .ref-jump a { display: flex; align-items: center; gap: var(--space-2); min-height: 52px; padding: var(--space-2) var(--space-3); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--radius); color: var(--ink); text-decoration: none; font-weight: var(--fw-medium); font-size: var(--fs-sm); line-height: 1.4; }
   .ref-jump a:hover { border-color: var(--sage); }
   .ref-jump .glyph { flex: none; width: 1.75rem; height: 1.75rem; }
   /* 名前が2行になるとき、語の途中で切らない */
@@ -115,9 +115,9 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
     .ref-cluster__pages li { grid-template-columns: minmax(0, 1fr); }
     .ref-cluster__type { grid-row: auto; }
   }
-  .ref-cluster__all { margin: var(--space-2) 0 0; font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); }
-  .ref-cluster__pages a, .ref-cluster__pending { font-weight: 700; display: inline-flex; min-height: 44px; align-items: center; }
-  .ref-cluster__pending { color: var(--ink-2); font-weight: 400; }
+  .ref-cluster__all { margin: var(--space-2) 0 0; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--ink-2); }
+  .ref-cluster__pages a, .ref-cluster__pending { font-weight: var(--fw-medium); display: inline-flex; min-height: 44px; align-items: center; }
+  .ref-cluster__pending { color: var(--ink-2); font-weight: var(--fw-regular); }
   .ref-cluster__meta { font-size: var(--fs-xs); color: var(--ink-2); display: flex; gap: var(--space-2); align-items: center; }
   .ref-planned { margin-top: var(--space-7); }
   .ref-planned h2 { font-family: var(--font-serif); font-size: var(--fs-lg); border-top: 1px solid var(--rule); padding-top: var(--space-4); }
@@ -126,6 +126,7 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
   .ref-planned__list li { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); scroll-margin-top: var(--space-4); }
   /* トップから #id で来た領域：下線ではなく、柱の色の縦線と面で示す（下線はリンクと紛れる） */
   .ref-planned__list li:target { background: var(--paper-raised); box-shadow: inset 3px 0 var(--sage); padding-left: var(--space-3); }
-  .ref-planned__list span { font-size: var(--fs-sm); color: var(--ink-2); }
+  .ref-planned__name { font-weight: var(--fw-medium); }
+  .ref-planned__list span[lang] { font-size: var(--fs-sm); color: var(--ink-2); }
   .ref-index__note { font-size: var(--fs-sm); color: var(--ink-2); margin-top: var(--space-5); }
 </style>

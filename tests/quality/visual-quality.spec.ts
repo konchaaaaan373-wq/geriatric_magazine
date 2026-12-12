@@ -164,8 +164,9 @@ test('home concept names stay on one line, in document order, inside the list', 
 
 // 下線つきの文字リンクは UI に使わない（2026-12-06 本人決定。docs/design/direction.md §5 の6「リンクの見せ方」）。
 // 下線が残ってよいのは本文の文中のリンク（.prose・.text-links・.page-head__lead・.note の中）だけ。挿絵リンク・矢印の印はそこでも下線なし。
-// 下線を外したまま目印のないリンク（色だけの文字）も失敗にする：挿絵リンク・矢印の印・太字・見出し・ナビ・パンくず・原典の番号（.cite）のどれか
-test(`links are glyph links, arrows or bold, and underlined only in running text (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
+// 下線を外したまま目印のないリンク（色だけの文字）も失敗にする：挿絵リンク・矢印の印・中字（500）以上・見出し・ナビ・パンくず・原典の番号（.cite）のどれか
+// （2026-12-12 タイポグラフィの改善：題の一覧・パンくず・表の出典は太字（700）ではなく中字（500）。direction.md §3・§5 の6）
+test(`links are glyph links, arrows or medium weight, and underlined only in running text (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
   for (const p of [...pages, '/about/', '/corrections/', '/methods/', '/issues/', ...(specimen ? ['/issues/2026-11/'] : [])]) {
     await page.goto(p);
     // 検索結果は読み込み後に JS が描く。結果（または該当なし）が出てから調べる
@@ -183,9 +184,43 @@ test(`links are glyph links, arrows or bold, and underlined only in running text
         .filter((a) => (a.textContent ?? '').trim() !== '' && !a.closest(runningText))
         .filter((a) => !a.matches('.glyph-link, .arrow-link, .button, .section-head__more, .cite, .skip-link, .masthead'))
         .filter((a) => !a.closest('h1, h2, h3, h4, nav, .crumbs'))
-        .filter((a) => Number(getComputedStyle(a).fontWeight) < 700)
+        .filter((a) => Number(getComputedStyle(a).fontWeight) < 500)
         .map((a) => `目印なし：${label(a)}`);
       return [...stray, ...unmarked];
+    });
+    expect(bad, p).toEqual([]);
+  }
+});
+
+// 文字の太さは4段（docs/design/direction.md §3「文字の太さ」、2026-12-12）。あらゆる要素を太字にしない：
+// 700 はトップの大見出しと誌名だけ、600 は見出し（h1〜h4）・本文の強調（strong・b）・図表の題などの決めた部品だけ。
+// 太い字形のない環境で擬似ボールドにしない（font-synthesis-weight: none）。許すのは強調と、太さを据え置いた大見出し・誌名だけ。
+// 読ませる文字は 13px 以上（誌名の英語表記は誌名の一部として据え置く）
+test(`font weights stay on the four-step scale and avoid synthetic bold (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
+  for (const p of [...pages, '/about/', '/methods/', '/issues/', ...(specimen ? ['/issues/2026-11/'] : [])]) {
+    await page.goto(p);
+    if (p.includes('?q=')) await page.waitForFunction(() => /「/.test(document.getElementById('s-status')?.textContent ?? ''));
+    const bad = await page.evaluate(() => {
+      const bold = '.hero__title, .masthead__name, .site-footer__name';
+      const semibold = 'h1, h2, h3, h4, strong, b, .ftable__title, .publication-empty__title, .statement';
+      const out: string[] = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const seen = new Set<Element>();
+      while (walker.nextNode()) {
+        const el = walker.currentNode.parentElement;
+        if (!el || seen.has(el) || !(walker.currentNode.textContent ?? '').trim()) continue;
+        seen.add(el);
+        if (el.closest('script, style, svg, .visually-hidden') || el.getClientRects().length === 0) continue;
+        const cs = getComputedStyle(el);
+        const w = Number(cs.fontWeight);
+        const label = `${(el.textContent ?? '').trim().slice(0, 20)} (${el.tagName.toLowerCase()}.${el.className})`;
+        if (![400, 500, 600, 700].includes(w)) out.push(`段の外 ${w}：${label}`);
+        if (w >= 700 && !el.closest(bold)) out.push(`700：${label}`);
+        if (w === 600 && !el.closest(semibold)) out.push(`600：${label}`);
+        if (cs.fontSynthesisWeight !== 'none' && !el.closest(`strong, b, ${bold}`)) out.push(`擬似ボールドを許可：${label}`);
+        if (parseFloat(cs.fontSize) < 13 && !el.closest('.masthead__tag, .cite, sup')) out.push(`${cs.fontSize}：${label}`);
+      }
+      return out;
     });
     expect(bad, p).toEqual([]);
   }

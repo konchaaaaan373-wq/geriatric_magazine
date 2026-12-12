@@ -155,7 +155,7 @@ const showIssues = issuesWithPages().length > 0;
   .preview-bar strong { margin-right: var(--space-2); }
   .preview-bar__meta { display: inline-block; margin-left: var(--space-2); font-variant-numeric: tabular-nums; }
   .preview-bar__nav ul { display: flex; flex-wrap: wrap; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
-  .preview-bar__nav a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--space-3); color: inherit; font-weight: 700; text-decoration: none; border: 1px solid currentColor; border-radius: 999px; }
+  .preview-bar__nav a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--space-3); color: inherit; font-weight: var(--fw-medium); text-decoration: none; border: 1px solid currentColor; border-radius: 999px; }
   .preview-bar__nav a:visited { color: inherit; }
   .preview-bar__nav a:hover { background: var(--paper-raised); }
   /* 現在地は面に加えて枠を太くし、触れたときの見た目と区別する */
@@ -165,19 +165,21 @@ const showIssues = issuesWithPages().length > 0;
   .masthead { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--ink); text-decoration: none; min-height: 44px; margin-right: auto; }
   .masthead:visited { color: var(--ink); }
   .masthead__text { display: grid; line-height: 1.25; }
-  .masthead__name { font-family: var(--font-serif); font-weight: 700; font-size: var(--fs-xl); letter-spacing: 0.08em; font-feature-settings: "palt" 1; }
+  /* 誌名は太さを据え置く（700）。太い字形のない環境でも従来どおりの見え方にする（擬似ボールドを許す） */
+  .masthead__name { font-family: var(--font-serif); font-weight: var(--fw-bold); font-synthesis-weight: auto; font-size: var(--fs-xl); letter-spacing: 0.08em; font-feature-settings: "palt" 1; }
   /* 英語名は誌名の補助（同じ内容の日本語の副題は置かない。標語はトップの題が担う） */
   .masthead__tag { font-family: var(--font-serif); font-size: 0.75rem; color: var(--ink-2); letter-spacing: 0.14em; margin-top: 0.15em; }
   .nav { display: flex; flex-wrap: wrap; gap: var(--space-1) 2px; list-style: none; margin: 0; padding: 0; }
   /* 触れたときと現在地は、下線ではなく面と枠で示す（2026-12-06 本人決定：下線つきの文字リンクは UI に使わない）。
      現在地は柱の色の枠。色だけに頼らないよう、面（淡い色）と枠の有無でも見分けられる */
-  .nav a { display: inline-flex; gap: 0.45em; min-height: 44px; align-items: center; padding: 0 var(--space-2); color: var(--ink); text-decoration: none; font-weight: 700; font-size: var(--fs-sm); letter-spacing: 0.06em; border: 1px solid transparent; border-radius: 999px; }
+  .nav a { display: inline-flex; gap: 0.45em; min-height: 44px; align-items: center; padding: 0 var(--space-2); color: var(--ink); text-decoration: none; font-weight: var(--fw-medium); font-size: var(--fs-sm); letter-spacing: 0.06em; border: 1px solid transparent; border-radius: 999px; }
   .nav a:visited { color: var(--ink); }
   .nav a:hover { background: var(--paper-sunk); }
   .nav a[aria-current='page'] { background: var(--paper-raised); border-color: var(--section); }
-  .nav__hint { font-weight: 400; font-size: 0.6875rem; color: var(--ink-3); letter-spacing: 0.08em; }
+  /* 行き先の補足（英語名・一般向け）。名前より小さく細く、ただし 13px と十分なコントラストを保つ */
+  .nav__hint { font-weight: var(--fw-regular); font-size: var(--fs-xs); color: var(--ink-2); letter-spacing: 0.04em; }
   .nav__short { display: none; }
-  .header-search { display: inline-flex; align-items: center; gap: 0.35em; min-height: 44px; padding: 0 var(--space-3); color: var(--ink); text-decoration: none; font-weight: 700; font-size: var(--fs-sm); border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-raised); }
+  .header-search { display: inline-flex; align-items: center; gap: 0.35em; min-height: 44px; padding: 0 var(--space-3); color: var(--ink); text-decoration: none; font-weight: var(--fw-medium); font-size: var(--fs-sm); border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-raised); }
   .header-search:visited { color: var(--ink); }
   .header-search:hover, .header-search[aria-current='page'] { border-color: var(--rule-strong); }
   .header-search svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
@@ -202,8 +204,8 @@ const showIssues = issuesWithPages().length > 0;
   .site-footer { margin-top: var(--space-9); border-top: 1px solid var(--rule); background: var(--paper-sunk); font-size: var(--fs-sm); }
   .site-footer__inner { display: grid; gap: var(--space-5); padding-top: var(--space-6); padding-bottom: var(--space-6); }
   @media (min-width: 48rem) { .site-footer__inner { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); column-gap: var(--space-8); } }
-  .site-footer__name { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); font-family: var(--font-serif); font-weight: 700; font-size: var(--fs-md); letter-spacing: 0.08em; margin: 0 0 var(--space-3); }
-  .site-footer__en { font-size: var(--fs-xs); font-weight: 400; color: var(--ink-2); letter-spacing: 0.14em; }
+  .site-footer__name { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); font-family: var(--font-serif); font-weight: var(--fw-bold); font-synthesis-weight: auto; font-size: var(--fs-md); letter-spacing: 0.08em; margin: 0 0 var(--space-3); }
+  .site-footer__en { font-size: var(--fs-xs); font-weight: var(--fw-regular); color: var(--ink-2); letter-spacing: 0.14em; }
   .site-footer p { margin: 0 0 var(--space-2); max-width: 34rem; }
   .site-footer__links { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 var(--space-5); align-content: start; }
   @media (min-width: 30rem) and (max-width: 47.99rem) { .site-footer__links { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

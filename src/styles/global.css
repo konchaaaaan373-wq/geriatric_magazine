@@ -1,7 +1,8 @@
 /* 老年医学マガジン デザイントークンと基本スタイル（docs/design/direction.md）
    世界観：「陽だまりの書斎」。生成りの紙、木の年輪、窓からの灯り。病院や施設の冷たさではなく、暮らしの中にある知識の棚。
    方針：記事・知見・図表を主役にする。影・大きな角丸・グラデーションは使わない。
-   区切りは罫線と余白、階層は文字の大きさ・太さ・書体で作る。色は役割（読者区分・柱・状態）にだけ持たせる。 */
+   区切りは罫線と余白、階層は文字の大きさ・書体・余白・行間・色で作る。太さは4段（--fw-*）に限り、太さだけで強弱をつけない
+   （docs/design/direction.md §3「文字の太さ」）。色は役割（読者区分・柱・状態）にだけ持たせる。 */
 
 :root {
   /* 紙と文字（暖色の中間色。純白・純黒を使わない） */
@@ -67,6 +68,13 @@
   --font-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Source Han Sans JP", "Yu Gothic UI", "Yu Gothic", Meiryo, system-ui, sans-serif;
   --font-serif: "Hiragino Mincho ProN", "Noto Serif JP", "Noto Serif CJK JP", "Source Han Serif JP", "Yu Mincho", YuMincho, "BIZ UDPMincho", serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* 文字の太さ（4段。docs/design/direction.md §3）。太字を強調の既定にしない。
+     ヒラギノ明朝は W3・W6 の2ウェイトなので、明朝の 500 は 400 と同じ字形で描かれる。明朝の題（項目の題は 500）は太さに頼らず書体・大きさで区別する */
+  --fw-regular: 400;   /* 本文・説明・補足（基準名・日付・件数・英語名）・表の値 */
+  --fw-medium: 500;    /* ナビ・ボタン・カードの名前・項目の題・矢印の印・小ラベル・状態ラベル・表の見出し・入力欄の名前 */
+  --fw-semibold: 600;  /* ページの題・節の見出し（h1〜h4）・本文の中の強調（strong） */
+  --fw-bold: 700;      /* トップの大見出しと誌名（ヘッダー・フッター）だけ */
 
   /* 文字サイズ（rem 基準：利用者の文字拡大に追従） */
   --fs-xs: 0.8125rem;
@@ -173,6 +181,10 @@ body {
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: var(--fs-base);
+  font-weight: var(--fw-regular);
+  /* 太い字形を持たない環境（日本語の書体が Regular だけの端末など）で、太さを機械的に足した擬似ボールドにしない。
+     見出し・ナビ・ボタンは大きさ・書体・枠で区別できるため。本文の強調（strong・b）だけは許す（下の規則） */
+  font-synthesis-weight: none;
   line-height: 1.85;
   letter-spacing: 0.02em;
   overflow-wrap: anywhere;      /* 長い医学用語・URL・DOI で横スクロールさせない */
@@ -180,6 +192,9 @@ body {
 }
 
 img, svg { max-width: 100%; height: auto; }
+
+/* 本文の中の強調：既定の bolder（700）ではなく 600。太い字形がない環境でも強調が消えないよう、ここだけ擬似ボールドを許す */
+strong, b { font-weight: var(--fw-semibold); font-synthesis-weight: auto; }
 
 /* リンクの見せ方（2026-12-06 本人決定）：下線つきの文字リンクは UI に使わない。
    行き先を選ぶリンクは挿絵リンク（.glyph-link：図像＋名前）、移動の補助（すべて・戻る・送る）は矢印の印（.arrow-link）。
@@ -192,13 +207,13 @@ img, svg { max-width: 100%; height: auto; }
 :where(.prose, .text-links, .page-head__lead, .note) a:hover { color: var(--link); text-decoration-thickness: 2px; }
 /* 挿絵リンク・矢印の印は、本文の中でも下線を付けない */
 .glyph-link, .arrow-link { text-decoration: none; }
-.glyph-link { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 48px; padding: var(--space-2) var(--space-3); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--radius); color: var(--ink); font-weight: 700; line-height: 1.4; }
+.glyph-link { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 48px; padding: var(--space-2) var(--space-3); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--radius); color: var(--ink); font-weight: var(--fw-medium); line-height: 1.4; }
 .glyph-link:visited, .glyph-link:hover { color: var(--ink); }
 .glyph-link:hover { border-color: var(--sage); }
 .glyph-link > .glyph { flex: none; width: 1.75rem; height: 1.75rem; color: var(--sage); }
 .glyph-link--sm { min-height: 44px; padding: var(--space-1) var(--space-2); gap: var(--space-1); font-size: var(--fs-sm); }
 .glyph-link--sm > .glyph { width: 1.25rem; height: 1.25rem; }
-.arrow-link { display: inline-flex; align-items: center; gap: 0.3em; min-height: 44px; font-weight: 700; }
+.arrow-link { display: inline-flex; align-items: center; gap: 0.3em; min-height: 44px; font-weight: var(--fw-medium); }
 /* 代替テキストつきの content に対応しないブラウザでも矢印を出す（先に素の矢印を書き、対応するブラウザだけが読み上げなしで上書きする） */
 .arrow-link::after { content: '→'; content: '→' / ''; flex: none; transition: transform .15s ease; }
 .arrow-link--back::after { content: none; }
@@ -206,8 +221,8 @@ img, svg { max-width: 100%; height: auto; }
 .arrow-link:hover::after { transform: translateX(2px); }
 .arrow-link--back:hover::before { transform: translateX(-2px); }
 @media (prefers-reduced-motion: reduce) { .arrow-link::after, .arrow-link--back::before { transition: none; } }
-/* 題の一覧（研究・記事・原典の題、版の名前など）：題そのものがリンク。下線の代わりに太字とリンクの色で示す */
-.title-list a:not(.arrow-link):not(.glyph-link) { font-weight: 700; }
+/* 題の一覧（研究・記事・原典の題、版の名前など）：題そのものがリンク。下線の代わりに、題の書体・大きさと中字（500）・リンクの色で示す */
+.title-list a:not(.arrow-link):not(.glyph-link) { font-weight: var(--fw-medium); }
 
 :focus-visible {
   outline: 3px solid var(--focus);
@@ -222,7 +237,7 @@ img, svg { max-width: 100%; height: auto; }
 .skip-link:focus { top: var(--space-2); color: var(--paper); }
 
 /* 見出しは文字詰め（palt）と少しの字間で、明朝の「格」とやわらかさを両立する */
-h1, h2, h3, h4 { line-height: 1.45; margin: 0; font-weight: 700; text-wrap: balance; font-feature-settings: "palt" 1; letter-spacing: 0.04em; }
+h1, h2, h3, h4 { line-height: 1.45; margin: 0; font-weight: var(--fw-semibold); text-wrap: balance; font-feature-settings: "palt" 1; letter-spacing: 0.04em; }
 /* 日本語の見出しは文節で折り返す（「暮ら／し」「見／出し」のような語の途中の改行を減らす）。対応ブラウザだけ。
    文節が一行に収まらないときは、本文と同じく overflow-wrap で折り返すため、はみ出さない（320px・文字200%の品質試験で確認） */
 @supports (word-break: auto-phrase) { h1, h2, h3, h4 { word-break: auto-phrase; } }
@@ -240,13 +255,13 @@ h1, h2, h3, h4 { line-height: 1.45; margin: 0; font-weight: 700; text-wrap: bala
 
 /* 小見出しラベル：日本語を主、英語は補助（lang="en" の要素は小さく字間を広げる） */
 .kicker {
-  font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.08em;
+  font-size: var(--fs-xs); font-weight: var(--fw-medium); letter-spacing: 0.08em;
   color: var(--section); margin: 0 0 var(--space-2);
   display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.6em;
 }
 .kicker::before { content: ''; width: 1.5rem; height: 2px; background: currentColor; flex: none; }
 .kicker[lang="en"], .kicker__en { text-transform: uppercase; letter-spacing: 0.14em; }
-.kicker__en { font-weight: 400; color: var(--ink-3); }
+.kicker__en { font-weight: var(--fw-regular); color: var(--ink-2); }
 .kicker--pro { color: var(--pro); }
 .kicker--public { color: var(--public); }
 .kicker--evidence { color: var(--indigo); }
@@ -257,7 +272,7 @@ h1, h2, h3, h4 { line-height: 1.45; margin: 0; font-weight: 700; text-wrap: bala
 
 /* 状態ラベル（色だけに頼らず文言を必ず併記） */
 .status {
-  display: inline-block; font-size: var(--fs-sm); font-weight: 700; line-height: 1.5; letter-spacing: 0.02em;
+  display: inline-block; font-size: var(--fs-sm); font-weight: var(--fw-medium); line-height: 1.5; letter-spacing: 0.02em;
   padding: 0.1em 0.6em; border-radius: var(--radius); max-width: 100%;
   background: var(--status-neutral-bg); color: var(--status-neutral-ink);
 }
@@ -269,7 +284,7 @@ h1, h2, h3, h4 { line-height: 1.45; margin: 0; font-weight: 700; text-wrap: bala
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   min-height: 44px; padding: 0 var(--space-5);
-  font: inherit; font-weight: 700; letter-spacing: 0.04em; color: var(--paper); background: var(--ink);
+  font: inherit; font-weight: var(--fw-medium); letter-spacing: 0.04em; color: var(--paper); background: var(--ink);
   border: 1px solid var(--ink); border-radius: 999px; cursor: pointer; text-decoration: none;
 }
 .button:visited { color: var(--paper); }
@@ -318,9 +333,9 @@ input[type="search"], select {
 
 /* 研究一覧の行（サーバー描画とクライアント再描画で共通） */
 .ev-row { padding: var(--space-5) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); }
-.ev-row__design { margin: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--indigo); letter-spacing: 0.06em; }
-.ev-row__basis { font-weight: 400; color: var(--ink-2); }
-.ev-row__title { font-family: var(--font-serif); font-size: var(--fs-md); line-height: 1.55; font-weight: 700; margin: 0; }
+.ev-row__design { margin: 0; font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--indigo); letter-spacing: 0.06em; }
+.ev-row__basis { font-weight: var(--fw-regular); color: var(--ink-2); }
+.ev-row__title { font-family: var(--font-serif); font-size: var(--fs-md); line-height: 1.55; font-weight: var(--fw-medium); margin: 0; }
 .ev-row__title a { color: var(--ink); }
 .ev-row__title a:hover { color: var(--link); }
 .ev-row__original { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.55; letter-spacing: 0; }
@@ -344,7 +359,7 @@ input[type="search"], select {
 .section-head::before { content: ''; position: absolute; top: -2px; left: 0; width: 3rem; height: 3px; background: var(--section-color, var(--section)); }
 .section-head .kicker { width: 100%; margin: 0; }
 .section-head h2 { font-family: var(--font-serif); font-size: var(--fs-lg); }
-.section-head__more { margin-left: auto; font-size: var(--fs-sm); display: inline-flex; align-items: center; gap: 0.3em; min-height: 44px; font-weight: 700; }
+.section-head__more { margin-left: auto; font-size: var(--fs-sm); display: inline-flex; align-items: center; gap: 0.3em; min-height: 44px; font-weight: var(--fw-medium); }
 .section-head__more::after { content: '→'; content: '→' / ''; flex: none; transition: transform .15s ease; }
 .section-head__more:hover::after { transform: translateX(2px); }
 .section-head--reference { --section-color: var(--sage); }
@@ -366,7 +381,9 @@ input[type="search"], select {
 
 /* 表：生成りの見出し行と細い罫線。横に長い表は .table-wrap でスクロール */
 table { border-collapse: collapse; }
-th { text-align: left; }
+/* 表の見出しは既定の太字（700）にせず中字。値との区別は沈めた面・罫線・位置で示す */
+th { text-align: left; font-weight: var(--fw-medium); }
+caption, legend { font-weight: var(--fw-medium); }
 .table-wrap { overflow-x: auto; }
 
 /* 図像（装飾）。意味を持つ図ではないので aria-hidden で読み上げない */

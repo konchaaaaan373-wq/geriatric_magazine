@@ -52,33 +52,36 @@ const capId = `cap-${t.id}`;
     <details class="ftable__image">
       <summary>この表を図（SVG画像）で見る・保存する</summary>
       <a href={figureUrl(t.id)}><img src={figureUrl(t.id)} alt={figureAlt(t)} width="1200" loading="lazy" decoding="async" /></a>
-      <p class="sub">図は上の表と同じデータから作っています。引用するときは、このページのURL・版・更新日と原典を併記してください。</p>
+      <p class="ftable__image-note">図は上の表と同じデータから作っています。引用するときは、このページのURL・版・更新日と原典を併記してください。</p>
     </details>
   )}
 </figure>
 
 <style>
   /* 原典の番号へのリンク：下線の代わりに太字で、周りの文字と見分ける */
-  .ftable__cite { font-weight: 700; }
+  .ftable__cite { font-weight: var(--fw-medium); }
   .ftable { margin: var(--space-5) 0 0; }
   .ftable__cap { display: grid; gap: var(--space-1); margin-bottom: var(--space-2); }
-  .ftable__title { font-weight: 700; font-size: var(--fs-md); }
+  .ftable__title { font-weight: var(--fw-semibold); font-size: var(--fs-md); }
   .ftable__sub { color: var(--ink-2); font-size: var(--fs-sm); }
   .table-scroll { overflow-x: auto; border: 1px solid var(--rule); }
   .table-scroll:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   table { border-collapse: collapse; width: 100%; min-width: 44rem; font-size: var(--fs-sm); }
   th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--rule); }
-  thead th { background: var(--paper-sunk); font-weight: 700; }
+  thead th { background: var(--paper-sunk); font-weight: var(--fw-medium); }
   .ftable__group th { background: var(--paper); color: var(--ink-2); font-size: var(--fs-xs); letter-spacing: 0.04em; padding-top: var(--space-3); }
-  .ftable__main { display: block; font-weight: 700; }
-  .sub { display: block; color: var(--ink-2); font-size: 0.92em; font-weight: 400; }
-  .ftable__value { display: block; font-variant-numeric: tabular-nums; }
+  .ftable__main { display: block; font-weight: var(--fw-medium); }
+  /* 補足の行は親より一回り小さく、ただし 13px（--fs-xs）を下回らない */
+  .sub { display: block; color: var(--ink-2); font-size: max(0.92em, var(--fs-xs)); font-weight: var(--fw-regular); }
+  .ftable__image-note { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  /* 基準値（データで強調を指定したもの）は中字。太字にせず、補足の行（.sub）との差は大きさと色で示す */
+  .ftable__value { display: block; font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; }
   td.is-changed, td.is-added, td.is-removed { background: var(--status-draft-bg); }
   td.is-unavailable { color: var(--ink-3); }
-  .ftable__state { display: inline-block; font-size: var(--fs-xs); font-weight: 700; color: var(--status-draft-ink); border: 1px solid currentColor; padding: 0 0.35em; margin-bottom: var(--space-1); }
+  .ftable__state { display: inline-block; font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--status-draft-ink); border: 1px solid currentColor; padding: 0 0.35em; margin-bottom: var(--space-1); }
   .ftable__notes { margin: var(--space-3) 0 0; padding-left: 1.2em; font-size: var(--fs-sm); color: var(--ink-2); }
   .ftable__notes li { margin: var(--space-1) 0; }
-  .ftable__credit { font-size: var(--fs-xs); color: var(--ink-2); margin: var(--space-2) 0 0; }
+  .ftable__credit { font-size: var(--fs-sm); color: var(--ink-2); margin: var(--space-2) 0 0; }
   .ftable__image { margin-top: var(--space-3); font-size: var(--fs-sm); }
   .ftable__image summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
   .ftable__image img { display: block; max-width: 100%; height: auto; border: 1px solid var(--rule); background: #fff; }
@@ -94,7 +97,7 @@ const capId = `cap-${t.id}`;
     tr:not(.ftable__group) > th { border-bottom: 1px solid var(--rule); padding: var(--space-1) 0 var(--space-2); }
     td { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); column-gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px dashed var(--rule); }
     td:last-child { border-bottom: 0; }
-    td::before { content: attr(data-label); grid-row: 1 / span 20; font-size: var(--fs-xs); font-weight: 700; color: var(--ink-2); }
+    td::before { content: attr(data-label); grid-row: 1 / span 20; font-size: var(--fs-xs); font-weight: var(--fw-regular); color: var(--ink-2); }
     td > * { grid-column: 2; }
     td > .ftable__state { justify-self: start; }
     td.is-changed, td.is-added, td.is-removed { background: var(--status-draft-bg); padding-left: var(--space-2); padding-right: var(--space-2); }

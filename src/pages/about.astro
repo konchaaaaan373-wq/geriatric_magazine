@@ -105,7 +105,7 @@ const showData = dataExportEnabled(isPreview, policy);
 </Base>
 <style>
   .org-profile { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
-  .org-profile dt { font-weight: 700; }
+  .org-profile dt { font-weight: var(--fw-medium); }
   .org-profile dd { margin: 0; }
   @media (max-width: 40rem) { .org-profile { grid-template-columns: 1fr; } .org-profile dd { margin-bottom: var(--space-2); } }
   .about-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); border-top: 2px solid var(--section-line); padding-top: var(--space-4); }
@@ -114,7 +114,7 @@ const showData = dataExportEnabled(isPreview, policy);
   .toc li { padding: 0.2rem 0; }
   .prose section:first-child h2 { margin-top: 0; }
   section { scroll-margin-top: var(--space-4); }
-  .statement { font-family: var(--font-serif); font-size: var(--fs-xl); font-weight: 700; line-height: 1.5; }
+  .statement { font-family: var(--font-serif); font-size: var(--fs-xl); font-weight: var(--fw-semibold); line-height: 1.5; }
   .states { margin: 0; }
   .states dt { margin-top: var(--space-3); }
   .states dd { margin: var(--space-1) 0 0; }

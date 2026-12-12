@@ -53,18 +53,18 @@ const COLS = ['研究', '研究デザイン', '対象者数', '追跡期間', '�
 </div>
 <style>
   .compare { margin-top: var(--space-4); }
-  .compare__title { font-size: var(--fs-sm); color: var(--ink-2); }
-  .compare__note { margin: var(--space-1) 0 var(--space-3); font-size: var(--fs-xs); color: var(--ink-2); max-width: 46rem; }
+  .compare__title { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--ink-2); }
+  .compare__note { margin: var(--space-1) 0 var(--space-3); font-size: var(--fs-sm); color: var(--ink-2); max-width: 46rem; }
   .compare__scroll { overflow-x: auto; border-top: 1px solid var(--rule-strong); }
   .compare__table { width: 100%; min-width: 44rem; font-size: var(--fs-sm); }
   .compare__table th, .compare__table td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3) var(--space-2) 0; border-bottom: 1px solid var(--rule); }
-  .compare__table thead th { font-size: var(--fs-xs); color: var(--ink-2); font-weight: 700; background: var(--paper-sunk); padding-left: var(--space-2); }
-  .compare__table tbody th { font-weight: 400; width: 34%; padding-left: var(--space-2); }
-  .compare__table tbody th a { font-family: var(--font-serif); font-weight: 700; }
+  .compare__table thead th { font-size: var(--fs-xs); color: var(--ink-2); font-weight: var(--fw-medium); background: var(--paper-sunk); padding-left: var(--space-2); }
+  .compare__table tbody th { font-weight: var(--fw-regular); width: 34%; padding-left: var(--space-2); }
+  .compare__table tbody th a { font-family: var(--font-serif); font-weight: var(--fw-medium); }
   .compare__sub { display: block; font-size: var(--fs-xs); color: var(--ink-2); }
   .compare__outcome { display: block; }
   .compare__flag { display: inline-block; margin-left: 0.4em; font-size: var(--fs-xs); color: var(--ink-2); border: 1px solid var(--rule-strong); border-radius: 2px; padding: 0 0.3em; }
-  .compare__more { margin: var(--space-2) 0 0; font-size: var(--fs-xs); color: var(--ink-2); }
+  .compare__more { margin: var(--space-2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
   @media (max-width: 39.99rem) {
     .compare__scroll { overflow: visible; }
     /* 表のままでは列の最小幅が画面より広くなるため、表・行グループもブロックにする（読み上げは role で表のまま） */

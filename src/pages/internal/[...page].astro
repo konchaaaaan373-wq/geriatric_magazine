@@ -181,6 +181,13 @@ const PERM_LABEL: Record<string, string> = { allowed: '可', conditional: '条�
         <h3>文字の階層</h3>
         <p class="sp-2xl">見出し2XL 明朝：老年医学は、専門医だけでは完結しない。</p>
         <p class="sp-xl">見出しXL 明朝：多剤併用と減処方</p>
+        <h3>文字の太さ（4段。docs/design/direction.md §3）</h3>
+        <ul class="plain-list sp-weights">
+          <li><span class="sp-weights__tag">400 本文・補足</span><span>研究デザイン・対象・効果量・限界まで同じ骨格で整理します。<span class="sp-weights__aux">AWGS 2025・EWGSOP2</span></span></li>
+          <li><span class="sp-weights__tag">500 ナビ・カード名・ボタン</span><span class="sp-weights__medium">基本概念・基準　サルコペニア　研究の選び方 →</span></li>
+          <li><span class="sp-weights__tag">600 ページの題・節の見出し</span><span class="sp-weights__semibold">この基準の要点</span></li>
+          <li><span class="sp-weights__tag">700 大見出し・誌名だけ</span><span class="sp-weights__bold">ひらかれた老年医学へ。</span></li>
+        </ul>
         <p>本文 1rem・行間1.75：長い医学用語の折り返し確認 — 抗コリン作用負荷スコア、多職種連携型包括的高齢者評価介入、Comprehensive Geriatric Assessment、https://doi.org/10.1000/example-very-long-identifier-0000000000</p>
         <h3>状態ラベル</h3>
         <p class="byline">
@@ -222,7 +229,7 @@ const PERM_LABEL: Record<string, string> = { allowed: '可', conditional: '条�
   .scenes__label { text-wrap: balance; }
   @supports (word-break: auto-phrase) { .scenes__label { word-break: auto-phrase; } }
   .tabs { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); border-top: 2px solid var(--section-line); border-bottom: 1px solid var(--rule); }
-  .tabs a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; font-size: var(--fs-sm); color: var(--ink); text-decoration: none; border-bottom: 2px solid transparent; }
+  .tabs a { display: inline-flex; align-items: center; min-height: 44px; font-weight: var(--fw-medium); font-size: var(--fs-sm); color: var(--ink); text-decoration: none; border-bottom: 2px solid transparent; }
   .tabs a[aria-current='page'] { border-bottom-color: var(--ink); }
   .quality-lead { margin-top: var(--space-4); }
   .meters { list-style: none; padding: 0; margin: var(--space-3) 0; }
@@ -235,7 +242,7 @@ const PERM_LABEL: Record<string, string> = { allowed: '可', conditional: '条�
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-3); margin: var(--space-5) 0; }
   .kpis div { border-top: 1px solid var(--rule-strong); padding-top: var(--space-2); }
   .kpis dt { font-size: var(--fs-sm); color: var(--ink-2); }
-  .kpis dd { margin: 0; font-size: var(--fs-xl); font-weight: 700; }
+  .kpis dd { margin: 0; font-size: var(--fs-xl); font-weight: var(--fw-semibold); }
   .h2 { font-size: var(--fs-lg); margin: var(--space-6) 0 var(--space-3); }
   .table-wrap { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); }
@@ -246,13 +253,20 @@ const PERM_LABEL: Record<string, string> = { allowed: '可', conditional: '条�
   .note { font-size: var(--fs-sm); color: var(--ink-2); }
   .ai-list li { border-bottom: 1px solid var(--rule); padding: var(--space-2) 0; font-size: var(--fs-sm); }
   .ai-list p { margin: var(--space-1) 0 0; color: var(--ink-2); }
-  .perm { font-weight: 700; }
+  .perm { font-weight: var(--fw-medium); }
   .perm--allowed { color: var(--status-ok-ink); }
   .perm--denied { color: var(--status-warn-ink); }
-  .perm--unknown { color: var(--ink-3); font-weight: 400; }
+  .perm--unknown { color: var(--ink-3); font-weight: var(--fw-regular); }
   .specimen h3 { font-size: var(--fs-md); margin: var(--space-5) 0 var(--space-2); }
-  .sp-2xl { font-family: var(--font-serif); font-size: var(--fs-2xl); font-weight: 700; line-height: 1.35; margin: 0; }
-  .sp-xl { font-family: var(--font-serif); font-size: var(--fs-xl); font-weight: 700; margin: 0; }
+  .sp-2xl { font-family: var(--font-serif); font-size: var(--fs-2xl); font-weight: var(--fw-semibold); line-height: 1.35; margin: 0; }
+  .sp-xl { font-family: var(--font-serif); font-size: var(--fs-xl); font-weight: var(--fw-semibold); margin: 0; }
+  .sp-weights li { display: grid; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); gap: var(--space-1) var(--space-4); padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); }
+  @media (max-width: 47.99rem) { .sp-weights li { grid-template-columns: minmax(0, 1fr); } }
+  .sp-weights__tag { font-size: var(--fs-xs); color: var(--ink-2); }
+  .sp-weights__aux { display: block; font-size: var(--fs-xs); color: var(--ink-2); }
+  .sp-weights__medium { font-weight: var(--fw-medium); }
+  .sp-weights__semibold { font-family: var(--font-serif); font-size: var(--fs-lg); font-weight: var(--fw-semibold); }
+  .sp-weights__bold { font-family: var(--font-serif); font-size: var(--fs-xl); font-weight: var(--fw-bold); font-synthesis-weight: auto; }
   .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: var(--space-2); }
   .swatches li { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); }
   .sw { width: 2rem; height: 2rem; border: 1px solid var(--rule); display: inline-block; }
