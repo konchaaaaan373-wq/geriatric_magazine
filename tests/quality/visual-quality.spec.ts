@@ -550,19 +550,20 @@ test('reading article prints as a handout: site chrome hidden, source line shown
 
 // 挿絵の夜の色と描き方は画面だけ（docs/design/direction.md §4）。夜は陽の年輪の最外周だけが明るい外形の線になり、
 // 暗い配色の端末から刷っても、白い紙に暗い空の面を刷らない（昼の色・昼の線幅で刷る）。トップの図像とテーマの挿絵は規則を別々に持つので両方を見る
-for (const [path, sel, edgeWidth, innerWidth, dayWidth] of [['/', 'svg.scene', '1.8px', '1.2px', '1.4px'], ['/topics/cga/', 'svg.tscene', '1.5px', '1px', '1.2px']] as const) {
+for (const [path, sel, edgeWidth, innerWidth, dayWidth] of [['/', 'svg.scene', '1.8px', '1.2px', '1.4px'], ['/topics/frailty/', 'svg.tscene', '1.5px', '1px', '1.2px']] as const) {
   test(`scene night palette applies on screen only, print uses the day palette (${path})`, async ({ page }) => {
     await page.goto(path);
     const look = () => page.locator(sel).first().evaluate((svg) => {
       const css = (s: string, prop: string) => getComputedStyle(svg.querySelector(s)!).getPropertyValue(prop);
-      return { sky: css('.sky', 'fill'), edge: css('.ring--edge', 'stroke'), edgeWidth: css('.ring--edge', 'stroke-width'), inner: css('.ring--inner', 'stroke'), innerWidth: css('.ring--inner', 'stroke-width') };
+      return { sky: css('.sky', 'fill'), edge: css('.ring--edge', 'stroke'), edgeWidth: css('.ring--edge', 'stroke-width'), edgeOpacity: css('.ring--edge', 'opacity'), inner: css('.ring--inner', 'stroke'), innerWidth: css('.ring--inner', 'stroke-width'), sun: css('.sun', 'opacity'), leaf: css('.leaf-ring', 'opacity') };
     });
+    // 昼（印刷を含む）の描き方：最外周も内側の輪と同じ色・同じ線幅、陽と木の葉の輪は濃さを変えない
+    const day = { sky: 'rgb(243, 233, 217)', edge: 'rgb(226, 168, 119)', edgeWidth: dayWidth, edgeOpacity: '0.55', inner: 'rgb(226, 168, 119)', innerWidth: dayWidth, sun: '1', leaf: '1' };
     await page.emulateMedia({ media: 'screen', colorScheme: 'dark' });
-    expect(await look()).toEqual({ sky: 'rgb(42, 35, 29)', edge: 'rgb(242, 226, 198)', edgeWidth, inner: 'rgb(211, 154, 94)', innerWidth });
+    expect(await look()).toEqual({ sky: 'rgb(42, 35, 29)', edge: 'rgb(242, 226, 198)', edgeWidth, edgeOpacity: '0.75', inner: 'rgb(211, 154, 94)', innerWidth, sun: '0.88', leaf: '0.55' });
     await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
-    expect(await look()).toEqual({ sky: 'rgb(243, 233, 217)', edge: 'rgb(226, 168, 119)', edgeWidth: dayWidth, inner: 'rgb(226, 168, 119)', innerWidth: dayWidth });
-    // 昼の画面は従来どおり（最外周も内側の輪と同じ色・同じ線幅）
+    expect(await look()).toEqual(day);
     await page.emulateMedia({ media: 'screen', colorScheme: 'light' });
-    expect(await look()).toEqual({ sky: 'rgb(243, 233, 217)', edge: 'rgb(226, 168, 119)', edgeWidth: dayWidth, inner: 'rgb(226, 168, 119)', innerWidth: dayWidth });
+    expect(await look()).toEqual(day);
   });
 }
