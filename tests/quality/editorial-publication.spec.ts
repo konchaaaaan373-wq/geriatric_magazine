@@ -167,6 +167,44 @@ const figures: { path: string; id: string; title: string; source: RegExp; cited:
     await expect(f.getByRole('heading', { level: 3 })).toHaveText([/大切にしていることを聞く/, /話し合いを重ねる/, /記録して次の相談に使う/]);
     await expect(f.locator('.criteria__group')).toHaveText(['生活で大事にしていること', '何を不安に思うか', '誰と話したか', '本人が何を大切にしていたか']);
   } },
+  { path: '/reference/frailty/', id: 'frailty-measures', title: '評価法ごとにみているもの', source: /#src-FRIED$/, cited: 'Frailty in older adults', check: async (f) => {
+    const table = f.getByRole('table', { name: '評価法ごとにみているもの' });
+    await expect(table.getByRole('rowheader')).toHaveText(['Friedの表現型', 'J-CHS', 'Frailty Index', 'CFS', '基本チェックリスト']);
+    await expect(table.getByRole('cell')).toHaveCount(5);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['概念の定義', '評価法の項目', '判定の閾値', '重症度の区分']);
+  } },
+  { path: '/reference/sarcopenia/', id: 'sarcopenia-measures', title: '記録する指標とみるもの', source: /#src-AWGS25$/, cited: 'A focus shift', check: async (f) => {
+    await expect(f.locator('.editorial-figure__lead')).toContainText('筋力と筋量の両方の低下');
+    const table = f.getByRole('table', { name: '記録する指標とみるもの' });
+    await expect(table.locator('th[scope="rowgroup"]')).toHaveText(['診断の判定', '生活機能の評価']);
+    await expect(table.locator('th[scope="row"]')).toHaveText(['握力', '四肢骨格筋量', '歩行などの身体機能']);
+    await expectWideHeader(table);
+  } },
+  { path: '/reference/falls/', id: 'falls-assessment-flow', title: '評価の進め方', source: /#src-FALLS$/, cited: 'World guidelines for falls prevention', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/転倒歴から始める/, /起きた場所や動作を聞く/, /要因を把握する/, /調整できる手段に結びつける/]);
+    await expect(f.locator('.criteria__group')).toHaveCount(5);
+    await expect(f.locator('.steps__step').nth(1)).toContainText('動作と環境の両方');
+  } },
+  { path: '/reference/malnutrition/', id: 'malnutrition-views', title: '評価で組み合わせる情報', source: /#src-GLIM$/, cited: 'GLIM criteria', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['体重や筋肉量の変化', '食べる量', '病気の影響']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveCount(6);
+  } },
+  { path: '/reference/dysphagia/', id: 'eating-process', title: '食べる過程', source: /#src-ASHA$/, cited: 'Adult Dysphagia', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/口に入れる/, /噛んでまとめる/, /飲み込む/]);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['口に食べ物が残る', '食べるのに時間がかかる', '特定の食形態で困る', 'その日の食事', '姿勢']);
+  } },
+  { path: '/reference/oral-function/', id: 'oral-aspects', title: '口の状態を捉える側面', source: /#src-ORALHY$/, cited: 'Oral hypofunction in the older population', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['口の清潔さ', '乾き', '噛む機能', '飲み込む機能']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['口のケアの状況', '噛む・飲み込む困り事']);
+  } },
+  { path: '/reference/medication/', id: 'polypharmacy-review', title: '処方を確かめる流れ', source: /#src-POLY$/, cited: '高齢者の医薬品適正使用の指針', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/使っている薬を把握する/, /経過を確かめる/, /見直しで共有する/]);
+    await expect(f.locator('.criteria__group')).toHaveCount(3);
+  } },
+  { path: '/reference/delirium/', id: 'delirium-noticing', title: '気付いてから共有するまで', source: /#src-DELIR$/, cited: 'Delirium: prevention, diagnosis', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/変化に気付く/, /始まった時期を確かめる/, /医療職に早めに共有する/]);
+    await expect(f.locator('.criteria__group')).toHaveText(['注意', '考え方', '行動や活動性', '元の認知状態', '変わった時期', '具体的な様子']);
+  } },
 ];
 
 /** 見出しの列を広く取る表（wideHeader）で、見出しの列が表の半分より広いこと。 */
