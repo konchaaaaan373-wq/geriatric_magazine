@@ -89,6 +89,54 @@ const figures: { path: string; id: string; title: string; source: RegExp; cited:
     await expect(f.locator('.criteria__group')).toHaveCount(5);
     await expect(f.locator('.steps__step').nth(0)).toContainText('地域で暮らす高齢者向け');
   } },
+  { path: '/reference/frailty/frailty-index/', id: 'fi-calculation', title: '計算の手順', source: /#src-FI$/, cited: 'A standard procedure for creating a frailty index', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/項目を選ぶ/, /項目ごとに点数をつける/, /合計を項目数で割る/]);
+    await expect(f.locator('.criteria__group')).toHaveText(['疾患', '症状', '生活機能']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['項目数', '回答できなかった項目の扱い', '各項目の符号化']);
+  } },
+  { path: '/reference/frailty/clinical-frailty-scale/', id: 'cfs-record', title: '評価から記録まで', source: /#src-CFS$/, cited: 'Dalhousie University', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/情報を集める/, /程度をまとめる/, /記録する/]);
+    await expect(f.locator('.criteria__group')).toHaveText(['評価日', '参照した生活状況', '判断の根拠']);
+    await expect(f.locator('.editorial-figure__notes')).toContainText('Version 2.0');
+  } },
+  { path: '/reference/frailty/kihon-checklist/', id: 'kcl-use', title: '使い方の流れ', source: /#src-KCL$/, cited: '国立長寿医療研究センター', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/目的と採点法を決める/, /質問で情報を集める/, /困っている領域を聞き取る/]);
+    await expect(f.locator('.criteria__group li')).toHaveText(['移動能力', '移動手段', '本人の希望']);
+    await expect(f.locator('.criteria__qualifier')).toContainText('それぞれ別に確認');
+  } },
+  { path: '/reference/medication/beers-2023/', id: 'beers-use', title: '基準を当てはめる流れ', source: /#src-BEERS$/, cited: '2023 updated AGS Beers Criteria', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/対象を確かめる/, /該当した条件を確かめる/, /国内の情報と照らす/]);
+    await expect(f.locator('.steps__step').nth(0).locator('dt')).toHaveText(['想定する人', '適用外']);
+    await expect(f.locator('.steps__step').nth(1).locator('.criteria__group')).toHaveText(['一般に注意が要る薬', '特定の疾患・状況で注意が要る薬']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveCount(3);
+  } },
+  { path: '/reference/medication/stopp-start-v3/', id: 'stopp-start-views', title: 'STOPPとSTARTの視点', source: /#src-STOPP$/, cited: 'STOPP/START criteria for potentially inappropriate', check: async (f) => {
+    await expect(f.locator('.editorial-figure__lead')).toContainText('2つの視点の両方を確かめます');
+    const table = f.getByRole('table', { name: 'STOPPとSTARTの視点' });
+    await expect(table.locator('thead th')).toHaveText(['STOPP', 'START']);
+    await expect(table.locator('th[scope="rowgroup"]')).toHaveText(['検討すること', '見直しで確かめること']);
+    await expect(table.getByRole('cell')).toHaveCount(4);
+  } },
+  { path: '/reference/malnutrition/mna-sf/', id: 'mna-sf-flow', title: '評価から診断までの流れ', source: /#src-MNA$/, cited: 'Validation of the Mini Nutritional Assessment short-form', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/MNA-SFで評価する/, /詳しい評価へつなぐ/, /GLIMで診断する場合/]);
+    await expect(f.locator('.criteria__group')).toHaveText(['体重', '筋量', '摂取状況']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['MNA-SFの版', '測定に使用した情報', '測れなかった項目']);
+  } },
+  { path: '/reference/oral-function/oral-hypofunction/', id: 'oral-function-domains', title: '評価の枠組み', source: /#src-ORALHY$/, cited: 'Oral hypofunction in the older population', check: async (f) => {
+    await expect(f.locator('.criteria__group li')).toHaveCount(7);
+    await expect(f.locator('.editorial-figure__line')).toContainText('得られる情報の種類が違います');
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['食べにくいと感じる食品', '口の乾きが困る場面']);
+  } },
+  { path: '/reference/dysphagia/iddsi/', id: 'iddsi-handoff', title: '食形態の指定を引き継ぐ', source: /#src-IDDSI$/, cited: 'Framework Documents', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/分類名を確かめる/, /名称や番号だけで読み替えない/, /伝えるときに残す/]);
+    await expect(f.locator('.criteria__group')).toHaveText(['レベル名', '提供時に確認したこと']);
+    await expect(f.locator('.steps__step').nth(2)).toContainText('次の両方を残します');
+  } },
+  { path: '/reference/physical-function/grip-strength/', id: 'grip-record', title: '握力値に添える情報', source: /#src-EWGS$/, cited: 'Sarcopenia: revised European consensus', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/測定条件を残す/, /基準の数値と比べる/, /筋量と組み合わせて読む/]);
+    await expect(f.locator('.criteria__group')).toHaveCount(5);
+    await expect(f.locator('.editorial-figure__notes')).toContainText('前回値と比べるとき');
+  } },
 ];
 
 for (const width of [320, 390, 1440]) {
@@ -109,6 +157,9 @@ for (const width of [320, 390, 1440]) {
       });
       expect(overflow).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      // 文末の文字と引用番号は同じ行に置き、引用番号だけを次の行に送らない。
+      const split = await f.locator('.figure-line__end').evaluateAll((ends) => ends.filter((el) => new Set([...el.getClientRects()].map((r) => Math.round(r.top))).size > 1).length);
+      expect(split).toBe(0);
       const axe = await new AxeBuilder({ page }).include(`#${figure.id}`).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       expect(axe.violations.map((v) => v.id)).toEqual([]);
       const cite = f.getByRole('link', { name: /^出典/ }).first();
