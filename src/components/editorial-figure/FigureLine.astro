@@ -1,0 +1,19 @@
+---
+import ReferenceCitations from '../ReferenceCitations.astro';
+import { emphasisParts, figureCitations, type FigureCite, type FigureText } from '../../lib/editorial-figures';
+import type { EditorialArticle } from '../../../pipeline/editorial-publication';
+
+// 図表の1行。**〜** を強調し、本文の段落の引用番号を付ける。
+interface Props {
+  line?: FigureText | undefined;
+  cite?: FigureCite | undefined;
+  article: EditorialArticle;
+  sourceNumber: (key: string) => number | undefined;
+}
+const { line, cite = line?.cite, article, sourceNumber } = Astro.props;
+---
+{line && emphasisParts(line.text).map((part) => part.strong ? <strong>{part.text}</strong> : part.text)}{cite && <ReferenceCitations citations={figureCitations(article, cite)} sourceNumber={sourceNumber} />}
+<style>
+  /* 「かつ」「または」などの短い強調は途中で折り返さない */
+  strong { white-space: nowrap; }
+</style>

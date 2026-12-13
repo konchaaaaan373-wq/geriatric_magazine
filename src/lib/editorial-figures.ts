@@ -1,0 +1,158 @@
+import type { ConceptCitation } from '../../pipeline/concept/content';
+import type { EditorialArticle } from '../../pipeline/editorial-publication';
+
+// 編集初版の解説の冒頭に置く図表の定義。
+// 文言は公開済みの本文を言い換えたもので、出典は本文の段落の引用を参照する（新しい出典・基準値は足さない）。
+// 本文にない基準値・評価票の項目を載せるときは、原典照合と利用条件の確認を経てから追加する。
+
+/** 本文の何番目の段落の引用を使うか。sources を指定すると、その出典だけに絞る。 */
+export interface FigureCite { p: number; sources?: string[] }
+/** 図表の1行。text の **〜** は強調（「かつ」「または」など判定の条件）として表示する。 */
+export interface FigureText { text: string; cite?: FigureCite }
+export interface FigureGroup { label: string; qualifier?: string; items?: string[]; cite?: FigureCite }
+export interface FigureDecision { condition: string; result: string; cite: FigureCite }
+export interface FigureCriteria { groups: FigureGroup[]; decision?: FigureDecision }
+export interface FigureStep { heading: string; lead?: FigureText; criteria?: FigureCriteria; lines?: FigureText[] }
+export interface FigureRow { header: string; cells: FigureText[] }
+export interface FigureRowGroup { label?: string; rows: FigureRow[] }
+export interface FigureNote { label: string; text?: string; items?: string[]; cite: FigureCite }
+
+interface FigureBase { id: string; title: string; lead?: FigureText; notes?: FigureNote[] }
+export interface StepsFigure extends FigureBase { kind: 'steps'; steps: FigureStep[] }
+export interface CriteriaFigure extends FigureBase { kind: 'criteria'; criteria: FigureCriteria; lines?: FigureText[] }
+/** wideHeader：行の見出し（場面など）が長く、値が短い表。見出しの列を広く取る。 */
+export interface TableFigure extends FigureBase { kind: 'table'; columns: string[]; groups: FigureRowGroup[]; wideHeader?: boolean }
+export type EditorialFigure = StepsFigure | CriteriaFigure | TableFigure;
+
+const FIGURES: Record<string, EditorialFigure> = {
+  'sarcopenia-awgs-2025': {
+    kind: 'criteria', id: 'awgs-criteria', title: '診断に必要な2つの条件',
+    criteria: {
+      groups: [
+        { label: '低筋力', items: ['握力で評価'], cite: { p: 1 } },
+        { label: '低筋量', items: ['四肢骨格筋量をDXAまたはBIAで測定'], cite: { p: 2 } },
+      ],
+      decision: { condition: '両方を満たす場合', result: 'サルコペニアと診断', cite: { p: 0, sources: ['AWGS25'] } },
+    },
+    lines: [{ text: '身体機能は転帰の評価に用います。', cite: { p: 0, sources: ['AWGS25'] } }],
+  },
+  'sarcopenia-awgs-comparison': {
+    kind: 'table', id: 'awgs-editions', title: 'AWGSの版による診断条件の違い',
+    columns: ['版', 'サルコペニアの診断条件'],
+    groups: [{ rows: [
+      { header: '2014年版・2019年版', cells: [{ text: '低筋量 ＋（低筋力 **または** 身体機能低下）', cite: { p: 0, sources: ['AWGS14', 'AWGS19'] } }] },
+      { header: '2025年版', cells: [{ text: '低筋量 **かつ** 低筋力', cite: { p: 0, sources: ['AWGS25'] } }] },
+    ] }],
+  },
+  'malnutrition-glim': {
+    kind: 'steps', id: 'glim-flow', title: '診断の流れ',
+    steps: [
+      { heading: '栄養リスクのスクリーニング', lines: [{ text: '先に栄養リスクをスクリーニングし、その後で低栄養の診断に進みます。', cite: { p: 0 } }] },
+      {
+        heading: '診断条件',
+        criteria: {
+          groups: [
+            { label: '表現型基準', qualifier: 'いずれか1つ以上', items: ['体重減少', '低BMI', '筋肉量減少'], cite: { p: 1 } },
+            { label: '病因基準', qualifier: 'いずれか1つ以上', items: ['摂取または吸収の低下', '疾患負荷・炎症'], cite: { p: 1 } },
+          ],
+          decision: { condition: '表現型基準と病因基準の両方を満たす場合', result: '低栄養と診断', cite: { p: 0 } },
+        },
+        lines: [{ text: '各項目の当てはまり方は、原典の測定条件と対象集団で確認します。', cite: { p: 1 } }],
+      },
+      {
+        heading: '重症度評価',
+        lines: [
+          { text: '低栄養と診断した後、**表現型基準**を使って重症度を評価します。', cite: { p: 2 } },
+          { text: '記録には、診断に使った表現型と病因の根拠を残します。', cite: { p: 2 } },
+        ],
+      },
+    ],
+  },
+  'delirium-4at': {
+    kind: 'table', id: 'four-at-settings', title: 'せん妄の兆候があるときの評価法', wideHeader: true,
+    lead: { text: '兆候が認められたら、場面に合う方法で評価します。', cite: { p: 0 } },
+    columns: ['場面', '評価法'],
+    groups: [{ rows: [
+      { header: '集中治療室・術後回復室以外', cells: [{ text: '4AT', cite: { p: 0 } }] },
+      { header: '集中治療室・術後回復室', cells: [{ text: 'CAM-ICU **または** ICDSC', cite: { p: 0 } }] },
+    ] }],
+    notes: [
+      { label: '記録すること', items: ['使った評価法', '評価した時点', '情報が足りないときは、普段の状態を知る人に確認できたか'], cite: { p: 1 } },
+      { label: '結果の読み方', text: '観察された経過や臨床評価とあわせて解釈し、原因を調べる工程とは分けて伝えます。', cite: { p: 2 } },
+    ],
+  },
+  cga: {
+    kind: 'steps', id: 'cga-flow', title: '評価からケア計画まで',
+    steps: [
+      {
+        heading: '4つの領域をあわせて把握する',
+        lead: { text: '診療やケアの計画に結びつけるため、次の4つを把握します。', cite: { p: 0, sources: ['CGA24', 'CGAREV'] } },
+        criteria: { groups: [{ label: '疾患・治療' }, { label: '身体機能' }, { label: '認知・気分' }, { label: '生活環境・支援' }] },
+      },
+      { heading: '本人の希望と照らし合わせる', lines: [{ text: '分かったことに、本人の希望を加えて整理します。', cite: { p: 2 } }] },
+      {
+        heading: 'ケア計画にまとめる',
+        lines: [
+          { text: '担当者と次の確認時期も書き込みます。', cite: { p: 2 } },
+          { text: '誰がどの場で評価し、結果を誰が計画に反映できるかも確かめます。', cite: { p: 1 } },
+        ],
+      },
+    ],
+  },
+  'dysphagia-diet-2021': {
+    kind: 'table', id: 'diet-record', title: '食事ととろみを分けて記録する',
+    lead: { text: '食事の形態と飲料のとろみは、別々の欄に記録します。', cite: { p: 1 } },
+    columns: ['記録する項目', '書く内容（例）'],
+    groups: [
+      { label: '食事', rows: [
+        { header: '食形態', cells: [{ text: '学会分類2021の食事の分類で、該当するコード', cite: { p: 1 } }] },
+        { header: '調理条件', cells: [{ text: '例：主菜を細かく刻み、あんでまとめた' }] },
+        { header: '食べたときに困った点', cells: [{ text: '例：口の中でばらけ、飲み込むまでに時間がかかった' }] },
+      ] },
+      { label: '飲料', rows: [
+        { header: 'とろみ', cells: [{ text: '学会分類2021のとろみの分類で、該当する程度', cite: { p: 1 } }] },
+      ] },
+    ],
+    notes: [
+      { label: '呼び方だけで伝えない', text: '「やわらかい食事」のような呼び方は、施設によって内容が違うことがあります。', cite: { p: 0 } },
+      { label: '食事を決めるとき', text: '分類に加えて、その人の嚥下評価と食べる場面も照らし合わせます。', cite: { p: 2 } },
+    ],
+  },
+};
+
+export const figureFor = (article: EditorialArticle): EditorialFigure | undefined =>
+  article.reference_id ? FIGURES[article.reference_id] : undefined;
+
+export const figuredReferenceIds = () => Object.keys(FIGURES);
+
+/** 図表の引用を本文の段落の引用から取り出す。見つからなければ公開ビルドを止める。 */
+export function figureCitations(article: EditorialArticle, cite: FigureCite): ConceptCitation[] {
+  const paragraph = article.paragraphs[cite.p];
+  const citations = (paragraph?.citations ?? []).filter(({ source_id }) => !cite.sources || cite.sources.includes(source_id));
+  if (citations.length === 0) throw new Error(`Editorial figure: ${article.slug} paragraph ${cite.p} has no citation for ${cite.sources?.join(',') ?? 'any source'}`);
+  return citations;
+}
+
+/** 図表に出てくる引用をすべて列挙する（試験用）。 */
+export function figureCites(figure: EditorialFigure): FigureCite[] {
+  const texts: (FigureText | undefined)[] = [figure.lead];
+  const cites: (FigureCite | undefined)[] = [];
+  const criteria = (c?: FigureCriteria) => {
+    if (!c) return;
+    cites.push(...c.groups.map((g) => g.cite), c.decision?.cite);
+  };
+  if (figure.kind === 'steps') {
+    for (const step of figure.steps) { texts.push(step.lead, ...(step.lines ?? [])); criteria(step.criteria); }
+  } else if (figure.kind === 'criteria') {
+    criteria(figure.criteria); texts.push(...(figure.lines ?? []));
+  } else {
+    for (const group of figure.groups) for (const row of group.rows) texts.push(...row.cells);
+  }
+  cites.push(...texts.map((t) => t?.cite), ...(figure.notes ?? []).map((n) => n.cite));
+  return cites.filter((c): c is FigureCite => c !== undefined);
+}
+
+/** **〜** を強調として分ける。 */
+export function emphasisParts(text: string): { text: string; strong: boolean }[] {
+  return text.split('**').map((part, i) => ({ text: part, strong: i % 2 === 1 })).filter((part) => part.text.length > 0);
+}

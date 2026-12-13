@@ -1,0 +1,111 @@
+---
+import FigureLine from './FigureLine.astro';
+import type { FigureCriteria, FigureGroup } from '../../lib/editorial-figures';
+import type { EditorialArticle } from '../../../pipeline/editorial-publication';
+
+// 条件の組と、組み合わせたときの判定（「両方を満たす場合」など）。
+interface Props {
+  criteria: FigureCriteria;
+  article: EditorialArticle;
+  sourceNumber: (key: string) => number | undefined;
+}
+const { criteria, article, sourceNumber } = Astro.props;
+const labelsOnly = criteria.groups.every((group) => !group.items && !group.cite);
+// 項目が複数のときは箇条書きにし、引用番号は見出しの側に付ける。
+const listed = (group: FigureGroup) => (group.items?.length ?? 0) > 1;
+---
+<div class="criteria">
+  {labelsOnly ? (
+    <ul class="criteria__groups" role="list">
+      {criteria.groups.map((group) => <li class="criteria__group"><span class="criteria__label">{group.label}</span></li>)}
+    </ul>
+  ) : (
+    <dl class="criteria__groups">
+      {criteria.groups.map((group) => (
+        <div class="criteria__group">
+          <dt>
+            <span class="criteria__label">{group.label}</span>
+            {group.qualifier && <span class="criteria__qualifier"><span class="visually-hidden">、</span>{group.qualifier}{listed(group) && <FigureLine cite={group.cite} article={article} sourceNumber={sourceNumber} />}</span>}
+            {!group.qualifier && listed(group) && <FigureLine cite={group.cite} article={article} sourceNumber={sourceNumber} />}
+          </dt>
+          <dd>
+            {listed(group)
+              ? <ul>{group.items!.map((item) => <li>{item}</li>)}</ul>
+              : <>{group.items?.[0]}<FigureLine cite={group.cite} article={article} sourceNumber={sourceNumber} /></>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )}
+  {criteria.decision && (
+    <p class="criteria__decision">
+      <span>{criteria.decision.condition}</span>
+      <strong>{criteria.decision.result}</strong><FigureLine cite={criteria.decision.cite} article={article} sourceNumber={sourceNumber} />
+    </p>
+  )}
+</div>
+<style>
+  .criteria__groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .criteria__group {
+    min-width: 0;
+    padding: var(--space-2) var(--space-3);
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  .criteria__label {
+    color: var(--section);
+    font-size: var(--fs-md);
+    font-weight: var(--fw-semibold);
+  }
+  .criteria__qualifier {
+    display: block;
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-medium);
+  }
+  dd {
+    margin: var(--space-1) 0 0;
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+  }
+  dd ul { margin: 0; padding-inline-start: 1.2em; list-style: disc; }
+  .criteria__decision {
+    position: relative;
+    margin: var(--space-4) 0 0;
+    padding: var(--space-2) var(--space-3);
+    text-align: center;
+    line-height: 1.55;
+    background: var(--section-tint);
+    border: 1px solid var(--section-line);
+  }
+  .criteria__decision::before {
+    content: '';
+    position: absolute;
+    top: calc(-1 * var(--space-4) + 2px);
+    left: 50%;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-right: 2px solid var(--section);
+    border-bottom: 2px solid var(--section);
+    transform: translateX(-50%) rotate(45deg);
+  }
+  .criteria__decision span {
+    display: block;
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+  }
+  .criteria__decision strong { font-size: var(--fs-md); }
+  /* 短い語句は文節の切れ目で折り返す（対応するブラウザのみ） */
+  @supports (word-break: auto-phrase) {
+    .criteria__label, .criteria__decision { word-break: auto-phrase; }
+  }
+</style>
