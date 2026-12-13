@@ -33,9 +33,8 @@ const titleId = figure ? `${figure.id}-title` : '';
           <div>
             <dt>{note.label}{note.items && <FigureLine cite={note.cite} article={article} sourceNumber={sourceNumber} />}</dt>
             <dd>
-              {note.items
-                ? <ul>{note.items.map((item) => <li>{item}</li>)}</ul>
-                : <>{note.text}<FigureLine cite={note.cite} article={article} sourceNumber={sourceNumber} /></>}
+              {note.text && <p>{note.text}{!note.items && <FigureLine cite={note.cite} article={article} sourceNumber={sourceNumber} />}</p>}
+              {note.items && <ul>{note.items.map((item) => <li>{item}</li>)}</ul>}
             </dd>
           </div>
         ))}
@@ -77,8 +76,10 @@ const titleId = figure ? `${figure.id}-title` : '';
   }
   .editorial-figure__notes dt { font-weight: var(--fw-semibold); }
   .editorial-figure__notes dd { margin: 0; color: var(--ink-2); overflow-wrap: anywhere; }
+  .editorial-figure__notes p { margin: 0; }
   .editorial-figure__notes ul { margin: 0; padding-inline-start: 1.2em; list-style: disc; }
+  /* 背の高い手順図は手順ごとに改ページを避ける（FigureSteps.astro）。短い図表はまとめて避ける */
   @media print {
-    .editorial-figure { break-inside: avoid; }
+    .editorial-figure__frame, .editorial-figure--table { break-inside: avoid; }
   }
 </style>

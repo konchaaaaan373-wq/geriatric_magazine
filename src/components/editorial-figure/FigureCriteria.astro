@@ -11,22 +11,27 @@ interface Props {
 }
 const { criteria, article, sourceNumber } = Astro.props;
 const labelsOnly = criteria.groups.every((group) => !group.items && !group.cite);
-// 項目が複数のときは箇条書きにし、引用番号は見出しの側に付ける。
+// 項目が複数のときは箇条書きにし、項目の引用番号は群の名前の側に付ける。
+// 「いずれか1つ以上」などの組み合わせ方の根拠は、判定の枠の引用で示す。
 const listed = (group: FigureGroup) => (group.items?.length ?? 0) > 1;
 ---
 <div class="criteria">
   {labelsOnly ? (
     <ul class="criteria__groups" role="list">
-      {criteria.groups.map((group) => <li class="criteria__group"><span class="criteria__label">{group.label}</span></li>)}
+      {criteria.groups.map((group) => (
+        <li class="criteria__group">
+          <span class="criteria__label">{group.label}</span>
+          {group.qualifier && <span class="criteria__qualifier"><span class="visually-hidden">、</span>{group.qualifier}</span>}
+        </li>
+      ))}
     </ul>
   ) : (
     <dl class="criteria__groups">
       {criteria.groups.map((group) => (
         <div class="criteria__group">
           <dt>
-            <span class="criteria__label">{group.label}</span>
-            {group.qualifier && <span class="criteria__qualifier"><span class="visually-hidden">、</span>{group.qualifier}{listed(group) && <FigureLine cite={group.cite} article={article} sourceNumber={sourceNumber} />}</span>}
-            {!group.qualifier && listed(group) && <FigureLine cite={group.cite} article={article} sourceNumber={sourceNumber} />}
+            <span class="criteria__label">{group.label}</span>{listed(group) && <FigureLine cite={group.cite} article={article} sourceNumber={sourceNumber} />}
+            {group.qualifier && <span class="criteria__qualifier"><span class="visually-hidden">、</span>{group.qualifier}</span>}
           </dt>
           <dd>
             {listed(group)
@@ -39,7 +44,7 @@ const listed = (group: FigureGroup) => (group.items?.length ?? 0) > 1;
   )}
   {criteria.decision && (
     <p class="criteria__decision">
-      <span>{criteria.decision.condition}</span>
+      <span>{criteria.decision.condition}</span><span class="visually-hidden">、</span>
       <strong>{criteria.decision.result}</strong><FigureLine cite={criteria.decision.cite} article={article} sourceNumber={sourceNumber} />
     </p>
   )}
@@ -98,7 +103,7 @@ const listed = (group: FigureGroup) => (group.items?.length ?? 0) > 1;
     border-bottom: 2px solid var(--section);
     transform: translateX(-50%) rotate(45deg);
   }
-  .criteria__decision span {
+  .criteria__decision span:not(.visually-hidden) {
     display: block;
     color: var(--ink-2);
     font-size: var(--fs-sm);

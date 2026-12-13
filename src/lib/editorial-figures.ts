@@ -1,9 +1,11 @@
 import type { ConceptCitation } from '../../pipeline/concept/content';
 import type { EditorialArticle } from '../../pipeline/editorial-publication';
+import { sha256 } from '../../pipeline/hash';
 
 // 編集初版の解説の冒頭に置く図表の定義。
 // 文言は公開済みの本文を言い換えたもので、出典は本文の段落の引用を参照する（新しい出典・基準値は足さない）。
 // 本文にない基準値・評価票の項目を載せるときは、原典照合と利用条件の確認を経てから追加する。
+// basis は、図表を作ったときの本文（段落の文と引用）の指紋。本文が改訂されたら図表を出さず、単体試験で作り直しを促す。
 
 /** 本文の何番目の段落の引用を使うか。sources を指定すると、その出典だけに絞る。 */
 export interface FigureCite { p: number; sources?: string[] }
@@ -15,9 +17,10 @@ export interface FigureCriteria { groups: FigureGroup[]; decision?: FigureDecisi
 export interface FigureStep { heading: string; lead?: FigureText; criteria?: FigureCriteria; lines?: FigureText[] }
 export interface FigureRow { header: string; cells: FigureText[] }
 export interface FigureRowGroup { label?: string; rows: FigureRow[] }
-export interface FigureNote { label: string; text?: string; items?: string[]; cite: FigureCite }
+/** cite がない注記は、本文や出典によらない編集上の説明（記入例の断りなど）に限る。 */
+export interface FigureNote { label: string; text?: string; items?: string[]; cite?: FigureCite }
 
-interface FigureBase { id: string; title: string; lead?: FigureText; notes?: FigureNote[] }
+interface FigureBase { id: string; basis: string; title: string; lead?: FigureText; notes?: FigureNote[] }
 export interface StepsFigure extends FigureBase { kind: 'steps'; steps: FigureStep[] }
 export interface CriteriaFigure extends FigureBase { kind: 'criteria'; criteria: FigureCriteria; lines?: FigureText[] }
 /** wideHeader：行の見出し（場面など）が長く、値が短い表。見出しの列を広く取る。 */
@@ -26,7 +29,7 @@ export type EditorialFigure = StepsFigure | CriteriaFigure | TableFigure;
 
 const FIGURES: Record<string, EditorialFigure> = {
   'sarcopenia-awgs-2025': {
-    kind: 'criteria', id: 'awgs-criteria', title: '診断に必要な2つの条件',
+    kind: 'criteria', id: 'awgs-criteria', basis: 'edeb14c9314fc783', title: '診断に必要な2つの条件',
     criteria: {
       groups: [
         { label: '低筋力', items: ['握力で評価'], cite: { p: 1 } },
@@ -37,7 +40,7 @@ const FIGURES: Record<string, EditorialFigure> = {
     lines: [{ text: '身体機能は転帰の評価に用います。', cite: { p: 0, sources: ['AWGS25'] } }],
   },
   'sarcopenia-awgs-comparison': {
-    kind: 'table', id: 'awgs-editions', title: 'AWGSの版による診断条件の違い',
+    kind: 'table', id: 'awgs-editions', basis: 'cc8b9342d7c49f7e', title: 'AWGSの版による診断条件の違い',
     columns: ['版', 'サルコペニアの診断条件'],
     groups: [{ rows: [
       { header: '2014年版・2019年版', cells: [{ text: '低筋量 ＋（低筋力 **または** 身体機能低下）', cite: { p: 0, sources: ['AWGS14', 'AWGS19'] } }] },
@@ -45,7 +48,7 @@ const FIGURES: Record<string, EditorialFigure> = {
     ] }],
   },
   'malnutrition-glim': {
-    kind: 'steps', id: 'glim-flow', title: '診断の流れ',
+    kind: 'steps', id: 'glim-flow', basis: 'b2e9e4acac7ed627', title: '診断の流れ',
     steps: [
       { heading: '栄養リスクのスクリーニング', lines: [{ text: '先に栄養リスクをスクリーニングし、その後で低栄養の診断に進みます。', cite: { p: 0 } }] },
       {
@@ -69,8 +72,8 @@ const FIGURES: Record<string, EditorialFigure> = {
     ],
   },
   'delirium-4at': {
-    kind: 'table', id: 'four-at-settings', title: 'せん妄の兆候があるときの評価法', wideHeader: true,
-    lead: { text: '兆候が認められたら、場面に合う方法で評価します。', cite: { p: 0 } },
+    kind: 'table', id: 'four-at-settings', basis: '33c149e59bee1b34', title: 'せん妄の兆候があるときの評価法', wideHeader: true,
+    lead: { text: '病院や長期ケアの場で兆候が認められたら、場面に合う方法で評価します。', cite: { p: 0 } },
     columns: ['場面', '評価法'],
     groups: [{ rows: [
       { header: '集中治療室・術後回復室以外', cells: [{ text: '4AT', cite: { p: 0 } }] },
@@ -82,7 +85,7 @@ const FIGURES: Record<string, EditorialFigure> = {
     ],
   },
   cga: {
-    kind: 'steps', id: 'cga-flow', title: '評価からケア計画まで',
+    kind: 'steps', id: 'cga-flow', basis: 'e4f79e3c38868eec', title: '評価からケア計画まで',
     steps: [
       {
         heading: '4つの領域をあわせて把握する',
@@ -92,22 +95,22 @@ const FIGURES: Record<string, EditorialFigure> = {
       { heading: '本人の希望と照らし合わせる', lines: [{ text: '分かったことに、本人の希望を加えて整理します。', cite: { p: 2 } }] },
       {
         heading: 'ケア計画にまとめる',
-        lines: [
-          { text: '担当者と次の確認時期も書き込みます。', cite: { p: 2 } },
-          { text: '誰がどの場で評価し、結果を誰が計画に反映できるかも確かめます。', cite: { p: 1 } },
-        ],
+        lines: [{ text: '担当者と次の確認時期も書き込みます。', cite: { p: 2 } }],
       },
+    ],
+    notes: [
+      { label: 'CGAの研究や仕組みを読むとき', text: '誰がどの場で評価し、その結果を誰が計画に反映できるかも確かめます。', cite: { p: 1 } },
     ],
   },
   'dysphagia-diet-2021': {
-    kind: 'table', id: 'diet-record', title: '食事ととろみを分けて記録する',
+    kind: 'table', id: 'diet-record', basis: 'c5f9358c0a4da424', title: '食事ととろみを分けて記録する',
     lead: { text: '食事の形態と飲料のとろみは、別々の欄に記録します。', cite: { p: 1 } },
-    columns: ['記録する項目', '書く内容（例）'],
+    columns: ['記録する項目', '書く内容'],
     groups: [
       { label: '食事', rows: [
         { header: '食形態', cells: [{ text: '学会分類2021の食事の分類で、該当するコード', cite: { p: 1 } }] },
-        { header: '調理条件', cells: [{ text: '例：主菜を細かく刻み、あんでまとめた' }] },
-        { header: '食べたときに困った点', cells: [{ text: '例：口の中でばらけ、飲み込むまでに時間がかかった' }] },
+        { header: '調理条件', cells: [{ text: '記入例：主菜を細かく刻み、あんでまとめた' }] },
+        { header: '食べたときに困った点', cells: [{ text: '記入例：口の中でばらけ、飲み込むまでに時間がかかった' }] },
       ] },
       { label: '飲料', rows: [
         { header: 'とろみ', cells: [{ text: '学会分類2021のとろみの分類で、該当する程度', cite: { p: 1 } }] },
@@ -116,12 +119,23 @@ const FIGURES: Record<string, EditorialFigure> = {
     notes: [
       { label: '呼び方だけで伝えない', text: '「やわらかい食事」のような呼び方は、施設によって内容が違うことがあります。', cite: { p: 0 } },
       { label: '食事を決めるとき', text: '分類に加えて、その人の嚥下評価と食べる場面も照らし合わせます。', cite: { p: 2 } },
+      { label: '記入例について', text: '調理条件と困った点の記入例は、書き方を示すために編集部が作ったものです。特定のコードに当たる調理法を示すものではありません。' },
     ],
   },
 };
 
-export const figureFor = (article: EditorialArticle): EditorialFigure | undefined =>
-  article.reference_id ? FIGURES[article.reference_id] : undefined;
+/** 本文（段落の文と引用）の指紋。図表の basis と比べる。 */
+export const articleBasis = (article: EditorialArticle) => sha256(article.paragraphs).slice(0, 16);
+
+/** 定義された図表。本文の指紋は確かめない（試験用）。 */
+export const figureDefinition = (referenceId: string): EditorialFigure | undefined =>
+  Object.hasOwn(FIGURES, referenceId) ? FIGURES[referenceId] : undefined;
+
+/** 公開する図表。本文が図表を作ったときの版から変わっていれば出さない。 */
+export function figureFor(article: EditorialArticle): EditorialFigure | undefined {
+  const figure = article.reference_id ? figureDefinition(article.reference_id) : undefined;
+  return figure && figure.basis === articleBasis(article) ? figure : undefined;
+}
 
 export const figuredReferenceIds = () => Object.keys(FIGURES);
 

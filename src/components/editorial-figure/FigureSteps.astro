@@ -67,4 +67,7 @@ const { steps, article, sourceNumber } = Astro.props;
   @supports (word-break: auto-phrase) {
     h3 { word-break: auto-phrase; }
   }
+  @media print {
+    .steps__step { break-inside: avoid; }
+  }
 </style>
