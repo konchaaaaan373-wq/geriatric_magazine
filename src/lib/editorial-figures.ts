@@ -470,6 +470,138 @@ const FIGURES: Record<string, EditorialFigure> = {
         criteria: { groups: [{ label: '誰と話したか' }, { label: '本人が何を大切にしていたか' }] },
       },
     ],
+  },  'frailty': {
+    kind: 'table', id: 'frailty-measures', basis: 'f7a0cb1bb560dbfd', title: '評価法ごとにみているもの',
+    lead: { text: '点数だけを見比べず、目的と対象集団を先に確かめます。', cite: { p: 3 } },
+    columns: ['評価法', 'みているもの'],
+    groups: [{ rows: [
+      { header: 'Friedの表現型', cells: [{ text: '体重減少、疲労感、活動量の低下、歩行の遅さ、筋力の低下を組み合わせた身体的な特徴', cite: { p: 4, sources: ['FRIED'] } }] },
+      { header: 'J-CHS', cells: [{ text: '身体的フレイルの表現型を、日本の高齢者に合わせた基準', cite: { p: 7 } }] },
+      { header: 'Frailty Index', cells: [{ text: '複数の健康上の問題（欠損）の蓄積', cite: { p: 5 } }] },
+      { header: 'CFS', cells: [{ text: '集めた情報をもとにした臨床判断（質問票ではない）', cite: { p: 6 } }] },
+      { header: '基本チェックリスト', cells: [{ text: '介護予防の文脈で用いる質問票', cite: { p: 7 } }] },
+    ] }],
+    notes: [
+      { label: '別々に確かめること', items: ['概念の定義', '評価法の項目', '判定の閾値', '重症度の区分'], cite: { p: 11 } },
+      { label: '判断の根拠にならないこと', text: '年齢が高いこと、病気が複数あること、介助を要することだけでは、フレイルと判断する根拠になりません。', cite: { p: 2 } },
+    ],
+  },
+  'sarcopenia': {
+    kind: 'table', id: 'sarcopenia-measures', basis: '03f3db09bfaa85e9', title: '記録する指標とみるもの',
+    lead: { text: 'AWGS 2025では、筋力と筋量の両方の低下を確認します。', cite: { p: 0, sources: ['AWGS25'] } },
+    columns: ['指標', 'みるもの'], wideHeader: true,
+    groups: [
+      { label: '診断の判定', rows: [
+        { header: '握力', cells: [{ text: '筋力', cite: { p: 2 } }] },
+        { header: '四肢骨格筋量', cells: [{ text: '筋の量', cite: { p: 2 } }] },
+      ] },
+      { label: '生活機能の評価', rows: [
+        { header: '歩行などの身体機能', cells: [{ text: '筋の状態が日常の動作にどう関わるか', cite: { p: 2 } }] },
+      ] },
+    ],
+    notes: [
+      { label: '年齢の区分', text: '50〜64歳にも年齢別の基準が設けられています。', cite: { p: 1 } },
+    ],
+  },
+  'falls': {
+    kind: 'steps', id: 'falls-assessment-flow', basis: '58b0bed2ca8dd986', title: '評価の進め方',
+    steps: [
+      { heading: '転倒歴から始める', lines: [{ text: '転倒歴を評価の入口にします。', cite: { p: 0 } }] },
+      {
+        heading: '起きた場所や動作を聞く',
+        lines: [
+          { text: '聞いた内容によって、優先して評価する項目が変わります。', cite: { p: 1 } },
+          { text: '例：夜間にトイレへ向かう途中だった場合は、動作と環境の両方を確かめます。', cite: { p: 1 } },
+        ],
+      },
+      {
+        heading: '要因を把握する',
+        lead: { text: '次のような要因を把握します。', cite: { p: 0 } },
+        criteria: { groups: [{ label: '歩行・バランス' }, { label: '薬剤' }, { label: '立ち上がったときの症状' }, { label: '視覚' }, { label: '生活環境' }] },
+      },
+      {
+        heading: '調整できる手段に結びつける',
+        lines: [
+          { text: '変えられる要因と、実際に調整できる手段を結びつけます。', cite: { p: 2 } },
+          { text: '職種ごとの観察を同じ出来事に結びつけると、重複や抜けを見つけやすくなります。', cite: { p: 2 } },
+        ],
+      },
+    ],
+    notes: [
+      { label: '詳しい評価へ進むとき', text: '世界転倒ガイドラインは、本人のリスクに応じて詳しい評価へ進む枠組みを示しています。', cite: { p: 0, sources: ['FALLS'] } },
+    ],
+  },
+  'malnutrition': {
+    kind: 'criteria', id: 'malnutrition-views', basis: 'e2ce980597a9fe88', title: '評価で組み合わせる情報',
+    criteria: { groups: [{ label: '体重や筋肉量の変化' }, { label: '食べる量' }, { label: '病気の影響' }] },
+    lines: [
+      { text: '今の体格だけでは、最近の変化や食べづらさが見えにくいことがあります。', cite: { p: 0 } },
+      { text: '栄養スクリーニングの結果は、診断のために何を調べるかを決める入口として使います。', cite: { p: 2 } },
+    ],
+    notes: [
+      { label: '食べる量が減ったときに聞くこと', items: ['食事を買う・作る', '口に運ぶ', '噛む・飲み込む'], cite: { p: 1 } },
+      { label: '記録に分けて残すこと', items: ['体重の推移', '摂取の経過', '病気の情報'], cite: { p: 2 } },
+    ],
+  },
+  'dysphagia': {
+    kind: 'steps', id: 'eating-process', basis: '62d601e17c2807b6', title: '食べる過程',
+    lead: { text: 'どの過程で困っているかをみます。', cite: { p: 0 } },
+    steps: [{ heading: '口に入れる' }, { heading: '噛んでまとめる' }, { heading: '飲み込む' }],
+    notes: [
+      { label: '食事中のせき以外に見られる変化', items: ['口に食べ物が残る', '食べるのに時間がかかる', '特定の食形態で困る'], cite: { p: 1 } },
+      { label: '観察に添えること', items: ['その日の食事', '姿勢'], cite: { p: 1 } },
+      { label: '観察で原因がはっきりしないとき', text: '専門職が必要に応じて機器を使った評価を選び、最初に把握した困り事を検査の目的に結びつけます。', cite: { p: 2 } },
+    ],
+  },
+  'oral-function': {
+    kind: 'criteria', id: 'oral-aspects', basis: '0f420a979e059558', title: '口の状態を捉える側面',
+    criteria: { groups: [{ label: '口の清潔さ' }, { label: '乾き' }, { label: '噛む機能' }, { label: '飲み込む機能' }] },
+    lines: [
+      { text: '観察しやすい口の中の状態と、食事中に本人が感じる困り事を合わせて扱います。', cite: { p: 0 } },
+      { text: '見えている所見と本人の感覚は、別々に確認します。', cite: { p: 1 } },
+    ],
+    notes: [
+      { label: '食事量や選ぶ食品が変わったとき', text: '入れ歯の具合や口の違和感が関連することがあります。症状がいつ起きるかを聞きます。', cite: { p: 1 } },
+      { label: 'チームで共有するときに分ける欄', items: ['口のケアの状況', '噛む・飲み込む困り事'], cite: { p: 2 } },
+    ],
+  },
+  'medication': {
+    kind: 'steps', id: 'polypharmacy-review', basis: 'f1448d77a3323bc4', title: '処方を確かめる流れ',
+    lead: { text: '同じ数の薬でも、それぞれの目的や利益、困り事は異なります。', cite: { p: 1 } },
+    steps: [
+      { heading: '使っている薬を把握する', lines: [{ text: '処方薬・市販薬などを把握します。', cite: { p: 1 } }] },
+      { heading: '経過を確かめる', lines: [{ text: '担当が変わった時期や症状の経過を確認します。', cite: { p: 1 } }] },
+      {
+        heading: '見直しで共有する',
+        lead: { text: '薬を見直す場面では、次のことを共有します。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '本人が困っていること' }, { label: '薬の目的' }, { label: '今後どのように効果や症状を見ていくか' }] },
+      },
+    ],
+    notes: [
+      { label: '薬の数', text: '話し合いへの入口の一つです。', cite: { p: 2 } },
+    ],
+  },
+  'delirium': {
+    kind: 'steps', id: 'delirium-noticing', basis: 'cda81094d1a3e1fd', title: '気付いてから共有するまで',
+    steps: [
+      {
+        heading: '変化に気付く',
+        lead: { text: '数時間から数日で、次のようなことが普段と変わり、程度が揺れ動くことがあります。', cite: { p: 0 } },
+        criteria: { groups: [{ label: '注意' }, { label: '考え方' }, { label: '行動や活動性' }] },
+      },
+      {
+        heading: '始まった時期を確かめる',
+        lines: [
+          { text: '本人と普段を知る人から、いつ変化が始まったかを確かめます。', cite: { p: 0 } },
+          { text: '時間帯によって様子が違うことがあるため、新しく見られた変化を時刻とともに記録します。', cite: { p: 1 } },
+        ],
+      },
+      {
+        heading: '医療職に早めに共有する',
+        lead: { text: '報告には次のことを添えます。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '元の認知状態' }, { label: '変わった時期' }, { label: '具体的な様子' }] },
+      },
+    ],
   },
 };
 
