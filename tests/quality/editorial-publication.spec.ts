@@ -205,6 +205,59 @@ const figures: { path: string; id: string; title: string; source: RegExp; cited:
     await expect(f.getByRole('heading', { level: 3 })).toHaveText([/変化に気付く/, /始まった時期を確かめる/, /医療職に早めに共有する/]);
     await expect(f.locator('.criteria__group')).toHaveText(['注意', '考え方', '行動や活動性', '元の認知状態', '変わった時期', '具体的な様子']);
   } },
+  // ここから記事（/articles/）
+  { path: '/articles/sarcopenia-possible/', id: 'possible-sarcopenia', title: 'possible sarcopeniaの捉え方', source: /#src-AWGS19$/, cited: 'Asian Work', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['低筋力', '身体機能低下']);
+    await expect(f.locator('.criteria__decision')).toContainText('いずれかを手がかりに');
+  } },
+  { path: '/articles/sarcopenia-dxa/', id: 'dxa-reading', title: 'DXAの値を読む手順', source: /#src-EWGS$/, cited: 'Sarcopenia: revised European consensus', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/測り方を知る/, /指標を確かめる/, /補正を確かめる/]);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['測定装置', '指標名', '単位', '補正法']);
+  } },
+  { path: '/articles/sarcopenia-bia/', id: 'bia-comparison', title: '比べる前に確かめること', source: /#src-EWGS$/, cited: 'Sarcopenia: revised European consensus', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/測定値の名称と機器を確かめる/, /条件の変化を記録する/, /DXAの値と混ぜない/]);
+    await expect(f.locator('.criteria__group')).toHaveText(['同じ装置だったか', '体液状態に大きな変化がなかったか']);
+  } },
+  { path: '/articles/sarcopenia-body-performance/', id: 'gait-speed-role', title: '歩行速度の位置づけ', source: /#src-AWGS19$/, cited: 'Asian Work', check: async (f) => {
+    const table = f.getByRole('table', { name: '歩行速度の位置づけ' });
+    await expect(table.locator('thead th')).toHaveText(['AWGS 2019', 'AWGS 2025']);
+    await expect(table.getByRole('cell')).toHaveText([/^判定にも用いる/, /^アウトカムとして扱う/]);
+  } },
+  { path: '/articles/basic-adl/', id: 'basic-adl-items', title: '基本的ADLが捉える動作', source: /#src-KATZ$/, cited: 'Katz Index of Independence', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['入浴', '更衣', '排泄', '食事']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['評価した場所', '利用できた補助具', '実際の介助']);
+  } },
+  { path: '/articles/instrumental-adl/', id: 'iadl-items', title: 'IADLに含まれる活動', source: /#src-LAWTON$/, cited: 'The Lawton Instrumental Activities', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['買い物', '交通手段の利用', '服薬の管理', '金銭の管理']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['移動', '品物の選択', '会計']);
+  } },
+  { path: '/articles/capacity-vs-performance/', id: 'capacity-performance', title: '「できる」と「している」の違い', source: /#src-ICF$/, cited: 'How to use the ICF', check: async (f) => {
+    const table = f.getByRole('table', { name: '「できる」と「している」の違い' });
+    await expect(table.locator('thead th')).toHaveText(['できるADL', 'しているADL']);
+    await expect(table.locator('th[scope="rowgroup"]')).toHaveText(['ICFの視点', '例']);
+  } },
+  { path: '/articles/gait-speed-vs-tug/', id: 'gait-tug-comparison', title: '歩行速度とTUGの違い', source: /#src-FALLS$/, cited: 'World guidelines for falls prevention', check: async (f) => {
+    const table = f.getByRole('table', { name: '歩行速度とTUGの違い' });
+    await expect(table.locator('thead th')).toHaveText(['歩行速度', 'TUG']);
+    await expect(table.locator('th[scope="rowgroup"]')).toHaveText(['測る動き', '使い方']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['検査名', '歩行距離', '補助具', '介助の有無']);
+  } },
+  { path: '/articles/involuntary-weight-loss/', id: 'weight-loss-check', title: '体重減少を評価する手順', source: /#src-GLIM$/, cited: 'GLIM criteria', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/変化を確かめる/, /値と測定日を対で残す/, /測定値に関わる状況を確かめる/]);
+    await expect(f.locator('.criteria__group')).toHaveText(['いつの体重からどれだけ変わったか', '本人が減量を意図したか']);
+  } },
+  { path: '/articles/delirium-and-dementia/', id: 'delirium-dementia-course', title: '経過の聞き分け', source: /#src-DELIR$/, cited: 'Delirium: prevention, diagnosis', check: async (f) => {
+    const table = f.getByRole('table', { name: '経過の聞き分け' });
+    await expect(table.locator('thead th')).toHaveText(['せん妄', '認知症']);
+    await expect(table.getByRole('cell').nth(1).getByRole('link', { name: /^出典/ })).toHaveAttribute('href', /#src-DEMENTIA$/);
+  } },
+  { path: '/articles/cognitive-screen-context/', id: 'cognitive-screen-check', title: '点数を読む前後に確かめること', source: /#src-DEMENTIA$/, cited: 'Dementia: assessment', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/検査の条件を確かめる/, /ほかの情報と合わせて読む/, /次回に備えて残す/]);
+    await expect(f.locator('.steps__step').nth(2).locator('.criteria__group')).toHaveText(['検査名と版', '評価日', '測定条件']);
+  } },
+  { path: '/articles/sleep-time-in-bed/', id: 'sleep-times', title: '眠れないという訴えがあるときに整理すること', source: /#src-SLEEP$/, cited: '健康づくりのための睡眠ガイド2023', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['寝床に入った時刻', '眠りに入れたと思う時刻', '起床', '途中で起きた時間帯']);
+  } },
 ];
 
 /** 見出しの列を広く取る表（wideHeader）で、見出しの列が表の半分より広いこと。 */

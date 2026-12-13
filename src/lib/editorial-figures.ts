@@ -602,23 +602,192 @@ const FIGURES: Record<string, EditorialFigure> = {
         criteria: { groups: [{ label: '元の認知状態' }, { label: '変わった時期' }, { label: '具体的な様子' }] },
       },
     ],
+  },  // ここから記事（/articles/）。鍵は「articles/スラッグ」。
+  'articles/sarcopenia-possible': {
+    kind: 'criteria', id: 'possible-sarcopenia', basis: 'b62e05b407e5b0b7', title: 'possible sarcopeniaの捉え方',
+    lead: { text: '筋量をすぐ測れない場面で使う区分です。', cite: { p: 0 } },
+    criteria: {
+      groups: [{ label: '低筋力' }, { label: '身体機能低下' }],
+      decision: { condition: 'いずれかを手がかりに', result: '早い段階で対象を捉える', cite: { p: 0 } },
+    },
+    notes: [
+      { label: '研究を読むとき', text: '2025年版の低筋力・低筋量による診断とは、使う情報が違います。「possible」の該当者を数えた研究は、筋量まで計測した集団と読み分けます。', cite: { p: 1 } },
+      { label: '記録に残すこと', items: ['使った版', '測れた指標', '測っていない項目'], cite: { p: 2 } },
+    ],
+  },
+  'articles/sarcopenia-dxa': {
+    kind: 'steps', id: 'dxa-reading', basis: '878567dca3729294', title: 'DXAの値を読む手順',
+    steps: [
+      { heading: '測り方を知る', lines: [{ text: 'X線の吸収の違いを利用して、身体の組成を推定します。', cite: { p: 0 } }] },
+      {
+        heading: '指標を確かめる',
+        lines: [
+          { text: 'サルコペニアの文脈では、四肢の除脂肪量を筋量の指標として扱います。', cite: { p: 0 } },
+          { text: '検査票の全身値と四肢の値は、指し示す範囲が異なります。', cite: { p: 1 } },
+        ],
+      },
+      { heading: '補正を確かめる', lines: [{ text: '四肢の値をそのまま使ったのか、身長や体格の指標で補正したのかを確認します。', cite: { p: 1 } }] },
+    ],
+    notes: [
+      { label: '縦断比較のために残すこと', items: ['測定装置', '指標名', '単位', '補正法'], cite: { p: 2 } },
+    ],
+  },
+  'articles/sarcopenia-bia': {
+    kind: 'steps', id: 'bia-comparison', basis: 'b73c6bd038add9c5', title: '比べる前に確かめること',
+    steps: [
+      { heading: '測定値の名称と機器を確かめる', lines: [{ text: '装置や推定式で体組成を見積もる方法なので、測定値の名称と採用した機器を確認します。', cite: { p: 0 } }] },
+      {
+        heading: '条件の変化を記録する',
+        lead: { text: '入院時と退院後のように条件が変わるときは、次を記録します。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '同じ装置だったか' }, { label: '体液状態に大きな変化がなかったか' }] },
+        lines: [{ text: '推定式の対象集団や水分状態は、測定値の解釈に関わります。', cite: { p: 1 } }],
+      },
+      { heading: 'DXAの値と混ぜない', lines: [{ text: '測定法の表示を残したまま比較します。別の方法で得られた差を、そのまま筋量の変化として扱いません。', cite: { p: 2 } }] },
+    ],
+  },
+  'articles/sarcopenia-body-performance': {
+    kind: 'table', id: 'gait-speed-role', basis: '9061fcd980407efe', title: '歩行速度の位置づけ',
+    columns: ['AWGS 2019', 'AWGS 2025'],
+    groups: [{ label: '歩行速度の扱い', rows: [{ cells: [
+      { text: '判定にも用いる', cite: { p: 1, sources: ['AWGS19'] } },
+      { text: 'アウトカムとして扱う（診断は低筋力と低筋量）', cite: { p: 0 } },
+    ] }] }],
+    notes: [
+      { label: '研究で区別すること', items: ['組み入れ条件', '診断項目', '介入のアウトカム'], cite: { p: 1 } },
+      { label: '記録に添えること', items: ['歩行距離', '通常速度か最大速度か', '補助具の使用'], cite: { p: 2 } },
+    ],
+  },
+  'articles/basic-adl': {
+    kind: 'criteria', id: 'basic-adl-items', basis: '56da527dacf87902', title: '基本的ADLが捉える動作',
+    lead: { text: '日常生活の基本的な身体動作で、次のような動作を含みます。', cite: { p: 0 } },
+    criteria: { groups: [{ label: '入浴' }, { label: '更衣' }, { label: '排泄' }, { label: '食事' }] },
+    lines: [{ text: 'Katzの指標は、これらの動作で自立しているかを把握する一例です。', cite: { p: 0 } }],
+    notes: [
+      { label: '合計点に加えて残すこと', text: 'どの部分に手伝いが要るか。衣服を出すと始められるのか、袖を通す動作そのものに介助が要るのかで、支援が変わります。', cite: { p: 1 } },
+      { label: '引き継ぎに残すこと', items: ['評価した場所', '利用できた補助具', '実際の介助'], cite: { p: 2 } },
+    ],
+  },
+  'articles/instrumental-adl': {
+    kind: 'criteria', id: 'iadl-items', basis: '6d78f2b7049f9051', title: 'IADLに含まれる活動',
+    lead: { text: '地域で暮らしを組み立てるための活動です。', cite: { p: 0 } },
+    criteria: { groups: [{ label: '買い物' }, { label: '交通手段の利用' }, { label: '服薬の管理' }, { label: '金銭の管理' }] },
+    lines: [
+      { text: '基本的な身の回りの動作が自立していても、ここに支援を要することがあります。', cite: { p: 0 } },
+      { text: '以前から家族が担当していた活動は、本人の能力低下と区別して聞き取ります。', cite: { p: 1 } },
+    ],
+    notes: [
+      { label: '難しくなった活動があるとき', text: 'いつ、何が変わったのかを書き留めます。', cite: { p: 1 } },
+      { label: '例：買い物のどこで困るか', items: ['移動', '品物の選択', '会計'], cite: { p: 2 } },
+    ],
+  },
+  'articles/capacity-vs-performance': {
+    kind: 'table', id: 'capacity-performance', basis: 'ff5074c3c45b6a6b', title: '「できる」と「している」の違い',
+    lead: { text: '検査でできた動作と暮らしでの実際を併記すると、環境を調整できる箇所が見つかります。', cite: { p: 1 } },
+    columns: ['できるADL', 'しているADL'],
+    groups: [
+      { label: 'ICFの視点', rows: [{ cells: [{ text: '標準的な環境などでの能力', cite: { p: 0 } }, { text: '実際の環境で行っている活動・参加', cite: { p: 0 } }] }] },
+      { label: '例', rows: [{ cells: [{ text: '診察室では歩ける', cite: { p: 1 } }, { text: '自宅では狭い通路や暗い照明のために移動を控える', cite: { p: 1 } }] }] },
+    ],
+    notes: [
+      { label: '差を話し合うときに確かめること', items: ['本人の選択', '道具の有無', 'その場で得られる支援'], cite: { p: 2 } },
+      { label: '起点にすること', text: '評価ツールの点数を直すことより、本人にとって意味のある活動を起点にします。', cite: { p: 2 } },
+    ],
+  },
+  'articles/gait-speed-vs-tug': {
+    kind: 'table', id: 'gait-tug-comparison', basis: '76ceeb69b5691309', title: '歩行速度とTUGの違い',
+    columns: ['歩行速度', 'TUG'],
+    groups: [
+      { label: '測る動き', rows: [{ cells: [{ text: '定めた区間を歩く速さ', cite: { p: 0 } }, { text: '椅子から立ち上がり、歩いて方向を変え、座るまでの一連の動作', cite: { p: 0 } }] }] },
+      { label: '使い方', rows: [{ cells: [{ text: '一定の条件で経過を記録しやすい', cite: { p: 1 } }, { text: '方向転換や立ち上がりで困る場面を観察できる', cite: { p: 1 } }] }] },
+    ],
+    notes: [
+      { label: '報告書に添えること', items: ['検査名', '歩行距離', '補助具', '介助の有無'], cite: { p: 2 } },
+    ],
+  },
+  'articles/involuntary-weight-loss': {
+    kind: 'steps', id: 'weight-loss-check', basis: 'a836e13c84bbf467', title: '体重減少を評価する手順',
+    steps: [
+      {
+        heading: '変化を確かめる',
+        lead: { text: '次のことを確かめます。', cite: { p: 0 } },
+        criteria: { groups: [{ label: 'いつの体重からどれだけ変わったか' }, { label: '本人が減量を意図したか' }] },
+      },
+      { heading: '値と測定日を対で残す', lines: [{ text: '基準と比較するために、体重の値と測定日を対で残します。', cite: { p: 0 } }] },
+      {
+        heading: '測定値に関わる状況を確かめる',
+        lines: [
+          { text: '急に変わったときは、食事量の経過に加えて、体液量の変化なども確認します。', cite: { p: 1 } },
+          { text: '未測定の過去体重を推測して判定に使うと、変化の意味が不明確になります。', cite: { p: 1 } },
+        ],
+      },
+    ],
+    notes: [
+      { label: '申し送りで区別すること', items: ['家庭で測った値', '診療で測った値', '本人の申告'], cite: { p: 2 } },
+    ],
+  },
+  'articles/delirium-and-dementia': {
+    kind: 'table', id: 'delirium-dementia-course', basis: 'd763c235b435c43b', title: '経過の聞き分け',
+    lead: { text: '認知症がある人でも、せん妄が重なることがあります。', cite: { p: 1 } },
+    columns: ['せん妄', '認知症'],
+    groups: [{ label: '経過の手掛かり', rows: [{ cells: [
+      { text: '急な変化や、一日の中での揺れ', cite: { p: 0, sources: ['DELIR'] } },
+      { text: '以前と比べた認知・生活機能の変化が、どのように続いてきたか', cite: { p: 0, sources: ['DEMENTIA'] } },
+    ] }] }],
+    notes: [
+      { label: '分けて聞くこと', items: ['普段から難しいこと', '今日になって難しくなったこと'], cite: { p: 1 } },
+      { label: '区別が難しいとき', text: '直近の急な変化を先にチームへ伝えます。基礎の認知機能と新たな問題を分けて評価しやすくなります。', cite: { p: 2 } },
+    ],
+  },
+  'articles/cognitive-screen-context': {
+    kind: 'steps', id: 'cognitive-screen-check', basis: '858a1be19fdfacc5', title: '点数を読む前後に確かめること',
+    steps: [
+      {
+        heading: '検査の条件を確かめる',
+        lines: [
+          { text: '眼鏡や補聴器を普段使っている場合は、評価時に使えたか、指示が聞き取れたかを確かめます。', cite: { p: 1 } },
+          { text: '途中で聞き取りや読字が難しかった場面があれば記録します。', cite: { p: 1 } },
+        ],
+      },
+      {
+        heading: 'ほかの情報と合わせて読む',
+        lead: { text: '短い認知機能検査は評価の一部です。次の情報と合わせて読みます。', cite: { p: 0 } },
+        criteria: { groups: [{ label: '本人の経過' }, { label: '生活機能' }, { label: '診察での情報' }] },
+      },
+      {
+        heading: '次回に備えて残す',
+        criteria: { groups: [{ label: '検査名と版' }, { label: '評価日' }, { label: '測定条件' }] },
+        lines: [{ text: '生活の変化と検査値の変化を一緒に確認しやすくなります。', cite: { p: 2 } }],
+      },
+    ],
+  },
+  'articles/sleep-time-in-bed': {
+    kind: 'criteria', id: 'sleep-times', basis: 'd1cb30e261429cf2', title: '眠れないという訴えがあるときに整理すること',
+    lead: { text: '床上時間と実際に眠っていた時間を分けて聞きます。', cite: { p: 0 } },
+    criteria: { groups: [{ label: '寝床に入った時刻' }, { label: '眠りに入れたと思う時刻' }, { label: '起床' }, { label: '途中で起きた時間帯' }] },
+    lines: [{ text: '早く床に入っている事情があれば、その理由も聞きます。', cite: { p: 1 } }],
+    notes: [
+      { label: '日中に長く横になっているとき', text: '痛みや活動の機会など、生活の事情を一緒に把握します。', cite: { p: 2 } },
+    ],
   },
 };
 
 /** 本文（段落の文と引用）の指紋。図表の basis と比べる。 */
 export const articleBasis = (article: EditorialArticle) => sha256(article.paragraphs).slice(0, 16);
 
+/** 図表を引く鍵。Reference は reference_id、記事は「articles/スラッグ」。 */
+export const figureKey = (article: EditorialArticle): string => article.reference_id || `articles/${article.slug}`;
+
 /** 定義された図表。本文の指紋は確かめない（試験用）。 */
-export const figureDefinition = (referenceId: string): EditorialFigure | undefined =>
-  Object.hasOwn(FIGURES, referenceId) ? FIGURES[referenceId] : undefined;
+export const figureDefinition = (key: string): EditorialFigure | undefined =>
+  Object.hasOwn(FIGURES, key) ? FIGURES[key] : undefined;
 
 /** 公開する図表。本文が図表を作ったときの版から変わっていれば出さない。 */
 export function figureFor(article: EditorialArticle): EditorialFigure | undefined {
-  const figure = article.reference_id ? figureDefinition(article.reference_id) : undefined;
+  const figure = figureDefinition(figureKey(article));
   return figure && figure.basis === articleBasis(article) ? figure : undefined;
 }
 
-export const figuredReferenceIds = () => Object.keys(FIGURES);
+export const figuredKeys = () => Object.keys(FIGURES);
 
 /** 図表の引用を本文の段落の引用から取り出す。見つからなければ公開ビルドを止める。 */
 export function figureCitations(article: EditorialArticle, cite: FigureCite): ConceptCitation[] {

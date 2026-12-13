@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { loadEditorialPublication } from '../../pipeline/editorial-publication.ts';
 import {
-  articleBasis, emphasisParts, figureCitations, figureCites, figureDefinition, figureFor, figuredReferenceIds, type EditorialFigure,
+  articleBasis, emphasisParts, figureCitations, figureCites, figureDefinition, figureFor, figureKey, figuredKeys, type EditorialFigure,
 } from '../../src/lib/editorial-figures.ts';
 
 const pages = loadEditorialPublication().pages;
-const articleOf = (id: string) => pages.find((p) => p.article.reference_id === id)!.article;
-const definitions = () => figuredReferenceIds().map((id) => [id, figureDefinition(id)!] as const);
+const articleOf = (key: string) => pages.find((p) => figureKey(p.article) === key)!.article;
+const definitions = () => figuredKeys().map((key) => [key, figureDefinition(key)!] as const);
 
 // 図表に出てくる文字列（見出し・項目・注記）をすべて集める。
 function figureTexts(figure: EditorialFigure): string[] {
