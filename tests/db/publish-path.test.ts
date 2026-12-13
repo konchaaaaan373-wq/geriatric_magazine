@@ -22,6 +22,7 @@ import { approveCards, publishApproved, syncEvidenceCards } from '../../pipeline
 import { CARD_CHECKLIST, cardAssetId } from '../../pipeline/evidence-card-content.ts';
 import { loadModel, selectForChannel } from '../../pipeline/snapshot.ts';
 import { verifyPublicSnapshot } from '../../pipeline/published-snapshot.ts';
+import { loadEditorialPublication } from '../../pipeline/editorial-publication.ts';
 import type { Snapshot } from '../../pipeline/snapshot-types.ts';
 import { verifyPublicBuild } from '../../scripts/verify-public-build.ts';
 import { addHumanReviewer, freshDb } from './helpers.ts';
@@ -99,7 +100,7 @@ describe('publishing path from a bibliographic card to the public build (regress
   });
 
   it('passes the public leak check on the real build', () => {
-    expect(verifyPublicBuild(dist, snap, false)).toEqual([]);
+    expect(verifyPublicBuild(dist, snap, false, undefined, undefined, loadEditorialPublication().pages)).toEqual([]);
   });
 
   it('lists the study in the sitemap and the search index, and nothing else from the specimen set', () => {
@@ -147,6 +148,6 @@ describe('publishing path from a bibliographic card to the public build (regress
   it('the leak check notices a study whose card is not approved', () => {
     const tampered = structuredClone(snap);
     tampered.evidence[0]!.card = { ...tampered.evidence[0]!.card!, human_approved: false };
-    expect(verifyPublicBuild(dist, tampered, false).map((v) => v.rule)).toEqual(expect.arrayContaining(['snapshot-unapproved-evidence']));
+    expect(verifyPublicBuild(dist, tampered, false, undefined, undefined, loadEditorialPublication().pages).map((v) => v.rule)).toEqual(expect.arrayContaining(['snapshot-unapproved-evidence']));
   });
 });
