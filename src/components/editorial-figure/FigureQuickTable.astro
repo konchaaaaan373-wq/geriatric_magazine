@@ -47,7 +47,7 @@ const compare = figure.groups.every((group) => group.rows.every((row) => row.hea
     background: var(--section-tint);
     border-top-color: var(--section-line);
   }
-  .quick-table:not(.quick-table--compare) thead th:first-child { width: 40%; }
+  .quick-table:not(.quick-table--compare):not(.quick-table--wide-head) thead th:first-child { width: 40%; }
   .quick-table--wide-head thead th:first-child { width: 52%; }
   .quick-table--compare thead th { width: 50%; }
   tbody { background: var(--paper-raised); }
@@ -57,6 +57,6 @@ const compare = figure.groups.every((group) => group.rows.every((row) => row.hea
     background: var(--paper);
   }
   @supports (word-break: auto-phrase) {
-    th, .quick-table--compare td { word-break: auto-phrase; }
+    th, td { word-break: auto-phrase; }
   }
 </style>

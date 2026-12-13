@@ -383,6 +383,93 @@ const FIGURES: Record<string, EditorialFigure> = {
     notes: [
       { label: '前回値と比べるとき', text: '測定条件ごとに記録しておくと、違いが筋力の変化か測り方の違いかを考えやすくなります。', cite: { p: 0 } },
     ],
+  },  'frailty-assessment-comparison': {
+    kind: 'table', id: 'assessment-purposes', basis: '049c6751ef06c47f', title: '目的と評価法',
+    columns: ['評価の目的', '評価法'], wideHeader: true,
+    groups: [{ rows: [
+      { header: '身体的な表現型を分類する', cells: [{ text: 'Friedの表現型', cite: { p: 0, sources: ['FRIED'] } }] },
+      { header: '健康上の欠損を数える', cells: [{ text: 'Frailty Index', cite: { p: 0, sources: ['FI'] } }] },
+      { header: '臨床判断を要約する', cells: [{ text: 'Clinical Frailty Scale', cite: { p: 0, sources: ['CFS'] } }] },
+      { header: '質問から生活上の問題を拾う', cells: [{ text: '基本チェックリスト', cite: { p: 0, sources: ['KCL'] } }] },
+    ] }],
+    notes: [
+      { label: '場面で変わること', text: '転倒や低活動の背景を探るときは項目別の情報が役立ちます。複数の生活領域の状態を共有したいときは、必要な情報源と評価者の役割が変わります。', cite: { p: 1 } },
+      { label: '新しい尺度を採用する前に書き出すこと', items: ['対象', '評価目的', '測定できる情報'], cite: { p: 2 } },
+    ],
+  },
+  'frailty-domains': {
+    kind: 'criteria', id: 'frailty-domains-scope', basis: '54d4d4f933dd5666', title: 'フレイルに含まれる側面',
+    lead: { text: '日本老年医学会の声明は、次の側面を含む概念として説明しています。', cite: { p: 0 } },
+    criteria: { groups: [{ label: '身体' }, { label: '心理・認知' }, { label: '社会' }] },
+    lines: [
+      { text: '独居などの生活環境にも言及しています。', cite: { p: 0 } },
+      { text: 'どこまでを構成要素にするかは、文書や研究モデルで異なります。Friedらは身体的な表現型を測り、CIBERFESの文書は心理・社会的な要因を発生や進行に関わる要素としても論じています。', cite: { p: 1 } },
+    ],
+    notes: [
+      { label: '一つの記録に併記すること', items: ['身体面の評価', '本人が参加できなくなった活動', '受けられる支援'], cite: { p: 2 } },
+    ],
+  },
+  'oral-frailty': {
+    kind: 'steps', id: 'oral-frailty-flow', basis: 'f74cf085b0eb201d', title: '気付いてから歯科につなぐまで',
+    steps: [
+      { heading: 'チェックする', lines: [{ text: 'チェックの結果は、本人の口の困り事を確かめる入口です。', cite: { p: 1 } }] },
+      { heading: '困り事を具体的に聞く', lines: [{ text: '以前より食べにくい品が増えたときは、どの食品が、どのような場面で難しいかを聞きます。', cite: { p: 1 } }] },
+      {
+        heading: '歯科の評価につなぐ',
+        lead: { text: '口腔機能低下症の評価や歯科での検査につなぐときは、次を分けて伝えます。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '本人の訴え' }, { label: '見た変化' }, { label: '歯科で測る項目' }] },
+      },
+    ],
+  },
+  'dementia-mci': {
+    kind: 'steps', id: 'mci-follow', basis: '72a292545aadc0b5', title: '面談から経過の確認まで',
+    steps: [
+      {
+        heading: '生活上の変化を聞く',
+        lead: { text: '何を忘れるかに加えて、次のような変化を本人の話から確かめます。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '金銭の管理' }, { label: '服薬の管理' }] },
+        lines: [{ text: 'もともとの暮らし方や支えが変わった時期も合わせて聞きます。', cite: { p: 1 } }],
+      },
+      {
+        heading: '次回に尋ねることを記録する',
+        lines: [
+          { text: '次回の評価で何を尋ねるかを、具体的な活動や困り事で記録します。', cite: { p: 2 } },
+          { text: '本人が負担を感じる支援がある場合は、その理由も確認します。', cite: { p: 2 } },
+        ],
+      },
+      { heading: '定期的に変化を確かめる', lines: [{ text: '経過には幅があるため、定期的に変化を確認します。', cite: { p: 0 } }] },
+    ],
+  },
+  'care-frameworks-icope': {
+    kind: 'steps', id: 'icope-pathway', basis: 'bd095a43dcc716f3', title: 'ケアの流れ（第2版）',
+    lead: { text: '第2版が示す流れです。', cite: { p: 1 } },
+    steps: [
+      { heading: '基本評価', lines: [{ text: '機能の変化と社会的な支援ニーズを捉えます。', cite: { p: 0 } }] },
+      { heading: '詳しい評価', lines: [{ text: '初回の短い評価で見つかった困り事を、どこで詳しく扱うかを決めると、ケア経路が具体的になります。', cite: { p: 1 } }] },
+      { heading: '個別計画', lines: [{ text: '本人の希望と、実施した評価の範囲を計画に残します。', cite: { p: 2 } }] },
+      { heading: 'フォロー' },
+    ],
+    notes: [
+      { label: '地域で用いるとき', text: '支援先や職種の役割を、その地域で実際に使える資源に合わせて調整します。', cite: { p: 2 } },
+    ],
+  },
+  'advance-care-planning': {
+    kind: 'steps', id: 'acp-conversation', basis: '02a1d8cd0da025fc', title: '話し合いの進め方',
+    lead: { text: '本人が、身近な人や医療・ケアチームと話し合います。', cite: { p: 0 } },
+    steps: [
+      {
+        heading: '大切にしていることを聞く',
+        lead: { text: '最初の会話では、具体的な処置を選ぶ前に次のことを聞けます。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '生活で大事にしていること' }, { label: '何を不安に思うか' }] },
+        lines: [{ text: '意思を伝えづらくなったときに頼りたい人を考える機会にもなります。', cite: { p: 0 } }],
+      },
+      { heading: '話し合いを重ねる', lines: [{ text: '本人の気持ちが変わることを前提に、話し合いを重ねます。', cite: { p: 1 } }] },
+      {
+        heading: '記録して次の相談に使う',
+        lead: { text: '本人と共有する範囲を確かめて、次のことを記録します。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '誰と話したか' }, { label: '本人が何を大切にしていたか' }] },
+      },
+    ],
   },
 };
 
