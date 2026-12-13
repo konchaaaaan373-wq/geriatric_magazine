@@ -1,7 +1,7 @@
 ---
 /**
  * Reference の入口（ADR-0013）。目録（医学的主張を含まない見出し）は常に出し、
- * ページへのリンクはスナップショットにある版（public は人の承認済みだけ）があるときだけ付ける。
+ * 公開版の本文へのリンクは、医学監修済み版か運営者が公開を承認した編集初版から作る。
  */
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
@@ -9,11 +9,15 @@ import Status from '../../components/Status.astro';
 import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import { isPreview } from '../../lib/data';
 import { activeClusters, clusterPages, plannedClusters, resolvedPages } from '../../lib/reference';
+import { editorialForPath, editorialPages } from '../../lib/editorial';
+import { EDITORIAL_LABEL } from '../../../pipeline/editorial-publication';
 import { breadcrumbJsonLd } from '../../lib/seo';
 import { findPage, pageTypeLabel } from '../../../pipeline/reference/catalog';
 
 const crumbs = [{ label: 'ホーム', href: '/' }, { label: '基本概念・基準', href: '/reference/' }];
-const active = activeClusters().map((c) => ({ cluster: c, pages: clusterPages(c) }));
+const active = activeClusters().map((c) => ({
+  cluster: c, pages: clusterPages(c).map((p) => ({ ...p, editorial: editorialForPath(p.path) })),
+}));
 const published = resolvedPages().filter((p) => p.asset.human_approved).length;
 // 目録にない概念ページ（登録漏れ）。試作版でだけ一覧に出して気づけるようにする
 const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset.slug)) : [];
@@ -28,7 +32,9 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
         定義、基準（診断基準・分類など）、評価方法を、一つの問いごとに一ページで扱います。基準は版ごとにページを分け、新しい版と旧版を行き来できるようにします。
         旧版は、過去の研究を読むときのために残します。値は原典の該当箇所とあわせて示し、図はページの表と同じデータから作ります。
       </p>
-      {published === 0 && <p class="ref-index__state">医学的な内容は、監修者が項目ごとに原典と照合し、原典の利用条件を確認してから公開します。現在は公開に向けて監修中です。</p>}
+      {editorialPages.length > 0
+        ? <p><a class="arrow-link" href="/articles/">解説一覧（{editorialPages.length}本）</a></p>
+        : published === 0 && <p class="ref-index__state">医学的な内容は、監修者が項目ごとに原典と照合し、原典の利用条件を確認してから公開します。現在は公開に向けて監修中です。</p>}
     </header>
 
     <nav class="ref-jump" aria-label="領域へ移動">
@@ -41,21 +47,21 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
       <section class="ref-cluster" id={cluster.id} aria-labelledby={`h-${cluster.id}`}>
         <div class="ref-cluster__head">
           <ThemeGlyph name={cluster.id} class="ref-cluster__glyph" />
-          <h2 id={`h-${cluster.id}`}>{pages.some((p) => p.asset) ? <a class="arrow-link" href={`/reference/${cluster.id}/`}>{cluster.name}</a> : cluster.name}</h2>
+          <h2 id={`h-${cluster.id}`}>{pages.some((p) => p.asset || p.editorial) ? <a class="arrow-link" href={`/reference/${cluster.id}/`}>{cluster.name}</a> : cluster.name}</h2>
           <p lang="en" class="ref-cluster__en">{cluster.name_en}</p>
           <p class="ref-cluster__scope">{cluster.scope}</p>
-          {!pages.some((p) => p.asset) && <p class="ref-cluster__all">すべてのページを監修中</p>}
+          {!pages.some((p) => p.asset || p.editorial) && <p class="ref-cluster__all">すべてのページを監修中</p>}
         </div>
         <ol class="plain-list ref-cluster__pages">
           {pages.map((p) => (
             <li>
               <span class="ref-cluster__type">{pageTypeLabel(p.page)}</span>
-              {p.asset ? <a href={p.path}>{p.page.title}</a> : <span class="ref-cluster__pending">{p.page.title}</span>}
-              {pages.some((x) => x.asset) && (
+              {p.asset || p.editorial ? <a href={p.path}>{p.asset?.title ?? p.editorial?.article.title ?? p.page.title}</a> : <span class="ref-cluster__pending">{p.page.title}</span>}
+              {pages.some((x) => x.asset || x.editorial) && (
                 <span class="ref-cluster__meta">
                   {p.asset?.human_approved ? `監修済み・第${p.asset.version_no}版`
                     : p.asset && isPreview ? <><Status status={p.asset.editorial_status} /> {p.asset.created_by_kind === 'ai' ? 'AIによる下書き' : '人が編集'}</>
-                    : '監修中'}
+                    : p.editorial ? EDITORIAL_LABEL : '監修中'}
                 </span>
               )}
             </li>

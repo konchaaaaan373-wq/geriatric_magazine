@@ -11,6 +11,7 @@ import { PUBLISHED_PUBLIC_SNAPSHOT, verifyPublicSnapshot } from '../pipeline/pub
 import { REFERENCE_CLUSTERS, pathForSlug } from '../pipeline/reference/catalog.ts';
 import { isMainModule } from '../pipeline/is-main.ts';
 import { isPublished, loadIssues, type Issue } from '../pipeline/issues.ts';
+import { EDITORIAL_LABEL, loadEditorialPublication, type EditorialPage } from '../pipeline/editorial-publication.ts';
 
 export interface Violation { file: string; rule: string; detail: string; }
 
@@ -59,7 +60,7 @@ const SECRET_PATTERNS: [string, RegExp][] = [
 /** 状態凡例として draft/warn 表示を含めてよいページ */
 const LEGEND_PAGES = new Set(['about/index.html']);
 
-export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: boolean, dataPolicy: DataPolicyLike = readDataPolicy(), issues: Issue[] = loadIssues('data/issues')): Violation[] {
+export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: boolean, dataPolicy: DataPolicyLike = readDataPolicy(), issues: Issue[] = loadIssues('data/issues'), editorial: EditorialPage[] = []): Violation[] {
   const v: Violation[] = [];
   const add = (file: string, rule: string, detail: string) => v.push({ file, rule, detail });
   for (const p of verifyPublicSnapshot(snap)) add('-', p.rule, p.detail);
@@ -71,8 +72,13 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
   // 月号（ADR-0017）：公開済みの号だけページ・リンク・サイトマップに出る。準備中の号は出さない
   const publishedIssueIds = new Set(issues.filter(isPublished).map((i) => i.issue_id));
   // Reference（ADR-0013）：承認済みの概念ページの URL と、承認済みのページを持つクラスタの入口だけ
-  const allowedReference = new Set<string>(['/reference/', ...[...approvedConcepts].map(pathForSlug)]);
-  for (const c of REFERENCE_CLUSTERS) if (c.pages.some((pg) => approvedConcepts.has(pg.id))) allowedReference.add(`/reference/${c.id}/`);
+  const approvedReference = new Set<string>(['/reference/', ...[...approvedConcepts].map(pathForSlug)]);
+  for (const c of REFERENCE_CLUSTERS) if (c.pages.some((pg) => approvedConcepts.has(pg.id))) approvedReference.add(`/reference/${c.id}/`);
+  const editorialPaths = new Set(editorial.filter(({ article }) => !article.reference_id || !approvedConcepts.has(article.reference_id)).map((p) => p.path));
+  const allowedReference = new Set([...approvedReference, ...[...editorialPaths].filter((path) => path.startsWith('/reference/'))]);
+  for (const c of REFERENCE_CLUSTERS) if (c.stage === 'active' && c.pages.some((pg) => editorialPaths.has(pathForSlug(pg.id)))) allowedReference.add(`/reference/${c.id}/`);
+  const allowedEditorialLinks = new Set(['/articles/', ...[...editorialPaths].filter((path) => path.startsWith('/articles/'))]);
+  const renderedEditorial = new Set<string>();
   const clustersWithApproved = new Set(REFERENCE_CLUSTERS.filter((c) => c.pages.some((pg) => approvedConcepts.has(pg.id))).map((c) => c.id));
   const figureAllowed = (id: string) => [...approvedConcepts].some((slug) => id === `${slug}-criteria` || id === `${slug}-comparison`)
     || [...clustersWithApproved].some((c) => id === `${c}-editions`);
@@ -94,6 +100,9 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     const rm = file.match(/^reference\/(.+)\/index\.html$/);
     if (rm && !allowedReference.has(`/reference/${rm[1]}/`)) add(file, 'unapproved-reference-page', rm[1]!);
     for (const m of text.matchAll(/href="(\/reference\/[^"#?]*)/g)) if (!allowedReference.has(m[1]!)) add(file, 'unapproved-reference-link', m[1]!);
+    const em = file.match(/^articles\/([^/]+)\/index\.html$/);
+    if (em && !editorialPaths.has(`/articles/${em[1]}/`)) add(file, 'unapproved-editorial-page', em[1]!);
+    for (const m of text.matchAll(/href="(\/articles\/[^"#?]*)/g)) if (!allowedEditorialLinks.has(m[1]!)) add(file, 'unapproved-editorial-link', m[1]!);
     const pm = file.match(/^perspectives\/([^/]+)\/index\.html$/);
     if (pm && !approvedPerspectives.has(pm[1]!)) add(file, 'unapproved-perspective-page', pm[1]!);
     for (const m of text.matchAll(/href="\/perspectives\/([^/"#]+)\//g)) if (!approvedPerspectives.has(m[1]!)) add(file, 'unapproved-perspective-link', m[1]!);
@@ -106,6 +115,11 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     for (const m of text.matchAll(/(?:href|src)="\/figures\/([^"#?]+)\.svg"/g)) if (!figureAllowed(m[1]!)) add(file, 'unapproved-figure-link', m[1]!);
     if (file.endsWith('.html')) {
       const markup = text.replace(/<script\b[\s\S]*?<\/script>/g, '');
+      const path = `/${file.replace(/index\.html$/, '')}`;
+      if (markup.includes('data-editorial-edition="first"')) {
+        if (!editorialPaths.has(path) || !markup.includes(EDITORIAL_LABEL) || !markup.includes('id="sources"')) add(file, 'editorial-release-scope', path);
+        else renderedEditorial.add(path);
+      }
       if (/<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>/.test(text)) add(file, 'inline-script', 'inline executable script breaks CSP script-src self');
       if (text.includes('preview-bar')) add(file, 'preview-banner', 'preview bar rendered');
       if (/人の監修を受けていない|実在の専門家の意見ではありません/.test(markup)) add(file, 'unreviewed-warning', 'unreviewed draft warning rendered');
@@ -118,6 +132,7 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
       if (allowIndexing && /<meta name="robots" content="[^"]*nofollow/.test(text)) add(file, 'stray-noindex', 'site-wide noindex/nofollow meta after launch approval');
     }
   }
+  for (const path of editorialPaths) if (!renderedEditorial.has(path)) add(path, 'editorial-release-page-missing', path);
 
   const idxPath = join(dist, 'evidence', 'index.json');
   if (existsSync(idxPath)) {
@@ -131,17 +146,25 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
   }
   // 横断検索の索引（研究以外）：リンク先は承認済みのページだけ。編集状態（st）は試作版だけのもの
   const siteIdxPath = join(dist, 'search', 'index.json');
+  const indexedEditorial = new Set<string>();
   if (existsSync(siteIdxPath)) {
-    const idx = JSON.parse(readFileSync(siteIdxPath, 'utf8')) as { k: string; h: string; st?: unknown }[];
+    const idx = JSON.parse(readFileSync(siteIdxPath, 'utf8')) as { k: string; h: string; m?: string; st?: unknown }[];
     const topicPaths = new Set(snap.topics.map((t) => `/topics/${t.topic_id}/`));
     for (const it of idx) {
       if (it.st !== undefined) add('search/index.json', 'search-index-state', it.h);
-      const ok = it.k === 'reference' ? allowedReference.has(it.h) && it.h !== '/reference/'
+      const editorialMatch = editorialPaths.has(it.h) && (it.k === 'reference' ? it.h.startsWith('/reference/') : it.k === 'learn' && it.h.startsWith('/articles/'));
+      if (editorialMatch) {
+        if (indexedEditorial.has(it.h)) add('search/index.json', 'editorial-release-index-duplicate', it.h);
+        if (!it.m?.includes(EDITORIAL_LABEL)) add('search/index.json', 'editorial-release-index-status', it.h);
+        indexedEditorial.add(it.h);
+      }
+      const ok = editorialMatch || (it.k === 'reference' ? approvedReference.has(it.h) && it.h !== '/reference/'
         : it.k === 'learn' ? approvedSlugs.has(it.h.replace(/^\/learn\/([^/]+)\/$/, '$1'))
-          : it.k === 'topic' ? topicPaths.has(it.h) : false;
+          : it.k === 'topic' ? topicPaths.has(it.h) : false);
       if (!ok) add('search/index.json', 'search-index-unapproved', `${it.k} ${it.h}`);
     }
   }
+  for (const path of editorialPaths) if (!indexedEditorial.has(path)) add('search/index.json', 'editorial-release-index-missing', path);
   // 公開データ：利用条件が決まるまでは作らない。作ったときは、このスナップショットの版・承認済みの研究・照合済みの値だけ。
   // JSON は meta（チャネル・版）を、CSV は版を持たないため evidence.json と同じ研究の集合であることを確かめる
   const dataDir = join(dist, 'data');
@@ -192,6 +215,7 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
   if (!allowIndexing && !/Disallow: \/\s*$/m.test(robots)) add('robots.txt', 'robots-open', 'robots.txt must disallow all before launch approval');
   if (allowIndexing && (/^Disallow: \/\s*$/m.test(robots) || !/^Allow: \/\s*$/m.test(robots))) add('robots.txt', 'robots-closed', 'robots.txt must allow crawling after launch approval');
   const sitemap = existsSync(join(dist, 'sitemap.xml')) ? readFileSync(join(dist, 'sitemap.xml'), 'utf8') : '';
+  const mappedEditorial = new Set<string>();
   for (const m of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)) {
     const path = m[1]!.replace(/^https?:\/\/[^/]+/, '');
     if (path.startsWith('/internal')) add('sitemap.xml', 'sitemap-internal', path);
@@ -202,11 +226,17 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     const cp = path.match(/^\/concepts\/([^/]+)\/$/);
     if (cp && !approvedConcepts.has(cp[1]!)) add('sitemap.xml', 'sitemap-unapproved', path);
     if (path.startsWith('/reference/') && !allowedReference.has(path)) add('sitemap.xml', 'sitemap-unapproved', path);
+    if (path.startsWith('/articles/') && !allowedEditorialLinks.has(path)) add('sitemap.xml', 'sitemap-unapproved', path);
+    if (editorialPaths.has(path)) {
+      if (mappedEditorial.has(path)) add('sitemap.xml', 'editorial-release-sitemap-duplicate', path);
+      mappedEditorial.add(path);
+    }
     const ip = path.match(/^\/issues\/([^/]+)\/$/);
     if (ip && !publishedIssueIds.has(ip[1]!)) add('sitemap.xml', 'sitemap-unpublished-issue', path);
     const pp = path.match(/^\/perspectives\/([^/]+)\/$/);
     if (pp && !approvedPerspectives.has(pp[1]!)) add('sitemap.xml', 'sitemap-unapproved', path);
   }
+  for (const path of editorialPaths) if (!mappedEditorial.has(path)) add('sitemap.xml', 'editorial-release-sitemap-missing', path);
   // 更新情報の RSS（2026-12-11）：サイトマップと同じく、人の承認を経たページだけを載せる
   const feed = existsSync(join(dist, 'feed.xml')) ? readFileSync(join(dist, 'feed.xml'), 'utf8') : '';
   for (const m of feed.matchAll(/<link>([^<]+)<\/link>/g)) {
@@ -215,7 +245,7 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     const ev = path.match(/^\/evidence\/(GME-\d{6})\/$/);
     const ar = path.match(/^\/learn\/([^/]+)\/$/);
     const ip = path.match(/^\/issues\/([^/]+)\/$/);
-    const ok = ev ? approvedEvidence.has(ev[1]!) : ar ? approvedSlugs.has(ar[1]!) : ip ? publishedIssueIds.has(ip[1]!) : path.startsWith('/reference/') ? allowedReference.has(path) : false;
+    const ok = ev ? approvedEvidence.has(ev[1]!) : ar ? approvedSlugs.has(ar[1]!) : ip ? publishedIssueIds.has(ip[1]!) : path.startsWith('/reference/') ? approvedReference.has(path) : false;
     if (!ok) add('feed.xml', 'feed-unapproved', path);
   }
   return v;
@@ -228,11 +258,12 @@ if (isMain) {
   const snapFile = resolve(process.argv[3] || process.env['SNAPSHOT_FILE'] || PUBLISHED_PUBLIC_SNAPSHOT);
   const snap = JSON.parse(readFileSync(snapFile, 'utf8')) as Snapshot;
   const allowIndexing = process.env['ALLOW_INDEXING'] === 'true';
-  const violations = verifyPublicBuild(dist, snap, allowIndexing);
+  const editorial = loadEditorialPublication().pages;
+  const violations = verifyPublicBuild(dist, snap, allowIndexing, undefined, undefined, editorial);
   if (violations.length) {
     console.error(`public build leak check FAILED: ${violations.length} violation(s)`);
     for (const x of violations.slice(0, 50)) console.error(`  [${x.rule}] ${x.file}: ${x.detail}`);
     process.exit(1);
   }
-  console.log(`public build leak check passed (${dist}, evidence=${snap.evidence.length}, articles=${snap.articles.length})`);
+  console.log(`public build leak check passed (${dist}, evidence=${snap.evidence.length}, articles=${snap.articles.length}, editorial=${editorial.length})`);
 }

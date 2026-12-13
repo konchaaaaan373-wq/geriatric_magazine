@@ -3,7 +3,7 @@
  * Reference のページ（ADR-0013）。URL は目録（pipeline/reference/catalog.ts）が決める。
  *   /reference/{cluster}/            概要（〜とは）。概要の版がまだなければ、公開中のページへの入口（ハブ）だけを出す
  *   /reference/{cluster}/{segment}/  版別の基準（診断基準・食形態分類・処方適正化基準など）・比較・スクリーニング・測定方法・変遷など
- * public は人が項目ごとに原典と照合し、原典の利用判断と承認を経た版だけ（スナップショットの選別と公開ゲート）。
+ * 監修済み版は既存の公開用スナップショットを使う。本人が公開を承認した編集初版も、既存の Reference URL を使う（ADR-0019）。
  * 比較表・基準表の図は、公開中の基準ページの値から導出する（src/lib/figures.ts）。
  */
 import Base from '../../layouts/Base.astro';
@@ -15,6 +15,9 @@ import EditionTimeline from '../../components/EditionTimeline.astro';
 import EvidenceRow from '../../components/EvidenceRow.astro';
 import JchsFlow from '../../components/JchsFlow.astro';
 import ReferenceCitations from '../../components/ReferenceCitations.astro';
+import EditorialArticle from '../../components/EditorialArticle.astro';
+import { editorialFallbacks, editorialForPath } from '../../lib/editorial';
+import { EDITORIAL_LABEL, type EditorialPage } from '../../../pipeline/editorial-publication';
 import { conceptSources, evidenceList, topicList, isPreview } from '../../lib/data';
 import {
   activeClusters, clusterHasPages, clusterPages, conceptOf, perspectivesForCluster, resolvedPages, setLink, timelineFor, type ResolvedPage,
@@ -30,13 +33,17 @@ import {
 import { SOURCE_KIND_LABEL } from '../../../pipeline/concept/content';
 import { FORMAT_LABEL } from '../../../pipeline/perspective/content';
 
-type Props = { kind: 'page'; r: ResolvedPage } | { kind: 'hub'; cluster: ReferenceCluster };
+type Props = { kind: 'page'; r: ResolvedPage } | { kind: 'hub'; cluster: ReferenceCluster } | { kind: 'editorial'; page: EditorialPage };
 
 export function getStaticPaths() {
   const pages = resolvedPages().map((r) => ({ params: { path: r.path.replace(/^\/reference\//, '').replace(/\/$/, '') }, props: { kind: 'page' as const, r } }));
-  const taken = new Set(pages.map((p) => p.params.path));
-  const hubs = activeClusters().filter((c) => clusterHasPages(c) && !taken.has(c.id)).map((cluster) => ({ params: { path: cluster.id }, props: { kind: 'hub' as const, cluster } }));
-  return [...pages, ...hubs];
+  const firstEditions = editorialFallbacks().filter(({ article }) => article.reference_id !== null)
+    .map((page) => ({ params: { path: page.path.slice('/reference/'.length, -1) }, props: { kind: 'editorial' as const, page } }));
+  const taken = new Set([...pages, ...firstEditions].map((p) => p.params.path));
+  const hubs = activeClusters().filter((c) => !taken.has(c.id) && (clusterHasPages(c)
+    || c.pages.some((page) => taken.has(pagePath({ cluster: c, page }).slice('/reference/'.length, -1)))))
+    .map((cluster) => ({ params: { path: cluster.id }, props: { kind: 'hub' as const, cluster } }));
+  return [...pages, ...firstEditions, ...hubs];
 }
 
 const props = Astro.props as Props;
@@ -110,7 +117,7 @@ const quickCriteria = page?.type === 'overview' && !page.segment
   ? members.filter((member) => member.asset && member.page.type === 'criteria' && member.page.priority === 1)
   : [];
 // 版の年表は、ハブ・概要（〜とは）・変遷のページに出す（目録の書誌情報だけ）
-const timeline = cluster && (hub || page?.type === 'overview' || page?.type === 'history') ? timelineFor(cluster) : null;
+const timeline = cluster && ((hub && clusterHasPages(hub)) || page?.type === 'overview' || page?.type === 'history') ? timelineFor(cluster) : null;
 const perspectives = cluster ? perspectivesForCluster(cluster) : [];
 const related = cluster ? evidenceList().filter((e) => e.topics.some((t) => cluster.topic_ids.includes(t))).slice(0, 5) : [];
 const updated = c?.updated_at.slice(0, 10) ?? '';
@@ -126,6 +133,7 @@ const jsonLd = [
   }) : null,
 ];
 ---
+{props.kind === 'editorial' ? <EditorialArticle page={props.page} /> : (
 <Base title={title} section="reference" description={description} canonicalPath={path} jsonLd={jsonLd} ogType={c ? 'article' : 'website'}>
   <article class="wrap ref">
     <Breadcrumbs items={crumbs} />
@@ -139,7 +147,7 @@ const jsonLd = [
         </header>
         <ol class="plain-list ref-members title-list">
           {members.map((m) => (
-            <li><span class="ref-members__type">{pageTypeLabel(m.page)}</span>{m.asset ? <a href={m.path}>{m.page.title}</a> : <span>{m.page.title}<span class="sub">監修中</span></span>}</li>
+            <li><span class="ref-members__type">{pageTypeLabel(m.page)}</span>{m.asset || editorialForPath(m.path) ? <a href={m.path}>{m.page.title}</a> : <span>{m.page.title}<span class="sub">監修中</span></span>}{!m.asset && editorialForPath(m.path) && <span class="sub">{EDITORIAL_LABEL}</span>}</li>
           ))}
         </ol>
         {timeline && <EditionTimeline timeline={timeline} />}
@@ -310,6 +318,7 @@ const jsonLd = [
     <p class="ref__back"><a class="arrow-link arrow-link--back" href="/reference/">基本概念・基準の一覧へ</a></p>
   </article>
 </Base>
+)}
 <style>
   .ref { max-width: 62rem; }
   .ref__state { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; font-size: var(--fs-sm); color: var(--ink-2); margin: var(--space-3) 0 0; }

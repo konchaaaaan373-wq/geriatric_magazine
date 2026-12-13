@@ -1,0 +1,56 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { editorialFallbacks, editorialPages } from '../../lib/editorial';
+import { breadcrumbJsonLd } from '../../lib/seo';
+import { EDITORIAL_LABEL, type EditorialPage } from '../../../pipeline/editorial-publication';
+
+const groups = new Map<string, { title: string; pages: EditorialPage[] }>();
+for (const page of editorialPages) {
+  const key = page.article.theme;
+  const group = groups.get(key);
+  if (group) group.pages.push(page);
+  else groups.set(key, { title: page.article.theme_ja, pages: [page] });
+}
+const firstEditionPaths = new Set(editorialFallbacks().map((page) => page.path));
+const crumbs = [{ label: 'ホーム', href: '/' }, { label: '解説一覧', href: '/articles/' }];
+---
+<Base title="解説一覧" section="reference" description="フレイル、サルコペニア、認知症・せん妄など、医療・介護職のための老年医学の解説。" canonicalPath="/articles/" jsonLd={[breadcrumbJsonLd(crumbs)]}>
+  <div class="wrap editorial-index">
+    <Breadcrumbs items={crumbs} />
+    <header class="page-head">
+      <h1>解説一覧</h1>
+      <p class="page-head__lead">医療・介護職向け。基本概念から測定・ケアまで、一ページで一つの問いを扱います。</p>
+      {editorialPages.length > 0 && <p class="editorial-index__meta">{groups.size}領域 · {editorialPages.length}本</p>}
+    </header>
+    {groups.size > 0 ? (
+      <>
+        <nav aria-label="領域へ移動">
+          <ul class="plain-list editorial-index__jump">
+            {[...groups].map(([key, group]) => <li><a class="arrow-link" href={`#${key}`}>{group.title}</a></li>)}
+          </ul>
+        </nav>
+        {[...groups].map(([key, group]) => (
+          <section class="editorial-index__group" id={key} aria-labelledby={`heading-${key}`}>
+            <h2 id={`heading-${key}`}>{group.title}</h2>
+            <ul class="plain-list title-list">
+              {group.pages.map((page) => (
+                <li><a href={page.path}>{page.article.title}</a>
+                  <span class="editorial-index__meta">{firstEditionPaths.has(page.path) ? EDITORIAL_LABEL : '医学監修済み'}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </>
+    ) : <p>掲載する解説を準備しています。</p>}
+  </div>
+</Base>
+<style>
+  .editorial-index { max-width: 62rem; padding-bottom: var(--space-7); }
+  .editorial-index__jump { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); }
+  .editorial-index__jump a { display: inline-flex; min-height: 44px; align-items: center; }
+  .editorial-index__meta { display: block; font-size: var(--fs-sm); color: var(--ink-2); }
+  .editorial-index__group { margin-top: var(--space-6); }
+  .editorial-index__group li { padding: var(--space-2) 0; overflow-wrap: anywhere; }
+</style>

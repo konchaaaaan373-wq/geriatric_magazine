@@ -1,0 +1,507 @@
+[
+  {
+    "slug": "cga-overview",
+    "title": "高齢者総合機能評価（CGA）とは",
+    "kind": "総論",
+    "theme": "function",
+    "theme_ja": "CGA・生活機能",
+    "reference_id": "cga",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "CGAは、高齢者の病気と治療に加え、身体機能、認知・気分、生活環境や支援の状況を把握し、診療やケアの計画に結びつける取組です。日本の診療・ケアガイドラインは2024年版が公開されています。",
+        "citations": [
+          {
+            "source_id": "CGA24",
+            "locator": "概要・目次"
+          },
+          {
+            "source_id": "CGAREV",
+            "locator": "Plain language summary"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "病院では老年医学のチームが病棟で行う形など、連携の仕組みを含む介入として研究されています。CGAの内容を確認するときは、誰がどの場で評価し、その結果を誰が計画に反映できるかも調べます。",
+        "citations": [
+          {
+            "source_id": "CGAREV",
+            "locator": "Plain language summary の Background"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "一枚の評価表にまとめるなら、分かったことに加えて本人の希望、担当者、次の確認時期に欄を設けると、集めた情報をケアに使いやすくなります。",
+        "citations": [
+          {
+            "source_id": "CGA24",
+            "locator": "概要・診療ケアの目次"
+          },
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "basic-adl",
+      "instrumental-adl"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "basic-adl",
+    "title": "基本的ADLは生活のどの動作を捉えるか",
+    "kind": "測定",
+    "theme": "function",
+    "theme_ja": "CGA・生活機能",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "基本的ADLは、入浴や更衣、排泄、食事など、日常生活の基本的な身体動作を指します。Katzの指標は、このような動作で自立しているかを把握するための一例です。",
+        "citations": [
+          {
+            "source_id": "KATZ",
+            "locator": "Katz Index の目的・評価領域"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "合計点に加えて、どの部分に手伝いが要るかを残すと支援が具体的になります。たとえば更衣で衣服を出すと始められる場合と、袖を通す動作そのものに介助が要る場合では、支援内容が変わります。",
+        "citations": [
+          {
+            "source_id": "KATZ",
+            "locator": "評価領域"
+          },
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の Capacity と Performance"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "同じ動作でも、病棟と自宅の設備で状況が変わります。評価した場所、利用できた補助具、実際の介助を記録すると退院時に引き継ぎやすくなります。",
+        "citations": [
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の Capacity と Performance"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "cga-overview",
+      "instrumental-adl"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "instrumental-adl",
+    "title": "手段的ADL（IADL）で分かる暮らしの変化",
+    "kind": "測定",
+    "theme": "function",
+    "theme_ja": "CGA・生活機能",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "IADLは、買い物、交通手段の利用、服薬や金銭の管理など、地域で暮らしを組み立てるための活動です。基本的な身の回りの動作が自立していても、ここに支援を要することがあります。",
+        "citations": [
+          {
+            "source_id": "LAWTON",
+            "locator": "Lawton IADL の目的・評価領域"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "以前から家族が担当していた活動は、本人の能力低下とは区別して聞き取ります。本人が担っていた活動がここ数か月で難しくなった場合は、いつ、何が変わったのかを書き留めます。",
+        "citations": [
+          {
+            "source_id": "LAWTON",
+            "locator": "Assessment・評価領域"
+          },
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の Capacity と Performance"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "受け渡しでは「IADL低下」の一言より、本人が望む役割と必要な支援の組み合わせを残すと実用的です。たとえば買い物では、移動、品物の選択、会計のどこで困るかを具体化できます。",
+        "citations": [
+          {
+            "source_id": "LAWTON",
+            "locator": "評価領域"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "cga-overview",
+      "basic-adl"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "capacity-vs-performance",
+    "title": "「できるADL」と「しているADL」をどう記録するか",
+    "kind": "比較",
+    "theme": "function",
+    "theme_ja": "CGA・生活機能",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "WHOの国際生活機能分類（ICF）は、標準的な環境などでの能力と、実際の環境で行っている活動・参加を記述する視点を示します。観察する場面を変えると、同じ人も違う動き方をします。",
+        "citations": [
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の Capacity と Performance"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "診察室では歩ける人が、自宅では狭い通路や暗い照明のために移動を控えていることがあります。検査でできた動作と暮らしでの実際を併記すると、環境を調整できる箇所が見つかります。",
+        "citations": [
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の Capacity と Performance"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "両者の差を話し合う際は、本人の選択、道具の有無、その場で得られる支援を確かめます。評価ツールの点数だけを直すことより、本人にとって意味のある活動を起点にします。",
+        "citations": [
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の Capacity と Performance"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "cga-overview",
+      "basic-adl",
+      "instrumental-adl"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "alive-at-home-outcome",
+    "title": "CGA研究の「自宅で生存」は何を数える転帰か",
+    "kind": "研究の読み方",
+    "theme": "function",
+    "theme_ja": "CGA・生活機能",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "入院中のCGAを扱ったCochraneレビューの転帰「自宅で生存」は、追跡時点で生存しており、かつ自宅で暮らしている場合を数えます。退院当日の帰宅率とは、評価する時点が異なります。",
+        "citations": [
+          {
+            "source_id": "CGAREV",
+            "locator": "Main results・Data and analyses"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "自宅で生存する人の割合をみても、生存の差と施設入所の差のどちらが結果に関わったかはすぐには分かりません。死亡や施設入所の結果が別々に報告されているときは、それぞれも確かめます。",
+        "citations": [
+          {
+            "source_id": "CGAREV",
+            "locator": "Main results・Data and analyses"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "研究結果を比較する際は、追跡の時点と、入院時の住まいや退院後の支援を確認します。どのような人にとっての「自宅」かが分かると、ケアの目標と結びつけて考えられます。",
+        "citations": [
+          {
+            "source_id": "CGAREV",
+            "locator": "Main results・Data and analyses"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "cga-overview",
+      "basic-adl",
+      "instrumental-adl"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "cga-screening-depth",
+    "title": "短い評価のあとにCGAで何を深めるか",
+    "kind": "実務",
+    "theme": "function",
+    "theme_ja": "CGA・生活機能",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "短い評価で見つけた変化は、詳しい評価を始める手がかりです。たとえば歩行の変化を見つけたときには、体力だけでなく、痛みや生活環境、外出の頻度と本人の希望を把握します。",
+        "citations": [
+          {
+            "source_id": "CGA24",
+            "locator": "概要・目次"
+          },
+          {
+            "source_id": "ICOPE",
+            "locator": "§3 Basic assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "WHOのICOPEでは、基本評価から詳しい評価へ進み、個別のケア計画につなぐ流れを示しています。CGAにこの作業の流れを取り入れる際は、検査を追加する目的を先に共有します。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "§3 Basic assessment・§4 In-depth assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "チームで記録するなら、分かった困り事、次に見る領域、担当者を並べると、既に別の職種が調べた情報を取り直す場面を減らせます。",
+        "citations": [
+          {
+            "source_id": "CGA24",
+            "locator": "概要"
+          },
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "cga-overview",
+      "basic-adl",
+      "instrumental-adl"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "cga-social-context",
+    "title": "CGAで独居と支援の不足をどう聞き分けるか",
+    "kind": "実務",
+    "theme": "function",
+    "theme_ja": "CGA・生活機能",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "同居者の有無は生活環境の一情報です。食事、買い物、通院などに必要な支援を実際に得られるか、本人がつながりをどう感じるかを別に聞くと、必要な支援が見えます。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview・§3 Basic assessment"
+          },
+          {
+            "source_id": "FRAIL",
+            "locator": "p.1 第1段落"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "生活支援を評価する際に「独居」とだけ記録すると、近隣や親族に頼れる人も、支援を求められず困っている人も同じ記載になります。支援の相手、頻度、時間帯、本人の希望を分けると計画を立てやすくなります。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "§3 Basic assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "支援方法を検討するときは、本人が継続したい生活を軸にします。連絡先などの実務情報と、本人が望む支援の範囲の両方を確認します。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "cga-overview",
+      "basic-adl",
+      "instrumental-adl"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "functional-baseline",
+    "title": "入院前の生活機能を把握する聞き方",
+    "kind": "実務",
+    "theme": "function",
+    "theme_ja": "CGA・生活機能",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "急性期に見た動作だけでは、入院前に本人が送っていた暮らしを把握しきれません。普段していた活動と、病気をきっかけに始まった変化を時系列で聞きます。",
+        "citations": [
+          {
+            "source_id": "CGAREV",
+            "locator": "Plain language summary の Background"
+          },
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の Capacity と Performance"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "例として、家の中の移動、入浴、食事の準備、買い物をそれぞれ分けて尋ねます。本人、家族、ケアスタッフで見ていた場面が異なる場合は、誰がどこで確認した情報かを添えます。",
+        "citations": [
+          {
+            "source_id": "KATZ",
+            "locator": "評価領域"
+          },
+          {
+            "source_id": "LAWTON",
+            "locator": "評価領域"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "退院に向けた記録では、入院前の普段の状況、現在分かっていること、家の環境に戻ったときの確認点という順にすると、回復と支援の見通しを話し合いやすくなります。",
+        "citations": [
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の Capacity と Performance"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "cga-overview",
+      "basic-adl",
+      "instrumental-adl"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "functional-goals",
+    "title": "評価結果を本人の生活目標に落とし込む",
+    "kind": "実務",
+    "theme": "function",
+    "theme_ja": "CGA・生活機能",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "生活機能の評価結果は、本人が続けたい活動と並べて読むとケア計画に活かしやすくなります。「歩く力の低下」という所見を、「駅まで行って友人と会う」という生活の目的に結びつける例です。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          },
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の説明"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "同じ目標でも、歩行、休憩の場所、交通手段、同行者など、支援できる要素は複数あります。本人にとって大事な活動を明らかにすると、機能の検査値と環境調整を一緒に考えられます。",
+        "citations": [
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の Capacity と Performance"
+          },
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "目標を書いたら、どの場面で変化を確かめるかも記録します。たとえば「外出ができる」のような大きな言葉を、本人が意味のある頻度や行き先に置き換えると経過を見やすくなります。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "cga-overview",
+      "basic-adl",
+      "instrumental-adl"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "cga-reassessment",
+    "title": "CGAを再評価するときに見落としやすいこと",
+    "kind": "実務",
+    "theme": "function",
+    "theme_ja": "CGA・生活機能",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "再評価の目的は、前回と同じ尺度で点をつけることに加え、本人の生活で何が変わったかを確かめることです。利用できるサービスや環境が変わった場合は、その前後の事情も整理します。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview・ケア経路の Follow-up"
+          },
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の Capacity と Performance"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "たとえば入浴介助が減ったとき、体力が戻ったのか、手すりを設置した効果か、入浴場所が変わったのかで解釈が変わります。評価日、場所、介助条件を残しておくと変化の意味を検討できます。",
+        "citations": [
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の Capacity と Performance"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "次の診療やケアに渡すなら、続ける内容と見直す内容を本人・関係者と確認します。前回の目標そのものが本人にとって変わった場合も、経過の一部として記録できます。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview・ケア経路の Follow-up"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "cga-overview",
+      "basic-adl",
+      "instrumental-adl"
+    ],
+    "flow": null
+  }
+]

@@ -22,6 +22,7 @@ import { latestPublishedIssue } from '../../pipeline/issues';
 import { CONCEPT_SHORTCUTS } from '../../pipeline/reference/catalog';
 import { buildTopicIndex, lastPublished, latestEvidence, pickFeaturedReference } from '../lib/home';
 import { referenceEntries, searchCounts } from '../lib/site-data';
+import { editorialForPath, editorialPages } from '../lib/editorial';
 import { isSearchable, KIND_LABEL } from '../lib/site-search';
 import { websiteJsonLd } from '../lib/seo';
 import { formatUpdated } from '../lib/labels';
@@ -43,7 +44,7 @@ const featured = pickFeaturedReference(entries, 6);
 const counts = searchCounts();
 const searchable = isSearchable(counts);
 const active = activeClusters();
-const publishedIn = (c: (typeof active)[number]) => clusterPages(c).filter((p) => p.asset).length;
+const publishedIn = (c: (typeof active)[number]) => clusterPages(c).filter((p) => p.asset || editorialForPath(p.path)).length;
 const { rows } = buildTopicIndex(topics, active, publishedIn);
 // 目次のまだない領域（骨粗鬆症・褥瘡など）も名前は出し、引ける領域とは分けて並べる（制作の予定は書かない。site-definition.md §5）
 // 本文の公開状態：1件もないあいだは見出しの近くに一文だけ添え、一部だけ公開されたら本文のない領域にだけ状態を添える
@@ -55,7 +56,8 @@ type ConceptEntry = { id: string; glyph: string; name: string; labels: string[];
 const shortcutsOf = (c: (typeof active)[number]): ConceptEntry[] => CONCEPT_SHORTCUTS.filter((s) => s.cluster === c.id).flatMap((s) => {
   const p = clusterPages(c).find((x) => x.page.id === s.page);
   if (!p) return [];
-  return [{ id: s.id, glyph: c.id, name: s.name, labels: [], href: p.asset ? p.path : `/reference/#${c.id}`, state: anyConceptPublished && !p.asset ? '本文は監修中' : null }];
+  const available = p.asset || editorialForPath(p.path);
+  return [{ id: s.id, glyph: c.id, name: s.name, labels: [], href: available ? p.path : `/reference/#${c.id}`, state: anyConceptPublished && !available ? '本文は監修中' : null }];
 });
 const concepts: ConceptEntry[] = active.flatMap((c) => [
   { id: c.id, glyph: c.id, name: c.name, labels: c.index_labels ?? [], href: publishedIn(c) > 0 ? `/reference/${c.id}/` : `/reference/#${c.id}`, state: anyConceptPublished && publishedIn(c) === 0 ? '本文は監修中' : null },
@@ -132,6 +134,7 @@ const anatomy = [
         <p class="home-concepts__sub">定義・診断基準・評価法のリファレンス</p>
       </div>
       {!anyConceptPublished && <p class="home-concepts__note">本文は監修中です。いまは各領域の目次をご覧いただけます。</p>}
+      {editorialPages.length > 0 && <p class="home-concepts__note"><a class="arrow-link" href="/articles/">解説一覧（{editorialPages.length}本）</a></p>}
       {/* 格子（.index-grid）：列の幅・間隔・行の高さをそろえ、図像・名前・基準の名前の位置を縦にそろえる。
           名前・基準の名前・状態は縦に並べて見せる。読み上げでは続けて一語に聞こえないよう、見えない「、」で区切る */}
       <ul class="plain-list index-grid home-concepts__list">
@@ -256,7 +259,7 @@ const anatomy = [
       </div>
       <ol class="plain-list how__list">
         <li><h3>原典に戻れる</h3><p>基準の値・研究の数値は、原典の該当箇所とともに示します。図はページの表と同じデータから作ります。</p></li>
-        <li><h3>人が確かめてから公開する</h3><p>医学的な内容は、監修者が原典と照合して承認したものだけを公開します。</p></li>
+        <li><h3>公開した版の確認範囲を示す</h3><p>記事に出典と該当箇所を記載します。医学監修の有無は各ページに表示します。</p></li>
         <li><h3>AIは補助に徹する</h3><p>AIは収集・整理・下書きを補助しますが、監修者や執筆者の代わりにはしません。</p></li>
       </ol>
     </div>

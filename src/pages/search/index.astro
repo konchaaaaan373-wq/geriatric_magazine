@@ -1,7 +1,7 @@
 ---
 /**
  * サイト内の横断検索（src/lib/site-search.ts）。基本概念・基準／研究／読みもの／テーマを、種類ごとに分けて示す。
- * 検索の対象は、このチャネルのスナップショットにあるページだけ（公開版は人の承認済みだけ）。
+ * 検索の対象は、このチャネルで表示できるページ。公開版には運営者が公開を承認した編集初版も含む。
  * 公開中のページが1件もないあいだは検索欄を出さず、目次への道を示す（機能しない検索欄を置かない）。
  * 検索結果のページは索引に載せない（noindex。サイトマップにも入れない）。
  */
@@ -24,7 +24,7 @@ const kinds = KIND_ORDER.filter((k) => countOf[k] > 0);
       {searchable
         ? <p class="page-head__lead">基本概念・基準、研究、読みもの、テーマを、種類ごとに分けて示します。</p>
         : <p class="page-head__lead">公開中のページができてから、ここで横断して探せるようになります。いまは<a href="/reference/">基本概念・基準の目次</a>と<a href="/topics/">テーマ</a>からたどれます。</p>}
-      {isPreview && searchable && <p class="page-head__caution">{isDesignSpecimen ? '模式データを検索します。実在の研究ではありません。' : '試作版は、人の監修前の下書きも検索します。公開版で検索できるのは人の承認済みのページだけです。'}</p>}
+      {isPreview && searchable && <p class="page-head__caution">{isDesignSpecimen ? '模式データを検索します。実在の研究ではありません。' : '試作版は、公開前の下書きも検索します。'}</p>}
     </header>
 
     {searchable && (
