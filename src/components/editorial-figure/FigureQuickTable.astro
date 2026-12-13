@@ -11,15 +11,17 @@ interface Props {
   sourceNumber: (key: string) => number | undefined;
 }
 const { figure, labelledby, article, sourceNumber } = Astro.props;
+// 行の見出しがない表は、観点ごとの見出し行の下に値を並べて比べる（列を等分する）。
+const compare = figure.groups.every((group) => group.rows.every((row) => row.header === undefined));
 ---
-<table class:list={["quick-table", { "quick-table--wide-head": figure.wideHeader }]} aria-labelledby={labelledby}>
+<table class:list={["quick-table", { "quick-table--wide-head": figure.wideHeader, "quick-table--compare": compare }]} aria-labelledby={labelledby}>
   <thead><tr>{figure.columns.map((column) => <th scope="col">{column}</th>)}</tr></thead>
   {figure.groups.map((group) => (
     <tbody>
       {group.label && <tr class="quick-table__group"><th scope="rowgroup" colspan={figure.columns.length}>{group.label}</th></tr>}
       {group.rows.map((row) => (
         <tr>
-          <th scope="row">{row.header}</th>
+          {row.header !== undefined && <th scope="row">{row.header}</th>}
           {row.cells.map((cell) => <td><FigureLine line={cell} article={article} sourceNumber={sourceNumber} /></td>)}
         </tr>
       ))}
@@ -45,8 +47,9 @@ const { figure, labelledby, article, sourceNumber } = Astro.props;
     background: var(--section-tint);
     border-top-color: var(--section-line);
   }
-  thead th:first-child { width: 40%; }
+  .quick-table:not(.quick-table--compare) thead th:first-child { width: 40%; }
   .quick-table--wide-head thead th:first-child { width: 52%; }
+  .quick-table--compare thead th { width: 50%; }
   tbody { background: var(--paper-raised); }
   .quick-table__group th {
     color: var(--section);
@@ -54,6 +57,6 @@ const { figure, labelledby, article, sourceNumber } = Astro.props;
     background: var(--paper);
   }
   @supports (word-break: auto-phrase) {
-    th { word-break: auto-phrase; }
+    th, .quick-table--compare td { word-break: auto-phrase; }
   }
 </style>

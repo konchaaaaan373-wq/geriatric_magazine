@@ -15,7 +15,8 @@ export interface FigureGroup { label: string; qualifier?: string; items?: string
 export interface FigureDecision { condition: string; result: string; cite: FigureCite }
 export interface FigureCriteria { groups: FigureGroup[]; decision?: FigureDecision }
 export interface FigureStep { heading: string; lead?: FigureText; criteria?: FigureCriteria; lines?: FigureText[] }
-export interface FigureRow { header: string; cells: FigureText[] }
+/** header のない行は、まとまりの見出し（観点）の下に値だけを並べる（2つを比べる表）。 */
+export interface FigureRow { header?: string; cells: FigureText[] }
 export interface FigureRowGroup { label?: string; rows: FigureRow[] }
 /** cite がない注記は、本文や出典によらない編集上の説明（記入例の断りなど）に限る。 */
 export interface FigureNote { label: string; text?: string; items?: string[]; cite?: FigureCite }
@@ -120,6 +121,114 @@ const FIGURES: Record<string, EditorialFigure> = {
       { label: '呼び方だけで伝えない', text: '「やわらかい食事」のような呼び方は、施設によって内容が違うことがあります。', cite: { p: 0 } },
       { label: '食事を決めるとき', text: '分類に加えて、その人の嚥下評価と食べる場面も照らし合わせます。', cite: { p: 2 } },
       { label: '記入例について', text: '調理条件と困った点の記入例は、書き方を示すために編集部が作ったものです。特定のコードに当たる調理法を示すものではありません。' },
+    ],
+  },
+  'frailty-fried-phenotype': {
+    kind: 'steps', id: 'fried-flow', basis: '0324703b0004c976', title: '原著の判定の流れ',
+    steps: [
+      {
+        heading: '5項目を確認する',
+        lead: { text: '体重減少、疲労感、握力低下、歩行の遅さ、身体活動の低下を組み合わせて、身体的フレイルを捉えます。', cite: { p: 0 } },
+        criteria: { groups: [{ label: '体重減少' }, { label: '疲労感' }, { label: '握力低下' }, { label: '歩行の遅さ' }, { label: '身体活動の低下' }] },
+      },
+      { heading: '該当した項目を数える', lines: [{ text: '5項目それぞれの該当・非該当を確かめ、該当数を合計します。', cite: { p: 0 } }] },
+      {
+        heading: '該当数で区分を確認する',
+        criteria: { groups: [
+          { label: '3項目以上', items: ['フレイル'], cite: { p: 0 } },
+          { label: '1〜2項目', items: ['中間の状態'], cite: { p: 0 } },
+        ] },
+      },
+    ],
+    notes: [
+      { label: '研究を読むとき', text: '「Fried基準」が原著どおりか、対象集団に合わせた修正版かを方法欄で確かめます。J-CHSは日本の高齢者向けに測定条件を調整した版です。', cite: { p: 1 } },
+      { label: '結果を共有するとき', text: '使った版と、該当した項目を書いておきます。', cite: { p: 2 } },
+    ],
+  },
+  'malnutrition-screening': {
+    kind: 'steps', id: 'nutrition-screening-flow', basis: 'a05223eccdffb930', title: '陽性のあとに調べること',
+    steps: [
+      { heading: 'スクリーニング', lines: [{ text: '詳しい栄養評価が必要な人を見つけます。', cite: { p: 0 } }] },
+      {
+        heading: '詳しい評価',
+        lines: [
+          { text: 'GLIM 2019では、リスクの判定に続いて、体の変化とその原因に関する項目を確認します。', cite: { p: 0 } },
+          { text: '体重減少が分からないときは、以前の測定値を探したり、摂取の経過を尋ねたりします。', cite: { p: 1 } },
+        ],
+      },
+      {
+        heading: '結果を伝える',
+        lines: [
+          { text: '陽性という判定と一緒に、利用できた情報と欠けている情報を伝えます。', cite: { p: 1 } },
+          { text: '評価した日、用いたスクリーニング法、追加評価の結果は分けて記録します。', cite: { p: 2 } },
+        ],
+      },
+    ],
+  },
+  'dysphagia-screening': {
+    kind: 'steps', id: 'swallowing-screening-flow', basis: '0b1cda2eda4cfd4a', title: 'スクリーニングから詳しい評価まで',
+    steps: [
+      { heading: 'スクリーニング', lines: [{ text: '食事中のせきなど観察できる兆候から、嚥下に問題がありそうな人を見つけます。', cite: { p: 0 } }] },
+      {
+        heading: '結果を引き継ぐ',
+        lines: [{ text: '使った方法、実施した条件、観察したことを伝えます。方法を変えたときや実施できなかったときは、その経緯も残します。', cite: { p: 1 } }],
+      },
+      {
+        heading: '詳しい評価につなぐ',
+        lead: { text: '見つけた兆候と知りたいことに応じて、評価を選びます。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '病歴や食事場面を詳しく見る評価' }, { label: '画像や内視鏡で調べる評価' }] },
+      },
+    ],
+  },
+  'dysphagia-instrumental': {
+    kind: 'table', id: 'vf-ve-comparison', basis: 'baa4355439932a9e', title: 'VFとVEの違い',
+    columns: ['VF（嚥下造影検査）', 'VE（嚥下内視鏡検査）'],
+    groups: [
+      { label: '方法', rows: [{ cells: [{ text: 'X線透視を使う', cite: { p: 0 } }, { text: '鼻から内視鏡を入れる', cite: { p: 0 } }] }] },
+      { label: '観察すること', rows: [{ cells: [{ text: '食べ物の通過と嚥下の動き', cite: { p: 0 } }, { text: '咽頭・喉頭の様子、唾液や食べ物が残る様子', cite: { p: 0 } }] }] },
+      { label: '知りたいことの例', rows: [{ cells: [{ text: '口の中の動きも含めた通過', cite: { p: 1 } }, { text: '咽頭の状態や分泌物', cite: { p: 1 } }] }] },
+    ],
+    notes: [
+      { label: '申し送りに書くこと', items: ['試した食形態', '姿勢', '観察されたこと', 'その日に本人がどの程度食べられたか'], cite: { p: 2 } },
+    ],
+  },
+  'medication-pim-criteria': {
+    kind: 'table', id: 'pim-criteria-comparison', basis: 'bba35d6876a8a5dd', title: 'Beers基準とSTOPP/STARTの違い',
+    columns: ['Beers基準', 'STOPP/START'],
+    groups: [{ label: '検討すること', rows: [{ cells: [
+      { text: '主に米国の高齢者で、注意が要る薬物使用', cite: { p: 0, sources: ['BEERS'] } },
+      { text: '処方中の問題に加え、抜けている治療の候補を別の視点で', cite: { p: 0, sources: ['STOPP'] } },
+    ] }] }],
+    notes: [
+      { label: '研究結果を比べるとき', items: ['使用した版', '対象者', '処方漏れを集計に含めたか'], cite: { p: 1 } },
+      { label: '現場で記録するとき', text: 'どの基準に該当したかと、その人に見直しが必要な理由を分けて書きます。', cite: { p: 2 } },
+    ],
+  },
+  'falls-risk-stratification': {
+    kind: 'steps', id: 'falls-risk-flow', basis: '3bbedf2cc6ae1a25', title: '評価経路の流れ',
+    steps: [
+      {
+        heading: '使う場面を確かめる',
+        lines: [
+          { text: '地域で暮らす高齢者向けの評価経路です。', cite: { p: 0 } },
+          { text: '病院や入所施設で使うときは、施設ごとの評価の考え方を先に確認します。', cite: { p: 1 } },
+        ],
+      },
+      {
+        heading: '手がかりを集める',
+        lead: { text: '次のような情報から、詳しい評価が必要な人を見つけます。', cite: { p: 0 } },
+        criteria: { groups: [
+          { label: '過去の転倒' }, { label: '歩行・バランスの問題' }, { label: 'けがを伴った転倒' },
+          { label: '繰り返した転倒' }, { label: '起き上がれなかった状況' },
+        ] },
+      },
+      {
+        heading: 'リスク区分を記録する',
+        lines: [
+          { text: '区分には、どの場面で使う評価経路かを添えます。', cite: { p: 1 } },
+          { text: '境界値や測定条件を記録票に載せるときは、採用するガイドラインの表と対象者の範囲に戻ります。', cite: { p: 2 } },
+        ],
+      },
     ],
   },
 };

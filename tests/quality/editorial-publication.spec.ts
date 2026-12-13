@@ -57,6 +57,38 @@ const figures: { path: string; id: string; title: string; source: RegExp; cited:
     await expect(table.getByRole('cell').nth(1)).toContainText('記入例：');
     await expect(f.locator('.editorial-figure__notes')).toContainText('編集部が作ったもの');
   } },
+  { path: '/reference/frailty/fried-phenotype/', id: 'fried-flow', title: '原著の判定の流れ', source: /#src-FRIED$/, cited: 'PMID 11253156', check: async (f) => {
+    await expect(f.locator('.criteria__group').first()).toHaveText('体重減少');
+    await expect(f.locator('.steps__step').nth(0).locator('.criteria__group')).toHaveCount(5);
+    await expect(f.locator('.steps__step').nth(2).locator('dt')).toHaveText(['3項目以上', '1〜2項目']);
+    await expect(f.locator('.steps__step').nth(2).locator('dd')).toHaveText([/フレイル/, /中間の状態/]);
+  } },
+  { path: '/reference/malnutrition/screening/', id: 'nutrition-screening-flow', title: '陽性のあとに調べること', source: /#src-GLIM$/, cited: 'DOI 10.1002/jcsm.12383', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/スクリーニング/, /詳しい評価/, /結果を伝える/]);
+    await expect(f.locator('.steps__step').nth(2)).toContainText('利用できた情報と欠けている情報');
+  } },
+  { path: '/reference/dysphagia/screening/', id: 'swallowing-screening-flow', title: 'スクリーニングから詳しい評価まで', source: /#src-ASHASCR$/, cited: 'Swallowing Screening', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/スクリーニング/, /結果を引き継ぐ/, /詳しい評価につなぐ/]);
+    await expect(f.locator('.criteria__group')).toHaveText(['病歴や食事場面を詳しく見る評価', '画像や内視鏡で調べる評価']);
+  } },
+  { path: '/reference/dysphagia/vf-ve/', id: 'vf-ve-comparison', title: 'VFとVEの違い', source: /#src-ASHA$/, cited: 'Adult Dysphagia', check: async (f) => {
+    const table = f.getByRole('table', { name: 'VFとVEの違い' });
+    await expect(table.locator('thead th')).toHaveText(['VF（嚥下造影検査）', 'VE（嚥下内視鏡検査）']);
+    await expect(table.locator('th[scope="rowgroup"]')).toHaveText(['方法', '観察すること', '知りたいことの例']);
+    await expect(table.getByRole('cell')).toHaveCount(6);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveCount(4);
+  } },
+  { path: '/reference/medication/pim-criteria/', id: 'pim-criteria-comparison', title: 'Beers基準とSTOPP/STARTの違い', source: /#src-BEERS$/, cited: 'PMID 37139824', check: async (f) => {
+    const table = f.getByRole('table', { name: 'Beers基準とSTOPP/STARTの違い' });
+    await expect(table.locator('th[scope="rowgroup"]')).toHaveText(['検討すること']);
+    await expect(table.getByRole('cell')).toHaveText([/注意が要る薬物使用/, /抜けている治療の候補/]);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['使用した版', '対象者', '処方漏れを集計に含めたか']);
+  } },
+  { path: '/reference/falls/risk-stratification/', id: 'falls-risk-flow', title: '評価経路の流れ', source: /#src-FALLS$/, cited: 'PMID 36178003', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/使う場面を確かめる/, /手がかりを集める/, /リスク区分を記録する/]);
+    await expect(f.locator('.criteria__group')).toHaveCount(5);
+    await expect(f.locator('.steps__step').nth(0)).toContainText('地域で暮らす高齢者向け');
+  } },
 ];
 
 for (const width of [320, 390, 1440]) {
