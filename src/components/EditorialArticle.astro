@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import Breadcrumbs from './Breadcrumbs.astro';
 import ReferenceCitations from './ReferenceCitations.astro';
 import JchsFlow from './JchsFlow.astro';
+import AwgsCriteriaFigure from './AwgsCriteriaFigure.astro';
 import { EDITORIAL_LABEL, type EditorialPage } from '../../pipeline/editorial-publication';
 import { editorialForSlug, editorialSource } from '../lib/editorial';
 import { breadcrumbJsonLd } from '../lib/seo';
@@ -26,6 +27,7 @@ const numbers = new Map(sources.map((source, index) => [source.source_id, index 
 const sourceNumber = (id: string) => numbers.get(id);
 const related = article.related_slugs.map((slug) => editorialForSlug(slug)!);
 const quickCriteria = article.kind === '総論' ? related.find((p) => p.article.kind === '基準') : undefined;
+const hasAwgsFigure = article.reference_id === 'sarcopenia-awgs-2025' || article.reference_id === 'sarcopenia-awgs-comparison';
 const crumbs = [
   { label: 'ホーム', href: '/' }, { label: '解説一覧', href: '/articles/' },
   { label: article.title, href: path },
@@ -42,6 +44,7 @@ const crumbs = [
 
     <div class="editorial-article__body">
       <p class="editorial-article__lead">{lead!.text}<ReferenceCitations citations={lead!.citations} sourceNumber={sourceNumber} /></p>
+      {hasAwgsFigure && <AwgsCriteriaFigure article={article} sourceNumber={sourceNumber} />}
       {quickCriteria && <p class="quick-criteria"><a class="arrow-link" href={quickCriteria.path}>{quickCriteria.article.title}</a></p>}
       {article.flow && (
         <section id="assessment-flow" aria-labelledby="flow-title">
