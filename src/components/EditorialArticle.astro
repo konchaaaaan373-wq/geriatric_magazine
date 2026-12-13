@@ -1,0 +1,111 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
+import ReferenceCitations from './ReferenceCitations.astro';
+import JchsFlow from './JchsFlow.astro';
+import { EDITORIAL_LABEL, type EditorialPage } from '../../pipeline/editorial-publication';
+import { editorialForSlug, editorialSource } from '../lib/editorial';
+import { breadcrumbJsonLd } from '../lib/seo';
+
+interface Props { page: EditorialPage }
+const { page } = Astro.props;
+const { article, path, approvedOn } = page;
+const [lead, ...body] = article.paragraphs;
+const flowLines = article.flow
+  ? [...article.flow.items.flatMap((item) => item.lines), ...article.flow.results.map((result) => result.line)]
+  : [];
+const locators = new Map<string, Set<string>>();
+for (const line of [lead!, ...flowLines, ...body]) {
+  for (const citation of line.citations) {
+    if (!locators.has(citation.source_id)) locators.set(citation.source_id, new Set());
+    locators.get(citation.source_id)!.add(citation.locator);
+  }
+}
+const sources = [...locators.keys()].map((id) => editorialSource(id)!);
+const numbers = new Map(sources.map((source, index) => [source.source_id, index + 1]));
+const sourceNumber = (id: string) => numbers.get(id);
+const related = article.related_slugs.map((slug) => editorialForSlug(slug)!);
+const quickCriteria = article.kind === '総論' ? related.find((p) => p.article.kind === '基準') : undefined;
+const crumbs = [
+  { label: 'ホーム', href: '/' }, { label: '解説一覧', href: '/articles/' },
+  { label: article.title, href: path },
+];
+---
+<Base title={article.title} section="reference" description={lead!.text} canonicalPath={path} jsonLd={[breadcrumbJsonLd(crumbs)]} ogType="article">
+  <article class="wrap editorial-article" data-editorial-edition="first">
+    <Breadcrumbs items={crumbs} />
+    <header class="page-head">
+      <p class="kicker kicker--pro">{article.theme_ja}・{article.kind}</p>
+      <h1>{article.title}</h1>
+      <p class="editorial-article__status">{EDITORIAL_LABEL} · <time datetime={approvedOn}>{approvedOn}</time></p>
+    </header>
+
+    <div class="editorial-article__body">
+      <p class="editorial-article__lead">{lead!.text}<ReferenceCitations citations={lead!.citations} sourceNumber={sourceNumber} /></p>
+      {quickCriteria && <p class="quick-criteria"><a class="arrow-link" href={quickCriteria.path}>{quickCriteria.article.title}</a></p>}
+      {article.flow && (
+        <section id="assessment-flow" aria-labelledby="flow-title">
+          <h2 id="flow-title">判定の流れ</h2>
+          <JchsFlow flow={article.flow} sourceNumber={sourceNumber} />
+          <p class="editorial-article__meta">各項目の評価条件は、出典に示した版の原典で確認してください。</p>
+        </section>
+      )}
+      {body.map((paragraph) => (
+        <>
+          {paragraph.heading && <h2>{paragraph.heading}</h2>}
+          <p>{paragraph.text}<ReferenceCitations citations={paragraph.citations} sourceNumber={sourceNumber} /></p>
+        </>
+      ))}
+    </div>
+
+    <section id="sources" class="editorial-article__sources" aria-labelledby="sources-title">
+      <h2 id="sources-title">出典</h2>
+      <ol>
+        {sources.map((source) => (
+          <li id={`src-${source.source_id}`}>
+            <p><cite>{source.citation}</cite></p>
+            <p class="text-links">
+              <a href={source.url} rel="noopener noreferrer">原典</a>
+              {source.fulltext_locator_url && <> · <a href={source.fulltext_locator_url} rel="noopener noreferrer">指定箇所の資料</a></>}
+              {source.doi && <> · <a href={`https://doi.org/${source.doi}`} rel="noopener noreferrer">DOI {source.doi}</a></>}
+              {source.pmid && <> · <a href={`https://pubmed.ncbi.nlm.nih.gov/${source.pmid}/`} rel="noopener noreferrer">PMID {source.pmid}</a></>}
+            </p>
+            <p class="editorial-article__meta">
+              確認範囲は{source.checked_scope}。確認箇所は{[...(locators.get(source.source_id) ?? [])].join('、')}。
+            </p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    {related.length > 0 && (
+      <section class="editorial-article__related" aria-labelledby="related-title">
+        <h2 id="related-title">関連する解説</h2>
+        <ul class="plain-list title-list">
+          {related.map((p) => <li><a href={p.path}>{p.article.title}</a></li>)}
+        </ul>
+      </section>
+    )}
+    <p class="editorial-article__corrections"><a class="arrow-link" href="/corrections/">訂正窓口</a></p>
+  </article>
+</Base>
+<style>
+  .editorial-article { padding-bottom: var(--space-7); }
+  .editorial-article__status, .editorial-article__meta { color: var(--ink-2); font-size: var(--fs-sm); }
+  .editorial-article__status { margin-block: var(--space-2) 0; }
+  .editorial-article__body > p, .editorial-article__body > h2 { max-width: 42rem; }
+  .editorial-article__lead { font-size: var(--fs-lg); line-height: 1.85; }
+  .editorial-article__body, .editorial-article__sources, .editorial-article__related { max-width: 58rem; }
+  .editorial-article__body { line-height: 1.95; }
+  .editorial-article__body section { margin-block: var(--space-5); }
+  .editorial-article h2 { margin: var(--space-5) 0 var(--space-2); }
+  .editorial-article__sources, .editorial-article__related, .editorial-article__corrections {
+    margin-top: var(--space-6);
+    border-top: 1px solid var(--rule);
+  }
+  .editorial-article__sources ol { padding-inline-start: 1.7em; }
+  .editorial-article__sources li { margin-block: var(--space-3); scroll-margin-top: var(--space-4); overflow-wrap: anywhere; }
+  .editorial-article__sources p { margin-block: var(--space-1); }
+  .editorial-article__sources cite { font-style: normal; }
+  .editorial-article__corrections { padding-block-start: var(--space-3); }
+</style>

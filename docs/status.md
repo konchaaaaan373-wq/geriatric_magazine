@@ -66,6 +66,8 @@
 | 夜の配色での陽の年輪（`src/components/HeroScene.astro`・`ThemeScene.astro`、`src/styles/global.css` の `--m-ring-edge` と挿絵の夜の色、`tests/quality/visual-quality.spec.ts`、`docs/design/direction.md` §4、`docs/design-system.md`） | Claude（ブランチ `claude/laughing-feynman-vxdcid`） | 統合済み（PR #82、2026-12-12 本人の指示でマージ）。本番の配信を確認。レビューの指摘（内側の輪の太さ・木の葉の輪・印刷・確認範囲の記録）を修正。2回目のレビューの指摘（確認範囲の記録・テーマの挿絵の試験・昼の最外周の色の参照・窓の枠との交わり）を修正（PR #84、2026-12-12 本人の指示でマージ。本番の配信を確認）。3回目のレビューの指摘（確認範囲の記録・陽と木の葉の輪の試験・この行）を修正 | 夜は最外周だけ温かいオフホワイトの外形の線、内側は暖色の年輪のまま少し細く、陽と木の葉の輪を少し控えめに。昼の見た目は変えない（トップ4幅・テーマ8場面の 1×/2× で画素差 0）。暗い配色の端末から刷っても挿絵は昼の色。Chromium の画面で確認 |
 | ファビコンの背景の透明化（`public/{favicon.svg,favicon.ico,apple-touch-icon.png}`、`src/layouts/Base.astro` のアイコンの指定、`src/components/Mark.astro` のコメント、`docs/design/direction.md` §1・§6） | Claude（ブランチ `claude/laughing-feynman-vxdcid`） | 統合済み（PR #78、2026-12-12）。本番の配信を確認。レビューの指摘（数値の記録・作り直しの手順・アイコンの版・試験）を同日に修正 | A案の造形はそのまま、背景だけを透明にした。配色の食い違いに備えて中の輪の明度と線幅を微調整。`/favicon.ico` は以前、配信先の既定（Netlify のロゴ）が返っていた。Chromium の実際のタブで確認。Safari・Firefox・Windows の実機は未確認 |
 
+| 編集初版100本の統合と配信（ADR-0019、`data/published/editorial/`、`src/pages/articles/`・参照と検索） | Work（`feat/editorial-first-edition-publication-20261213`） | 2026-12-13 本人が公開を承認 | 原稿ZIPと公開ファイルの版を記録。既存Referenceの36 URLを活用し、医学監修の状態を本文で表示。研究DBの承認・公開経路は従来どおり。 |
+
 ## 本人の承認待ち
 
 | 項目 | 内容 | 根拠 |

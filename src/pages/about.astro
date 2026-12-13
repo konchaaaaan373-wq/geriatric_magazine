@@ -58,6 +58,8 @@ const showData = dataExportEnabled(isPreview, policy);
           <dl class="states">
             <dt><span class="status status--ok">公開中（人の承認済み）</span></dt>
             <dd>担当者が原文と照合し、承認した版です。</dd>
+            <dt>編集初版（医学監修前）</dt>
+            <dd>編集部が出典と確認範囲を示し、運営者が公開を承認した版です。掲載後も内容を更新します。</dd>
             <dt><span class="status status--draft">下書き（未監修）</span></dt>
             <dd>人の確認前の内容です。公開版には表示しません。</dd>
             <dt><span class="status status--warn">要再確認</span></dt>
@@ -71,13 +73,13 @@ const showData = dataExportEnabled(isPreview, policy);
           <dl class="org-profile">
             {rows.map((r) => (<><dt>{r.label}</dt><dd>{r.value == null ? <span class="pending">未定（決まり次第、このページに掲載します）</span> : r.href ? <a class="arrow-link" href={r.href} {...(r.href.startsWith('https://') ? { rel: 'noopener' } : {})}>{r.value}</a> : r.value}</dd></>))}
           </dl>
-          <p class="note">{org.medical_review.public_reviewers_note} 医学的内容は、人の監修と承認を経たものだけを公開します。</p>
+          <p class="note">{org.medical_review.public_reviewers_note} 各ページに医学監修の状態を表示します。</p>
         </section>
         <section id="corrections">
           <h2>訂正と撤回の方針</h2>
           <ul>
             <li>誤りが見つかった場合は、訂正した版を新たに作り、人が確認してから公開します。過去の版と訂正の理由は記録として残します。</li>
-            <li>元の論文に訂正、懸念表明、撤回が出た場合は、その論文を参照するすべての要約と記事を自動的に「要再確認」にし、確認が終わるまで公開を止めます。</li>
+            <li>論文の訂正、懸念表明、撤回を確認した場合は、参照している内容を点検します。研究データベースで管理する版は、訂正や撤回を検出すると「要再確認」になります。</li>
             <li>重大な誤りの場合は、通常の更新を待たずに該当ページの公開を停止します。</li>
             <li>{correctionsRow.value == null ? '誤りのご指摘の受付窓口は、運営体制とあわせて設置します。'
               : !org.corrections.contact && !correctionsAccepting(org) ? <>誤りのご指摘の<a href={correctionsRow.href ?? '/corrections/'}>受付フォーム</a>は、準備中です。</>

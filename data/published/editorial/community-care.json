@@ -1,0 +1,507 @@
+[
+  {
+    "slug": "icope-overview",
+    "title": "WHOのICOPEは高齢者支援をどう組み立てるか",
+    "kind": "総論",
+    "theme": "community-care",
+    "theme_ja": "在宅・意思決定",
+    "reference_id": "care-frameworks-icope",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "ICOPEは、WHOが地域とプライマリケアの現場で、高齢者本人を中心に評価・支援するために示した枠組みです。機能の変化と社会的な支援ニーズを捉え、個別のケア計画につなげます。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview・§3 Basic assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "第2版は、基本評価、詳しい評価、個別計画、フォローという流れを示します。初回の短い評価で見つかった困り事を、どこで詳しく扱うかがケア経路の具体化につながります。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "§3 Basic assessment・ケア経路の概要"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "地域で用いる場合は、支援先や職種の役割を、その地域で実際に使える資源に合わせて調整します。本人の希望と、実施した評価の範囲は計画に残します。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "intrinsic-capacity",
+      "acp-overview"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "intrinsic-capacity",
+    "title": "内在的能力と生活機能の関係",
+    "kind": "総論",
+    "theme": "community-care",
+    "theme_ja": "在宅・意思決定",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "WHOのICOPEでいう内在的能力は、身体的・精神的な力を合わせて捉える概念です。移動、認知、感覚などの変化に気付いたとき、本人が暮らす環境や得られる支援も一緒に把握します。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview・基本評価の内在的能力の領域"
+          },
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の Capacity と Performance"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "例として、歩く力に変化があっても、近くに休める場所や移動の支援があれば続けられる活動があります。本人の能力と、日常の活動を支える環境を別々に記録します。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          },
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の Capacity と Performance"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "個別のケア計画を作るときは、評価中に見つかった機能の変化を本人が維持したい活動と結びつけます。支援後にどの変化を追うかも見えてきます。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "icope-overview",
+      "acp-overview"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "acp-overview",
+    "title": "人生会議（ACP）で話し合うこと",
+    "kind": "総論",
+    "theme": "community-care",
+    "theme_ja": "在宅・意思決定",
+    "reference_id": "advance-care-planning",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "人生会議（ACP）は、将来自分が受けたい医療やケアについて、本人が身近な人や医療・ケアチームと話し合う取り組みです。大切にしたいことや、意思を伝えづらくなったときに頼りたい人を考える機会にもなります。",
+        "citations": [
+          {
+            "source_id": "ACP",
+            "locator": "人生会議（ACP）とは"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "最初の会話では、具体的な処置を選ぶ前に、生活で大事にしていることや、何を不安に思うかを聞けます。本人の気持ちが変わることを前提に、話し合いを重ねます。",
+        "citations": [
+          {
+            "source_id": "ACP",
+            "locator": "人生会議（ACP）とは"
+          },
+          {
+            "source_id": "ACPGL",
+            "locator": "医療・ケアの方針の決定手続"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "話し合った内容は、本人と共有する範囲を確かめて記録します。誰と話し、本人が何を大切にしていたかを残すことで、次の相談に使えます。",
+        "citations": [
+          {
+            "source_id": "ACPGL",
+            "locator": "医療・ケアの方針の決定手続"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "icope-overview",
+      "intrinsic-capacity"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "acp-revisiting",
+    "title": "ACPを見直すときに前回の記録から確かめること",
+    "kind": "実務",
+    "theme": "community-care",
+    "theme_ja": "在宅・意思決定",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "将来の医療やケアについての意向は、体調や暮らしの変化、その時に得られた情報によって変わり得ます。ACPを再確認するときは、前回誰とどのような状況で話したかをまず確かめます。",
+        "citations": [
+          {
+            "source_id": "ACP",
+            "locator": "人生会議（ACP）とは"
+          },
+          {
+            "source_id": "ACPGL",
+            "locator": "医療・ケアの方針の決定手続"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "本人が変えたい点と、続けて大切にしたいことを聞き分けます。具体的な希望に変化がなくても、話し合いに同席してほしい人や、本人が理解している選択肢が変わる場合があります。",
+        "citations": [
+          {
+            "source_id": "ACPGL",
+            "locator": "医療・ケアの方針の決定手続"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "記録には、確認した日と本人の言葉、共有先を残します。以前の記録との差を示すと、引き継ぐ職種が現在の希望をたどれます。",
+        "citations": [
+          {
+            "source_id": "ACPGL",
+            "locator": "医療・ケアの方針の決定手続"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "icope-overview",
+      "intrinsic-capacity",
+      "acp-overview"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "acp-recording",
+    "title": "人生の最終段階の話し合いをどう記録するか",
+    "kind": "実務",
+    "theme": "community-care",
+    "theme_ja": "在宅・意思決定",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "厚生労働省のガイドラインは、本人への情報提供と、医療・ケアチームとの十分な話し合いを経て本人の意思決定を基本に進める考え方を示しています。話し合いの経過を文書に残すことも扱っています。",
+        "citations": [
+          {
+            "source_id": "ACPGL",
+            "locator": "医療・ケアの方針の決定手続"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "記録を取るなら、本人の意思が確認できたか、説明した選択肢、その場にいた人、次に確認する事項を区別します。本人がまだ決めていない点は決まった事項と分けます。",
+        "citations": [
+          {
+            "source_id": "ACPGL",
+            "locator": "医療・ケアの方針の決定手続"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "ケアの場が変わるときは、本人の希望と、文書の確認先、更新された時期を共有します。その時点の話し合いをたどれることが、次の相談の出発点になります。",
+        "citations": [
+          {
+            "source_id": "ACPGL",
+            "locator": "医療・ケアの方針の決定手続"
+          },
+          {
+            "source_id": "ACP",
+            "locator": "人生会議（ACP）とは"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "icope-overview",
+      "intrinsic-capacity",
+      "acp-overview"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "shared-decision-making",
+    "title": "共同意思決定で選択肢をどう比べるか",
+    "kind": "実務",
+    "theme": "community-care",
+    "theme_ja": "在宅・意思決定",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "共同意思決定では、本人が大切にすることを確認し、選べる方法の利益、負担、不確かさを比較します。現状を維持する選択も、該当する場面では選択肢として扱われます。",
+        "citations": [
+          {
+            "source_id": "SDM",
+            "locator": "§1.2 Putting shared decision making into practice"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "たとえば通院回数が増える支援を検討するとき、期待する変化と移動の負担が本人の暮らしにどう関わるかを言葉にします。家族や支援者の意見があれば、本人の希望と区別して聞きます。",
+        "citations": [
+          {
+            "source_id": "SDM",
+            "locator": "§1.2"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "話し合いの後に、本人が気になる点と、いつ再度相談できるかを確かめます。決まったことと保留したことを残すと、次の面談の準備になります。",
+        "citations": [
+          {
+            "source_id": "SDM",
+            "locator": "§1.2"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "icope-overview",
+      "intrinsic-capacity",
+      "acp-overview"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "home-transition-first-contact",
+    "title": "退院後の最初の連絡先と確認事項をそろえる",
+    "kind": "実務",
+    "theme": "community-care",
+    "theme_ja": "在宅・意思決定",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "退院計画には、自宅や施設での支援を誰が行い、問題が起きたときは誰に相談するかを含めます。退院日と受診予定だけでは、生活の変化に対応する担当を共有できないことがあります。",
+        "citations": [
+          {
+            "source_id": "NICETRANS",
+            "locator": "§1.5 Discharge planning"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "連絡先と一緒に、食事、移動、清潔、更衣などで必要な助けと、すでに手配した支援を伝えます。家族に依頼する事項がある場合は、実際に可能な時間帯と内容を確かめます。",
+        "citations": [
+          {
+            "source_id": "NICETRANS",
+            "locator": "§1.5 Discharge planning"
+          },
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "退院時に患者・家族に渡す内容を、地域の支援者も照会できるようにします。本人が「困ったら誰に聞くか」を説明できると、次の支援につながりやすくなります。",
+        "citations": [
+          {
+            "source_id": "NICETRANS",
+            "locator": "§1.5 Discharge planning"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "icope-overview",
+      "intrinsic-capacity",
+      "acp-overview"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "community-support-map",
+    "title": "在宅の支援先を本人の困り事ごとに整理する",
+    "kind": "実務",
+    "theme": "community-care",
+    "theme_ja": "在宅・意思決定",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "在宅での支援を検討するときは、先に病名を分類するより、本人がどの活動を続けたいかと困っていることを把握します。移動の手配、食事の準備、通院の付き添いなど、必要な支援は場面によって異なります。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview・§3 Basic assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "相談先を整理するときは、使えるサービスの名称に加えて、連絡の窓口、利用できる時間、本人の希望を書くと実用的です。既に続けられている工夫も、本人と地域の支援者に聞きます。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          },
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の説明"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "本人の生活が変わるたびに支援が増えるとは限りません。定期的に必要性を確認し、使えていない理由があれば、仕組みや伝え方を本人に合う形へ調整します。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "icope-overview",
+      "intrinsic-capacity",
+      "acp-overview"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "unpaid-carer-capacity",
+    "title": "家族介護を前提にする前に確認したいこと",
+    "kind": "実務",
+    "theme": "community-care",
+    "theme_ja": "在宅・意思決定",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "家族などの支援が見込まれるときは、できること、その人が担いたいこと、既に負担になっていることをそれぞれ確認します。同居していても仕事や健康状態によって支援できる時間は違います。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "§3 Basic assessment の carer support"
+          },
+          {
+            "source_id": "NICETRANS",
+            "locator": "§1.5 Discharge planning"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "交代できる人の有無、短時間だけ必要な支援、夜間に困る状況を聞くと、地域の支援と組み合わせる方法を検討できます。介護者自身の相談先も共有します。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "§3 Basic assessment の carer support"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "支援計画に家族の役割を書くときは、本人と家族が納得した内容と、次に見直す日を残します。後になって負担が増えた場合に相談しやすくするためです。",
+        "citations": [
+          {
+            "source_id": "NICETRANS",
+            "locator": "§1.5 Discharge planning"
+          },
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "icope-overview",
+      "intrinsic-capacity",
+      "acp-overview"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "social-participation-goals",
+    "title": "在宅支援で社会参加の目標をどう扱うか",
+    "kind": "実務",
+    "theme": "community-care",
+    "theme_ja": "在宅・意思決定",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "社会参加の目標は、人と会うこと、地域の活動に出ること、家族の中で役割を続けることなど、本人が意味を感じる活動から選びます。日常の検査では見えにくい生活の変化を捉える視点です。",
+        "citations": [
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の説明"
+          },
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "以前行っていた集まりに出づらくなったときは、体調、移動手段、会場への出入り、本人が参加を望むかを聞きます。支援の方向は、その中で変えられそうな点から考えます。",
+        "citations": [
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の Capacity と Performance"
+          },
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "評価では参加した回数だけでなく、本人が楽に参加できたか、次も続けたいかを確かめます。支援が本人の目的に合っているかを知るためです。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          },
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の説明"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "icope-overview",
+      "intrinsic-capacity",
+      "acp-overview"
+    ],
+    "flow": null
+  }
+]

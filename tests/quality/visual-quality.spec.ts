@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { loadEditorialPublication } from '../../pipeline/editorial-publication';
 
 const specimen = process.env['QUALITY_BUILD'] === 'specimen';
+const editorial = specimen ? [] : loadEditorialPublication().pages;
 const pages = ['/', '/search/', '/reference/', '/perspectives/', '/evidence/', '/learn/', '/topics/', '/topics/cga/', ...(specimen ? [
   '/search/?q=%E8%A1%A8%E7%A4%BA',
   '/evidence/SPECIMEN-001/', '/learn/layout-reading/',
@@ -76,7 +78,7 @@ for (const width of [320, 352, 360, 390]) {
 
 // 2026-12-08 再評価 REV-01：基本概念の本文が1件も公開されていないあいだは、入口の近くにそのことを一文で示す（入口ごとに長い札は付けない）
 test('home concept links say plainly when no text is published yet', async ({ page }) => {
-  test.skip(specimen);
+  test.skip(specimen || editorial.length > 0);
   await page.goto('/');
   const concepts = page.getByRole('navigation', { name: /^基本概念・基準を引く/ });
   await expect(concepts.getByText('本文は監修中です。いまは各領域の目次をご覧いただけます。')).toBeVisible();
@@ -314,39 +316,42 @@ for (const width of [390, 1440]) {
   });
 }
 
-test('public empty screens remove nonfunctional filters and repeated states', async ({ page }) => {
+test('public screens follow the available articles and avoid empty research filters', async ({ page }) => {
   test.skip(specimen);
   await page.goto('/');
-  await expect(page.getByRole('search')).toHaveCount(0);
+  await expect(page.getByRole('search')).toHaveCount(editorial.length > 0 ? 1 : 0);
   await expect(page.getByText('公開中の研究はまだありません。')).toBeVisible();
   // ヒーローは題と説明だけ（ナビと同じ行き先のリンクを重ねない。次の行動は直後の「基本概念・基準を引く」。公開方針は理念の節で一度だけ）
   // 2026-12-11：題の直下に読者別の入口（このページの節へのリンクだけ）を置く。2026-12-12：一般向けはリンクを置かず「準備中」とだけ示す
   expect(await page.locator('.hero a').evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(['#concepts', '#latest']);
-  await expect(page.getByText('監修者が原典と照合して承認したものだけを公開します。')).toHaveCount(1);
+  await expect(page.getByText('医学監修の有無は各ページに表示します。')).toHaveCount(1);
   // 公開0件：検索欄・検索への導線は出さない。題の直後の「基本概念・基準を引く」から基準の領域（目次の該当箇所）へたどれる。未承認ページへのリンクはない。制作の予定は書かない
   await expect(page.locator('.header-search')).toHaveCount(0);
-  await expect(page.getByRole('navigation', { name: /^基本概念・基準を引く/ }).getByRole('link', { name: 'サルコペニア' })).toHaveAttribute('href', '/reference/#sarcopenia');
+  const sarcopenia = editorial.find((p) => p.article.reference_id === 'sarcopenia');
+  const sarcopeniaHref = sarcopenia?.path ?? '/reference/#sarcopenia';
+  await expect(page.getByRole('navigation', { name: /^基本概念・基準を引く/ }).getByRole('link', { name: /^サルコペニア/ })).toHaveAttribute('href', sarcopeniaHref);
   await expect(page.getByText(/目次を作ります|掲載予定/)).toHaveCount(0);
-  await expect(page.locator('a[href^="/reference/sarcopenia"]')).toHaveCount(0);
+  await expect(page.locator('a[href^="/reference/sarcopenia"]')).toHaveCount(sarcopenia ? 1 : 0);
   // 認知症・MCI は目次がある（2026-12-05）。本文は未公開なので、目次の該当箇所へ移り、ページの見出しはリンクにしない
   const concepts = page.getByRole('navigation', { name: /^基本概念・基準を引く/ });
-  await expect(concepts.getByRole('link', { name: /^認知症・MCI/ })).toHaveAttribute('href', '/reference/#dementia');
+  const mci = editorial.find((p) => p.article.reference_id === 'dementia-mci');
+  await expect(concepts.getByRole('link', { name: /^認知症・MCI/ })).toHaveAttribute('href', mci ? '/reference/dementia/' : '/reference/#dementia');
   // 目次のまだない領域（骨粗鬆症）も名前は出すが、リンクにはしない（たどった先に読めるものがない。2026-12-12）。制作の予定は書かない
   await expect(concepts.getByRole('list', { name: '目次を準備中の領域' }).getByRole('listitem').filter({ hasText: /^骨粗鬆症$/ })).toHaveCount(1);
   await expect(concepts.getByRole('link', { name: /^骨粗鬆症/ })).toHaveCount(0);
   await page.goto('/reference/#dementia');
   const dementia = page.locator('#dementia');
   await expect(dementia).toContainText('認知症・MCI');
-  await expect(dementia.getByText('軽度認知障害（MCI）とは', { exact: true })).toBeVisible();
-  await expect(dementia.locator('a[href^="/reference/dementia"]')).toHaveCount(0);
+  await expect(dementia.getByText(mci?.article.title ?? '軽度認知障害（MCI）とは', { exact: true })).toBeVisible();
+  await expect(dementia.locator('a[href^="/reference/dementia"]')).toHaveCount(mci ? 2 : 0);
   await expect(page.locator('#osteoporosis')).toContainText('骨粗鬆症');
   await expect(page.getByText(/順に展開|これから取り上げる/)).toHaveCount(0);
   await page.goto('/');
   // 読みものは予告の1行だけ（空の大きな箱を置かない）
   await expect(page.locator('.home-learn__body')).toHaveCount(0);
   await page.goto('/search/');
-  await expect(page.getByRole('search')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: '基本概念・基準の目次' })).toBeVisible();
+  await expect(page.getByRole('search')).toHaveCount(editorial.length > 0 ? 1 : 0);
+  if (editorial.length === 0) await expect(page.getByRole('link', { name: '基本概念・基準の目次' })).toBeVisible();
   await page.goto('/evidence/');
   await expect(page.locator('#filters')).toBeHidden();
   await expect(page.locator('#pager')).toBeHidden();

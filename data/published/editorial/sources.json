@@ -1,0 +1,470 @@
+[
+  {
+    "source_id": "FRAIL",
+    "citation": "日本老年医学会. フレイルに関する日本老年医学会からのステートメント. 2014.",
+    "url": "https://www.jpn-geriat-soc.or.jp/info/topics/pdf/20140513_01_01.pdf",
+    "checked_scope": "公式声明",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "FRIED",
+    "citation": "Fried LP, Tangen CM, Walston J, Newman AB, Hirsch C, Gottdiener J, et al. Frailty in older adults: evidence for a phenotype. J Gerontol A Biol Sci Med Sci. 2001;56(3):M146–M156.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/11253156/",
+    "checked_scope": "抄録",
+    "doi": "10.1093/gerona/56.3.m146",
+    "pmid": "11253156",
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "FI",
+    "citation": "Searle SD, Mitnitski A, Gahbauer EA, Gill TM, Rockwood K. A standard procedure for creating a frailty index. BMC Geriatr. 2008;8:24.",
+    "url": "https://link.springer.com/article/10.1186/1471-2318-8-24",
+    "checked_scope": "本文の指定節",
+    "doi": "10.1186/1471-2318-8-24",
+    "pmid": "18826625",
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "CFS",
+    "citation": "Dalhousie University, Geriatric Medicine Research. Clinical Frailty Scale. Version 2.0.",
+    "url": "https://www.dal.ca/sites/gmr/our-tools/clinical-frailty-scale.html",
+    "checked_scope": "開発元の公式解説",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "KCL",
+    "citation": "国立長寿医療研究センター フレイル研究部. 日本版CHS基準（J-CHS基準）・基本チェックリストによるフレイル評価.",
+    "url": "https://www.ncgg.go.jp/ri/lab/cgss/department/frailty/",
+    "checked_scope": "公式解説",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "ICOPE",
+    "citation": "World Health Organization. Integrated care for older people (ICOPE): guidance for person-centred assessment and pathways in primary care. 2nd ed. Geneva: World Health Organization; 2025.",
+    "url": "https://www.who.int/publications/i/item/9789240103726",
+    "checked_scope": "公式概要・第2版の指定箇所",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": "https://iris.who.int/bitstream/handle/10665/380175/9789240103726-eng.pdf#page=30"
+  },
+  {
+    "source_id": "FIFIRST",
+    "citation": "Mitnitski AB, Mogilner AJ, Rockwood K. Accumulation of deficits as a proxy measure of aging. ScientificWorldJournal. 2001;1:323–336.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/12806071/",
+    "checked_scope": "抄録",
+    "doi": "10.1100/tsw.2001.58",
+    "pmid": "12806071",
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "JCHSEN",
+    "citation": "Satake S, Arai H. The revised Japanese version of the Cardiovascular Health Study criteria (revised J-CHS criteria). Geriatr Gerontol Int. 2020;20(10):992–993.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/33003255/",
+    "checked_scope": "書誌",
+    "doi": "10.1111/ggi.14005",
+    "pmid": "33003255",
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "JCHS",
+    "citation": "国立長寿医療研究センター フレイル研究部. 2020年改定 日本版CHS基準（J-CHS基準）. 配布版230427ver.",
+    "url": "https://www.ncgg.go.jp/ri/lab/cgss/department/frailty/documents/J-CHS2020_230427ver.pdf",
+    "checked_scope": "日本語配布資料",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "CFSRIGHTS",
+    "citation": "Dalhousie University, Geriatric Medicine Research. Permission for Use.",
+    "url": "https://www.dal.ca/sites/gmr/our-tools/permission-for-use.html",
+    "checked_scope": "開発元の利用条件",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "FRAIL26",
+    "citation": "Álvarez-Bustos A, Andres-Lacueva C, Ara I, Arévalo MA, Bolaños JP, Coto-Montes A, et al. Consensus document on frailty: conceptualization, detection, multidisciplinary management and future roadmap. J Nutr Health Aging. 2026;30(3):100793.",
+    "url": "https://academica-e.unavarra.es/server/api/core/bitstreams/73e92391-960a-4bd3-a1ac-c68c44381572/content#page=2",
+    "checked_scope": "公立ナバラ大学所蔵の原著 pp.2–3",
+    "doi": "10.1016/j.jnha.2026.100793",
+    "pmid": "41610625",
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "ICF",
+    "citation": "World Health Organization. How to use the ICF: A Practical Manual for using the International Classification of Functioning, Disability and Health (ICF). Exposure draft. Geneva: World Health Organization; 2013.",
+    "url": "https://cdn.who.int/media/docs/default-source/classification/icf/drafticfpracticalmanual2.pdf.",
+    "checked_scope": "WHO実践マニュアルの指定節（公開草案）",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "GLIS",
+    "citation": "Kirk B, Cawthon PM, Arai H, Ávila-Funes JA, Barazzoni R, Bhasin S, et al. The Conceptual Definition of Sarcopenia: Delphi Consensus from the Global Leadership Initiative in Sarcopenia (GLIS). Age Ageing. 2024;53(3):afae052.",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10960072/",
+    "checked_scope": "本文の定義",
+    "doi": "10.1093/ageing/afae052",
+    "pmid": "38520141",
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "AWGS25",
+    "citation": "Chen LK, Hsiao FY, Akishita M, Assantachai P, Lee WJ, Lim WS, et al. A focus shift from sarcopenia to muscle health in the Asian Working Group for Sarcopenia 2025 Consensus Update. Nat Aging. 2025;5(11):2164–2175.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/41188603/",
+    "checked_scope": "抄録",
+    "doi": "10.1038/s43587-025-01004-y",
+    "pmid": "41188603",
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "JASSO",
+    "citation": "日本肥満学会. 新しいサルコペニアの診断基準（AWGS 2025）のお知らせ.",
+    "url": "https://www.jasso.or.jp/data/authorization/pdf/diagnostic_criteria_sarcopenia.pdf",
+    "checked_scope": "学会の公式解説",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "AWGS14",
+    "citation": "Chen LK, Liu LK, Woo J, Assantachai P, Auyeung TW, Bahyah KS, et al. Sarcopenia in Asia: consensus report of the Asian Working Group for Sarcopenia. J Am Med Dir Assoc. 2014;15(2):95–101.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/24461239/",
+    "checked_scope": "抄録・原著の判定図",
+    "doi": "10.1016/j.jamda.2013.11.025",
+    "pmid": "24461239",
+    "fulltext_locator_url": "https://mhlw-grants.niph.go.jp/system/files/2014/146011/201432015A/201432015A0042.pdf#page=2"
+  },
+  {
+    "source_id": "AWGS19",
+    "citation": "Chen LK, Woo J, Assantachai P, Auyeung TW, Chou MY, Iijima K, et al. Asian Working Group for Sarcopenia: 2019 Consensus Update on Sarcopenia Diagnosis and Treatment. J Am Med Dir Assoc. 2020;21(3):300–307.e2.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/32033882/",
+    "checked_scope": "抄録",
+    "doi": "10.1016/j.jamda.2019.12.012",
+    "pmid": "32033882",
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "EWGS",
+    "citation": "Cruz-Jentoft AJ, Bahat G, Bauer J, Boirie Y, Bruyère O, Cederholm T, et al. Sarcopenia: revised European consensus on definition and diagnosis. Age Ageing. 2019;48(1):16–31.",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6322506/",
+    "checked_scope": "本文の指定節",
+    "doi": "10.1093/ageing/afy169",
+    "pmid": "30312372",
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "SO",
+    "citation": "Donini LM, Busetto L, Bischoff SC, Cederholm T, Ballesteros-Pomar MD, Batsis JA, et al. Definition and Diagnostic Criteria for Sarcopenic Obesity: ESPEN and EASO Consensus Statement. Obes Facts. 2022;15(3):321–335.",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9210010/",
+    "checked_scope": "本文の指定節",
+    "doi": "10.1159/000521241",
+    "pmid": "35196654",
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "CGA24",
+    "citation": "長寿医療研究開発費「高齢者総合機能評価（CGA）ガイドラインの作成研究」研究班、日本老年医学会、国立長寿医療研究センター編. 高齢者総合機能評価（CGA）に基づく診療・ケアガイドライン2024.",
+    "url": "https://minds.jcqhc.or.jp/summary/c00874/",
+    "checked_scope": "書誌・公開目次",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "CGAREV",
+    "citation": "Ellis G, Gardner M, Tsiachristas A, Langhorne P, Burke O, Harwood RH, et al. Comprehensive geriatric assessment for older adults admitted to hospital. Cochrane Database Syst Rev. 2017;9:CD006211.",
+    "url": "https://www.cochrane.org/evidence/CD006211_comprehensive-geriatric-assessment-older-adults-admitted-hospital",
+    "checked_scope": "レビューの抄録・公式平易版",
+    "doi": "10.1002/14651858.CD006211.pub3",
+    "pmid": "28898390",
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "KATZ",
+    "citation": "Hartford Institute for Geriatric Nursing. Katz Index of Independence in Activities of Daily Living (ADL). Try This series.",
+    "url": "https://hign.org/sites/default/files/2020-06/Try_This_General_Assessment_2.pdf",
+    "checked_scope": "公式普及資料の評価領域",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "LAWTON",
+    "citation": "Hartford Institute for Geriatric Nursing. The Lawton Instrumental Activities of Daily Living Scale. Try This series.",
+    "url": "https://hign.org/sites/default/files/2020-06/Try_This_General_Assessment_23.pdf",
+    "checked_scope": "公式普及資料の評価領域",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "FALLS",
+    "citation": "Montero-Odasso M, van der Velde N, Martin FC, Petrovic M, Tan MP, Ryg J, et al. World guidelines for falls prevention and management for older adults: a global initiative. Age Ageing. 2022;51(9):afac205.",
+    "url": "https://academic.oup.com/ageing/article/51/9/afac205/6730755",
+    "checked_scope": "本文の指定節・表",
+    "doi": "10.1093/ageing/afac205",
+    "pmid": "36178003",
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "NICEFALL",
+    "citation": "National Institute for Health and Care Excellence. Falls: assessment and prevention in older people and in people 50 and over at higher risk. NICE guideline NG249. 2025.",
+    "url": "https://www.nice.org.uk/guidance/ng249/resources/falls-assessment-and-prevention-in-older-people-and-in-people-50-and-over-at-higher-risk-pdf-66143964997573",
+    "checked_scope": "ガイドラインの指定節",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "FLS",
+    "citation": "International Osteoporosis Foundation. Capture the Fracture.",
+    "url": "https://www.osteoporosis.foundation/capture-the-fracture",
+    "checked_scope": "事業主体の公式概要",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "GLIM",
+    "citation": "Cederholm T, Jensen GL, Correia MITD, Gonzalez MC, Fukushima R, Higashiguchi T, et al. GLIM criteria for the diagnosis of malnutrition: a consensus report from the global clinical nutrition community. J Cachexia Sarcopenia Muscle. 2019;10(1):207–217.",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6438340/",
+    "checked_scope": "本文の指定節・表",
+    "doi": "10.1002/jcsm.12383",
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "ESPEN",
+    "citation": "Volkert D, Beck AM, Cederholm T, Cruz-Jentoft A, Hooper L, Kiesswetter E, et al. ESPEN practical guideline: Clinical nutrition and hydration in geriatrics. Clin Nutr. 2022;41(4):958–989.",
+    "url": "https://www.espen.org/files/ESPEN-Guidelines/ESPEN_practical_guideline_Clinical_nutrition_and_hydration_in_geriatrics.pdf",
+    "checked_scope": "ガイドラインの指定節",
+    "doi": "10.1016/j.clnu.2022.01.024",
+    "pmid": "35306388",
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "MNA",
+    "citation": "Kaiser MJ, Bauer JM, Ramsch C, Uter W, Guigoz Y, Cederholm T, et al. Validation of the Mini Nutritional Assessment short-form (MNA-SF): a practical tool for identification of nutritional status. J Nutr Health Aging. 2009;13(9):782–788.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/19812868/",
+    "checked_scope": "抄録",
+    "doi": "10.1007/s12603-009-0214-7",
+    "pmid": "19812868",
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "ASPENALB",
+    "citation": "Evans DC, Corkins MR, Malone A, Miller S, Mogensen KM, Guenter P, et al. The Use of Visceral Proteins as Nutrition Markers: An ASPEN Position Paper. Nutr Clin Pract. 2021;36(1):22–28.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/33125793/",
+    "checked_scope": "抄録",
+    "doi": "10.1002/ncp.10588",
+    "pmid": "33125793",
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "ASHA",
+    "citation": "American Speech-Language-Hearing Association. Adult Dysphagia. Practice Portal.",
+    "url": "https://www.asha.org/practice-portal/clinical-topics/adult-dysphagia/",
+    "checked_scope": "専門学会の公式解説",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "ORALF",
+    "citation": "日本老年医学会、日本老年歯科医学会、日本サルコペニア・フレイル学会. オーラルフレイルに関する3学会合同ステートメント. 2024.",
+    "url": "https://jpn-geriat-soc.or.jp/info/important_info/20240401_01.html",
+    "checked_scope": "合同声明・公式案内",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": "https://www.gerodontology.jp/committee/file/OralFrailty_statement.pdf"
+  },
+  {
+    "source_id": "ORALHY",
+    "citation": "Minakuchi S, Tsuga K, Ikebe K, Ueda T, Tamura F, Nagao K, et al. Oral hypofunction in the older population: position paper of the Japanese Society of Gerodontology in 2016. Gerodontology. 2018;35(4):317–324.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/29882364/",
+    "checked_scope": "抄録",
+    "doi": "10.1111/ger.12347",
+    "pmid": "29882364",
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "ASHASCR",
+    "citation": "American Speech-Language-Hearing Association. Swallowing Screening. Practice Portal.",
+    "url": "https://www.asha.org/practice-portal/clinical-topics/adult-dysphagia/swallowing-screening/",
+    "checked_scope": "専門学会の公式解説",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "JSDR",
+    "citation": "日本摂食嚥下リハビリテーション学会. 日本摂食嚥下リハビリテーション学会嚥下調整食分類2021. 日摂食嚥下リハ会誌. 2021;25(2):135–149.",
+    "url": "https://www.jsdr.or.jp/doc/classification2021.html",
+    "checked_scope": "学会の分類本文・公式案内",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": "https://www.jsdr.or.jp/wp-content/uploads/file/doc/classification2021-manual.pdf"
+  },
+  {
+    "source_id": "IDDSI",
+    "citation": "International Dysphagia Diet Standardisation Initiative. Framework Documents.",
+    "url": "https://www.iddsi.org/resources/framework-documents",
+    "checked_scope": "開発元のFrameworkとTesting Methodsの版・説明",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "POLY",
+    "citation": "厚生労働省. 高齢者の医薬品適正使用の指針（総論編）. 2018.",
+    "url": "https://www.mhlw.go.jp/content/11120000/0000209384.pdf",
+    "checked_scope": "行政指針の指定節",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "WHOPOLY",
+    "citation": "World Health Organization. Medication safety in polypharmacy: technical report. Geneva: World Health Organization; 2019.",
+    "url": "https://www.who.int/publications/i/item/WHO-UHC-SDS-2019.11",
+    "checked_scope": "公式概要",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "BEERS",
+    "citation": "American Geriatrics Society Beers Criteria Update Expert Panel. American Geriatrics Society 2023 updated AGS Beers Criteria for potentially inappropriate medication use in older adults. J Am Geriatr Soc. 2023;71(7):2052–2081.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/37139824/",
+    "checked_scope": "抄録",
+    "doi": "10.1111/jgs.18372",
+    "pmid": "37139824",
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "STOPP",
+    "citation": "O’Mahony D, Cherubini A, Renom Guiteras A, Denkinger M, Beuscart JB, Onder G, et al. STOPP/START criteria for potentially inappropriate prescribing in older people: version 3. Eur Geriatr Med. 2023;14(4):625–632.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/37256475/",
+    "checked_scope": "抄録・訂正への書誌リンク",
+    "doi": "10.1007/s41999-023-00777-y",
+    "pmid": "37256475",
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "STOPPCOR",
+    "citation": "O’Mahony D, et al. Correction: STOPP/START criteria for potentially inappropriate prescribing in older people: version 3. Eur Geriatr Med. 2023;14(4):633.",
+    "url": "https://doi.org/10.1007/s41999-023-00812-y",
+    "checked_scope": "訂正の書誌",
+    "doi": "10.1007/s41999-023-00812-y",
+    "pmid": "37326916",
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "WHOTRANS",
+    "citation": "World Health Organization. Medication safety in transitions of care. Geneva: World Health Organization; 2019.",
+    "url": "https://www.who.int/publications/i/item/WHO-UHC-SDS-2019.9",
+    "checked_scope": "公式概要・薬剤照合の説明",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "SDM",
+    "citation": "National Institute for Health and Care Excellence. Shared decision making. NICE guideline NG197. 2021.",
+    "url": "https://www.nice.org.uk/guidance/ng197/chapter/recommendations",
+    "checked_scope": "ガイドラインの指定節",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "NICETRANS",
+    "citation": "National Institute for Health and Care Excellence. Transition between inpatient hospital settings and community or care home settings for adults with social care needs. NICE guideline NG27. 2015.",
+    "url": "https://www.nice.org.uk/guidance/ng27/chapter/recommendations",
+    "checked_scope": "退院計画の指定節",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "DELIR",
+    "citation": "National Institute for Health and Care Excellence. Delirium: prevention, diagnosis and management in hospital and long-term care. Clinical guideline CG103. 2010. Updated 2023.",
+    "url": "https://www.nice.org.uk/guidance/cg103/resources/delirium-prevention-diagnosis-and-management-pdf-35109327290821",
+    "checked_scope": "ガイドラインの指定節",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "DEMENTIA",
+    "citation": "National Institute for Health and Care Excellence. Dementia: assessment, management and support for people living with dementia and their carers. NICE guideline NG97. 2018.",
+    "url": "https://www.nice.org.uk/guidance/ng97/chapter/recommendations",
+    "checked_scope": "ガイドラインの指定節",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "MCI",
+    "citation": "National Institute on Aging. What Is Mild Cognitive Impairment?",
+    "url": "https://www.nia.nih.gov/health/memory-loss-and-forgetfulness/what-mild-cognitive-impairment",
+    "checked_scope": "公式解説",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "WHOHEAR",
+    "citation": "World Health Organization. Deafness and hearing loss.",
+    "url": "https://www.who.int/news-room/fact-sheets/detail/deafness-and-hearing-loss",
+    "checked_scope": "公式ファクトシートの指定箇所",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "SLEEP",
+    "citation": "厚生労働省. 健康づくりのための睡眠ガイド2023.",
+    "url": "https://www.mhlw.go.jp/content/001305530.pdf#page=21",
+    "checked_scope": "高齢者版の指定箇所",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "WHOVIS",
+    "citation": "World Health Organization. Blindness and vision impairment.",
+    "url": "https://www.who.int/news-room/fact-sheets/detail/blindness-and-visual-impairment",
+    "checked_scope": "公式ファクトシートの指定箇所",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "ACP",
+    "citation": "厚生労働省. 「人生会議」してみませんか.",
+    "url": "https://www.mhlw.go.jp/stf/newpage_02783.html",
+    "checked_scope": "公式解説",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  },
+  {
+    "source_id": "ACPGL",
+    "citation": "厚生労働省. 人生の最終段階における医療・ケアの決定プロセスに関するガイドライン. 2018年改訂.",
+    "url": "https://www.mhlw.go.jp/content/10802000/001101623.pdf#page=108",
+    "checked_scope": "行政ガイドラインの指定箇所",
+    "doi": null,
+    "pmid": null,
+    "fulltext_locator_url": null
+  }
+]

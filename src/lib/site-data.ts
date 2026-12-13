@@ -6,16 +6,19 @@ import { articleList, evidenceList, isPreview, topicList } from './data';
 import { clusterPages } from './reference';
 import { buildSiteIndex, type RefPageEntry } from './home';
 import { isSearchable } from './site-search';
+import { editorialFallbacks } from './editorial';
+import { EDITORIAL_LABEL } from '../../pipeline/editorial-publication';
 
 /** 目録のすべてのページ（表示できる版があれば asset 付き） */
 export const referenceEntries = (): RefPageEntry[] =>
   REFERENCE_CLUSTERS.flatMap((cluster) => clusterPages(cluster).map((p) => ({ cluster, ...p })));
 
 export function searchCounts() {
+  const editions = editorialFallbacks();
   return {
-    reference: referenceEntries().filter((e) => e.asset).length,
+    reference: referenceEntries().filter((e) => e.asset).length + editions.filter((p) => p.article.reference_id).length,
     evidence: evidenceList().length,
-    learn: articleList().length,
+    learn: articleList().length + editions.filter((p) => !p.article.reference_id).length,
     topic: topicList().length,
   };
 }
@@ -23,4 +26,13 @@ export function searchCounts() {
 /** 検索欄・検索への導線を出すか（公開中のページが1件もないあいだは出さない） */
 export const siteSearchable = (): boolean => isSearchable(searchCounts());
 
-export const siteIndex = () => buildSiteIndex({ reference: referenceEntries(), articles: articleList(), topics: topicList(), clusters: REFERENCE_CLUSTERS, preview: isPreview });
+export const siteIndex = () => [
+  ...buildSiteIndex({ reference: referenceEntries(), articles: articleList(), topics: topicList(), clusters: REFERENCE_CLUSTERS, preview: isPreview }),
+  ...editorialFallbacks().map(({ article, path }) => ({
+    k: article.reference_id ? 'reference' as const : 'learn' as const,
+    h: path,
+    t: article.title,
+    m: `${article.theme_ja} · ${EDITORIAL_LABEL}`,
+    x: `${article.theme_ja} ${article.kind}`,
+  })),
+];

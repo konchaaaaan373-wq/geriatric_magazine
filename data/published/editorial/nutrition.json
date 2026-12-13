@@ -1,0 +1,515 @@
+[
+  {
+    "slug": "malnutrition-overview",
+    "title": "高齢者の低栄養を体重・摂取・病気から見る",
+    "kind": "総論",
+    "theme": "nutrition",
+    "theme_ja": "低栄養",
+    "reference_id": "malnutrition",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "高齢者の低栄養を評価するときは、体重や筋肉量の変化、食べる量、病気の影響を組み合わせます。今の体格だけをみると、最近の変化や食べづらさが見えにくいことがあります。",
+        "citations": [
+          {
+            "source_id": "GLIM",
+            "locator": "Introduction・Table 2"
+          },
+          {
+            "source_id": "ESPEN",
+            "locator": "Introduction"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "食べる量が減ったという情報からは、食事を買う・作る、口に運ぶ、噛む・飲み込むなどのどこに困り事があるかを聞き取れます。本人の食習慣や支援環境を把握すると対応を考えやすくなります。",
+        "citations": [
+          {
+            "source_id": "ESPEN",
+            "locator": "General recommendations・Nutrition counselling"
+          },
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "評価の記録には、体重の推移、摂取の経過、病気の情報を別々に残します。栄養スクリーニングの結果は、診断のために何を調べるかを決める入口として使います。",
+        "citations": [
+          {
+            "source_id": "GLIM",
+            "locator": "Criteria for malnutrition diagnosis"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "glim-diagnosis",
+      "nutrition-screening-vs-diagnosis"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "glim-diagnosis",
+    "title": "GLIM 2019は低栄養をどう診断するか",
+    "kind": "基準",
+    "theme": "nutrition",
+    "theme_ja": "低栄養",
+    "reference_id": "malnutrition-glim",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "GLIM 2019は、栄養リスクをスクリーニングした後に低栄養を診断する流れを示します。診断には、体に表れた変化を表す表現型基準と、その背景を表す病因基準が少なくとも一つずつ必要です。",
+        "citations": [
+          {
+            "source_id": "GLIM",
+            "locator": "Table 1・Criteria for malnutrition diagnosis"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "表現型基準には体重減少、低BMI、筋肉量減少が含まれます。病因基準には、摂取または吸収の低下と、疾患負荷・炎症が含まれます。各項目の当てはまり方は原典の測定条件と対象集団で確認します。",
+        "citations": [
+          {
+            "source_id": "GLIM",
+            "locator": "Table 2"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "低栄養と判定した後の重症度は表現型基準を使って評価します。判定の記録には、診断に使った表現型と病因の根拠を示すと、他職種も評価の過程をたどれます。",
+        "citations": [
+          {
+            "source_id": "GLIM",
+            "locator": "Table 3・Table 4"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "malnutrition-overview",
+      "nutrition-screening-vs-diagnosis"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "nutrition-screening-vs-diagnosis",
+    "title": "低栄養スクリーニング陽性後に何を調べるか",
+    "kind": "測定",
+    "theme": "nutrition",
+    "theme_ja": "低栄養",
+    "reference_id": "malnutrition-screening",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "スクリーニングは、詳しい栄養評価が必要な人を見つける作業です。GLIM 2019では、リスクの判定に続き、体の変化とその原因に関する項目を確認します。",
+        "citations": [
+          {
+            "source_id": "GLIM",
+            "locator": "Table 1・Criteria for malnutrition diagnosis"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "体重減少が入力できなかった場合は、以前の測定値を探したり、摂取の経過を尋ねたりします。利用できる情報と欠けている情報を、陽性という判定と一緒に伝えると次の担当が調べやすくなります。",
+        "citations": [
+          {
+            "source_id": "GLIM",
+            "locator": "Table 2"
+          },
+          {
+            "source_id": "ESPEN",
+            "locator": "General recommendations"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "病棟から地域へ受け渡す記録では、評価した日と用いたスクリーニング法、追加評価の結果を別に記します。次回評価で同じ状態を二重に数えずに済みます。",
+        "citations": [
+          {
+            "source_id": "GLIM",
+            "locator": "Table 1"
+          },
+          {
+            "source_id": "ESPEN",
+            "locator": "General recommendations"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "malnutrition-overview",
+      "glim-diagnosis"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "mna-sf-scope",
+    "title": "MNA-SFを高齢者の栄養評価でどう使うか",
+    "kind": "測定",
+    "theme": "nutrition",
+    "theme_ja": "低栄養",
+    "reference_id": "malnutrition-mna-sf",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "簡易栄養状態評価表の短縮版（MNA-SF）は、高齢者の栄養状態を短い評価で把握するための尺度です。改訂版の妥当性研究では、BMIが得られない場合に下腿周囲長を用いる選択肢も検討されました。",
+        "citations": [
+          {
+            "source_id": "MNA",
+            "locator": "抄録 Methods・Results"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "尺度の結果は、迅速に詳しい評価へつなぐ手がかりになります。GLIMの診断を行う場合は、体重・筋量・摂取状況などの追加情報を集め、該当する基準自体を確認します。",
+        "citations": [
+          {
+            "source_id": "MNA",
+            "locator": "抄録 Results・Conclusion"
+          },
+          {
+            "source_id": "GLIM",
+            "locator": "Table 1"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "記録にはMNA-SFの版、測定に使用した情報、測れなかった項目を添えます。原著の報告年が違う版や、別の短縮尺度の点数とは混ぜずに追います。",
+        "citations": [
+          {
+            "source_id": "MNA",
+            "locator": "抄録 Methods・Results"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "malnutrition-overview",
+      "glim-diagnosis",
+      "nutrition-screening-vs-diagnosis"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "involuntary-weight-loss",
+    "title": "意図しない体重減少を評価するためにそろえる情報",
+    "kind": "測定",
+    "theme": "nutrition",
+    "theme_ja": "低栄養",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "栄養評価で体重減少を扱うときは、いつの体重からどれだけ変わったか、本人が減量を意図したかを確かめます。基準と比較するために、体重の値と測定日を対で残します。",
+        "citations": [
+          {
+            "source_id": "GLIM",
+            "locator": "Table 2の体重減少"
+          },
+          {
+            "source_id": "ESPEN",
+            "locator": "General recommendations"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "体重が急に変わった場面では、食事量の経過に加えて、体液量の変化など測定値に関わる状況を確認します。未測定の過去体重を推測して判定に使うと、変化の意味が不明確になります。",
+        "citations": [
+          {
+            "source_id": "GLIM",
+            "locator": "Table 2の体重減少"
+          },
+          {
+            "source_id": "ESPEN",
+            "locator": "Nutrition and hydration in older persons"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "申し送りでは、家庭で測った値、診療で測った値、本人の申告を区別します。複数の記録の食い違いも、次回の測定で確認したい事項として残せます。",
+        "citations": [
+          {
+            "source_id": "GLIM",
+            "locator": "Table 2"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "malnutrition-overview",
+      "glim-diagnosis",
+      "nutrition-screening-vs-diagnosis"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "low-bmi-and-malnutrition",
+    "title": "BMIだけで高齢者の低栄養を把握しにくい理由",
+    "kind": "総論",
+    "theme": "nutrition",
+    "theme_ja": "低栄養",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "GLIM 2019では、低BMIは低栄養診断に使う表現型の一つです。体重が減った経過や筋肉量減少も表現型に含まれるため、現在のBMIを見て最近の変化がないと判断することはできません。",
+        "citations": [
+          {
+            "source_id": "GLIM",
+            "locator": "Low body mass index・Table 2"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "基準を使う場合は、年齢や地域の区分に加えて、身長・体重をどのように把握したかも確認します。体格の値と、食事の摂取や病気の情報を一緒に見ると状況を説明しやすくなります。",
+        "citations": [
+          {
+            "source_id": "GLIM",
+            "locator": "Low body mass index・Reduced muscle mass"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "記録するなら、BMI、以前との体重の差、現在の食事量を並べます。これらが同じ方向に動いていないときこそ、背景を聞き取る意味があります。",
+        "citations": [
+          {
+            "source_id": "GLIM",
+            "locator": "Table 2"
+          },
+          {
+            "source_id": "ESPEN",
+            "locator": "General recommendations"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "malnutrition-overview",
+      "glim-diagnosis",
+      "nutrition-screening-vs-diagnosis"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "albumin-and-nutrition",
+    "title": "血清アルブミン値を栄養評価でどう読むか",
+    "kind": "総論",
+    "theme": "nutrition",
+    "theme_ja": "低栄養",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "ASPENのポジションペーパーは、血清アルブミンなどが炎症や疾患の影響を受けることを重視しています。低値をみたときには、体重や摂取量、筋肉量といった栄養評価の情報も集めます。",
+        "citations": [
+          {
+            "source_id": "ASPENALB",
+            "locator": "抄録"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "低値の変化が栄養状態だけに由来すると考えると、疾患の変化や炎症が見えなくなります。GLIMを参照する場面では、炎症の情報が病因基準の評価に関わる一方で、体に表れた変化は別に確かめます。",
+        "citations": [
+          {
+            "source_id": "ASPENALB",
+            "locator": "抄録"
+          },
+          {
+            "source_id": "GLIM",
+            "locator": "Table 2"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "検査を共有する際には、採血時の病状と最近の食事・体重の経過を併記します。検査値が、どの説明までを支えるかが見えやすくなります。",
+        "citations": [
+          {
+            "source_id": "ASPENALB",
+            "locator": "抄録"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "malnutrition-overview",
+      "glim-diagnosis",
+      "nutrition-screening-vs-diagnosis"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "low-intake-or-assimilation",
+    "title": "食べる量の低下と吸収の問題をどう聞き分けるか",
+    "kind": "実務",
+    "theme": "nutrition",
+    "theme_ja": "低栄養",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "栄養摂取が減る理由には、食べられる量が減ることと、食べた栄養を吸収しにくいことがあります。GLIMの病因基準を調べる際には、どちらを疑う経過かを整理します。",
+        "citations": [
+          {
+            "source_id": "GLIM",
+            "locator": "Reduced food intake or assimilation"
+          },
+          {
+            "source_id": "ESPEN",
+            "locator": "Nutritional interventions"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "食べる量を確認するときは、主食やおかずの残り、間食、食事回数を以前と比べます。消化器症状などが続いている場合は、量の確認と並行して症状の時期や続き方を記録します。",
+        "citations": [
+          {
+            "source_id": "GLIM",
+            "locator": "Reduced food intake or assimilation"
+          },
+          {
+            "source_id": "ESPEN",
+            "locator": "Nutrition counselling"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "「食べられない」という言葉から、食欲、食事準備、口から食べる機能、食後の困り事を聞き分けます。どの段階に支援が必要かを相談できる形にするためです。",
+        "citations": [
+          {
+            "source_id": "GLIM",
+            "locator": "Reduced food intake or assimilation・Table 2"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "malnutrition-overview",
+      "glim-diagnosis",
+      "nutrition-screening-vs-diagnosis"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "nutrition-and-hydration",
+    "title": "低栄養と脱水を別に評価する理由",
+    "kind": "総論",
+    "theme": "nutrition",
+    "theme_ja": "低栄養",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "栄養と水分の不足は重なることがありますが、評価する対象が違います。食事を取れていても、飲む機会や飲み物へのアクセスが少ないと、水分の問題を見落としやすくなります。",
+        "citations": [
+          {
+            "source_id": "ESPEN",
+            "locator": "Introduction・Hydration guidance"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "記録では、飲み物を手に取れるか、本人が好む飲み物が用意できるか、飲み込むときに困っていないかを確かめます。摂取量と、水分を取りにくくしている環境の両方を見ます。",
+        "citations": [
+          {
+            "source_id": "ESPEN",
+            "locator": "Hydration guidance"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "水分量を調整する必要がある病状や嚥下の課題がある場合は、具体的な計画を担当チームで確認します。食事摂取の評価だけで、水分の取扱いまで決めないようにします。",
+        "citations": [
+          {
+            "source_id": "ESPEN",
+            "locator": "Hydration guidance"
+          },
+          {
+            "source_id": "ASHA",
+            "locator": "Assessment"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "malnutrition-overview",
+      "glim-diagnosis",
+      "nutrition-screening-vs-diagnosis"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "food-access-and-intake",
+    "title": "食事量の低下を食事の準備から見直す",
+    "kind": "実務",
+    "theme": "nutrition",
+    "theme_ja": "低栄養",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "食事量が減ったときは、食欲の情報と、食事を用意して食べるまでの状況を分けて確認します。買い物、調理、容器の開封、食事中の姿勢など、どこが難しくなったかで支援は変わります。",
+        "citations": [
+          {
+            "source_id": "ESPEN",
+            "locator": "Supportive interventions・Nutrition counselling"
+          },
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "たとえば、家で食事を準備する負担だけが増えた場合と、用意された食事でも食べづらい場合では、家族やチームが検討する対応が異なります。本人が続けたい食事の習慣も確認します。",
+        "citations": [
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          },
+          {
+            "source_id": "LAWTON",
+            "locator": "評価領域"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "食べる量の見直しを行うなら、何を変えたかと本人の反応を記録します。食べる機会を作れたか、食べやすくなったかという観察も、次の相談に使えます。",
+        "citations": [
+          {
+            "source_id": "ESPEN",
+            "locator": "Supportive interventions"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "malnutrition-overview",
+      "glim-diagnosis",
+      "nutrition-screening-vs-diagnosis"
+    ],
+    "flow": null
+  }
+]
