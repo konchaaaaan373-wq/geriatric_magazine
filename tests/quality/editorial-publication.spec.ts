@@ -41,6 +41,7 @@ const figures: { path: string; id: string; title: string; source: RegExp; cited:
     const table = f.getByRole('table', { name: 'せん妄の兆候があるときの評価法' });
     await expect(table.getByRole('rowheader')).toHaveText(['集中治療室・術後回復室以外', '集中治療室・術後回復室']);
     await expect(table.getByRole('cell')).toHaveText([/^4AT/, /^CAM-ICU または ICDSC/]);
+    await expectWideHeader(table);
     await expect(f.locator('.editorial-figure__lead')).toContainText('病院や長期ケアの場で');
     await expect(f.locator('.editorial-figure__notes li')).toHaveText(['使った評価法', '評価した時点', /普段の状態を知る人/]);
   } },
@@ -137,7 +138,42 @@ const figures: { path: string; id: string; title: string; source: RegExp; cited:
     await expect(f.locator('.criteria__group')).toHaveCount(5);
     await expect(f.locator('.editorial-figure__notes')).toContainText('前回値と比べるとき');
   } },
+  { path: '/reference/frailty/assessment-comparison/', id: 'assessment-purposes', title: '目的と評価法', source: /#src-FRIED$/, cited: 'Frailty in older adults', check: async (f) => {
+    const table = f.getByRole('table', { name: '目的と評価法' });
+    await expect(table.getByRole('rowheader')).toHaveText(['身体的な表現型を分類する', '健康上の欠損を数える', '臨床判断を要約する', '質問から生活上の問題を拾う']);
+    await expect(table.getByRole('cell')).toHaveText([/^Friedの表現型/, /^Frailty Index/, /^Clinical Frailty Scale/, /^基本チェックリスト/]);
+    await expectWideHeader(table);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['対象', '評価目的', '測定できる情報']);
+  } },
+  { path: '/reference/frailty/physical-social-cognitive/', id: 'frailty-domains-scope', title: 'フレイルに含まれる側面', source: /#src-FRAIL$/, cited: 'フレイルに関する日本老年医学会からのステートメント', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['身体', '心理・認知', '社会']);
+    await expect(f.locator('.editorial-figure__line').nth(1)).toContainText('CIBERFES');
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['身体面の評価', '本人が参加できなくなった活動', '受けられる支援']);
+  } },
+  { path: '/reference/oral-function/oral-frailty/', id: 'oral-frailty-flow', title: '気付いてから歯科につなぐまで', source: /#src-ORALF$/, cited: 'オーラルフレイルに関する3学会合同ステートメント', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/チェックする/, /困り事を具体的に聞く/, /歯科の評価につなぐ/]);
+    await expect(f.locator('.criteria__group')).toHaveText(['本人の訴え', '見た変化', '歯科で測る項目']);
+  } },
+  { path: '/reference/dementia/mci/', id: 'mci-follow', title: '面談から経過の確認まで', source: /#src-MCI$/, cited: 'What Is Mild Cognitive Impairment?', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/生活上の変化を聞く/, /次回に尋ねることを記録する/, /定期的に変化を確かめる/]);
+    await expect(f.locator('.criteria__group')).toHaveText(['金銭の管理', '服薬の管理']);
+  } },
+  { path: '/reference/care-frameworks/icope/', id: 'icope-pathway', title: 'ケアの流れ（第2版）', source: /#src-ICOPE$/, cited: 'Integrated care for older people', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/基本評価/, /詳しい評価/, /個別計画/, /フォロー/]);
+    await expect(f.locator('.editorial-figure__notes')).toContainText('地域で用いるとき');
+  } },
+  { path: '/reference/advance-care-planning/', id: 'acp-conversation', title: '話し合いの進め方', source: /#src-ACP$/, cited: '「人生会議」してみませんか', check: async (f) => {
+    await expect(f.locator('.editorial-figure__lead')).toContainText('身近な人や医療・ケアチーム');
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/大切にしていることを聞く/, /話し合いを重ねる/, /記録して次の相談に使う/]);
+    await expect(f.locator('.criteria__group')).toHaveText(['生活で大事にしていること', '何を不安に思うか', '誰と話したか', '本人が何を大切にしていたか']);
+  } },
 ];
+
+/** 見出しの列を広く取る表（wideHeader）で、見出しの列が表の半分より広いこと。 */
+async function expectWideHeader(table: Locator) {
+  const ratio = await table.evaluate((el) => el.querySelector('thead th')!.getBoundingClientRect().width / el.getBoundingClientRect().width);
+  expect(ratio).toBeGreaterThan(0.5);
+}
 
 for (const width of [320, 390, 1440]) {
   for (const figure of figures) {
