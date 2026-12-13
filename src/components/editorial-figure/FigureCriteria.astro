@@ -36,7 +36,7 @@ const listed = (group: FigureGroup) => (group.items?.length ?? 0) > 1;
           <dd>
             {listed(group)
               ? <ul>{group.items!.map((item) => <li>{item}</li>)}</ul>
-              : <>{group.items?.[0]}<FigureLine cite={group.cite} article={article} sourceNumber={sourceNumber} /></>}
+              : <FigureLine line={group.items?.[0] === undefined ? undefined : { text: group.items[0] }} cite={group.cite} article={article} sourceNumber={sourceNumber} />}
           </dd>
         </div>
       ))}

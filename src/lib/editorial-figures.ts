@@ -230,6 +230,159 @@ const FIGURES: Record<string, EditorialFigure> = {
         ],
       },
     ],
+  },  'frailty-frailty-index': {
+    kind: 'steps', id: 'fi-calculation', basis: '4fc8d4db16edf55b', title: '計算の手順',
+    steps: [
+      {
+        heading: '項目を選ぶ',
+        lead: { text: '項目には、次のような健康上の問題が入り得ます。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '疾患' }, { label: '症状' }, { label: '生活機能' }] },
+      },
+      { heading: '項目ごとに点数をつける', lines: [{ text: '各項目を0〜1の値で表します。', cite: { p: 0 } }] },
+      { heading: '合計を項目数で割る', lines: [{ text: '点数の合計を、評価に使った項目数で割った割合がFIです。', cite: { p: 0 } }] },
+    ],
+    notes: [
+      { label: '報告の方法で確かめること', items: ['項目数', '回答できなかった項目の扱い', '各項目の符号化'], cite: { p: 2 } },
+      { label: '研究どうしを比べるとき', text: '同じFIという名称でも、項目セットとデータの出所を確かめます。', cite: { p: 1 } },
+      { label: '数値だけでは分からないこと', text: 'どの困り事が積み上がったかは、FIの数値だけでは分かりません。', cite: { p: 2 } },
+    ],
+  },
+  'frailty-clinical-frailty-scale': {
+    kind: 'steps', id: 'cfs-record', basis: '9210c783aff3bbce', title: '評価から記録まで',
+    steps: [
+      { heading: '情報を集める', lines: [{ text: '生活機能など、臨床で得た情報を集めます。', cite: { p: 0 } }] },
+      { heading: '程度をまとめる', lines: [{ text: '評価者が情報を合わせて判断し、健常さやフレイルの程度をまとめます。', cite: { p: 0 } }] },
+      {
+        heading: '記録する',
+        lead: { text: '点数とあわせて、次の情報を添えます。', cite: { p: 2, sources: ['CFS'] } },
+        criteria: { groups: [{ label: '評価日' }, { label: '参照した生活状況' }, { label: '判断の根拠' }] },
+        lines: [{ text: '使った版も書いておくと、論文や他の記録と比べやすくなります。', cite: { p: 1 } }],
+      },
+    ],
+    notes: [
+      { label: '版の移り変わり', text: '初期の7段階版は2007年に9段階へ拡張され、2020年のVersion 2.0で説明やラベルが更新されました。', cite: { p: 1 } },
+      { label: '原本や翻訳を使うとき', text: '開発元が案内する版と利用手続きを確かめます。', cite: { p: 2, sources: ['CFSRIGHTS'] } },
+    ],
+  },
+  'frailty-kihon-checklist': {
+    kind: 'steps', id: 'kcl-use', basis: '0e18330c8f337c6e', title: '使い方の流れ',
+    steps: [
+      {
+        heading: '目的と採点法を決める',
+        lines: [
+          { text: '自治体の介護予防事業で対象を把握する用途があり、研究ではフレイルの把握にも使われています。', cite: { p: 0 } },
+          { text: '記録や研究では、どの目的で、どの採点法を使ったかを明示します。', cite: { p: 1 } },
+        ],
+      },
+      { heading: '質問で情報を集める', lines: [{ text: '体力の測定を含むJ-CHSと違い、生活上の情報を質問から集めます。', cite: { p: 1 } }] },
+      {
+        heading: '困っている領域を聞き取る',
+        lead: { text: '合計だけで面談を終えず、本人が困っている領域を聞き取る入口にします。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '例：外出が減ったとき', qualifier: 'それぞれ別に確認', items: ['移動能力', '移動手段', '本人の希望'], cite: { p: 2 } }] },
+      },
+    ],
+  },
+  'medication-beers-2023': {
+    kind: 'steps', id: 'beers-use', basis: '64fbb1fa08a925cf', title: '基準を当てはめる流れ',
+    steps: [
+      {
+        heading: '対象を確かめる',
+        criteria: { groups: [
+          { label: '想定する人', items: ['米国の外来、急性期、施設などの65歳以上'], cite: { p: 0 } },
+          { label: '適用外', items: ['ホスピスと終末期ケア'], cite: { p: 0 } },
+        ] },
+      },
+      {
+        heading: '該当した条件を確かめる',
+        lead: { text: '薬名に該当したら、どちらの条件に当たるかを確かめます。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '一般に注意が要る薬' }, { label: '特定の疾患・状況で注意が要る薬' }] },
+        lines: [{ text: '該当した条件と、本人の治療目的を揃えて確認します。', cite: { p: 1 } }],
+      },
+      { heading: '国内の情報と照らす', lines: [{ text: '国内で使われる薬と原著の想定が違う場合は、国内の指針や添付文書も参照します。', cite: { p: 2 } }] },
+    ],
+    notes: [
+      { label: '症例の検討で記録すること', items: ['基準の版', '該当した条件', '本人にとっての利益と負担'], cite: { p: 2 } },
+    ],
+  },
+  'medication-stopp-start-v3': {
+    kind: 'table', id: 'stopp-start-views', basis: 'f1bd762aa6b0ca5b', title: 'STOPPとSTARTの視点',
+    lead: { text: '処方の見直しでは、2つの視点の両方を確かめます。', cite: { p: 1 } },
+    columns: ['STOPP', 'START'],
+    groups: [
+      { label: '検討すること', rows: [{ cells: [{ text: '不適切となり得る処方', cite: { p: 0 } }, { text: '適応があるのに処方されていない可能性', cite: { p: 0 } }] }] },
+      { label: '見直しで確かめること', rows: [{ cells: [{ text: '薬を減らす余地', cite: { p: 1, sources: ['STOPP'] } }, { text: 'まだ十分に扱えていない治療の必要性', cite: { p: 1, sources: ['STOPP'] } }] }] },
+    ],
+    notes: [
+      { label: '検討に添える情報', items: ['本人が使っている薬の一覧', 'アレルギー歴', '併存疾患', '今の治療目標'], cite: { p: 1 } },
+      { label: '引用・記録するとき', text: '第3版の基準項目を引用するときは訂正も確かめ、どちらの視点で評価したかと版を記録します。', cite: { p: 2 } },
+    ],
+  },
+  'malnutrition-mna-sf': {
+    kind: 'steps', id: 'mna-sf-flow', basis: '09258a6437785f4a', title: '評価から診断までの流れ',
+    steps: [
+      {
+        heading: 'MNA-SFで評価する',
+        lines: [
+          { text: '高齢者の栄養状態を、短い評価で把握します。', cite: { p: 0 } },
+          { text: 'BMIが得られない場合に下腿周囲長を用いる選択肢も、改訂版の妥当性研究で検討されました。', cite: { p: 0 } },
+        ],
+      },
+      { heading: '詳しい評価へつなぐ', lines: [{ text: '結果は、迅速に詳しい評価へつなぐ手がかりになります。', cite: { p: 1, sources: ['MNA'] } }] },
+      {
+        heading: 'GLIMで診断する場合',
+        lead: { text: '次のような追加情報を集め、該当する基準自体を確認します。', cite: { p: 1, sources: ['GLIM'] } },
+        criteria: { groups: [{ label: '体重' }, { label: '筋量' }, { label: '摂取状況' }] },
+      },
+    ],
+    notes: [
+      { label: '記録に添えること', items: ['MNA-SFの版', '測定に使用した情報', '測れなかった項目'], cite: { p: 2 } },
+      { label: '経過を追うとき', text: '原著の報告年が違う版や、別の短縮尺度の点数とは混ぜずに追います。', cite: { p: 2 } },
+    ],
+  },
+  'oral-hypofunction': {
+    kind: 'criteria', id: 'oral-function-domains', basis: '2c138b65ddd8356e', title: '評価の枠組み',
+    criteria: { groups: [
+      { label: '口腔機能低下症の評価で見る機能', items: ['口腔の清潔さ', '乾燥', '咬合', '唇や舌の運動', '舌の力', '咀嚼', '嚥下'], cite: { p: 0 } },
+    ] },
+    lines: [
+      { text: 'オーラルフレイルのチェックは口の困り事を早めに拾い、口腔機能低下症の評価は複数の機能を検査して判断します。得られる情報の種類が違います。', cite: { p: 1 } },
+    ],
+    notes: [
+      { label: '受診時に伝えること', items: ['食べにくいと感じる食品', '口の乾きが困る場面'], cite: { p: 2 } },
+      { label: '検査条件', text: '版ごとの個々の検査条件は学会文書で確認します。', cite: { p: 2 } },
+    ],
+  },
+  'dysphagia-iddsi': {
+    kind: 'steps', id: 'iddsi-handoff', basis: '4f2e255e9db48cf4', title: '食形態の指定を引き継ぐ',
+    steps: [
+      { heading: '分類名を確かめる', lines: [{ text: '別の施設から食形態の指定を受け取ったら、どの分類名で表したかをまず確認します。', cite: { p: 1 } }] },
+      { heading: '名称や番号だけで読み替えない', lines: [{ text: '別方式に読み替えると、実際に意図した性状を取り違えるおそれがあります。', cite: { p: 1 } }] },
+      {
+        heading: '伝えるときに残す',
+        lead: { text: '伝達では、次の両方を残します。', cite: { p: 2 } },
+        criteria: { groups: [{ label: 'レベル名' }, { label: '提供時に確認したこと' }] },
+        lines: [{ text: '同じ食品を作る場面や、他施設への移行に役立ちます。', cite: { p: 2 } }],
+      },
+    ],
+    notes: [
+      { label: '版', text: '公式資料では、2026年12月の確認時点で枠組みが2.2版、検査方法が2.0版と案内されています。', cite: { p: 0 } },
+    ],
+  },
+  'physical-function-grip': {
+    kind: 'steps', id: 'grip-record', basis: '200b1be613f61d9c', title: '握力値に添える情報',
+    steps: [
+      {
+        heading: '測定条件を残す',
+        lead: { text: '同じ人の経過を追うときは、次の条件を残します。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '使用機器' }, { label: '左右' }, { label: '姿勢' }, { label: '測定回数' }, { label: '採用した値の取り方' }] },
+        lines: [{ text: '手の痛みや動かしにくさがあるときは、その状態も数値と一緒に伝えます。', cite: { p: 1 } }],
+      },
+      { heading: '基準の数値と比べる', lines: [{ text: '評価した年齢区分と基準の版を併記します。', cite: { p: 2 } }] },
+      { heading: '筋量と組み合わせて読む', lines: [{ text: '握力の結果は、筋量の測定結果と組み合わせて読みます。', cite: { p: 2 } }] },
+    ],
+    notes: [
+      { label: '前回値と比べるとき', text: '測定条件ごとに記録しておくと、違いが筋力の変化か測り方の違いかを考えやすくなります。', cite: { p: 0 } },
+    ],
   },
 };
 

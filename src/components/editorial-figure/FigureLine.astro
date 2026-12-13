@@ -9,11 +9,21 @@ interface Props {
   cite?: FigureCite | undefined;
   article: EditorialArticle;
   sourceNumber: (key: string) => number | undefined;
+  /** 表の狭いセルでは、まとめると語の途中で折れるので使わない */
+  keepTail?: boolean | undefined;
 }
-const { line, cite = line?.cite, article, sourceNumber } = Astro.props;
+const { line, cite = line?.cite, article, sourceNumber, keepTail = true } = Astro.props;
+const parts = line ? emphasisParts(line.text) : [];
+// 引用番号だけが次の行に送られないよう、文末の2文字と引用番号をひとまとまりにする
+const last = cite && keepTail ? parts.at(-1) : undefined;
+const chars = last && !last.strong ? Array.from(last.text) : [];
+const tail = chars.length > 0 ? chars.slice(-2).join('') : '';
+const body = tail ? [...parts.slice(0, -1), { text: chars.slice(0, -2).join(''), strong: false }] : parts;
 ---
-{line && emphasisParts(line.text).map((part) => part.strong ? <strong>{part.text}</strong> : part.text)}{cite && <ReferenceCitations citations={figureCitations(article, cite)} sourceNumber={sourceNumber} />}
+{body.map((part) => part.strong ? <strong>{part.text}</strong> : part.text)}{cite && (tail
+  ? <span class="figure-line__end">{tail}<ReferenceCitations citations={figureCitations(article, cite)} sourceNumber={sourceNumber} /></span>
+  : <ReferenceCitations citations={figureCitations(article, cite)} sourceNumber={sourceNumber} />)}
 <style>
   /* 「かつ」「または」などの短い強調は途中で折り返さない */
-  strong { white-space: nowrap; }
+  strong, .figure-line__end { white-space: nowrap; }
 </style>
