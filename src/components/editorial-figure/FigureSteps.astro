@@ -1,0 +1,73 @@
+---
+import FigureLine from './FigureLine.astro';
+import FigureCriteria from './FigureCriteria.astro';
+import type { FigureStep } from '../../lib/editorial-figures';
+import type { EditorialArticle } from '../../../pipeline/editorial-publication';
+
+// 順にたどる手順の図。手順ごとに見出し（h3）を置き、番号と矢印で順序を示す。
+interface Props {
+  steps: FigureStep[];
+  article: EditorialArticle;
+  sourceNumber: (key: string) => number | undefined;
+}
+const { steps, article, sourceNumber } = Astro.props;
+---
+<ol class="steps" role="list">
+  {steps.map((step, index) => (
+    <li class="steps__step">
+      <h3><span class="steps__no" aria-hidden="true">{index + 1}</span>{step.heading}</h3>
+      {step.lead && <p><FigureLine line={step.lead} article={article} sourceNumber={sourceNumber} /></p>}
+      {step.criteria && <FigureCriteria criteria={step.criteria} article={article} sourceNumber={sourceNumber} />}
+      {step.lines?.map((line) => <p><FigureLine line={line} article={article} sourceNumber={sourceNumber} /></p>)}
+    </li>
+  ))}
+</ol>
+<style>
+  .steps {
+    display: grid;
+    gap: var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .steps__step {
+    position: relative;
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-inline-start: 3px solid var(--section-line);
+    line-height: 1.75;
+  }
+  .steps__step + .steps__step::before {
+    position: absolute;
+    inset-block-start: calc(-0.63 * var(--space-5));
+    inset-inline-start: var(--space-4);
+    width: 0.55rem;
+    height: 0.55rem;
+    border-inline-end: 2px solid var(--ink-2);
+    border-block-end: 2px solid var(--ink-2);
+    transform: rotate(45deg);
+    content: '';
+  }
+  h3 {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    color: var(--ink);
+    font: var(--fw-semibold) var(--fs-md) / 1.45 var(--font-sans);
+  }
+  .steps__no {
+    flex: none;
+    color: var(--section);
+    font-variant-numeric: tabular-nums;
+  }
+  p { margin: 0; overflow-wrap: anywhere; }
+  @supports (word-break: auto-phrase) {
+    h3 { word-break: auto-phrase; }
+  }
+  @media print {
+    .steps__step { break-inside: avoid; }
+  }
+</style>

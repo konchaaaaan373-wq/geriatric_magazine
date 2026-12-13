@@ -1,0 +1,85 @@
+---
+import FigureLine from './FigureLine.astro';
+import FigureSteps from './FigureSteps.astro';
+import FigureCriteria from './FigureCriteria.astro';
+import FigureQuickTable from './FigureQuickTable.astro';
+import { figureFor } from '../../lib/editorial-figures';
+import type { EditorialArticle } from '../../../pipeline/editorial-publication';
+
+// 解説の導入文の直後に置く図表。種類（手順・条件・早見表）は src/lib/editorial-figures.ts の定義で決まる。
+interface Props {
+  article: EditorialArticle;
+  sourceNumber: (key: string) => number | undefined;
+}
+const { article, sourceNumber } = Astro.props;
+const figure = figureFor(article);
+const titleId = figure ? `${figure.id}-title` : '';
+---
+{figure && (
+  <section id={figure.id} class={`editorial-figure editorial-figure--${figure.kind}`} aria-labelledby={titleId}>
+    <h2 id={titleId}>{figure.title}</h2>
+    {figure.lead && <p class="editorial-figure__lead"><FigureLine line={figure.lead} article={article} sourceNumber={sourceNumber} /></p>}
+    {figure.kind === 'steps' && <FigureSteps steps={figure.steps} article={article} sourceNumber={sourceNumber} />}
+    {figure.kind === 'criteria' && (
+      <div class="editorial-figure__frame">
+        <FigureCriteria criteria={figure.criteria} article={article} sourceNumber={sourceNumber} />
+        {figure.lines?.map((line) => <p class="editorial-figure__line"><FigureLine line={line} article={article} sourceNumber={sourceNumber} /></p>)}
+      </div>
+    )}
+    {figure.kind === 'table' && <FigureQuickTable figure={figure} labelledby={titleId} article={article} sourceNumber={sourceNumber} />}
+    {figure.notes && (
+      <dl class="editorial-figure__notes">
+        {figure.notes.map((note) => (
+          <div>
+            <dt>{note.label}{note.items && <FigureLine cite={note.cite} article={article} sourceNumber={sourceNumber} />}</dt>
+            <dd>
+              {note.text && <p>{note.text}{!note.items && <FigureLine cite={note.cite} article={article} sourceNumber={sourceNumber} />}</p>}
+              {note.items && <ul>{note.items.map((item) => <li>{item}</li>)}</ul>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    )}
+  </section>
+)}
+<style>
+  .editorial-figure {
+    max-width: 42rem;
+    margin-block: var(--space-5);
+    color: var(--ink);
+    line-height: 1.75;
+  }
+  h2 { margin: 0 0 var(--space-3); }
+  .editorial-figure__lead { margin: 0 0 var(--space-3); }
+  .editorial-figure__frame {
+    padding: var(--space-4);
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-top: 2px solid var(--section-line);
+  }
+  .editorial-figure__line {
+    margin: var(--space-3) 0 0;
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+    line-height: 1.65;
+  }
+  .editorial-figure__notes {
+    display: grid;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
+    font-size: var(--fs-sm);
+    line-height: 1.65;
+  }
+  .editorial-figure__notes > div {
+    padding-inline-start: var(--space-3);
+    border-inline-start: 2px solid var(--rule);
+  }
+  .editorial-figure__notes dt { font-weight: var(--fw-semibold); }
+  .editorial-figure__notes dd { margin: 0; color: var(--ink-2); overflow-wrap: anywhere; }
+  .editorial-figure__notes p { margin: 0; }
+  .editorial-figure__notes ul { margin: 0; padding-inline-start: 1.2em; list-style: disc; }
+  /* 背の高い手順図は手順ごとに改ページを避ける（FigureSteps.astro）。短い図表はまとめて避ける */
+  @media print {
+    .editorial-figure__frame, .editorial-figure--table { break-inside: avoid; }
+  }
+</style>

@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import Breadcrumbs from './Breadcrumbs.astro';
 import ReferenceCitations from './ReferenceCitations.astro';
 import JchsFlow from './JchsFlow.astro';
+import EditorialFigure from './editorial-figure/EditorialFigure.astro';
 import { EDITORIAL_LABEL, type EditorialPage } from '../../pipeline/editorial-publication';
 import { editorialForSlug, editorialSource } from '../lib/editorial';
 import { breadcrumbJsonLd } from '../lib/seo';
@@ -42,6 +43,7 @@ const crumbs = [
 
     <div class="editorial-article__body">
       <p class="editorial-article__lead">{lead!.text}<ReferenceCitations citations={lead!.citations} sourceNumber={sourceNumber} /></p>
+      <EditorialFigure article={article} sourceNumber={sourceNumber} />
       {quickCriteria && <p class="quick-criteria"><a class="arrow-link" href={quickCriteria.path}>{quickCriteria.article.title}</a></p>}
       {article.flow && (
         <section id="assessment-flow" aria-labelledby="flow-title">
