@@ -31,7 +31,7 @@ const titleId = figure ? `${figure.id}-title` : '';
       <dl class="editorial-figure__notes">
         {figure.notes.map((note) => (
           <div>
-            <dt>{note.label}{note.items && <FigureLine cite={note.cite} article={article} sourceNumber={sourceNumber} />}</dt>
+            <dt>{note.items ? <FigureLine line={{ text: note.label }} cite={note.cite} article={article} sourceNumber={sourceNumber} /> : note.label}</dt>
             <dd>
               {note.text && <p>{note.items ? note.text : <FigureLine line={{ text: note.text }} cite={note.cite} article={article} sourceNumber={sourceNumber} />}</p>}
               {note.items && <ul>{note.items.map((item) => <li>{item}</li>)}</ul>}

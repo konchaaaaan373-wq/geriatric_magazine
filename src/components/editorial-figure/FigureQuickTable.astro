@@ -43,6 +43,8 @@ const compare = figure.groups.every((group) => group.rows.every((row) => row.hea
     overflow-wrap: anywhere;
   }
   th { font-weight: var(--fw-medium); }
+  /* 列幅が固定なので、「または」などの強調も、文字を拡大して列に収まらないときだけは折り返す */
+  td :global(strong) { white-space: normal; word-break: keep-all; }
   thead th {
     background: var(--section-tint);
     border-top-color: var(--section-line);

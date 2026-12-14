@@ -421,8 +421,10 @@ const figures: { path: string; id: string; title: string; source: RegExp; cited:
     await expect(f.locator('.steps__step').nth(2).locator('.criteria__group')).toHaveText(['筋力', '筋量']);
   } },
   { path: '/articles/sarcopenic-obesity/', id: 'sarcopenic-obesity-concept', title: 'サルコペニア肥満の捉え方', source: /#src-SO$/, cited: 'ESPEN and EASO Consensus Statement', check: async (f) => {
+    await expect(f).toContainText('次の両方が共存する状態を、サルコペニア肥満として扱います');
     await expect(f.locator('.criteria__group')).toHaveText(['過剰な脂肪', '筋量・筋機能の低下']);
-    await expect(f.locator('.criteria__decision')).toContainText('両方が共存する状態を');
+    // 定義なので、診断の判定と同じ見た目の枠は使わない
+    await expect(f.locator('.criteria__decision')).toHaveCount(0);
     await expect(f.locator('.editorial-figure__notes li')).toHaveText(['脂肪の指標', '筋機能の指標', '筋量の補正法']);
   } },
   { path: '/articles/alive-at-home-outcome/', id: 'alive-at-home', title: '「自宅で生存」の数え方', source: /#src-CGAREV$/, cited: 'Comprehensive geriatric assessment for older adults admitted to hospital', check: async (f) => {
@@ -438,6 +440,7 @@ const figures: { path: string; id: string; title: string; source: RegExp; cited:
     await expect(f.locator('.editorial-figure__notes li')).toHaveText(['骨の評価', 'その後のフォローの課題']);
   } },
   { path: '/articles/low-bmi-and-malnutrition/', id: 'glim-phenotype', title: 'BMIと並べて見る情報', source: /#src-GLIM$/, cited: 'GLIM criteria', check: async (f) => {
+    await expect(f).toContainText('次のそれぞれが低栄養診断に使う表現型の一つです');
     await expect(f.locator('.criteria__group')).toHaveText(['低BMI', '体重が減った経過', '筋肉量減少']);
     await expect(f.locator('.criteria__decision')).toHaveCount(0);
     await expect(f.locator('.editorial-figure__notes li')).toHaveText(['年齢や地域の区分', '身長・体重をどう把握したか']);
@@ -494,14 +497,17 @@ for (const width of [320, 390, 1440]) {
       await expect(f.getByRole('heading', { level: 2 })).toHaveText(figure.title);
       await figure.check(f);
       // 図表の中の要素が、図表の幅と画面の幅を越えない。
-      const overflow = await f.evaluate((root) => {
-        const right = Math.min(root.getBoundingClientRect().right, innerWidth) + 1;
-        return [...root.querySelectorAll('*')].filter((el) => el.getBoundingClientRect().right > right).map((el) => el.outerHTML.slice(0, 80));
-      });
-      expect(overflow).toEqual([]);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-      // 文末の文字と引用番号は同じ行に置き、引用番号だけを次の行に送らない。
-      const split = await f.locator('.figure-line__end').evaluateAll((ends) => ends.filter((el) => new Set([...el.getClientRects()].map((r) => Math.round(r.top))).size > 1).length);
+      const expectNoOverflow = async () => {
+        const overflow = await f.evaluate((root) => {
+          const right = Math.min(root.getBoundingClientRect().right, innerWidth) + 1;
+          return [...root.querySelectorAll('*')].filter((el) => el.getBoundingClientRect().right > right).map((el) => el.outerHTML.slice(0, 80));
+        });
+        expect(overflow).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      };
+      await expectNoOverflow();
+      // 文末の文字と引用番号は同じ行に置き、引用番号だけを次の行に送らない。表のセルでも引用番号同士を分けない。
+      const split = await f.locator('.figure-line__end, .figure-line__cites').evaluateAll((ends) => ends.filter((el) => new Set([...el.getClientRects()].map((r) => Math.round(r.top))).size > 1).length);
       expect(split).toBe(0);
       const axe = await new AxeBuilder({ page }).include(`#${figure.id}`).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       expect(axe.violations.map((v) => v.id)).toEqual([]);
@@ -511,6 +517,11 @@ for (const width of [320, 390, 1440]) {
       await expect(page).toHaveURL(figure.source);
       await expect(page.locator(target!)).toBeInViewport();
       await expect(page.locator(target!)).toContainText(figure.cited);
+      // 文字を200%に拡大しても、最も狭い幅で図表がはみ出さない（CSS の font-size で代用）。
+      if (width === 320) {
+        await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+        await expectNoOverflow();
+      }
     });
   }
 }
