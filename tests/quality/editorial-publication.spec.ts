@@ -421,7 +421,7 @@ const figures: { path: string; id: string; title: string; source: RegExp; cited:
     await expect(f.locator('.steps__step').nth(2).locator('.criteria__group')).toHaveText(['筋力', '筋量']);
   } },
   { path: '/articles/sarcopenic-obesity/', id: 'sarcopenic-obesity-concept', title: 'サルコペニア肥満の捉え方', source: /#src-SO$/, cited: 'ESPEN and EASO Consensus Statement', check: async (f) => {
-    await expect(f).toContainText('次の両方が共存する状態を、サルコペニア肥満として扱います');
+    await expect(f).toContainText('合意文書は、次の両方が共存する状態をサルコペニア肥満として扱います');
     await expect(f.locator('.criteria__group')).toHaveText(['過剰な脂肪', '筋量・筋機能の低下']);
     // 定義なので、診断の判定と同じ見た目の枠は使わない
     await expect(f.locator('.criteria__decision')).toHaveCount(0);
@@ -496,19 +496,64 @@ for (const width of [320, 390, 1440]) {
       const f = page.locator(`#${figure.id}`);
       await expect(f.getByRole('heading', { level: 2 })).toHaveText(figure.title);
       await figure.check(f);
-      // 図表の中の要素が、図表の幅と画面の幅を越えない。
-      const expectNoOverflow = async () => {
-        const overflow = await f.evaluate((root) => {
-          const right = Math.min(root.getBoundingClientRect().right, innerWidth) + 1;
-          return [...root.querySelectorAll('*')].filter((el) => el.getBoundingClientRect().right > right).map((el) => el.outerHTML.slice(0, 80));
-        });
-        expect(overflow).toEqual([]);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-      };
-      await expectNoOverflow();
-      // 文末の文字と引用番号は同じ行に置き、引用番号だけを次の行に送らない。表のセルでも引用番号同士を分けない。
-      const split = await f.locator('.figure-line__end, .figure-line__cites').evaluateAll((ends) => ends.filter((el) => new Set([...el.getClientRects()].map((r) => Math.round(r.top))).size > 1).length);
+      // 図表の中の要素が、図表の幅（viewport が真なら画面の幅も）を越えない。
+      const figureOverflow = (viewport: boolean) => f.evaluate((root, viewport) => {
+        const box = root.getBoundingClientRect().right;
+        const right = (viewport ? Math.min(box, innerWidth) : box) + 1;
+        return [...root.querySelectorAll('*')].filter((el) => el.getBoundingClientRect().right > right).map((el) => el.outerHTML.slice(0, 80));
+      }, viewport);
+      expect(await figureOverflow(true)).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      // 引用番号だけのまとまり（強調の後など、文末の語を持たないもの）は、番号同士を分けて折り返さない。
+      const split = await f.locator('.figure-line__cites').evaluateAll((ends) => ends.filter((el) => new Set([...el.getClientRects()].map((r) => Math.round(r.top))).size > 1).length);
       expect(split).toBe(0);
+      // そのまとまりが、前の文字と別の行に単独で送られない（文末の語のまとまりは、語ごと次の行に送ってよい）。
+      const lone = await f.locator('.figure-line__cites').evaluateAll((ends) => ends.filter((el) => {
+        const range = document.createRange();
+        range.setStart(el.closest('p, li, dd, dt, td, th, h3, div')!, 0);
+        range.setEndBefore(el);
+        const before = [...range.getClientRects()].filter((r) => r.width > 0.5).at(-1);
+        const first = el.getClientRects()[0];
+        return before !== undefined && first !== undefined && first.top > before.top + before.height / 2;
+      }).map((el) => el.closest('p, li, dd, dt, td, th, h3, div')!.textContent!.trim().slice(-20)));
+      expect(lone).toEqual([]);
+      // 文末の語と引用番号のまとまり（inline-block）は、通常の文字の大きさでは中で折り返さない。
+      const wrapped = await f.locator('.figure-line__end').evaluateAll((ends) => ends.filter((el) => {
+        const style = getComputedStyle(el);
+        const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
+        return el.getBoundingClientRect().height > line * 1.5;
+      }).map((el) => el.textContent));
+      expect(wrapped).toEqual([]);
+      // 引用番号の付いた文や項目で、最後の行に「す。」「ます。」などの数文字だけが残らない。
+      // 閉じ括弧・句読点を除いて3文字以上（表のセルは語の2文字以上）。引用番号だけの行は上の試験で確かめる。
+      const short = await f.evaluate((root) => {
+        const blocks = new Set([...root.querySelectorAll('.figure-line__end, .figure-line__cites')].map((el) => el.closest('p, li, dd, dt, td, th, h3, div')!));
+        return [...blocks].flatMap((block) => {
+          const chars: { c: string; top: number; bottom: number }[] = [];
+          const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+            if (node.parentElement!.closest('.cite, .visually-hidden')) continue;
+            // 1文字ずつ（拡張領域の漢字などの2単位の文字も1文字として）位置を取る
+            let offset = 0;
+            for (const c of node.data) {
+              if (!/\s/u.test(c)) {
+                const range = document.createRange();
+                range.setStart(node, offset);
+                range.setEnd(node, offset + c.length);
+                const rect = range.getClientRects()[0];
+                if (rect) chars.push({ c, top: rect.top, bottom: rect.bottom });
+              }
+              offset += c.length;
+            }
+          }
+          const last = chars.at(-1);
+          if (!last) return [];
+          const line = chars.filter((x) => x.top < last.bottom - 2 && x.bottom > last.top + 2);
+          const visible = line.filter((x) => !/[）」』〕】〉》］｝。、・：；！？…‥)\].,:;!?]/u.test(x.c)).length;
+          return line.length < chars.length && visible < (block.matches('td, th') ? 2 : 3) ? [chars.map((x) => x.c).join('').slice(-20)] : [];
+        });
+      });
+      expect(short).toEqual([]);
       const axe = await new AxeBuilder({ page }).include(`#${figure.id}`).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       expect(axe.violations.map((v) => v.id)).toEqual([]);
       const cite = f.getByRole('link', { name: /^出典/ }).first();
@@ -517,14 +562,28 @@ for (const width of [320, 390, 1440]) {
       await expect(page).toHaveURL(figure.source);
       await expect(page.locator(target!)).toBeInViewport();
       await expect(page.locator(target!)).toContainText(figure.cited);
-      // 文字を200%に拡大しても、最も狭い幅で図表がはみ出さない（CSS の font-size で代用）。
+      // 文字を200%に拡大しても、最も狭い幅で図表の中身が図表の枠を越えない（CSS の font-size で代用。ページ全体の幅は下の試験で確かめる）。
       if (width === 320) {
         await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
-        await expectNoOverflow();
+        expect(await figureOverflow(false)).toEqual([]);
       }
     });
   }
 }
+
+// 文字を200%に拡大しても、図表のあるページが最も狭い幅で横にはみ出さない（CSS の font-size で代用）。
+test('figure pages keep their width at 320px with 200% text', async ({ page }) => {
+  test.skip(entry.length === 0);
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 320, height: 850 });
+  const wide: string[] = [];
+  for (const path of new Set(figures.map((figure) => figure.path))) {
+    await page.goto(path);
+    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    if (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) > 0) wide.push(path);
+  }
+  expect(wide).toEqual([]);
+});
 
 for (const width of [320, 1440]) {
   test(`J-CHS editorial first edition at ${width}px`, async ({ page }) => {

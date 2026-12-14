@@ -48,6 +48,8 @@ const titleId = figure ? `${figure.id}-title` : '';
     margin-block: var(--space-5);
     color: var(--ink);
     line-height: 1.75;
+    /* 最後の行に文末の数文字や引用番号だけが残らないよう、行の切れ目を整える（見出しは global.css の balance） */
+    text-wrap: pretty;
   }
   h2 { margin: 0 0 var(--space-3); }
   .editorial-figure__lead { margin: 0 0 var(--space-3); }

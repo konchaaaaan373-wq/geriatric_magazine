@@ -22,7 +22,7 @@ const compare = figure.groups.every((group) => group.rows.every((row) => row.hea
       {group.rows.map((row) => (
         <tr>
           {row.header !== undefined && <th scope="row">{row.header}</th>}
-          {row.cells.map((cell) => <td><FigureLine line={cell} article={article} sourceNumber={sourceNumber} keepTail={false} /></td>)}
+          {row.cells.map((cell) => <td><FigureLine line={cell} article={article} sourceNumber={sourceNumber} tail="cell" /></td>)}
         </tr>
       ))}
     </tbody>
