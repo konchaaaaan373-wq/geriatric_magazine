@@ -1592,24 +1592,32 @@ export function figureCites(figure: EditorialFigure): FigureCite[] {
   return cites.filter((c): c is FigureCite => c !== undefined);
 }
 
-/** **〜** を強調として分ける。 */
 // 日本語の語の切れ目。引用番号とまとめる文末を、語の単位で切り出すために使う
 const wordSegmenter = new Intl.Segmenter('ja', { granularity: 'word' });
 // 文字数に数えない閉じ括弧・句読点
 const visibleLength = (text: string) => Array.from(text.trimStart().replace(/[）」』〕】。、]/gu, '')).length;
-// 漢字どうし・カタカナどうしの続き（「低筋量」「チェックリスト」）
-const compound = /[\p{Script=Han}][\p{Script=Han}]|[\p{Script=Katakana}ー][\p{Script=Katakana}ー]/u;
+// 割らない続き：漢字どうし、漢字と送り仮名・助詞（「聞きます」「筋肉の量」）、カタカナどうし（「低筋量」「チェックリスト」）
+const compound = /\p{Script=Han}[\p{Script=Han}\p{Script=Hiragana}]|[\p{Script=Katakana}ー][\p{Script=Katakana}ー]/u;
+// 行頭に置けない文字（小さい仮名・長音・閉じ括弧・句読点など）
+const noLineStart = /^[ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶーゝゞヽヾ々）」』〕】〉》］｝。、・：；！？…‥)\].,:;!?]/u;
+
+/** 文末に、閉じ括弧・句読点以外の文字があるか（ないなら inline-block にまとめず、禁則の効く折り返しに任せる）。 */
+export function figureTailHasText(tail: string): boolean {
+  return visibleLength(tail) > 0;
+}
 
 /**
  * 引用番号とひとまとまりにする文末を切り出す。後ろから語を足して、閉じ括弧・句読点を除いて min 文字以上にする
- * （文は3、表の狭いセルは2）。5文字までの漢字・カタカナの続きは割らない。8文字を超えるなら、語にこだわらず後ろの min 文字にする。
+ * （文は3、表の狭いセルは2）。5文字までの漢字・送り仮名・カタカナの続きは割らない。8文字を超えるなら、語にこだわらず後ろの min 文字にする。
+ * どの場合も、行頭に置けない文字では始めない。
  */
 export function splitFigureTail(text: string, min: number): { head: string; tail: string } {
   const segments = Array.from(wordSegmenter.segment(text), (s) => s.segment);
   let tail = '';
   while (segments.length > 0) {
     const before = segments.at(-1)!;
-    const joined = compound.test(before.slice(-1) + tail.trimStart().charAt(0)) && visibleLength(before + tail) <= 5;
+    const pair = (Array.from(before).at(-1) ?? '') + (Array.from(tail.trimStart())[0] ?? '');
+    const joined = compound.test(pair) && visibleLength(before + tail) <= 5;
     if (visibleLength(tail) >= min && !joined) break;
     tail = segments.pop() + tail;
   }
@@ -1620,9 +1628,14 @@ export function splitFigureTail(text: string, min: number): { head: string; tail
     tail = '';
     while (chars.length > 0 && visibleLength(tail) < min) tail = chars.pop() + tail;
   }
+  const headChars = Array.from(text.slice(0, text.length - tail.length));
+  while (figureTailHasText(tail) && noLineStart.test(tail) && headChars.length > 0 && !/\s/u.test(headChars.at(-1)!)) {
+    tail = headChars.pop() + tail;
+  }
   return { head: text.slice(0, text.length - tail.length), tail };
 }
 
+/** **〜** を強調として分ける。 */
 export function emphasisParts(text: string): { text: string; strong: boolean }[] {
   return text.split('**').map((part, i) => ({ text: part, strong: i % 2 === 1 })).filter((part) => part.text.length > 0);
 }

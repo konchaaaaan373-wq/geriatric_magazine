@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadEditorialPublication } from '../../pipeline/editorial-publication.ts';
 import {
-  articleBasis, emphasisParts, figureCitations, splitFigureTail, figureCites, figureDefinition, figureFor, figureKey, figuredKeys, type EditorialFigure,
+  articleBasis, emphasisParts, figureCitations, figureTailHasText, splitFigureTail, figureCites, figureDefinition, figureFor, figureKey, figuredKeys, type EditorialFigure,
 } from '../../src/lib/editorial-figures.ts';
 
 const pages = loadEditorialPublication().pages;
@@ -70,24 +70,41 @@ describe('editorial figures', () => {
     expect(figureDefinition('constructor')).toBeUndefined();
   });
 
+  // 語の切れ目は Node に入っている ICU の辞書で変わりうるので、決まった値は規則だけで決まる例に限る
   it('keeps the end of a line with its citations: three characters in sentences, two in table cells, cut at word boundaries', () => {
-    // 文は句点を除いて3文字以上。最後の行に「す。」「ます。」だけが残らない
-    expect(splitFigureTail('共有します。', 3)).toEqual({ head: '共有', tail: 'します。' });
-    expect(splitFigureTail('更新されました。', 3).tail).toBe('ました。');
-    expect(splitFigureTail('前に書き出すこと', 3)).toEqual({ head: '前に', tail: '書き出すこと' });
-    // 表のセルは2文字以上
-    expect(splitFigureTail('転びやすさ', 2)).toEqual({ head: '転び', tail: 'やすさ' });
-    expect(splitFigureTail('近くに休める場所や移動の支援がある', 2).tail).toBe('ある');
-    // 閉じ括弧は数えず、漢字どうし・カタカナどうしの間は5文字まで切らない（狭いセルに収まる長さにする）
+    // 漢字・送り仮名の続きは5文字まで割らない（「聞／きます」「異／なります」にしない）
+    expect(splitFigureTail('次を聞きます。', 3)).toEqual({ head: '次を', tail: '聞きます。' });
+    expect(splitFigureTail('場面によって異なります。', 3).tail).toBe('異なります。');
+    expect(splitFigureTail('共有します。', 3)).toEqual({ head: '', tail: '共有します。' });
+    // 5文字を超えるなら送り仮名の前で切る
+    expect(splitFigureTail('練習を検討できます。', 3).tail).toBe('できます。');
+    // 閉じ括弧は数えず、漢字の続きは割らない
     expect(splitFigureTail('（診断は低筋力と低筋量）', 2).tail).toBe('低筋量）');
-    expect(splitFigureTail('身体機能低下）', 2).tail).toBe('機能低下）');
-    expect(splitFigureTail('基本チェックリスト', 2)).toEqual({ head: '基本チェック', tail: 'リスト' });
-    expect(splitFigureTail('（質問票ではない）', 2).tail).toBe('ない）');
     expect(splitFigureTail('Friedの表現型', 2).tail).toBe('表現型');
     // 英字の語は分けず、先頭の空白はまとまりの外に出す
     expect(splitFigureTail('CAM-ICU または ICDSC', 2)).toEqual({ head: 'CAM-ICU または ', tail: 'ICDSC' });
     expect(splitFigureTail('4AT', 2)).toEqual({ head: '', tail: '4AT' });
-    // 8文字を超える語は、後ろの文字だけをまとめる
+    // 8文字を超える語は後ろの文字だけをまとめ、行頭に置けない小さい仮名では始めない
     expect(splitFigureTail('Comprehensive', 3)).toEqual({ head: 'Comprehens', tail: 'ive' });
+    expect(splitFigureTail('リハビリテーション', 2).tail).not.toMatch(/^[ァィゥェォッャュョー]/u);
+    // 句読点だけの文末は文字としてまとめない（強調の後の「。」は、禁則の効く折り返しに任せる）
+    expect(splitFigureTail('。', 3)).toEqual({ head: '', tail: '。' });
+    expect(figureTailHasText('。')).toBe(false);
+    expect(figureTailHasText('ます。')).toBe(true);
+  });
+
+  it('splits every figure text into a head and a short tail', () => {
+    const visible = (t: string) => Array.from(t.replace(/[）」』〕】。、]/gu, '')).length;
+    for (const [, figure] of definitions()) {
+      for (const text of figureTexts(figure)) {
+        for (const min of [2, 3]) {
+          const { head, tail } = splitFigureTail(text, min);
+          expect(head + tail).toBe(text);
+          expect(Array.from(tail).length).toBeLessThanOrEqual(8);
+          if (visible(text) >= min) expect(visible(tail)).toBeGreaterThanOrEqual(min);
+          if (head.trim()) expect(tail).not.toMatch(/^[\sぁぃぅぇぉっゃゅょァィゥェォッャュョー）」』〕】。、]/u);
+        }
+      }
+    }
   });
 });

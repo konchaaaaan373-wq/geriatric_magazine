@@ -1,6 +1,6 @@
 ---
 import ReferenceCitations from '../ReferenceCitations.astro';
-import { emphasisParts, figureCitations, splitFigureTail, type FigureCite, type FigureText } from '../../lib/editorial-figures';
+import { emphasisParts, figureCitations, figureTailHasText, splitFigureTail, type FigureCite, type FigureText } from '../../lib/editorial-figures';
 import type { EditorialArticle } from '../../../pipeline/editorial-publication';
 
 // 図表の1行。**〜** を強調し、本文の段落の引用番号を付ける。
@@ -20,11 +20,11 @@ const split = last && !last.strong ? splitFigureTail(last.text, tailMode === 'ce
 const tail = split?.tail ?? '';
 const body = split && tail ? [...parts.slice(0, -1), { text: split.head, strong: false }] : parts;
 ---
-{body.map((part) => part.strong ? <strong>{part.text}</strong> : part.text)}{cite && (tail
+{body.map((part) => part.strong ? <strong>{part.text}</strong> : part.text)}{cite && (figureTailHasText(tail)
   ? <span class="figure-line__end">{tail}<ReferenceCitations citations={figureCitations(article, cite)} sourceNumber={sourceNumber} /></span>
-  : <span class="figure-line__cites"><ReferenceCitations citations={figureCitations(article, cite)} sourceNumber={sourceNumber} /></span>)}
+  : <span class="figure-line__cites">{tail}<ReferenceCitations citations={figureCitations(article, cite)} sourceNumber={sourceNumber} /></span>)}
 <style>
-  /* 「かつ」「または」などの短い強調は途中で折り返さない。表のセルでも引用番号同士は分けない */
+  /* 「かつ」「または」などの短い強調は途中で折り返さない。表のセルでも引用番号同士は分けない（強調の後の「。」も番号と離さない） */
   strong, .figure-line__cites { white-space: nowrap; }
   /* 文末の語と引用番号は、収まれば同じ行にまとめ、枠より長いとき（文字を大きくしたときなど）だけ中で折り返す */
   .figure-line__end { display: inline-block; }

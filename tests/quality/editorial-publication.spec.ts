@@ -504,9 +504,19 @@ for (const width of [320, 390, 1440]) {
       }, viewport);
       expect(await figureOverflow(true)).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-      // 文末の文字と引用番号は同じ行に置き、引用番号だけを次の行に送らない。表のセルでも引用番号同士を分けない。
-      const split = await f.locator('.figure-line__end, .figure-line__cites').evaluateAll((ends) => ends.filter((el) => new Set([...el.getClientRects()].map((r) => Math.round(r.top))).size > 1).length);
+      // 引用番号だけのまとまり（強調の後など、文末の語を持たないもの）は、番号同士を分けて折り返さない。
+      const split = await f.locator('.figure-line__cites').evaluateAll((ends) => ends.filter((el) => new Set([...el.getClientRects()].map((r) => Math.round(r.top))).size > 1).length);
       expect(split).toBe(0);
+      // そのまとまりが、前の文字と別の行に単独で送られない（文末の語のまとまりは、語ごと次の行に送ってよい）。
+      const lone = await f.locator('.figure-line__cites').evaluateAll((ends) => ends.filter((el) => {
+        const range = document.createRange();
+        range.setStart(el.closest('p, li, dd, dt, td, th, h3, div')!, 0);
+        range.setEndBefore(el);
+        const before = [...range.getClientRects()].filter((r) => r.width > 0.5).at(-1);
+        const first = el.getClientRects()[0];
+        return before !== undefined && first !== undefined && first.top > before.top + before.height / 2;
+      }).map((el) => el.closest('p, li, dd, dt, td, th, h3, div')!.textContent!.trim().slice(-20)));
+      expect(lone).toEqual([]);
       // 文末の語と引用番号のまとまり（inline-block）は、通常の文字の大きさでは中で折り返さない。
       const wrapped = await f.locator('.figure-line__end').evaluateAll((ends) => ends.filter((el) => {
         const style = getComputedStyle(el);
@@ -514,8 +524,8 @@ for (const width of [320, 390, 1440]) {
         return el.getBoundingClientRect().height > line * 1.5;
       }).map((el) => el.textContent));
       expect(wrapped).toEqual([]);
-      // 引用番号の付いた文や項目で、最後の行に引用番号だけや「す。」「ます。」などの数文字だけが残らない。
-      // 閉じ括弧・句読点を除いて3文字以上（表のセルは語の2文字以上）。
+      // 引用番号の付いた文や項目で、最後の行に「す。」「ます。」などの数文字だけが残らない。
+      // 閉じ括弧・句読点を除いて3文字以上（表のセルは語の2文字以上）。引用番号だけの行は上の試験で確かめる。
       const short = await f.evaluate((root) => {
         const blocks = new Set([...root.querySelectorAll('.figure-line__end, .figure-line__cites')].map((el) => el.closest('p, li, dd, dt, td, th, h3, div')!));
         return [...blocks].flatMap((block) => {
