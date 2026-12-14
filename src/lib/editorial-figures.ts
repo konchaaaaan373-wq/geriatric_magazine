@@ -1162,6 +1162,226 @@ const FIGURES: Record<string, EditorialFigure> = {
       { label: '本人と介護者に伝えること', items: ['どの困り事を誰が扱うか', 'どこへ相談するか'], cite: { p: 2 } },
       { label: '確認するときに聞くこと', items: ['支援によって続けられた活動', '負担の変化'], cite: { p: 2 } },
     ],
+  },  'articles/fracture-liaison-service': {
+    kind: 'criteria', id: 'fls-handoff', basis: 'e5aaccc060623810', title: '担当が異なるときに明確にすること',
+    lead: { text: '骨折の治療担当と、骨粗鬆症・転倒予防を扱う担当が異なるときは、次を明確にします。', cite: { p: 1 } },
+    criteria: { groups: [{ label: '初回骨折の情報' }, { label: '評価まで進んだか' }, { label: '誰が経過を確認するか' }] },
+    notes: [{ label: '地域へ引き継ぐときに加えること', items: ['再骨折予防の受診先', '連絡先'], cite: { p: 2 } }],
+  },
+  'articles/low-intake-or-assimilation': {
+    kind: 'criteria', id: 'intake-or-assimilation', basis: '7c1abc9bfd2a8217', title: '摂取の低下を整理する',
+    lead: { text: 'GLIMの病因基準を調べる際は、次のどちらを疑う経過かを整理します。', cite: { p: 0 } },
+    criteria: { groups: [{ label: '食べられる量が減る' }, { label: '食べた栄養を吸収しにくい' }] },
+    notes: [
+      { label: '食べる量を以前と比べること', items: ['主食やおかずの残り', '間食', '食事回数'], cite: { p: 1 } },
+      { label: '消化器症状などが続くとき', text: '量の確認と並行して、症状の時期や続き方を記録します。', cite: { p: 1 } },
+      { label: '「食べられない」から聞き分けること', items: ['食欲', '食事準備', '口から食べる機能', '食後の困り事'], cite: { p: 2 } },
+    ],
+  },
+  'articles/napping-and-night-sleep': {
+    kind: 'criteria', id: 'nap-and-night', basis: '89e8ec1f4223b49c', title: '昼寝と夜の睡眠を並べて見る',
+    lead: { text: '昼寝の次のことを、夜の睡眠と並べます。', cite: { p: 0 } },
+    criteria: { groups: [{ label: '時刻' }, { label: '長さ' }] },
+    lines: [{ text: '昼の休養に使っている場合と、意図せず眠り込んでいる場合では、経過の聞き方が変わります。', cite: { p: 1 } }],
+    notes: [
+      { label: '聞くこと', items: ['どの活動中に眠くなるか', '本人が何に困るか'], cite: { p: 1 } },
+      { label: '相談で確かめること', items: ['夜に休めたか', '日中の生活が成り立っているか'], cite: { p: 2 } },
+    ],
+  },
+  'articles/sleep-environment-in-care': {
+    kind: 'steps', id: 'care-sleep-environment', basis: 'c347fd19f858d457', title: '入院・入所での睡眠環境の確かめ方',
+    steps: [
+      {
+        heading: '自宅との違いを並べる',
+        lead: { text: '次を自宅と並べると、変化の背景が見えてきます。', cite: { p: 0 } },
+        criteria: { groups: [{ label: '寝る時刻' }, { label: '照明や物音' }, { label: '夜間に起きる理由' }, { label: '日中の過ごし方' }] },
+      },
+      {
+        heading: '眠る時間帯と目が覚める介入を共有する',
+        lines: [
+          { text: '夜間の処置や見守りが続く場面では、本人がどの時間帯に眠り、どの介入で目が覚めるかを共有します。', cite: { p: 1 } },
+          { text: '必要なケアの予定と、本人が休める時間をチームで確かめます。', cite: { p: 1 } },
+        ],
+      },
+      {
+        heading: '調整したあとに確かめる',
+        lead: { text: '夜間の観察だけでは把握しにくい、次のことを確認します。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '本人が休めたと感じるか' }, { label: '昼間にしたい活動ができたか' }] },
+      },
+    ],
+  },
+  'articles/hearing-loss-consultation': {
+    kind: 'steps', id: 'hearing-consultation', basis: '7e7fc41ee929b733', title: '聞こえに合わせた面談の進め方',
+    steps: [
+      {
+        heading: '聞こえやすい条件を確かめる',
+        lead: { text: '本人に聞こえやすい、次の条件を確かめます。', cite: { p: 0 } },
+        criteria: { groups: [{ label: '距離' }, { label: '向き' }, { label: '環境' }] },
+      },
+      {
+        heading: '本人の希望に合わせた方法を選ぶ',
+        lead: { text: '本人の希望に合わせて、次のような方法を考えます。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '静かな場所を選ぶ' }, { label: '顔が見える位置で話す' }, { label: '重要事項を文面で渡す' }] },
+        lines: [{ text: '普段使う補聴器や別の伝達方法は、同席者にも共有します。', cite: { p: 1 } }],
+      },
+      {
+        heading: '受け取った内容を確認する',
+        lines: [
+          { text: '説明のあとには、本人が受け取った内容と疑問を確認します。', cite: { p: 2 } },
+          { text: '聞き取りの条件を整えてから意向を聞くと、重要な話し合いに参加しやすくなります。', cite: { p: 2 } },
+        ],
+      },
+    ],
+  },
+  'articles/sensory-aids-in-acute-care': {
+    kind: 'criteria', id: 'sensory-aids-handoff', basis: '0818f98290f7c516', title: '補助具の申し送り',
+    lead: { text: '申し送りでは、補助具について次をそろえて伝えます。', cite: { p: 2 } },
+    criteria: { groups: [{ label: '所在' }, { label: '使える状態にあるか' }] },
+    lines: [{ text: '眼鏡や補聴器が病室にあっても、本人が自分で取り出して使えるかは別に確かめます。', cite: { p: 0 } }],
+    notes: [
+      { label: '入院前の様子を知る人に聞くこと', items: ['置き場所', '使い方', '使用場面'], cite: { p: 1 } },
+      { label: '次の勤務者に必要な情報', items: ['眼鏡の使い分け', '補聴器の装着や準備をする人'], cite: { p: 1 } },
+    ],
+  },
+  'articles/vision-and-mobility': {
+    kind: 'criteria', id: 'vision-mobility-check', basis: '2a9314f5396d8014', title: '移動場面で見え方を確かめる',
+    lead: { text: '視力に加え、段差や物が見つけにくい場面を聞きます。', cite: { p: 0 } },
+    criteria: { groups: [{ label: 'いつ' }, { label: 'どの場所で' }] },
+    lines: [{ text: '例：夜間のトイレや逆光になる玄関など、同じ人でも光や周囲の条件で難しさが変わります。', cite: { p: 1 } }],
+    notes: [
+      { label: '同じ記録に置くこと', items: ['眼鏡の有無', '明るさ', '動線'], cite: { p: 1 } },
+      { label: '続けたい外出や作業があるとき', text: 'どの部分に見え方の支援が必要かを確かめます。', cite: { p: 2 } },
+    ],
+  },
+  'articles/sensory-communication-materials': {
+    kind: 'steps', id: 'accessible-materials', basis: 'a1ba919d0ae90cc3', title: '説明資料を渡して確かめるまで',
+    steps: [
+      {
+        heading: '受け取れる形式を聞く',
+        lead: { text: '必要な形式は本人によって異なります。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '大きめの文字' }, { label: '見やすい配色' }, { label: '短い文面' }, { label: '読み上げ' }] },
+      },
+      { heading: '読みやすいかを確かめる', lines: [{ text: '診療場面で実際に読みやすいか、理解の助けになったかを確かめます。', cite: { p: 1 } }] },
+      {
+        heading: '伝わったかを尋ねる',
+        lead: { text: '次のことを尋ねます。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '次に何をすることになったと思っているか' }, { label: '何がまだ分からないか' }] },
+        lines: [{ text: '資料を渡したことと、内容が伝わったことを確認する工程です。', cite: { p: 2 } }],
+      },
+    ],
+  },
+  'articles/acp-revisiting': {
+    kind: 'steps', id: 'acp-review', basis: '93a5d70ff83e7443', title: 'ACPを見直す流れ',
+    steps: [
+      { heading: '前回の話し合いを確かめる', lines: [{ text: '前回、誰とどのような状況で話したかをまず確かめます。', cite: { p: 0 } }] },
+      { heading: '変えたい点と大切にしたいことを聞き分ける', lines: [{ text: '本人が変えたい点と、続けて大切にしたいことを聞き分けます。', cite: { p: 1 } }] },
+      {
+        heading: '変わりやすい点も確かめる',
+        lead: { text: '具体的な希望に変化がなくても、次が変わる場合があります。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '同席してほしい人' }, { label: '本人が理解している選択肢' }] },
+      },
+      {
+        heading: '記録に残す',
+        lead: { text: '次を残します。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '確認した日' }, { label: '本人の言葉' }, { label: '共有先' }] },
+        lines: [{ text: '以前の記録との差を示すと、引き継ぐ職種が現在の希望をたどれます。', cite: { p: 2 } }],
+      },
+    ],
+  },
+  'articles/acp-recording': {
+    kind: 'criteria', id: 'acp-record-items', basis: '26e2272ddaf88e12', title: '話し合いの記録で区別すること',
+    lead: { text: '記録を取るなら、次を区別します。', cite: { p: 1 } },
+    criteria: { groups: [{ label: '本人の意思が確認できたか' }, { label: '説明した選択肢' }, { label: 'その場にいた人' }, { label: '次に確認する事項' }] },
+    lines: [{ text: '本人がまだ決めていない点は、決まった事項と分けます。', cite: { p: 1 } }],
+    notes: [{ label: 'ケアの場が変わるとき', items: ['本人の希望', '文書の確認先', '更新された時期'], cite: { p: 2 } }],
+  },
+  'articles/shared-decision-making': {
+    kind: 'steps', id: 'sdm-steps', basis: '4ea46bc1419a1096', title: '選択肢を比べる流れ',
+    steps: [
+      { heading: '大切にすることを確かめる', lines: [{ text: '本人が大切にすることを確認します。', cite: { p: 0 } }] },
+      {
+        heading: '選べる方法を比べる',
+        lead: { text: '選べる方法ごとに、次を比較します。', cite: { p: 0 } },
+        criteria: { groups: [{ label: '利益' }, { label: '負担' }, { label: '不確かさ' }] },
+        lines: [{ text: '現状を維持する選択も、該当する場面では選択肢として扱われます。', cite: { p: 0 } }],
+      },
+      {
+        heading: '暮らしへの関わりを言葉にする',
+        lines: [
+          { text: '例：通院回数が増える支援を検討するときは、期待する変化と移動の負担が本人の暮らしにどう関わるかを言葉にします。', cite: { p: 1 } },
+          { text: '家族や支援者の意見は、本人の希望と区別して聞きます。', cite: { p: 1 } },
+        ],
+      },
+      {
+        heading: '話し合いの後に確かめる',
+        lead: { text: '次を確かめます。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '本人が気になる点' }, { label: 'いつ再度相談できるか' }] },
+        lines: [{ text: '決まったことと保留したことを残すと、次の面談の準備になります。', cite: { p: 2 } }],
+      },
+    ],
+  },
+  'articles/home-transition-first-contact': {
+    kind: 'criteria', id: 'discharge-contacts', basis: '18f0f03a34341f6d', title: '退院時にそろえる情報',
+    lead: { text: '退院日と受診予定に加えて、次を共有します。', cite: { p: 0 } },
+    criteria: { groups: [{ label: '自宅や施設での支援を誰が行うか' }, { label: '問題が起きたときに誰に相談するか' }] },
+    lines: [{ text: '連絡先と一緒に、食事、移動、清潔、更衣などで必要な助けと、すでに手配した支援を伝えます。', cite: { p: 1 } }],
+    notes: [
+      { label: '家族に依頼する事項があるとき', items: ['実際に可能な時間帯', '内容'], cite: { p: 1 } },
+      { label: '目指すこと', text: '本人が「困ったら誰に聞くか」を説明できると、次の支援につながりやすくなります。', cite: { p: 2 } },
+    ],
+  },
+  'articles/community-support-map': {
+    kind: 'steps', id: 'community-support', basis: '38342bb74db34aab', title: '在宅の支援先の整理',
+    steps: [
+      {
+        heading: '困っている場面を把握する',
+        lead: { text: '必要な支援は場面によって異なります。', cite: { p: 0 } },
+        criteria: { groups: [{ label: '移動の手配' }, { label: '食事の準備' }, { label: '通院の付き添い' }] },
+      },
+      {
+        heading: '相談先を書き出す',
+        lead: { text: '使えるサービスの名称に加えて、次を書きます。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '連絡の窓口' }, { label: '利用できる時間' }, { label: '本人の希望' }] },
+        lines: [{ text: '既に続けられている工夫も、本人と地域の支援者に聞きます。', cite: { p: 1 } }],
+      },
+      {
+        heading: '定期的に必要性を確かめる',
+        lines: [
+          { text: '本人の生活が変わるたびに支援が増えるとは限りません。', cite: { p: 2 } },
+          { text: '使えていない理由があれば、仕組みや伝え方を本人に合う形へ調整します。', cite: { p: 2 } },
+        ],
+      },
+    ],
+  },
+  'articles/unpaid-carer-capacity': {
+    kind: 'criteria', id: 'carer-capacity', basis: '191f135c4448e5d8', title: '家族などの支援で確かめること',
+    lead: { text: '家族などについて、次をそれぞれ確認します。', cite: { p: 0 } },
+    criteria: { groups: [{ label: 'できること' }, { label: '担いたいこと' }, { label: '既に負担になっていること' }] },
+    lines: [
+      { text: '同居していても、仕事や健康状態によって支援できる時間は違います。', cite: { p: 0 } },
+      { text: '介護者自身の相談先も共有します。', cite: { p: 1 } },
+    ],
+    notes: [
+      { label: '支援を組み合わせるために聞くこと', items: ['交代できる人の有無', '短時間だけ必要な支援', '夜間に困る状況'], cite: { p: 1 } },
+      { label: '支援計画に残すこと', items: ['本人と家族が納得した内容', '次に見直す日'], cite: { p: 2 } },
+    ],
+  },
+  'articles/social-participation-goals': {
+    kind: 'steps', id: 'participation-goals', basis: '7970cff834cc4163', title: '社会参加の目標の扱い方',
+    steps: [
+      { heading: '意味を感じる活動から選ぶ', lines: [{ text: '本人が意味を感じる活動から選びます。', cite: { p: 0 } }] },
+      {
+        heading: '出づらくなった理由を聞く',
+        lead: { text: '以前の集まりに出づらくなったときは、次を聞きます。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '体調' }, { label: '移動手段' }, { label: '会場への出入り' }, { label: '本人が参加を望むか' }] },
+        lines: [{ text: '支援の方向は、その中で変えられそうな点から考えます。', cite: { p: 1 } }],
+      },
+      {
+        heading: '参加の様子を確かめる',
+        lead: { text: '参加した回数に加えて、次を確かめます。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '楽に参加できたか' }, { label: '次も続けたいか' }] },
+      },
+    ],
   },
 };
 

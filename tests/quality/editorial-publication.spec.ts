@@ -350,6 +350,65 @@ const figures: { path: string; id: string; title: string; source: RegExp; cited:
   { path: '/articles/dementia-carer-support/', id: 'carer-concerns', title: '家族介護者の困り事を聞く', source: /#src-DEMENTIA$/, cited: 'Dementia: assessment', check: async (f) => {
     await expect(f.locator('.criteria__group')).toHaveText(['家事や身体介助', '外出の調整', '夜間の見守り', '相談先が分からないこと']);
     await expect(f.locator('.editorial-figure__notes li')).toHaveCount(7);
+  } },  { path: '/articles/fracture-liaison-service/', id: 'fls-handoff', title: '担当が異なるときに明確にすること', source: /#src-FLS$/, cited: 'Capture the Fracture', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['初回骨折の情報', '評価まで進んだか', '誰が経過を確認するか']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['再骨折予防の受診先', '連絡先']);
+  } },
+  { path: '/articles/low-intake-or-assimilation/', id: 'intake-or-assimilation', title: '摂取の低下を整理する', source: /#src-GLIM$/, cited: 'GLIM criteria', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['食べられる量が減る', '食べた栄養を吸収しにくい']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveCount(7);
+  } },
+  { path: '/articles/napping-and-night-sleep/', id: 'nap-and-night', title: '昼寝と夜の睡眠を並べて見る', source: /#src-SLEEP$/, cited: '健康づくりのための睡眠ガイド2023', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['時刻', '長さ']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['どの活動中に眠くなるか', '本人が何に困るか', '夜に休めたか', '日中の生活が成り立っているか']);
+  } },
+  { path: '/articles/sleep-environment-in-care/', id: 'care-sleep-environment', title: '入院・入所での睡眠環境の確かめ方', source: /#src-SLEEP$/, cited: '健康づくりのための睡眠ガイド2023', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/自宅との違いを並べる/, /眠る時間帯と目が覚める介入を共有する/, /調整したあとに確かめる/]);
+    await expect(f.locator('.steps__step').nth(0).locator('.criteria__group')).toHaveText(['寝る時刻', '照明や物音', '夜間に起きる理由', '日中の過ごし方']);
+  } },
+  { path: '/articles/hearing-loss-consultation/', id: 'hearing-consultation', title: '聞こえに合わせた面談の進め方', source: /#src-WHOHEAR$/, cited: 'Deafness and hearing loss', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/聞こえやすい条件を確かめる/, /本人の希望に合わせた方法を選ぶ/, /受け取った内容を確認する/]);
+    await expect(f.locator('.steps__step').nth(0).locator('.criteria__group')).toHaveText(['距離', '向き', '環境']);
+  } },
+  { path: '/articles/sensory-aids-in-acute-care/', id: 'sensory-aids-handoff', title: '補助具の申し送り', source: /#src-DELIR$/, cited: 'Delirium: prevention, diagnosis', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['所在', '使える状態にあるか']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveCount(5);
+  } },
+  { path: '/articles/vision-and-mobility/', id: 'vision-mobility-check', title: '移動場面で見え方を確かめる', source: /#src-WHOVIS$/, cited: 'Blindness and vision impairment', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['いつ', 'どの場所で']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['眼鏡の有無', '明るさ', '動線']);
+  } },
+  { path: '/articles/sensory-communication-materials/', id: 'accessible-materials', title: '説明資料を渡して確かめるまで', source: /#src-WHOVIS$/, cited: 'Blindness and vision impairment', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/受け取れる形式を聞く/, /読みやすいかを確かめる/, /伝わったかを尋ねる/]);
+    await expect(f.locator('.steps__step').nth(0).locator('.criteria__group')).toHaveText(['大きめの文字', '見やすい配色', '短い文面', '読み上げ']);
+  } },
+  { path: '/articles/acp-revisiting/', id: 'acp-review', title: 'ACPを見直す流れ', source: /#src-ACP$/, cited: '「人生会議」してみませんか', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/前回の話し合いを確かめる/, /変えたい点と大切にしたいことを聞き分ける/, /変わりやすい点も確かめる/, /記録に残す/]);
+    await expect(f.locator('.steps__step').nth(3).locator('.criteria__group')).toHaveText(['確認した日', '本人の言葉', '共有先']);
+  } },
+  { path: '/articles/acp-recording/', id: 'acp-record-items', title: '話し合いの記録で区別すること', source: /#src-ACPGL$/, cited: '人生の最終段階における医療・ケアの決定プロセスに関するガイドライン', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['本人の意思が確認できたか', '説明した選択肢', 'その場にいた人', '次に確認する事項']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['本人の希望', '文書の確認先', '更新された時期']);
+  } },
+  { path: '/articles/shared-decision-making/', id: 'sdm-steps', title: '選択肢を比べる流れ', source: /#src-SDM$/, cited: 'Shared decision making', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/大切にすることを確かめる/, /選べる方法を比べる/, /暮らしへの関わりを言葉にする/, /話し合いの後に確かめる/]);
+    await expect(f.locator('.steps__step').nth(1).locator('.criteria__group')).toHaveText(['利益', '負担', '不確かさ']);
+  } },
+  { path: '/articles/home-transition-first-contact/', id: 'discharge-contacts', title: '退院時にそろえる情報', source: /#src-NICETRANS$/, cited: 'Transition between inpatient hospital settings', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['自宅や施設での支援を誰が行うか', '問題が起きたときに誰に相談するか']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['実際に可能な時間帯', '内容']);
+  } },
+  { path: '/articles/community-support-map/', id: 'community-support', title: '在宅の支援先の整理', source: /#src-ICOPE$/, cited: 'Integrated care for older people', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/困っている場面を把握する/, /相談先を書き出す/, /定期的に必要性を確かめる/]);
+    await expect(f.locator('.steps__step').nth(1).locator('.criteria__group')).toHaveText(['連絡の窓口', '利用できる時間', '本人の希望']);
+  } },
+  { path: '/articles/unpaid-carer-capacity/', id: 'carer-capacity', title: '家族などの支援で確かめること', source: /#src-ICOPE$/, cited: 'Integrated care for older people', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['できること', '担いたいこと', '既に負担になっていること']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveCount(5);
+  } },
+  { path: '/articles/social-participation-goals/', id: 'participation-goals', title: '社会参加の目標の扱い方', source: /#src-ICF$/, cited: 'How to use the ICF', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/意味を感じる活動から選ぶ/, /出づらくなった理由を聞く/, /参加の様子を確かめる/]);
+    await expect(f.locator('.steps__step').nth(1).locator('.criteria__group')).toHaveText(['体調', '移動手段', '会場への出入り', '本人が参加を望むか']);
   } },
 ];
 
