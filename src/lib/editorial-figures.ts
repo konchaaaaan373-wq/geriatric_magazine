@@ -1594,12 +1594,14 @@ export function figureCites(figure: EditorialFigure): FigureCite[] {
 
 // 日本語の語の切れ目。引用番号とまとめる文末を、語の単位で切り出すために使う
 const wordSegmenter = new Intl.Segmenter('ja', { granularity: 'word' });
-// 文字数に数えない閉じ括弧・句読点
-const visibleLength = (text: string) => Array.from(text.trimStart().replace(/[）」』〕】。、]/gu, '')).length;
+// 文字数に数えない閉じ括弧・句読点（全角・半角）と空白。行頭に置けない文字の判定にも使う
+const PUNCTUATION = '）」』〕】〉》］｝。、・：；！？…‥)\\].,:;!?';
+const notCounted = new RegExp(`[${PUNCTUATION}\\s]`, 'gu');
+const visibleLength = (text: string) => Array.from(text.replace(notCounted, '')).length;
 // 割らない続き：漢字どうし、漢字と送り仮名・助詞（「聞きます」「筋肉の量」）、カタカナどうし（「低筋量」「チェックリスト」）
 const compound = /\p{Script=Han}[\p{Script=Han}\p{Script=Hiragana}]|[\p{Script=Katakana}ー][\p{Script=Katakana}ー]/u;
-// 行頭に置けない文字（小さい仮名・長音・閉じ括弧・句読点など）
-const noLineStart = /^[ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶーゝゞヽヾ々）」』〕】〉》］｝。、・：；！？…‥)\].,:;!?]/u;
+// 行頭に置けない文字（小さい仮名・長音・踊り字と、上の閉じ括弧・句読点）
+const noLineStart = new RegExp(`^[ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶーゝゞヽヾ々${PUNCTUATION}]`, 'u');
 
 /** 文末に、閉じ括弧・句読点以外の文字があるか（ないなら inline-block にまとめず、禁則の効く折り返しに任せる）。 */
 export function figureTailHasText(tail: string): boolean {
@@ -1608,8 +1610,8 @@ export function figureTailHasText(tail: string): boolean {
 
 /**
  * 引用番号とひとまとまりにする文末を切り出す。後ろから語を足して、閉じ括弧・句読点を除いて min 文字以上にする
- * （文は3、表の狭いセルは2）。5文字までの漢字・送り仮名・カタカナの続きは割らない。8文字を超えるなら、語にこだわらず後ろの min 文字にする。
- * どの場合も、行頭に置けない文字では始めない。
+ * （文は3、表の狭いセルは2）。5文字までの漢字・送り仮名・カタカナの続きは割らず、助詞で始まるなら7文字まで前の語も含める。
+ * 8文字を超えるなら、語にこだわらず後ろの min 文字にする。どの場合も、行頭に置けない文字では始めない。
  */
 export function splitFigureTail(text: string, min: number): { head: string; tail: string } {
   const segments = Array.from(wordSegmenter.segment(text), (s) => s.segment);
@@ -1619,6 +1621,11 @@ export function splitFigureTail(text: string, min: number): { head: string; tail
     const pair = (Array.from(before).at(-1) ?? '') + (Array.from(tail.trimStart())[0] ?? '');
     const joined = compound.test(pair) && visibleLength(before + tail) <= 5;
     if (visibleLength(tail) >= min && !joined) break;
+    tail = segments.pop() + tail;
+  }
+  // 助詞で始まるなら、前の語も含めて文節ごと送る（「入口／にします。」→「入口にします。」）。7文字まで
+  const previous = segments.at(-1);
+  if (previous !== undefined && /^[をがにでとへのはも]/u.test(tail.trimStart()) && visibleLength(previous) > 0 && visibleLength(previous + tail) <= 7) {
     tail = segments.pop() + tail;
   }
   // 先頭の空白は折り返せる位置なので、まとまりの外に出す

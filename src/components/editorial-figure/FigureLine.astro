@@ -9,7 +9,7 @@ interface Props {
   cite?: FigureCite | undefined;
   article: EditorialArticle;
   sourceNumber: (key: string) => number | undefined;
-  /** 引用番号とまとめる文末の長さ。文は3文字以上、表の狭いセルは2文字以上（どちらも語の切れ目で切る） */
+  /** 引用番号とまとめる文末の長さ。文は3文字以上、表の狭いセルは2文字以上（原則として語の切れ目で切る。8文字を超える語は後ろの文字） */
   tail?: 'sentence' | 'cell' | undefined;
 }
 const { line, cite = line?.cite, article, sourceNumber, tail: tailMode = 'sentence' } = Astro.props;

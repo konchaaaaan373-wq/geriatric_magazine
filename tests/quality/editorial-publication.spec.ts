@@ -533,19 +533,23 @@ for (const width of [320, 390, 1440]) {
           const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
           for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
             if (node.parentElement!.closest('.cite, .visually-hidden')) continue;
-            for (let i = 0; i < node.length; i++) {
-              if (/\s/.test(node.data[i]!)) continue;
-              const range = document.createRange();
-              range.setStart(node, i);
-              range.setEnd(node, i + 1);
-              const rect = range.getClientRects()[0];
-              if (rect) chars.push({ c: node.data[i]!, top: rect.top, bottom: rect.bottom });
+            // 1文字ずつ（拡張領域の漢字などの2単位の文字も1文字として）位置を取る
+            let offset = 0;
+            for (const c of node.data) {
+              if (!/\s/u.test(c)) {
+                const range = document.createRange();
+                range.setStart(node, offset);
+                range.setEnd(node, offset + c.length);
+                const rect = range.getClientRects()[0];
+                if (rect) chars.push({ c, top: rect.top, bottom: rect.bottom });
+              }
+              offset += c.length;
             }
           }
           const last = chars.at(-1);
           if (!last) return [];
           const line = chars.filter((x) => x.top < last.bottom - 2 && x.bottom > last.top + 2);
-          const visible = line.filter((x) => !/[）」』〕】。、]/u.test(x.c)).length;
+          const visible = line.filter((x) => !/[）」』〕】〉》］｝。、・：；！？…‥)\].,:;!?]/u.test(x.c)).length;
           return line.length < chars.length && visible < (block.matches('td, th') ? 2 : 3) ? [chars.map((x) => x.c).join('').slice(-20)] : [];
         });
       });

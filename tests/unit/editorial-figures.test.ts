@@ -70,14 +70,19 @@ describe('editorial figures', () => {
     expect(figureDefinition('constructor')).toBeUndefined();
   });
 
-  // 語の切れ目は Node に入っている ICU の辞書で変わりうるので、決まった値は規則だけで決まる例に限る
+  // 日本語の語の切れ目は Node に入っている ICU の辞書で決まる。下の決まった値は Node 22・24 の ICU で確かめたもの。
+  // 辞書が変わって外れたら、規則に沿った結果かを見て直す（規則そのものは下の全図表の試験で確かめる）
   it('keeps the end of a line with its citations: three characters in sentences, two in table cells, cut at word boundaries', () => {
     // 漢字・送り仮名の続きは5文字まで割らない（「聞／きます」「異／なります」にしない）
     expect(splitFigureTail('次を聞きます。', 3)).toEqual({ head: '次を', tail: '聞きます。' });
     expect(splitFigureTail('場面によって異なります。', 3).tail).toBe('異なります。');
     expect(splitFigureTail('共有します。', 3)).toEqual({ head: '', tail: '共有します。' });
-    // 5文字を超えるなら送り仮名の前で切る
-    expect(splitFigureTail('練習を検討できます。', 3).tail).toBe('できます。');
+    expect(splitFigureTail('練習を検討できます。', 3).tail).toBe('検討できます。');
+    // 助詞で始まるなら、前の語も含めて送る（「BIA／で測定」「入口／にします。」にしない）
+    expect(splitFigureTail('四肢骨格筋量をDXAまたはBIAで測定', 3).tail).toBe('BIAで測定');
+    expect(splitFigureTail('評価の入口にします。', 3).tail).toBe('入口にします。');
+    // 「やすい」「やすさ」は助詞ではないので、前の語を足さない
+    expect(splitFigureTail('転びやすさ', 2).tail).toBe('やすさ');
     // 閉じ括弧は数えず、漢字の続きは割らない
     expect(splitFigureTail('（診断は低筋力と低筋量）', 2).tail).toBe('低筋量）');
     expect(splitFigureTail('Friedの表現型', 2).tail).toBe('表現型');
@@ -90,11 +95,14 @@ describe('editorial figures', () => {
     // 句読点だけの文末は文字としてまとめない（強調の後の「。」は、禁則の効く折り返しに任せる）
     expect(splitFigureTail('。', 3)).toEqual({ head: '', tail: '。' });
     expect(figureTailHasText('。')).toBe(false);
+    expect(figureTailHasText('！')).toBe(false);
+    // 半角の閉じ括弧・句点も文字に数えず、語の途中で切らない
+    expect(splitFigureTail('(NICE).', 2)).toEqual({ head: '(', tail: 'NICE).' });
     expect(figureTailHasText('ます。')).toBe(true);
   });
 
   it('splits every figure text into a head and a short tail', () => {
-    const visible = (t: string) => Array.from(t.replace(/[）」』〕】。、]/gu, '')).length;
+    const visible = (t: string) => Array.from(t.replace(/[）」』〕】〉》］｝。、・：；！？…‥)\].,:;!?\s]/gu, '')).length;
     for (const [, figure] of definitions()) {
       for (const text of figureTexts(figure)) {
         for (const min of [2, 3]) {
@@ -102,7 +110,7 @@ describe('editorial figures', () => {
           expect(head + tail).toBe(text);
           expect(Array.from(tail).length).toBeLessThanOrEqual(8);
           if (visible(text) >= min) expect(visible(tail)).toBeGreaterThanOrEqual(min);
-          if (head.trim()) expect(tail).not.toMatch(/^[\sぁぃぅぇぉっゃゅょァィゥェォッャュョー）」』〕】。、]/u);
+          if (head.trim()) expect(tail).not.toMatch(/^[\sぁぃぅぇぉっゃゅょァィゥェォッャュョー）」』〕】〉》］｝。、・：；！？…‥)\].,:;!?]/u);
         }
       }
     }
