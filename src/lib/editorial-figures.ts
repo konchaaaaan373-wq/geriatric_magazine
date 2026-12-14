@@ -967,6 +967,201 @@ const FIGURES: Record<string, EditorialFigure> = {
       { label: '点検すること', text: '本人に伝えた飲み方と、薬局や訪問支援者へ渡す情報にずれがないか。', cite: { p: 1 } },
       { label: '明記すること', text: '退院後に困ったことが起きたときの、薬の相談先。', cite: { p: 2 } },
     ],
+  },  'articles/prefrailty-over-time': {
+    kind: 'table', id: 'prefrailty-items', basis: '764c0c392cc71c37', title: '同じ区分でも中身が変わる例',
+    lead: { text: '区分が同じでも、該当した項目が変わることがあります。', cite: { p: 2 } },
+    columns: ['前回', '今回'],
+    groups: [
+      { label: '該当した項目', rows: [{ cells: [{ text: '身体活動', cite: { p: 2 } }, { text: '歩行速度', cite: { p: 2 } }] }] },
+      { label: '該当した数', rows: [{ cells: [{ text: '1項目', cite: { p: 2 } }, { text: '1項目', cite: { p: 2 } }] }] },
+    ],
+    notes: [
+      { label: '申し送りで伝えること', items: ['区分', '該当項目'], cite: { p: 2 } },
+      { label: '別の尺度と比べる前にそろえること', items: ['基準名', '版', '対象にした期間'], cite: { p: 1 } },
+    ],
+  },
+  'articles/cga-screening-depth': {
+    kind: 'steps', id: 'cga-deepening', basis: 'daccdf4cab95f6e9', title: '短い評価から詳しい評価へ',
+    steps: [
+      {
+        heading: '見つけた変化を手がかりにする',
+        lead: { text: '例：歩行の変化を見つけたときは、体力に加えて次を把握します。', cite: { p: 0 } },
+        criteria: { groups: [{ label: '痛み' }, { label: '生活環境' }, { label: '外出の頻度' }, { label: '本人の希望' }] },
+      },
+      {
+        heading: '検査を足す目的を共有する',
+        lines: [
+          { text: 'ICOPEは、基本評価から詳しい評価へ進み、個別のケア計画につなぐ流れを示しています。', cite: { p: 1 } },
+          { text: '検査を追加する目的を先に共有します。', cite: { p: 1 } },
+        ],
+      },
+      {
+        heading: 'チームで記録する',
+        lead: { text: '次を並べて記録します。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '分かった困り事' }, { label: '次に見る領域' }, { label: '担当者' }] },
+        lines: [{ text: '別の職種が調べた情報を取り直す場面を減らせます。', cite: { p: 2 } }],
+      },
+    ],
+  },
+  'articles/cga-social-context': {
+    kind: 'criteria', id: 'social-support-check', basis: '16e7745d79c12cc3', title: '支援の状況を分けて聞く',
+    lead: { text: '同居者の有無とは別に、次を聞きます。', cite: { p: 0 } },
+    criteria: {
+      groups: [
+        { label: '必要な支援を実際に得られるか', items: ['食事', '買い物', '通院'] },
+        { label: '本人がつながりをどう感じるか' },
+      ],
+    },
+    lines: [{ text: '「独居」とだけ記録すると、近隣や親族に頼れる人も、支援を求められず困っている人も同じ記載になります。', cite: { p: 1 } }],
+    notes: [
+      { label: '記録で分けること', items: ['支援の相手', '頻度', '時間帯', '本人の希望'], cite: { p: 1 } },
+      { label: '検討するときに確かめること', items: ['連絡先などの実務情報', '本人が望む支援の範囲'], cite: { p: 2 } },
+    ],
+  },
+  'articles/functional-baseline': {
+    kind: 'steps', id: 'baseline-history', basis: '4203e13263e2c121', title: '入院前の生活機能の聞き方',
+    steps: [
+      {
+        heading: '活動ごとに分けて尋ねる',
+        lead: { text: '例として、次をそれぞれ分けて尋ねます。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '家の中の移動' }, { label: '入浴' }, { label: '食事の準備' }, { label: '買い物' }] },
+      },
+      { heading: '誰がどこで確認したかを添える', lines: [{ text: '本人、家族、ケアスタッフで見ていた場面が異なる場合は、誰がどこで確認した情報かを添えます。', cite: { p: 1 } }] },
+      {
+        heading: '退院に向けて順に記録する',
+        lead: { text: '次の順にすると、回復と支援の見通しを話し合いやすくなります。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '入院前の普段の状況' }, { label: '現在分かっていること' }, { label: '家の環境に戻ったときの確認点' }] },
+      },
+    ],
+  },
+  'articles/functional-goals': {
+    kind: 'steps', id: 'goal-linking', basis: '7c9a083db3bdee0b', title: '評価結果を生活目標につなぐ',
+    steps: [
+      { heading: '続けたい活動と並べる', lines: [{ text: '例：「歩く力の低下」という所見を、「駅まで行って友人と会う」という生活の目的に結びつけます。', cite: { p: 0 } }] },
+      {
+        heading: '支援できる要素を挙げる',
+        lead: { text: '同じ目標でも、支援できる要素は複数あります。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '歩行' }, { label: '休憩の場所' }, { label: '交通手段' }, { label: '同行者' }] },
+      },
+      {
+        heading: '変化を確かめる場面を決める',
+        lines: [
+          { text: '目標を書いたら、どの場面で変化を確かめるかも記録します。', cite: { p: 2 } },
+          { text: '「外出ができる」のような大きな言葉は、本人にとって意味のある頻度や行き先に置き換えます。', cite: { p: 2 } },
+        ],
+      },
+    ],
+  },
+  'articles/cga-reassessment': {
+    kind: 'steps', id: 'cga-recheck', basis: '7b4c2071585dcad1', title: '再評価で確かめること',
+    steps: [
+      {
+        heading: '生活で何が変わったかを確かめる',
+        lines: [
+          { text: '前回と同じ尺度で点をつけることに加えて、本人の生活で何が変わったかを確かめます。', cite: { p: 0 } },
+          { text: 'サービスや環境が変わった場合は、その前後の事情も整理します。', cite: { p: 0 } },
+        ],
+      },
+      {
+        heading: '変化の理由を分けて考える',
+        lead: { text: '例：入浴介助が減ったときは、次のどれによるかで解釈が変わります。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '体力が戻った' }, { label: '手すりを設置した効果' }, { label: '入浴場所が変わった' }] },
+        lines: [{ text: '評価日、場所、介助条件を残すと、変化の意味を検討できます。', cite: { p: 1 } }],
+      },
+      {
+        heading: '続けることと見直すことを確かめる',
+        lead: { text: '次の診療やケアに渡すなら、本人・関係者と次を確認します。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '続ける内容' }, { label: '見直す内容' }] },
+        lines: [{ text: '前回の目標そのものが本人にとって変わった場合も、経過の一部として記録できます。', cite: { p: 2 } }],
+      },
+    ],
+  },
+  'articles/food-access-and-intake': {
+    kind: 'criteria', id: 'meal-preparation-check', basis: '228c17538dda231c', title: '食事の準備から食べるまで',
+    lead: { text: '食欲の情報とは分けて、どこが難しくなったかを確かめます。', cite: { p: 0 } },
+    criteria: { groups: [{ label: '買い物' }, { label: '調理' }, { label: '容器の開封' }, { label: '食事中の姿勢' }] },
+    lines: [
+      { text: '例：家で準備する負担だけが増えた場合と、用意された食事でも食べづらい場合では、検討する対応が異なります。', cite: { p: 1 } },
+      { text: '本人が続けたい食事の習慣も確認します。', cite: { p: 1 } },
+    ],
+    notes: [{ label: '見直したら記録すること', items: ['何を変えたか', '本人の反応', '食べる機会を作れたか', '食べやすくなったか'], cite: { p: 2 } }],
+  },
+  'articles/eating-observation': {
+    kind: 'steps', id: 'mealtime-observation', basis: '7b10525afab677ea', title: '食卓での観察から引き継ぎまで',
+    steps: [
+      {
+        heading: '困っている場面を具体化する',
+        lead: { text: '次のような違いに目を向けます。', cite: { p: 0 } },
+        criteria: { groups: [{ label: '姿勢' }, { label: '疲労' }, { label: '食べるペース' }, { label: '環境' }] },
+      },
+      {
+        heading: '変化した段階を記録する',
+        lines: [
+          { text: '例：食事の後半に時間がかかる場合は、何を食べていたかと、食事のどの段階で変化したかを合わせて記録します。', cite: { p: 1 } },
+          { text: '本人の「食べにくい」という訴えも、場面を添えると共有しやすくなります。', cite: { p: 1 } },
+        ],
+      },
+      {
+        heading: '順に整理して引き継ぐ',
+        lead: { text: '次の順に整理できます。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '食形態' }, { label: '座り方' }, { label: '必要な介助' }, { label: '観察された変化' }] },
+        lines: [{ text: '食事を続けるために有効だった支援も交えて伝えます。', cite: { p: 2 } }],
+      },
+    ],
+  },
+  'articles/delirium-multicomponent-care': {
+    kind: 'criteria', id: 'delirium-prevention-factors', basis: 'cce07fecaeca9de2', title: '評価・調整する要素',
+    lead: { text: 'NICEのガイドラインが示す要素には、次のものが含まれます。', cite: { p: 0 } },
+    criteria: { groups: [{ label: '見当識' }, { label: '移動' }, { label: '睡眠' }, { label: '聞こえ' }, { label: '見え方' }] },
+    lines: [{ text: '例：普段使っている眼鏡や補聴器が手元にあるか、時計や日付を本人が確認できるかを見ます。', cite: { p: 1 } }],
+    notes: [
+      { label: '入院時に共有する', text: 'こうした情報を共有すると、各職種が同じ環境で観察できます。', cite: { p: 1 } },
+      { label: '記録で分けること', items: ['環境を整えたこと', '症状がどう変化したか'], cite: { p: 2 } },
+    ],
+  },
+  'articles/cognition-informant-history': {
+    kind: 'steps', id: 'informant-history', basis: 'da15e10873d6e99b', title: '家族などから聞く流れ',
+    steps: [
+      {
+        heading: '両方から聞く',
+        lead: { text: '次を合わせて確認します。', cite: { p: 0 } },
+        criteria: { groups: [{ label: '本人から見た困り事' }, { label: '普段の暮らしを知る人が見た変化' }] },
+      },
+      {
+        heading: '活動の例を聞く',
+        lead: { text: '「最近忘れっぽい」という説明は、以前は本人が管理していた活動の例を聞くと具体的になります。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '請求書の支払い' }, { label: '通院の予定' }] },
+        lines: [{ text: '本人がもともと担当していなかった活動は、別に扱います。', cite: { p: 1 } }],
+      },
+      {
+        heading: '一致しない説明は両方を記録する',
+        lines: [{ text: '観察した期間や場面が違う可能性があり、次の評価で確かめる点を見つける材料になります。', cite: { p: 2 } }],
+      },
+    ],
+  },
+  'articles/cognition-reversible-contributors': {
+    kind: 'criteria', id: 'cognition-contributors', basis: '644250b051a14899', title: '結果に影響しうる背景',
+    lead: { text: '認知機能の変化を評価するときは、次の背景も評価します。', cite: { p: 0 } },
+    criteria: { groups: [{ label: 'せん妄' }, { label: '気分の低下' }, { label: '聞こえや見え方' }, { label: '薬剤' }] },
+    lines: [
+      { text: '変化の経過に沿って、何が確認済みかを記録します。', cite: { p: 0 } },
+      { text: '家族が目撃した変化は、本人の訴えと分けて書きます。', cite: { p: 1 } },
+    ],
+    notes: [
+      { label: 'はい・いいえで済まない点', items: ['急な変化があった時期', '新しく始まった薬', '普段の聞こえ方'], cite: { p: 1 } },
+      { label: '評価チームに渡すときに分けること', items: ['原因を推測した欄', '観察・検査で分かったこと'], cite: { p: 2 } },
+    ],
+  },
+  'articles/dementia-carer-support': {
+    kind: 'criteria', id: 'carer-concerns', basis: 'ec94c8bb08954b8b', title: '家族介護者の困り事を聞く',
+    lead: { text: '困り事は、次のような場面に表れます。', cite: { p: 1 } },
+    criteria: { groups: [{ label: '家事や身体介助' }, { label: '外出の調整' }, { label: '夜間の見守り' }, { label: '相談先が分からないこと' }] },
+    lines: [{ text: '人数や同居の有無と、実際に頼れる支援を一緒に確認します。', cite: { p: 1 } }],
+    notes: [
+      { label: '家族などが必要とする情報', items: ['状況の説明', 'ケアの工夫', '利用できる支援'], cite: { p: 0 } },
+      { label: '本人と介護者に伝えること', items: ['どの困り事を誰が扱うか', 'どこへ相談するか'], cite: { p: 2 } },
+      { label: '確認するときに聞くこと', items: ['支援によって続けられた活動', '負担の変化'], cite: { p: 2 } },
+    ],
   },
 };
 
