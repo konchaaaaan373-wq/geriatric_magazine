@@ -22,8 +22,8 @@ const body = tail ? [...parts.slice(0, -1), { text: chars.slice(0, -2).join(''),
 ---
 {body.map((part) => part.strong ? <strong>{part.text}</strong> : part.text)}{cite && (tail
   ? <span class="figure-line__end">{tail}<ReferenceCitations citations={figureCitations(article, cite)} sourceNumber={sourceNumber} /></span>
-  : <ReferenceCitations citations={figureCitations(article, cite)} sourceNumber={sourceNumber} />)}
+  : <span class="figure-line__cites"><ReferenceCitations citations={figureCitations(article, cite)} sourceNumber={sourceNumber} /></span>)}
 <style>
-  /* 「かつ」「または」などの短い強調は途中で折り返さない */
-  strong, .figure-line__end { white-space: nowrap; }
+  /* 「かつ」「または」などの短い強調は途中で折り返さない。表のセルでも引用番号同士は分けない */
+  strong, .figure-line__end, .figure-line__cites { white-space: nowrap; }
 </style>

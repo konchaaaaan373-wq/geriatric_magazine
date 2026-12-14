@@ -1383,6 +1383,170 @@ const FIGURES: Record<string, EditorialFigure> = {
       },
     ],
   },
+  'articles/frailty-and-disability': {
+    kind: 'table', id: 'frailty-disability', basis: '95a27d2ed33b9f08', title: 'フレイルと障害の見方の違い',
+    lead: { text: '記録を二つに分けると、評価とケアの話を接続できます。', cite: { p: 2 } },
+    columns: ['フレイル', '障害'],
+    groups: [
+      { label: '着目すること', rows: [{ cells: [{ text: '病気などの負担が加わった際に生活機能が低下しやすい状態', cite: { p: 0 } }, { text: 'いま実際にどの活動が難しいか', cite: { p: 0 } }] }] },
+      { label: '記録の分け方', rows: [{ cells: [{ text: '負担に対する脆弱性が気になる点', cite: { p: 2 } }, { text: '現在支援が必要な活動', cite: { p: 2 } }] }] },
+    ],
+    notes: [{ label: '研究を読むとき', text: '障害を指標に含めたのか、後で起きるアウトカムとして追ったのかを読むと、結果の意味を整理できます。', cite: { p: 1 } }],
+  },
+  'articles/sarcopenia-midlife': {
+    kind: 'steps', id: 'midlife-age-bands', basis: '03e62dd8558d94d4', title: '50〜64歳を含む調査を読むとき',
+    steps: [
+      { heading: '年齢区分を記録する', lines: [{ text: '年齢層を広げたため、対象集団を読むときには年齢区分の記録が要ります。', cite: { p: 1 } }] },
+      {
+        heading: '比べる前に確かめる',
+        lead: { text: '50〜64歳を含む調査と65歳以上の調査を比べるときは、次から確認します。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '年齢構成' }, { label: '採用基準' }] },
+      },
+      {
+        heading: '研究計画で測り方を揃える',
+        lead: { text: '年齢区分を決めてから、次をどの方法で測るかを揃えます。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '筋力' }, { label: '筋量' }] },
+        lines: [{ text: '結果を版別・集団別に整理しやすくなります。', cite: { p: 2 } }],
+      },
+    ],
+  },
+  'articles/sarcopenic-obesity': {
+    kind: 'criteria', id: 'sarcopenic-obesity-concept', basis: 'fdb3744251e647fd', title: 'サルコペニア肥満の捉え方',
+    criteria: {
+      groups: [{ label: '過剰な脂肪' }, { label: '筋量・筋機能の低下' }],
+      decision: { condition: '両方が共存する状態を', result: 'サルコペニア肥満として扱う', cite: { p: 0 } },
+    },
+    lines: [{ text: '合意文書は、可能性のある人を拾い上げた後、骨格筋の機能と身体組成を調べる流れを示しています。', cite: { p: 1 } }],
+    notes: [
+      { label: '結果を比べるときに確かめること', items: ['脂肪の指標', '筋機能の指標', '筋量の補正法'], cite: { p: 2 } },
+      { label: '補正法による違い', text: '同じ四肢筋量でも、体格に対する筋量の読み方は用いた補正法で変わります。', cite: { p: 2 } },
+    ],
+  },
+  'articles/alive-at-home-outcome': {
+    kind: 'criteria', id: 'alive-at-home', basis: 'b3a8c58edd9c2c73', title: '「自宅で生存」の数え方',
+    lead: { text: '追跡時点で、次を確かめます。', cite: { p: 0 } },
+    criteria: {
+      groups: [{ label: '生存している' }, { label: '自宅で暮らしている' }],
+      decision: { condition: '両方を満たす場合に', result: '「自宅で生存」として数える', cite: { p: 0 } },
+    },
+    notes: [
+      { label: '割合だけでは分からないこと', text: '生存の差と施設入所の差のどちらが関わったかは、すぐには分かりません。死亡や施設入所が別々に報告されていれば、それぞれも確かめます。', cite: { p: 1 } },
+      { label: '研究を比べるときに確かめること', items: ['追跡の時点', '入院時の住まい', '退院後の支援'], cite: { p: 2 } },
+    ],
+  },
+  'articles/fall-risk-and-fracture-risk': {
+    kind: 'table', id: 'fall-fracture-risk', basis: '98e78ba0bc62a340', title: '転倒リスクと骨折リスクの違い',
+    lead: { text: '記録を分けておくと、必要な担当と次の確認が明瞭になります。', cite: { p: 2 } },
+    columns: ['転倒リスク', '骨折リスク'],
+    groups: [
+      { label: '注目すること', rows: [{ cells: [{ text: '転びやすさ', cite: { p: 0 } }, { text: '骨の弱さや転倒などを背景とする骨折の起きやすさ', cite: { p: 0 } }] }] },
+      { label: '記録の分け方', rows: [{ cells: [{ text: '転倒の背景', cite: { p: 2 } }, { text: '骨折後または骨について確認する事項', cite: { p: 2 } }] }] },
+    ],
+    notes: [
+      { label: '脆弱性骨折を経験した人', text: '再び転倒する背景と再骨折への支援を並べて検討します。', cite: { p: 1 } },
+      { label: '運動場面だけでは見えないこと', items: ['骨の評価', 'その後のフォローの課題'], cite: { p: 1 } },
+    ],
+  },
+  'articles/low-bmi-and-malnutrition': {
+    kind: 'criteria', id: 'glim-phenotype', basis: '862b7b7e5086bd2a', title: 'BMIと並べて見る情報',
+    lead: { text: 'GLIM 2019で低栄養診断に使う表現型には、次のものが含まれます。', cite: { p: 0 } },
+    criteria: { groups: [{ label: '低BMI' }, { label: '体重が減った経過' }, { label: '筋肉量減少' }] },
+    lines: [{ text: '記録ではBMI、以前との体重の差、現在の食事量を並べます。同じ方向に動いていないときこそ、背景を聞き取る意味があります。', cite: { p: 2 } }],
+    notes: [{ label: '基準を使うときに確かめること', items: ['年齢や地域の区分', '身長・体重をどう把握したか'], cite: { p: 1 } }],
+  },
+  'articles/albumin-and-nutrition': {
+    kind: 'steps', id: 'albumin-reading', basis: '91e27d5cec67c23e', title: '低値をみたときに確かめること',
+    steps: [
+      {
+        heading: '栄養評価の情報を集める',
+        lead: { text: '低値をみたときは、次の情報も集めます。', cite: { p: 0 } },
+        criteria: { groups: [{ label: '体重' }, { label: '摂取量' }, { label: '筋肉量' }] },
+      },
+      {
+        heading: '炎症や疾患の影響を考える',
+        lines: [{ text: '低値の変化が栄養状態だけに由来すると考えると、疾患の変化や炎症が見えなくなります。', cite: { p: 1 } }],
+      },
+      {
+        heading: '採血時の状況を併記する',
+        lead: { text: '検査を共有するときは、次を併記します。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '採血時の病状' }, { label: '最近の食事・体重の経過' }] },
+        lines: [{ text: '検査値が、どの説明までを支えるかが見えやすくなります。', cite: { p: 2 } }],
+      },
+    ],
+    notes: [{ label: 'GLIMを参照するとき', text: '炎症の情報は病因基準に関わり、体に表れた変化は別に確かめます。', cite: { p: 1 } }],
+  },
+  'articles/nutrition-and-hydration': {
+    kind: 'criteria', id: 'hydration-check', basis: '2da155b49709d00b', title: '水分について確かめること',
+    lead: { text: '摂取量と、水分を取りにくくしている環境の両方を見ます。', cite: { p: 1 } },
+    criteria: { groups: [{ label: '飲み物を手に取れるか' }, { label: '本人が好む飲み物が用意できるか' }, { label: '飲み込みに困りがないか' }] },
+    notes: [{ label: '水分量の調整や嚥下の課題があるとき', text: '具体的な計画を担当チームで確認します。食事摂取の評価だけで、水分の取扱いまで決めないようにします。', cite: { p: 2 } }],
+  },
+  'articles/silent-aspiration': {
+    kind: 'criteria', id: 'beyond-coughing', basis: 'b4b94d956698e237', title: 'むせのほかに記録すること',
+    lead: { text: '食事場面の観察では、むせに加えて次を記録します。', cite: { p: 1 } },
+    criteria: { groups: [{ label: '飲み込みに時間を要する' }, { label: '口に残る' }, { label: '途中で疲れる' }] },
+    notes: [
+      { label: '誤嚥を確認する必要があるとき', text: '検査で分かる内容と照合します。', cite: { p: 1 } },
+      { label: '「むせなし」と書くとき', text: '続けて、何をどの程度観察したかを書きます。一回の観察で得た情報と、その後に確認が要る事項を区別できます。', cite: { p: 2 } },
+    ],
+  },
+  'articles/medication-cascade': {
+    kind: 'steps', id: 'prescribing-cascade', basis: '39248addb2a7296f', title: '処方カスケードの連鎖',
+    lead: { text: '薬が追加されたことだけでは、カスケードかどうかは判断できません。', cite: { p: 2 } },
+    steps: [
+      { heading: '薬物有害事象による症状が出る' },
+      { heading: '症状が新しい病気などと解釈される' },
+      { heading: '別の薬が追加される', lines: [{ text: 'この連鎖を処方カスケードと呼びます。', cite: { p: 0 } }] },
+    ],
+    notes: [
+      { label: '整理すること', items: ['開始日', '用量変更', '症状の経過'], cite: { p: 2 } },
+      { label: '前の処方者への確認', text: '診療録の変更履歴と本人が覚えている変化を合わせると、何を確認するかが見えてきます。', cite: { p: 1 } },
+    ],
+  },
+  'articles/hypoactive-delirium': {
+    kind: 'criteria', id: 'hypoactive-signs', basis: 'f059dde864bffdaf', title: '静かな変化の捉え方',
+    lead: { text: '次のような静かな変化が表れることがあります。', cite: { p: 0 } },
+    criteria: { groups: [{ label: '反応がゆっくりになる' }, { label: '動きが減る' }, { label: '会話から引いていく' }] },
+    lines: [{ text: '活動性の低さに加えて、変化の時間経過を見ます。', cite: { p: 1 } }],
+    notes: [
+      { label: '時間経過の例', text: '前日まで自分から話していた人が、急に話さなくなった場合など。', cite: { p: 1 } },
+      { label: '一緒に記録すること', items: ['眠気', '食事量', '注意の向き方'], cite: { p: 1 } },
+      { label: '「静かだった」と申し送るとき', text: 'その印象を、呼びかけへの反応や動作の変化に置き換えます。', cite: { p: 2 } },
+    ],
+  },
+  'articles/sleep-restfulness': {
+    kind: 'steps', id: 'sleep-time-restfulness', basis: '81a3fd0974760601', title: '時間と休養感から睡眠を聞き取る',
+    steps: [
+      {
+        heading: '長さと休めた感覚を分けて聞く',
+        lead: { text: '聞き取りでは、次を分けます。', cite: { p: 0 } },
+        criteria: { groups: [{ label: '何時間眠ったか' }, { label: '起きたときに休めたと感じるか' }] },
+      },
+      {
+        heading: '時間だけでは分からない変化を確かめる',
+        lead: { text: '同じ睡眠時間でも、次が異なることがあります。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '夜間の中途覚醒' }, { label: '日中の眠気' }, { label: '生活への影響' }] },
+        lines: [{ text: '本人が最も困っている時間帯と活動を確かめます。', cite: { p: 1 } }],
+      },
+      {
+        heading: '経過を共有する',
+        lines: [
+          { text: '睡眠の記録と、日中にできていることを並べます。', cite: { p: 2 } },
+          { text: '生活上のどの変化を一緒に見たいかを本人に聞いておくと、次の評価に役立ちます。', cite: { p: 2 } },
+        ],
+      },
+    ],
+  },
+  'articles/intrinsic-capacity': {
+    kind: 'table', id: 'capacity-environment', basis: '76c272db140ce7f5', title: '能力と環境を分けて記録する',
+    lead: { text: '本人の能力と、日常の活動を支える環境を別々に記録します。', cite: { p: 1 } },
+    columns: ['本人の能力', '活動を支える環境'],
+    groups: [
+      { label: '把握すること', rows: [{ cells: [{ text: '移動、認知、感覚などの変化', cite: { p: 0 } }, { text: '本人が暮らす環境や得られる支援', cite: { p: 0 } }] }] },
+      { label: '例', rows: [{ cells: [{ text: '歩く力に変化がある', cite: { p: 1 } }, { text: '近くに休める場所や移動の支援がある', cite: { p: 1 } }] }] },
+    ],
+    notes: [{ label: 'ケア計画を作るとき', text: '見つかった機能の変化を、本人が維持したい活動と結びつけます。支援後に追う変化も見えてきます。', cite: { p: 2 } }],
+  },
 };
 
 /** 本文（段落の文と引用）の指紋。図表の basis と比べる。 */
