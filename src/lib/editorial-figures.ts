@@ -1391,7 +1391,7 @@ const FIGURES: Record<string, EditorialFigure> = {
       { label: '着目すること', rows: [{ cells: [{ text: '病気などの負担が加わった際に生活機能が低下しやすい状態', cite: { p: 0 } }, { text: 'いま実際にどの活動が難しいか', cite: { p: 0 } }] }] },
       { label: '記録の分け方', rows: [{ cells: [{ text: '負担に対する脆弱性が気になる点', cite: { p: 2 } }, { text: '現在支援が必要な活動', cite: { p: 2 } }] }] },
     ],
-    notes: [{ label: '研究を読むとき', text: '障害を指標に含めたのか、後で起きるアウトカムとして追ったのかを読むと、結果の意味を整理できます。', cite: { p: 1 } }],
+    notes: [{ label: '研究を読むとき', text: '障害をフレイルの指標に含めたか、後のアウトカムとして追ったかを読むと、結果の意味を整理できます。', cite: { p: 1 } }],
   },
   'articles/sarcopenia-midlife': {
     kind: 'steps', id: 'midlife-age-bands', basis: '03e62dd8558d94d4', title: '50〜64歳を含む調査を読むとき',
@@ -1412,10 +1412,8 @@ const FIGURES: Record<string, EditorialFigure> = {
   },
   'articles/sarcopenic-obesity': {
     kind: 'criteria', id: 'sarcopenic-obesity-concept', basis: 'fdb3744251e647fd', title: 'サルコペニア肥満の捉え方',
-    criteria: {
-      groups: [{ label: '過剰な脂肪' }, { label: '筋量・筋機能の低下' }],
-      decision: { condition: '両方が共存する状態を', result: 'サルコペニア肥満として扱う', cite: { p: 0 } },
-    },
+    lead: { text: '次の両方が共存する状態を、サルコペニア肥満として扱います。', cite: { p: 0 } },
+    criteria: { groups: [{ label: '過剰な脂肪' }, { label: '筋量・筋機能の低下' }] },
     lines: [{ text: '合意文書は、可能性のある人を拾い上げた後、骨格筋の機能と身体組成を調べる流れを示しています。', cite: { p: 1 } }],
     notes: [
       { label: '結果を比べるときに確かめること', items: ['脂肪の指標', '筋機能の指標', '筋量の補正法'], cite: { p: 2 } },
@@ -1430,7 +1428,7 @@ const FIGURES: Record<string, EditorialFigure> = {
       decision: { condition: '両方を満たす場合に', result: '「自宅で生存」として数える', cite: { p: 0 } },
     },
     notes: [
-      { label: '割合だけでは分からないこと', text: '生存の差と施設入所の差のどちらが関わったかは、すぐには分かりません。死亡や施設入所が別々に報告されていれば、それぞれも確かめます。', cite: { p: 1 } },
+      { label: '割合だけでは分からないこと', text: '生存の差と施設入所の差のどちらが結果に関わったかは、すぐには分かりません。死亡や施設入所が別々に報告されていれば、それぞれも確かめます。', cite: { p: 1 } },
       { label: '研究を比べるときに確かめること', items: ['追跡の時点', '入院時の住まい', '退院後の支援'], cite: { p: 2 } },
     ],
   },
@@ -1449,7 +1447,7 @@ const FIGURES: Record<string, EditorialFigure> = {
   },
   'articles/low-bmi-and-malnutrition': {
     kind: 'criteria', id: 'glim-phenotype', basis: '862b7b7e5086bd2a', title: 'BMIと並べて見る情報',
-    lead: { text: 'GLIM 2019で低栄養診断に使う表現型には、次のものが含まれます。', cite: { p: 0 } },
+    lead: { text: 'GLIM 2019では、次のそれぞれが低栄養診断に使う表現型の一つです。', cite: { p: 0 } },
     criteria: { groups: [{ label: '低BMI' }, { label: '体重が減った経過' }, { label: '筋肉量減少' }] },
     lines: [{ text: '記録ではBMI、以前との体重の差、現在の食事量を並べます。同じ方向に動いていないときこそ、背景を聞き取る意味があります。', cite: { p: 2 } }],
     notes: [{ label: '基準を使うときに確かめること', items: ['年齢や地域の区分', '身長・体重をどう把握したか'], cite: { p: 1 } }],
@@ -1545,7 +1543,7 @@ const FIGURES: Record<string, EditorialFigure> = {
       { label: '把握すること', rows: [{ cells: [{ text: '移動、認知、感覚などの変化', cite: { p: 0 } }, { text: '本人が暮らす環境や得られる支援', cite: { p: 0 } }] }] },
       { label: '例', rows: [{ cells: [{ text: '歩く力に変化がある', cite: { p: 1 } }, { text: '近くに休める場所や移動の支援がある', cite: { p: 1 } }] }] },
     ],
-    notes: [{ label: 'ケア計画を作るとき', text: '見つかった機能の変化を、本人が維持したい活動と結びつけます。支援後に追う変化も見えてきます。', cite: { p: 2 } }],
+    notes: [{ label: 'ケア計画を作るとき', text: '評価中に見つかった機能の変化を、本人が維持したい活動と結びつけます。支援後に追う変化も見えてきます。', cite: { p: 2 } }],
   },
 };
 
