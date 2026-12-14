@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadEditorialPublication } from '../../pipeline/editorial-publication.ts';
 import {
-  articleBasis, emphasisParts, figureCitations, figureCites, figureDefinition, figureFor, figureKey, figuredKeys, type EditorialFigure,
+  articleBasis, emphasisParts, figureCitations, splitFigureTail, figureCites, figureDefinition, figureFor, figureKey, figuredKeys, type EditorialFigure,
 } from '../../src/lib/editorial-figures.ts';
 
 const pages = loadEditorialPublication().pages;
@@ -68,5 +68,26 @@ describe('editorial figures', () => {
     expect(glim.kind === 'steps' && glim.steps.map((s) => s.heading)).toEqual(['栄養リスクのスクリーニング', '診断条件', '重症度評価']);
     expect(glim.kind === 'steps' && glim.steps[1]!.criteria!.groups.map((g) => g.qualifier)).toEqual(['いずれか1つ以上', 'いずれか1つ以上']);
     expect(figureDefinition('constructor')).toBeUndefined();
+  });
+
+  it('keeps the end of a line with its citations: three characters in sentences, two in table cells, cut at word boundaries', () => {
+    // 文は句点を除いて3文字以上。最後の行に「す。」「ます。」だけが残らない
+    expect(splitFigureTail('共有します。', 3)).toEqual({ head: '共有', tail: 'します。' });
+    expect(splitFigureTail('更新されました。', 3).tail).toBe('ました。');
+    expect(splitFigureTail('前に書き出すこと', 3)).toEqual({ head: '前に', tail: '書き出すこと' });
+    // 表のセルは2文字以上
+    expect(splitFigureTail('転びやすさ', 2)).toEqual({ head: '転び', tail: 'やすさ' });
+    expect(splitFigureTail('近くに休める場所や移動の支援がある', 2).tail).toBe('ある');
+    // 閉じ括弧は数えず、漢字どうし・カタカナどうしの間は5文字まで切らない（狭いセルに収まる長さにする）
+    expect(splitFigureTail('（診断は低筋力と低筋量）', 2).tail).toBe('低筋量）');
+    expect(splitFigureTail('身体機能低下）', 2).tail).toBe('機能低下）');
+    expect(splitFigureTail('基本チェックリスト', 2)).toEqual({ head: '基本チェック', tail: 'リスト' });
+    expect(splitFigureTail('（質問票ではない）', 2).tail).toBe('ない）');
+    expect(splitFigureTail('Friedの表現型', 2).tail).toBe('表現型');
+    // 英字の語は分けず、先頭の空白はまとまりの外に出す
+    expect(splitFigureTail('CAM-ICU または ICDSC', 2)).toEqual({ head: 'CAM-ICU または ', tail: 'ICDSC' });
+    expect(splitFigureTail('4AT', 2)).toEqual({ head: '', tail: '4AT' });
+    // 8文字を超える語は、後ろの文字だけをまとめる
+    expect(splitFigureTail('Comprehensive', 3)).toEqual({ head: 'Comprehens', tail: 'ive' });
   });
 });

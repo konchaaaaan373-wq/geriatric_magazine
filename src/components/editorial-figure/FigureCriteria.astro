@@ -81,6 +81,8 @@ const listed = (group: FigureGroup) => (group.items?.length ?? 0) > 1;
     margin: var(--space-1) 0 0;
     color: var(--ink-2);
     font-size: var(--fs-sm);
+    /* 狭い枠で最後の行に「測定」などの語だけが残らないよう、行の長さをそろえる */
+    text-wrap: balance;
   }
   dd ul { margin: 0; padding-inline-start: 1.2em; list-style: disc; }
   .criteria__decision {

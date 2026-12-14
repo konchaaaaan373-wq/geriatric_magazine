@@ -1412,9 +1412,9 @@ const FIGURES: Record<string, EditorialFigure> = {
   },
   'articles/sarcopenic-obesity': {
     kind: 'criteria', id: 'sarcopenic-obesity-concept', basis: 'fdb3744251e647fd', title: 'サルコペニア肥満の捉え方',
-    lead: { text: '次の両方が共存する状態を、サルコペニア肥満として扱います。', cite: { p: 0 } },
+    lead: { text: '合意文書は、次の両方が共存する状態をサルコペニア肥満として扱います。', cite: { p: 0 } },
     criteria: { groups: [{ label: '過剰な脂肪' }, { label: '筋量・筋機能の低下' }] },
-    lines: [{ text: '合意文書は、可能性のある人を拾い上げた後、骨格筋の機能と身体組成を調べる流れを示しています。', cite: { p: 1 } }],
+    lines: [{ text: '可能性のある人を拾い上げた後、骨格筋の機能と身体組成を調べる流れも示しています。', cite: { p: 1 } }],
     notes: [
       { label: '結果を比べるときに確かめること', items: ['脂肪の指標', '筋機能の指標', '筋量の補正法'], cite: { p: 2 } },
       { label: '補正法による違い', text: '同じ四肢筋量でも、体格に対する筋量の読み方は用いた補正法で変わります。', cite: { p: 2 } },
@@ -1593,6 +1593,36 @@ export function figureCites(figure: EditorialFigure): FigureCite[] {
 }
 
 /** **〜** を強調として分ける。 */
+// 日本語の語の切れ目。引用番号とまとめる文末を、語の単位で切り出すために使う
+const wordSegmenter = new Intl.Segmenter('ja', { granularity: 'word' });
+// 文字数に数えない閉じ括弧・句読点
+const visibleLength = (text: string) => Array.from(text.trimStart().replace(/[）」』〕】。、]/gu, '')).length;
+// 漢字どうし・カタカナどうしの続き（「低筋量」「チェックリスト」）
+const compound = /[\p{Script=Han}][\p{Script=Han}]|[\p{Script=Katakana}ー][\p{Script=Katakana}ー]/u;
+
+/**
+ * 引用番号とひとまとまりにする文末を切り出す。後ろから語を足して、閉じ括弧・句読点を除いて min 文字以上にする
+ * （文は3、表の狭いセルは2）。5文字までの漢字・カタカナの続きは割らない。8文字を超えるなら、語にこだわらず後ろの min 文字にする。
+ */
+export function splitFigureTail(text: string, min: number): { head: string; tail: string } {
+  const segments = Array.from(wordSegmenter.segment(text), (s) => s.segment);
+  let tail = '';
+  while (segments.length > 0) {
+    const before = segments.at(-1)!;
+    const joined = compound.test(before.slice(-1) + tail.trimStart().charAt(0)) && visibleLength(before + tail) <= 5;
+    if (visibleLength(tail) >= min && !joined) break;
+    tail = segments.pop() + tail;
+  }
+  // 先頭の空白は折り返せる位置なので、まとまりの外に出す
+  tail = tail.trimStart();
+  if (Array.from(tail).length > 8) {
+    const chars = Array.from(tail);
+    tail = '';
+    while (chars.length > 0 && visibleLength(tail) < min) tail = chars.pop() + tail;
+  }
+  return { head: text.slice(0, text.length - tail.length), tail };
+}
+
 export function emphasisParts(text: string): { text: string; strong: boolean }[] {
   return text.split('**').map((part, i) => ({ text: part, strong: i % 2 === 1 })).filter((part) => part.text.length > 0);
 }

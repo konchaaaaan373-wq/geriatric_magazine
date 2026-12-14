@@ -1,6 +1,6 @@
 ---
 import ReferenceCitations from '../ReferenceCitations.astro';
-import { emphasisParts, figureCitations, type FigureCite, type FigureText } from '../../lib/editorial-figures';
+import { emphasisParts, figureCitations, splitFigureTail, type FigureCite, type FigureText } from '../../lib/editorial-figures';
 import type { EditorialArticle } from '../../../pipeline/editorial-publication';
 
 // 図表の1行。**〜** を強調し、本文の段落の引用番号を付ける。
@@ -9,21 +9,23 @@ interface Props {
   cite?: FigureCite | undefined;
   article: EditorialArticle;
   sourceNumber: (key: string) => number | undefined;
-  /** 表の狭いセルでは、まとめると語の途中で折れるので使わない */
-  keepTail?: boolean | undefined;
+  /** 引用番号とまとめる文末の長さ。文は3文字以上、表の狭いセルは2文字以上（どちらも語の切れ目で切る） */
+  tail?: 'sentence' | 'cell' | undefined;
 }
-const { line, cite = line?.cite, article, sourceNumber, keepTail = true } = Astro.props;
+const { line, cite = line?.cite, article, sourceNumber, tail: tailMode = 'sentence' } = Astro.props;
 const parts = line ? emphasisParts(line.text) : [];
-// 引用番号だけが次の行に送られないよう、文末の2文字と引用番号をひとまとまりにする
-const last = cite && keepTail ? parts.at(-1) : undefined;
-const chars = last && !last.strong ? Array.from(last.text) : [];
-const tail = chars.length > 0 ? chars.slice(-2).join('') : '';
-const body = tail ? [...parts.slice(0, -1), { text: chars.slice(0, -2).join(''), strong: false }] : parts;
+// 引用番号だけが次の行に送られないよう、文末と引用番号をひとまとまりにする
+const last = cite ? parts.at(-1) : undefined;
+const split = last && !last.strong ? splitFigureTail(last.text, tailMode === 'cell' ? 2 : 3) : undefined;
+const tail = split?.tail ?? '';
+const body = split && tail ? [...parts.slice(0, -1), { text: split.head, strong: false }] : parts;
 ---
 {body.map((part) => part.strong ? <strong>{part.text}</strong> : part.text)}{cite && (tail
   ? <span class="figure-line__end">{tail}<ReferenceCitations citations={figureCitations(article, cite)} sourceNumber={sourceNumber} /></span>
   : <span class="figure-line__cites"><ReferenceCitations citations={figureCitations(article, cite)} sourceNumber={sourceNumber} /></span>)}
 <style>
   /* 「かつ」「または」などの短い強調は途中で折り返さない。表のセルでも引用番号同士は分けない */
-  strong, .figure-line__end, .figure-line__cites { white-space: nowrap; }
+  strong, .figure-line__cites { white-space: nowrap; }
+  /* 文末の語と引用番号は、収まれば同じ行にまとめ、枠より長いとき（文字を大きくしたときなど）だけ中で折り返す */
+  .figure-line__end { display: inline-block; }
 </style>
