@@ -33,7 +33,7 @@ const titleId = figure ? `${figure.id}-title` : '';
           <div>
             <dt>{note.label}{note.items && <FigureLine cite={note.cite} article={article} sourceNumber={sourceNumber} />}</dt>
             <dd>
-              {note.text && <p>{note.text}{!note.items && <FigureLine cite={note.cite} article={article} sourceNumber={sourceNumber} />}</p>}
+              {note.text && <p>{note.items ? note.text : <FigureLine line={{ text: note.text }} cite={note.cite} article={article} sourceNumber={sourceNumber} />}</p>}
               {note.items && <ul>{note.items.map((item) => <li>{item}</li>)}</ul>}
             </dd>
           </div>
