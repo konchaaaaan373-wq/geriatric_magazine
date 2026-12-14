@@ -303,6 +303,53 @@ const figures: { path: string; id: string; title: string; source: RegExp; cited:
   { path: '/articles/medication-list-at-discharge/', id: 'discharge-med-list', title: '退院時の薬剤一覧に添えること', source: /#src-WHOTRANS$/, cited: 'Medication safety in transitions of care', check: async (f) => {
     await expect(f.locator('.criteria__group')).toHaveText(['新規', '再開', '変更', '中止']);
     await expect(f.locator('.editorial-figure__notes li')).toHaveText(['想定した期限', 'その後に確認する人']);
+  } },  { path: '/articles/prefrailty-over-time/', id: 'prefrailty-items', title: '同じ区分でも中身が変わる例', source: /#src-JCHS$/, cited: '日本版CHS基準', check: async (f) => {
+    const table = f.getByRole('table', { name: '同じ区分でも中身が変わる例' });
+    await expect(table.locator('thead th')).toHaveText(['前回', '今回']);
+    await expect(table.getByRole('cell')).toHaveText([/^身体活動/, /^歩行速度/, /^1項目/, /^1項目/]);
+  } },
+  { path: '/articles/cga-screening-depth/', id: 'cga-deepening', title: '短い評価から詳しい評価へ', source: /#src-CGA24$/, cited: '高齢者総合機能評価（CGA）に基づく診療・ケアガイドライン2024', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/見つけた変化を手がかりにする/, /検査を足す目的を共有する/, /チームで記録する/]);
+    await expect(f.locator('.steps__step').nth(2).locator('.criteria__group')).toHaveText(['分かった困り事', '次に見る領域', '担当者']);
+  } },
+  { path: '/articles/cga-social-context/', id: 'social-support-check', title: '支援の状況を分けて聞く', source: /#src-ICOPE$/, cited: 'Integrated care for older people', check: async (f) => {
+    await expect(f.locator('.criteria li')).toHaveText(['食事', '買い物', '通院']);
+    await expect(f.locator('.editorial-figure__notes li').first()).toHaveText('支援の相手');
+  } },
+  { path: '/articles/functional-baseline/', id: 'baseline-history', title: '入院前の生活機能の聞き方', source: /#src-KATZ$/, cited: 'Katz Index of Independence', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/活動ごとに分けて尋ねる/, /誰がどこで確認したかを添える/, /退院に向けて順に記録する/]);
+    await expect(f.locator('.steps__step').nth(0).locator('.criteria__group')).toHaveText(['家の中の移動', '入浴', '食事の準備', '買い物']);
+  } },
+  { path: '/articles/functional-goals/', id: 'goal-linking', title: '評価結果を生活目標につなぐ', source: /#src-ICOPE$/, cited: 'Integrated care for older people', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/続けたい活動と並べる/, /支援できる要素を挙げる/, /変化を確かめる場面を決める/]);
+    await expect(f.locator('.criteria__group')).toHaveText(['歩行', '休憩の場所', '交通手段', '同行者']);
+  } },
+  { path: '/articles/cga-reassessment/', id: 'cga-recheck', title: '再評価で確かめること', source: /#src-ICOPE$/, cited: 'Integrated care for older people', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/生活で何が変わったかを確かめる/, /変化の理由を分けて考える/, /続けることと見直すことを確かめる/]);
+    await expect(f.locator('.steps__step').nth(1).locator('.criteria__group')).toHaveText(['体力が戻った', '手すりを設置した効果', '入浴場所が変わった']);
+  } },
+  { path: '/articles/food-access-and-intake/', id: 'meal-preparation-check', title: '食事の準備から食べるまで', source: /#src-ESPEN$/, cited: 'ESPEN practical guideline', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['買い物', '調理', '容器の開封', '食事中の姿勢']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveCount(4);
+  } },
+  { path: '/articles/eating-observation/', id: 'mealtime-observation', title: '食卓での観察から引き継ぎまで', source: /#src-ASHA$/, cited: 'Adult Dysphagia', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/困っている場面を具体化する/, /変化した段階を記録する/, /順に整理して引き継ぐ/]);
+    await expect(f.locator('.steps__step').nth(2).locator('.criteria__group')).toHaveText(['食形態', '座り方', '必要な介助', '観察された変化']);
+  } },
+  { path: '/articles/delirium-multicomponent-care/', id: 'delirium-prevention-factors', title: '評価・調整する要素', source: /#src-DELIR$/, cited: 'Delirium: prevention, diagnosis', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['見当識', '移動', '睡眠', '聞こえ', '見え方']);
+  } },
+  { path: '/articles/cognition-informant-history/', id: 'informant-history', title: '家族などから聞く流れ', source: /#src-DEMENTIA$/, cited: 'Dementia: assessment', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/両方から聞く/, /活動の例を聞く/, /一致しない説明は両方を記録する/]);
+    await expect(f.locator('.steps__step').nth(1).locator('.criteria__group')).toHaveText(['請求書の支払い', '通院の予定']);
+  } },
+  { path: '/articles/cognition-reversible-contributors/', id: 'cognition-contributors', title: '結果に影響しうる背景', source: /#src-DEMENTIA$/, cited: 'Dementia: assessment', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['せん妄', '気分の低下', '聞こえや見え方', '薬剤']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveCount(5);
+  } },
+  { path: '/articles/dementia-carer-support/', id: 'carer-concerns', title: '家族介護者の困り事を聞く', source: /#src-DEMENTIA$/, cited: 'Dementia: assessment', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['家事や身体介助', '外出の調整', '夜間の見守り', '相談先が分からないこと']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveCount(7);
   } },
 ];
 
