@@ -101,4 +101,4 @@ GERIATRICS-BACKLOG-001 v1.1.0（2026-11-30、全86項目：第3節60項目と第
 
 ## 追記（2026-12-01）：CI の不安定
 
-- CI の Node 24 の job で、V8 の異常終了（`Check failed: jit_page.has_value()`）が2回起きた（PR #34 の snapshot:publish、PR #42 の試作スナップショットの作成）。試験の失敗ではなく、再実行で合格した。`fail-fast: false` にして、片方の版の異常終了でもう片方の job が取り消されないようにした。続くようなら、actions/setup-node の Node 24 の版を固定するか、異常終了した手順だけを1回やり直す方法を検討する（試験は飛ばさない）
+- CI の Node 24 の job で、V8 の異常終了（`Check failed: jit_page.has_value()`）が2回起きた（PR #34 の snapshot:publish、PR #42 の試作スナップショットの作成）。試験の失敗ではなく、再実行で合格した。`fail-fast: false` にして、片方の版の異常終了でもう片方の job が取り消されないようにした。続くようなら、actions/setup-node の Node 24 の版を固定するか、異常終了した手順だけを1回やり直す方法を検討する（試験は飛ばさない）。2026-12-14 に3回目（main の統合コミット ffdd756 の snapshot:publish、Node 24.22.3）。同じ内容の PR の head は Node 22・24 とも合格していた

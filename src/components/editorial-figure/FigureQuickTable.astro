@@ -61,4 +61,10 @@ const compare = figure.groups.every((group) => group.rows.every((row) => row.hea
   @supports (word-break: auto-phrase) {
     th, td { word-break: auto-phrase; }
   }
+  /* 印刷では、表を丸ごと次のページへ送らず、行の途中とまとまり（食事・飲料など）の途中で切らない。
+     ページをまたぐときは列の見出し（thead）が次のページにも出る */
+  @media print {
+    tr, .quick-table tbody:not(:only-of-type) { break-inside: avoid; }
+    .quick-table__group { break-after: avoid; }
+  }
 </style>
