@@ -769,6 +769,205 @@ const FIGURES: Record<string, EditorialFigure> = {
       { label: '日中に長く横になっているとき', text: '痛みや活動の機会など、生活の事情を一緒に把握します。', cite: { p: 2 } },
     ],
   },
+  'articles/falls-history': {
+    kind: 'steps', id: 'falls-history-record', basis: '1405be7066efe276', title: '転倒歴の聞き取りと記録',
+    steps: [
+      {
+        heading: '回数とともに確かめる',
+        lead: { text: '回数に加えて、次のことを確かめます。', cite: { p: 0 } },
+        criteria: { groups: [{ label: '直前の動作' }, { label: 'けが' }, { label: '意識を失った可能性' }, { label: '自力で起き上がれたか' }] },
+        lines: [{ text: '目撃者の説明が得られる場合は併記します。', cite: { p: 0 } }],
+      },
+      {
+        heading: '確認できた事実から記録する',
+        lines: [
+          { text: '立ち上がった直後か、つまずいたか、気付いたときには倒れていたかで、考えるべき背景が違います。', cite: { p: 1 } },
+          { text: '推測で原因を付けません。', cite: { p: 1 } },
+        ],
+      },
+      {
+        heading: '順にまとめて伝える',
+        lead: { text: '次の順にまとめると、次に調べる項目を選びやすくなります。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '発生時期' }, { label: '場所' }, { label: 'けがや受診の有無' }, { label: '発生前後の様子' }] },
+      },
+    ],
+  },
+  'articles/orthostatic-symptoms-and-falls': {
+    kind: 'steps', id: 'orthostatic-record', basis: 'c46b0d82145e9265', title: '立ち上がり時の症状の確かめ方',
+    steps: [
+      {
+        heading: '症状が出た時期を聞く',
+        lead: { text: '症状が出たのは、どちらの時期かを確かめます。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '立ち上がり直後' }, { label: 'しばらく立ってから' }] },
+      },
+      { heading: '姿勢を一緒に記録する', lines: [{ text: '症状を感じた姿勢と測定時の姿勢を一緒に記録すると、測定結果を読み解きやすくなります。', cite: { p: 1 } }] },
+      {
+        heading: '意識を失った可能性を伝える',
+        lines: [
+          { text: '転倒前に意識を失った可能性があるときは、後の評価担当者へ伝えます。', cite: { p: 2 } },
+          { text: '「ふらつきがあった」とだけ要約すると、きっかけの違いが失われます。', cite: { p: 2 } },
+        ],
+      },
+    ],
+  },
+  'articles/concerns-about-falling': {
+    kind: 'criteria', id: 'fall-concern', basis: '06b1f4dbab23f12b', title: '転倒への不安を聞く観点',
+    lead: { text: '次のような活動のうち、避けるようになったものを尋ねます。', cite: { p: 0 } },
+    criteria: { groups: [{ label: '外出' }, { label: '入浴' }, { label: '階段' }] },
+    lines: [{ text: 'もともとしなかった活動は、現在避けている活動と区別して聞きます。', cite: { p: 1 } }],
+    notes: [
+      { label: '評価尺度を使うときに残すこと', items: ['評価した活動', '尺度名'], cite: { p: 1 } },
+      { label: '続けたい活動を確かめる', text: '「危ないから中止」という一方向の話し合いを避け、練習や環境調整を検討できます。', cite: { p: 2 } },
+    ],
+  },
+  'articles/home-fall-hazards': {
+    kind: 'criteria', id: 'home-route-check', basis: '6ebad13651755763', title: '動線で確かめること',
+    lead: { text: '本人が実際に歩く動線で見ます。', cite: { p: 0 } },
+    criteria: {
+      groups: [
+        { label: '見る場所', items: ['玄関', '寝室からトイレ', '浴室'], cite: { p: 0 } },
+        { label: '見ること', items: ['足元を照らせるか', '通り道に物があるか', 'つかまれる場所があるか'], cite: { p: 0 } },
+      ],
+    },
+    lines: [{ text: '同じ段差も、履物や手荷物、その時間帯の明るさで状況が変わります。', cite: { p: 1 } }],
+    notes: [
+      { label: '本人に聞くこと', items: ['実際に困る場面', '普段の対処'], cite: { p: 1 } },
+      { label: '写真や評価票に添えること', items: ['位置', '時間帯', '困っている動作'], cite: { p: 2 } },
+    ],
+  },
+  'articles/post-fall-review': {
+    kind: 'steps', id: 'post-fall-steps', basis: '8555ee046c02c3ea', title: '転倒後の振り返りの流れ',
+    steps: [
+      {
+        heading: '要因を区別する',
+        lead: { text: '本人とスタッフが集めた情報から、次を区別します。', cite: { p: 0 } },
+        criteria: { groups: [{ label: '対応できる要因' }, { label: 'まだ分からない点' }] },
+      },
+      { heading: '見直した項目を残す', lines: [{ text: '歩行、薬剤、視覚、環境などのうち、何を見直したかを残します。', cite: { p: 0 } }] },
+      { heading: '暮らしの中で使えるか確かめる', lines: [{ text: '対策を決めた後は、本人の暮らしの中で使えるかを確認します。', cite: { p: 1 } }] },
+      {
+        heading: '再評価で尋ねる',
+        lead: { text: '転倒の有無に加えて、次を尋ねます。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '本人が続けられた活動' }, { label: '選んだ対策が役立ったか' }] },
+      },
+    ],
+    notes: [{ label: '例：夜間の移動で転倒したとき', items: ['本人の動線', '必要な支え', '夜間の明かり', '体調'], cite: { p: 1 } }],
+  },
+  'articles/sedating-medication-and-falls': {
+    kind: 'steps', id: 'sedating-med-check', basis: '06b7461d32d2bbee', title: '眠気を来しうる薬の確かめ方',
+    steps: [
+      { heading: '使用時刻と体調を確かめる', lines: [{ text: '同じ薬でも、使用時刻や使用した日の体調によって、本人が経験した症状は異なります。', cite: { p: 0 } }] },
+      {
+        heading: '頓用薬は転倒の前後を確かめる',
+        lead: { text: '処方箋の用法だけでは、転倒の前後に本当に使ったかを把握できません。分かる範囲で経過を確認します。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '本人' }, { label: '家族' }, { label: '介護スタッフ' }] },
+      },
+      {
+        heading: '処方者へ伝える',
+        lead: { text: 'リスクの可能性を見つけたら、次と併せて伝えます。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '薬の効果' }, { label: '本人の希望' }] },
+        lines: [{ text: '転倒歴だけで薬の扱いを決めず、全体の評価に組み込みます。', cite: { p: 2 } }],
+      },
+    ],
+  },
+  'articles/medication-reconciliation': {
+    kind: 'steps', id: 'med-reconciliation', basis: '39de465c780fb0e9', title: '薬剤照合の進め方',
+    steps: [
+      {
+        heading: '情報源をそろえる',
+        lead: { text: '使える情報源を突き合わせます。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '診療録' }, { label: '本人や家族の話' }, { label: 'お薬手帳' }, { label: '薬局の記録' }] },
+      },
+      {
+        heading: '薬を分けて確認する',
+        lead: { text: '次のように分けて確認すると、状況が見えます。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '処方薬' }, { label: '市販薬' }, { label: '頓用' }, { label: '最近中止した薬' }] },
+      },
+      {
+        heading: '違いを区別する',
+        lead: { text: '入院、転院、退院などの移行期では、次を区別します。', cite: { p: 0 } },
+        criteria: { groups: [{ label: '意図した処方変更' }, { label: '情報の欠落' }] },
+      },
+      {
+        heading: '不一致を記録する',
+        lead: { text: '不一致を見つけたら、次を記録します。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '誰に確認したか' }, { label: '次に引き継ぐ処方' }] },
+        lines: [{ text: '中止の意図が伝わらず、以前の処方が再開されるような混乱を防ぎます。', cite: { p: 2 } }],
+      },
+    ],
+  },
+  'articles/multimorbidity-treatment-burden': {
+    kind: 'criteria', id: 'treatment-burden', basis: '88b10f432d5be5f8', title: '服薬負担を把握する観点',
+    lead: { text: 'それぞれの処方が適切でも、手間が重なることがあります。次のことを尋ねます。', cite: { p: 0 } },
+    criteria: { groups: [{ label: '治療に割く時間' }, { label: '毎日の生活で調整しづらいこと' }] },
+    lines: [{ text: '例：診療科ごとに処方日が違うと、受診と薬の受け取りを何度も調整することがあります。', cite: { p: 1 } }],
+    notes: [
+      { label: '一緒に検討すること', items: ['薬剤の整理', '薬を使い続けるための工夫'], cite: { p: 1 } },
+      { label: '複数の処方者が関わるとき', text: '誰が処方全体を把握し、本人の負担を確認するかを共有します。生活上の無理は、治療目標と並べて伝えます。', cite: { p: 2 } },
+    ],
+  },
+  'articles/medication-adverse-event-timeline': {
+    kind: 'steps', id: 'adverse-event-timeline', basis: 'a70e55c5f56b153c', title: '副作用が疑われたときの時系列',
+    steps: [
+      {
+        heading: '同じ時系列に置く',
+        lead: { text: '次を同じ時系列に置きます。', cite: { p: 0 } },
+        criteria: { groups: [{ label: '症状' }, { label: '薬の開始・変更時期' }] },
+        lines: [{ text: '症状が先に始まっていたかどうかも評価に関わります。', cite: { p: 0 } }],
+      },
+      {
+        heading: '重なった出来事を並べる',
+        lead: { text: '薬剤以外の事情が重なっている場合もあります。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '病状の変化' }, { label: '脱水' }, { label: '食事量の低下' }] },
+        lines: [{ text: '並べて記録すると、追加で確かめる情報が分かります。', cite: { p: 1 } }],
+      },
+      {
+        heading: '区別して記録する',
+        lead: { text: '次を区別して記録します。', cite: { p: 2 } },
+        criteria: { groups: [{ label: '症状が出た日' }, { label: '服薬の変更日' }, { label: '担当者へ確認した内容' }] },
+        lines: [{ text: '受診先が異なる場合も、同じ経過を参照できます。', cite: { p: 2 } }],
+      },
+    ],
+  },
+  'articles/deprescribing-conversation': {
+    kind: 'steps', id: 'deprescribing-steps', basis: 'a9542f803fb44cef', title: '減薬の相談の流れ',
+    steps: [
+      { heading: '減らしたい薬と不安を聞く', lines: [{ text: '最初に、本人が減らしたい薬や不安に思う症状を聞くと、議論の焦点が定まります。', cite: { p: 0 } }] },
+      {
+        heading: '利益と負担を話し合う',
+        lead: { text: '次のことを話し合います。', cite: { p: 0 } },
+        criteria: { groups: [{ label: 'いまの薬に期待する利益' }, { label: '本人の負担' }, { label: '見直しで気をつける事柄' }] },
+      },
+      {
+        heading: '確認と見直しの予定を共有する',
+        lead: { text: '変更を選んだ場合は、次まで共有します。', cite: { p: 1 } },
+        criteria: { groups: [{ label: '誰がどの症状を確認するか' }, { label: 'いつ見直すか' }] },
+        lines: [{ text: '現状の処方を続けたいときも、希望と理由を記録すると次の相談に使えます。', cite: { p: 1 } }],
+      },
+    ],
+    notes: [{ label: 'ケアの記録で分けること', items: ['処方者と相談した内容', '本人に伝えたこと', 'その後の経過'], cite: { p: 2 } }],
+  },
+  'articles/taking-medications-daily': {
+    kind: 'criteria', id: 'medication-taking-barriers', basis: 'a40e4a7ead68e031', title: '服薬でつまずく背景',
+    lead: { text: '普段どの場面で困るかを聞くと、支援を具体化できます。', cite: { p: 0 } },
+    criteria: { groups: [{ label: '覚えにくさ' }, { label: '包装を開けにくいこと' }, { label: '飲み込みづらさ' }, { label: '生活時間とのずれ' }] },
+    lines: [{ text: '本人が薬の管理を希望する場合も、準備、確認、服用のうち困っている部分だけを支える方法があります。', cite: { p: 1 } }],
+    notes: [
+      { label: '分担を確かめる', text: '現在、誰がどの作業を担っているかを明らかにします。', cite: { p: 1 } },
+      { label: '記録に残すこと', text: '初めて訪問する職種にも分かるよう、うまくいっている支援を残します。', cite: { p: 2 } },
+    ],
+  },
+  'articles/medication-list-at-discharge': {
+    kind: 'criteria', id: 'discharge-med-list', basis: 'cd44048cde1b54de', title: '退院時の薬剤一覧に添えること',
+    lead: { text: '入院前からの変更とその理由を添え、次を区別します。', cite: { p: 0 } },
+    criteria: { groups: [{ label: '新規' }, { label: '再開' }, { label: '変更' }, { label: '中止' }] },
+    lines: [{ text: '区別すると、次の処方担当が照合に使えます。', cite: { p: 0 } }],
+    notes: [
+      { label: '一時的な処方で共有すること', items: ['想定した期限', 'その後に確認する人'], cite: { p: 1 } },
+      { label: '点検すること', text: '本人に伝えた飲み方と、薬局や訪問支援者へ渡す情報にずれがないか。', cite: { p: 1 } },
+      { label: '明記すること', text: '退院後に困ったことが起きたときの、薬の相談先。', cite: { p: 2 } },
+    ],
+  },
 };
 
 /** 本文（段落の文と引用）の指紋。図表の basis と比べる。 */

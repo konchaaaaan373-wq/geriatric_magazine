@@ -257,6 +257,52 @@ const figures: { path: string; id: string; title: string; source: RegExp; cited:
   } },
   { path: '/articles/sleep-time-in-bed/', id: 'sleep-times', title: '眠れないという訴えがあるときに整理すること', source: /#src-SLEEP$/, cited: '健康づくりのための睡眠ガイド2023', check: async (f) => {
     await expect(f.locator('.criteria__group')).toHaveText(['寝床に入った時刻', '眠りに入れたと思う時刻', '起床', '途中で起きた時間帯']);
+  } },  { path: '/articles/falls-history/', id: 'falls-history-record', title: '転倒歴の聞き取りと記録', source: /#src-NICEFALL$/, cited: 'Falls: assessment and prevention in older people', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/回数とともに確かめる/, /確認できた事実から記録する/, /順にまとめて伝える/]);
+    await expect(f.locator('.steps__step').nth(2).locator('.criteria__group')).toHaveText(['発生時期', '場所', 'けがや受診の有無', '発生前後の様子']);
+  } },
+  { path: '/articles/orthostatic-symptoms-and-falls/', id: 'orthostatic-record', title: '立ち上がり時の症状の確かめ方', source: /#src-FALLS$/, cited: 'World guidelines for falls prevention', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['立ち上がり直後', 'しばらく立ってから']);
+    await expect(f.locator('.steps__step').nth(2)).toContainText('きっかけの違いが失われます');
+  } },
+  { path: '/articles/concerns-about-falling/', id: 'fall-concern', title: '転倒への不安を聞く観点', source: /#src-FALLS$/, cited: 'World guidelines for falls prevention', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['外出', '入浴', '階段']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['評価した活動', '尺度名']);
+  } },
+  { path: '/articles/home-fall-hazards/', id: 'home-route-check', title: '動線で確かめること', source: /#src-FALLS$/, cited: 'World guidelines for falls prevention', check: async (f) => {
+    await expect(f.locator('dt').first()).toContainText('見る場所');
+    await expect(f.locator('.criteria li')).toHaveText(['玄関', '寝室からトイレ', '浴室', '足元を照らせるか', '通り道に物があるか', 'つかまれる場所があるか']);
+  } },
+  { path: '/articles/post-fall-review/', id: 'post-fall-steps', title: '転倒後の振り返りの流れ', source: /#src-NICEFALL$/, cited: 'Falls: assessment and prevention in older people', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/要因を区別する/, /見直した項目を残す/, /暮らしの中で使えるか確かめる/, /再評価で尋ねる/]);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['本人の動線', '必要な支え', '夜間の明かり', '体調']);
+  } },
+  { path: '/articles/sedating-medication-and-falls/', id: 'sedating-med-check', title: '眠気を来しうる薬の確かめ方', source: /#src-FALLS$/, cited: 'World guidelines for falls prevention', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/使用時刻と体調を確かめる/, /頓用薬は転倒の前後を確かめる/, /処方者へ伝える/]);
+    await expect(f.locator('.steps__step').nth(2).locator('.criteria__group')).toHaveText(['薬の効果', '本人の希望']);
+  } },
+  { path: '/articles/medication-reconciliation/', id: 'med-reconciliation', title: '薬剤照合の進め方', source: /#src-POLY$/, cited: '高齢者の医薬品適正使用の指針', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/情報源をそろえる/, /薬を分けて確認する/, /違いを区別する/, /不一致を記録する/]);
+    await expect(f.locator('.steps__step').nth(1).locator('.criteria__group')).toHaveText(['処方薬', '市販薬', '頓用', '最近中止した薬']);
+  } },
+  { path: '/articles/multimorbidity-treatment-burden/', id: 'treatment-burden', title: '服薬負担を把握する観点', source: /#src-POLY$/, cited: '高齢者の医薬品適正使用の指針', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['治療に割く時間', '毎日の生活で調整しづらいこと']);
+    await expect(f.locator('.editorial-figure__notes')).toContainText('複数の処方者が関わるとき');
+  } },
+  { path: '/articles/medication-adverse-event-timeline/', id: 'adverse-event-timeline', title: '副作用が疑われたときの時系列', source: /#src-POLY$/, cited: '高齢者の医薬品適正使用の指針', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/同じ時系列に置く/, /重なった出来事を並べる/, /区別して記録する/]);
+    await expect(f.locator('.steps__step').nth(2).locator('.criteria__group')).toHaveText(['症状が出た日', '服薬の変更日', '担当者へ確認した内容']);
+  } },
+  { path: '/articles/deprescribing-conversation/', id: 'deprescribing-steps', title: '減薬の相談の流れ', source: /#src-POLY$/, cited: '高齢者の医薬品適正使用の指針', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/減らしたい薬と不安を聞く/, /利益と負担を話し合う/, /確認と見直しの予定を共有する/]);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['処方者と相談した内容', '本人に伝えたこと', 'その後の経過']);
+  } },
+  { path: '/articles/taking-medications-daily/', id: 'medication-taking-barriers', title: '服薬でつまずく背景', source: /#src-POLY$/, cited: '高齢者の医薬品適正使用の指針', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['覚えにくさ', '包装を開けにくいこと', '飲み込みづらさ', '生活時間とのずれ']);
+  } },
+  { path: '/articles/medication-list-at-discharge/', id: 'discharge-med-list', title: '退院時の薬剤一覧に添えること', source: /#src-WHOTRANS$/, cited: 'Medication safety in transitions of care', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['新規', '再開', '変更', '中止']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['想定した期限', 'その後に確認する人']);
   } },
 ];
 
