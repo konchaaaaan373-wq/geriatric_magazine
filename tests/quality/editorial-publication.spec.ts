@@ -409,6 +409,70 @@ const figures: { path: string; id: string; title: string; source: RegExp; cited:
   { path: '/articles/social-participation-goals/', id: 'participation-goals', title: '社会参加の目標の扱い方', source: /#src-ICF$/, cited: 'How to use the ICF', check: async (f) => {
     await expect(f.getByRole('heading', { level: 3 })).toHaveText([/意味を感じる活動から選ぶ/, /出づらくなった理由を聞く/, /参加の様子を確かめる/]);
     await expect(f.locator('.steps__step').nth(1).locator('.criteria__group')).toHaveText(['体調', '移動手段', '会場への出入り', '本人が参加を望むか']);
+  } },  { path: '/articles/frailty-and-disability/', id: 'frailty-disability', title: 'フレイルと障害の見方の違い', source: /#src-FRAIL$/, cited: 'フレイルに関する日本老年医学会からのステートメント', check: async (f) => {
+    const table = f.getByRole('table', { name: 'フレイルと障害の見方の違い' });
+    await expect(table.locator('thead th')).toHaveText(['フレイル', '障害']);
+    await expect(table.locator('th[scope="rowgroup"]')).toHaveText(['着目すること', '記録の分け方']);
+    await expect(table.getByRole('cell')).toHaveText([/^病気などの負担/, /^いま実際に/, /^負担に対する脆弱性/, /^現在支援が必要な活動/]);
+  } },
+  { path: '/articles/sarcopenia-midlife/', id: 'midlife-age-bands', title: '50〜64歳を含む調査を読むとき', source: /#src-AWGS25$/, cited: 'Asian Working Group for Sarcopenia 2025', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/年齢区分を記録する/, /比べる前に確かめる/, /研究計画で測り方を揃える/]);
+    await expect(f.locator('.steps__step').nth(1).locator('.criteria__group')).toHaveText(['年齢構成', '採用基準']);
+    await expect(f.locator('.steps__step').nth(2).locator('.criteria__group')).toHaveText(['筋力', '筋量']);
+  } },
+  { path: '/articles/sarcopenic-obesity/', id: 'sarcopenic-obesity-concept', title: 'サルコペニア肥満の捉え方', source: /#src-SO$/, cited: 'ESPEN and EASO Consensus Statement', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['過剰な脂肪', '筋量・筋機能の低下']);
+    await expect(f.locator('.criteria__decision')).toContainText('両方が共存する状態を');
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['脂肪の指標', '筋機能の指標', '筋量の補正法']);
+  } },
+  { path: '/articles/alive-at-home-outcome/', id: 'alive-at-home', title: '「自宅で生存」の数え方', source: /#src-CGAREV$/, cited: 'Comprehensive geriatric assessment for older adults admitted to hospital', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['生存している', '自宅で暮らしている']);
+    await expect(f.locator('.criteria__decision')).toContainText('両方を満たす場合に');
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['追跡の時点', '入院時の住まい', '退院後の支援']);
+  } },
+  { path: '/articles/fall-risk-and-fracture-risk/', id: 'fall-fracture-risk', title: '転倒リスクと骨折リスクの違い', source: /#src-NICEFALL$/, cited: 'Falls: assessment and prevention in older people', check: async (f) => {
+    const table = f.getByRole('table', { name: '転倒リスクと骨折リスクの違い' });
+    await expect(table.locator('thead th')).toHaveText(['転倒リスク', '骨折リスク']);
+    await expect(table.locator('th[scope="rowgroup"]')).toHaveText(['注目すること', '記録の分け方']);
+    await expect(table.getByRole('cell')).toHaveText([/^転びやすさ/, /^骨の弱さ/, /^転倒の背景/, /^骨折後または骨について/]);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['骨の評価', 'その後のフォローの課題']);
+  } },
+  { path: '/articles/low-bmi-and-malnutrition/', id: 'glim-phenotype', title: 'BMIと並べて見る情報', source: /#src-GLIM$/, cited: 'GLIM criteria', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['低BMI', '体重が減った経過', '筋肉量減少']);
+    await expect(f.locator('.criteria__decision')).toHaveCount(0);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['年齢や地域の区分', '身長・体重をどう把握したか']);
+  } },
+  { path: '/articles/albumin-and-nutrition/', id: 'albumin-reading', title: '低値をみたときに確かめること', source: /#src-ASPENALB$/, cited: 'An ASPEN Position Paper', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/栄養評価の情報を集める/, /炎症や疾患の影響を考える/, /採血時の状況を併記する/]);
+    await expect(f.locator('.steps__step').nth(0).locator('.criteria__group')).toHaveText(['体重', '摂取量', '筋肉量']);
+    await expect(f.locator('.steps__step').nth(2).locator('.criteria__group')).toHaveText(['採血時の病状', '最近の食事・体重の経過']);
+  } },
+  { path: '/articles/nutrition-and-hydration/', id: 'hydration-check', title: '水分について確かめること', source: /#src-ESPEN$/, cited: 'ESPEN practical guideline', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['飲み物を手に取れるか', '本人が好む飲み物が用意できるか', '飲み込みに困りがないか']);
+    await expect(f.locator('.editorial-figure__notes dt')).toHaveText(/水分量の調整や嚥下の課題があるとき/);
+  } },
+  { path: '/articles/silent-aspiration/', id: 'beyond-coughing', title: 'むせのほかに記録すること', source: /#src-ASHA$/, cited: 'Adult Dysphagia', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['飲み込みに時間を要する', '口に残る', '途中で疲れる']);
+    await expect(f.locator('.editorial-figure__notes dt')).toHaveText([/誤嚥を確認する必要があるとき/, /「むせなし」と書くとき/]);
+  } },
+  { path: '/articles/medication-cascade/', id: 'prescribing-cascade', title: '処方カスケードの連鎖', source: /#src-POLY$/, cited: '高齢者の医薬品適正使用の指針', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/薬物有害事象による症状が出る/, /症状が新しい病気などと解釈される/, /別の薬が追加される/]);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['開始日', '用量変更', '症状の経過']);
+  } },
+  { path: '/articles/hypoactive-delirium/', id: 'hypoactive-signs', title: '静かな変化の捉え方', source: /#src-DELIR$/, cited: 'Delirium: prevention, diagnosis', check: async (f) => {
+    await expect(f.locator('.criteria__group')).toHaveText(['反応がゆっくりになる', '動きが減る', '会話から引いていく']);
+    await expect(f.locator('.editorial-figure__notes li')).toHaveText(['眠気', '食事量', '注意の向き方']);
+  } },
+  { path: '/articles/sleep-restfulness/', id: 'sleep-time-restfulness', title: '時間と休養感から睡眠を聞き取る', source: /#src-SLEEP$/, cited: '健康づくりのための睡眠ガイド2023', check: async (f) => {
+    await expect(f.getByRole('heading', { level: 3 })).toHaveText([/長さと休めた感覚を分けて聞く/, /時間だけでは分からない変化を確かめる/, /経過を共有する/]);
+    await expect(f.locator('.steps__step').nth(0).locator('.criteria__group')).toHaveText(['何時間眠ったか', '起きたときに休めたと感じるか']);
+    await expect(f.locator('.steps__step').nth(1).locator('.criteria__group')).toHaveText(['夜間の中途覚醒', '日中の眠気', '生活への影響']);
+  } },
+  { path: '/articles/intrinsic-capacity/', id: 'capacity-environment', title: '能力と環境を分けて記録する', source: /#src-ICOPE$/, cited: 'Integrated care for older people', check: async (f) => {
+    const table = f.getByRole('table', { name: '能力と環境を分けて記録する' });
+    await expect(table.locator('thead th')).toHaveText(['本人の能力', '活動を支える環境']);
+    await expect(table.locator('th[scope="rowgroup"]')).toHaveText(['把握すること', '例']);
+    await expect(table.getByRole('cell')).toHaveText([/^移動、認知、感覚/, /^本人が暮らす環境/, /^歩く力に変化がある/, /^近くに休める場所/]);
   } },
 ];
 
