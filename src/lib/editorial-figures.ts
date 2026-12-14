@@ -1610,7 +1610,7 @@ export function figureTailHasText(tail: string): boolean {
 
 /**
  * 引用番号とひとまとまりにする文末を切り出す。後ろから語を足して、閉じ括弧・句読点を除いて min 文字以上にする
- * （文は3、表の狭いセルは2）。5文字までの漢字・送り仮名・カタカナの続きは割らず、助詞で始まるなら7文字まで前の語も含める。
+ * （文は3、表の狭いセルは2）。5文字までの漢字・送り仮名・カタカナの続きは割らず、助詞の字で始まるなら7文字まで前の語も含める。
  * 8文字を超えるなら、語にこだわらず後ろの min 文字にする。どの場合も、行頭に置けない文字では始めない。
  */
 export function splitFigureTail(text: string, min: number): { head: string; tail: string } {
@@ -1623,7 +1623,8 @@ export function splitFigureTail(text: string, min: number): { head: string; tail
     if (visibleLength(tail) >= min && !joined) break;
     tail = segments.pop() + tail;
   }
-  // 助詞で始まるなら、前の語も含めて文節ごと送る（「入口／にします。」→「入口にします。」）。7文字まで
+  // 助詞の字（を・が・に・で・と・へ・の・は・も）で始まるなら、前の語も含めて送る（「入口／にします。」→「入口にします。」）。7文字まで。
+  // 先頭の1字だけで見るので「できます」などの動詞も当たるが、前の語とまとめて送るだけなので害はない
   const previous = segments.at(-1);
   if (previous !== undefined && /^[をがにでとへのはも]/u.test(tail.trimStart()) && visibleLength(previous) > 0 && visibleLength(previous + tail) <= 7) {
     tail = segments.pop() + tail;

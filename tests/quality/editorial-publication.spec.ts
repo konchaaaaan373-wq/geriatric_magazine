@@ -1,8 +1,9 @@
-import { test, expect, type Locator } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { EDITORIAL_LABEL, loadEditorialPublication } from '../../pipeline/editorial-publication';
 
 const entry = process.env['QUALITY_BUILD'] === 'specimen' ? [] : loadEditorialPublication().pages;
+const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 test('the editorial index, sitemap and search link to each approved article once', async ({ page, request }) => {
   test.skip(entry.length === 0);
@@ -479,6 +480,44 @@ const figures: { path: string; id: string; title: string; source: RegExp; cited:
   } },
 ];
 
+/**
+ * 夜の配色と印刷での図表。夜の配色に切り替わってもコントラストを保つこと。
+ * 印刷では、夜の配色の端末からでも白地・黒字に戻り、改ページで図表が崩れにくい設定であること
+ * （見出しと導入文を本体から離さない、手順は矢印ごと次のページへ送る、表は丸ごと送らず行の途中で切らない）。
+ * 実際の改ページの位置は Chromium の PDF で確かめた（docs/status.md）。ここでは設定を確かめる。
+ */
+async function expectNightAndPrint(page: Page, f: Locator, id: string) {
+  const day = await f.evaluate((el) => getComputedStyle(el).color);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  expect(await f.evaluate((el) => getComputedStyle(el).color)).not.toBe(day);
+  const night = await new AxeBuilder({ page }).include(`#${id}`).withTags(WCAG_TAGS).analyze();
+  expect(night.violations.map((v) => v.id)).toEqual([]);
+  await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
+  const print = await f.evaluate((root) => {
+    const all = [root, ...root.querySelectorAll('*')];
+    const style = (el: Element | null, pseudo?: string) => (el ? getComputedStyle(el, pseudo) : null);
+    const items = [...root.querySelectorAll('.steps__item')];
+    return {
+      color: getComputedStyle(root).color,
+      // 背景は白か透明（暗い面や色の付いた面が残らない）
+      shaded: all.map((el) => getComputedStyle(el).backgroundColor).filter((bg) => bg !== 'rgba(0, 0, 0, 0)' && bg !== 'rgb(255, 255, 255)'),
+      heading: style(root.querySelector('h2'))!.breakAfter,
+      lead: root.querySelector('.editorial-figure__lead') ? `${style(root.querySelector('.editorial-figure__lead'))!.breakAfter} ${style(root.querySelector('.editorial-figure__lead'))!.breakInside}` : 'avoid avoid',
+      figure: getComputedStyle(root).breakInside,
+      parts: [...root.querySelectorAll('.editorial-figure__frame, .editorial-figure__notes > div, .steps__item, tr')].map((el) => getComputedStyle(el).breakInside).filter((value) => value !== 'avoid'),
+      // 手順の間の矢印は、次の手順の li の中（上の余白）に描かれている
+      arrows: items.slice(1).filter((li) => {
+        const top = parseFloat(getComputedStyle(li, '::before').top);
+        return !(top >= 0 && top < parseFloat(getComputedStyle(li).paddingTop));
+      }).map((li) => li.textContent!.trim().slice(0, 20)),
+    };
+  });
+  expect(print).toEqual({ color: 'rgb(0, 0, 0)', shaded: [], heading: 'avoid', lead: 'avoid avoid', figure: 'auto', parts: [], arrows: [] });
+  const paper = await new AxeBuilder({ page }).include(`#${id}`).withTags(WCAG_TAGS).analyze();
+  expect(paper.violations.map((v) => v.id)).toEqual([]);
+  await page.emulateMedia({ media: 'screen', colorScheme: 'light' });
+}
+
 /** 見出しの列を広く取る表（wideHeader）で、見出しの列が表の半分より広いこと。 */
 async function expectWideHeader(table: Locator) {
   const ratio = await table.evaluate((el) => el.querySelector('thead th')!.getBoundingClientRect().width / el.getBoundingClientRect().width);
@@ -554,8 +593,9 @@ for (const width of [320, 390, 1440]) {
         });
       });
       expect(short).toEqual([]);
-      const axe = await new AxeBuilder({ page }).include(`#${figure.id}`).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      const axe = await new AxeBuilder({ page }).include(`#${figure.id}`).withTags(WCAG_TAGS).analyze();
       expect(axe.violations.map((v) => v.id)).toEqual([]);
+      if (width === 390) await expectNightAndPrint(page, f, figure.id);
       const cite = f.getByRole('link', { name: /^出典/ }).first();
       const target = await cite.getAttribute('href');
       await cite.click();
@@ -601,7 +641,7 @@ for (const width of [320, 1440]) {
     await expect(page).toHaveURL(/#src-JCHS$/);
     await expect(page.locator('#src-JCHS')).toContainText('配布版230427ver');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    const axe = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
     expect(axe.violations.map((v) => v.id)).toEqual([]);
   });
 }

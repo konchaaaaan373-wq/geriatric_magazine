@@ -80,8 +80,11 @@ const titleId = figure ? `${figure.id}-title` : '';
   .editorial-figure__notes dd { margin: 0; color: var(--ink-2); overflow-wrap: anywhere; }
   .editorial-figure__notes p { margin: 0; }
   .editorial-figure__notes ul { margin: 0; padding-inline-start: 1.2em; list-style: disc; }
-  /* 背の高い手順図は手順ごとに改ページを避ける（FigureSteps.astro）。短い図表はまとめて避ける */
+  /* 印刷では、見出しと導入文を図の本体から離さない。導入文・条件の枠・注記の項目は途中で切らない
+     （導入文を切れるままにすると、Chrome は見出しと導入文の1行目だけをページ末尾に残すことがある）。
+     手順図は手順ごと（FigureSteps.astro）、表はまとまりと行ごと（FigureQuickTable.astro）に改ページを避ける */
   @media print {
-    .editorial-figure__frame, .editorial-figure--table { break-inside: avoid; }
+    h2, .editorial-figure__lead { break-after: avoid; }
+    .editorial-figure__lead, .editorial-figure__frame, .editorial-figure__notes > div { break-inside: avoid; }
   }
 </style>
