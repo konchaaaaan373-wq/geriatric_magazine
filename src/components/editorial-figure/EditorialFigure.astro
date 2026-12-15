@@ -86,7 +86,9 @@ const titleId = figure ? `${figure.id}-title` : '';
   .editorial-figure__notes ul { margin: 0; padding-inline-start: 1.2em; list-style: disc; }
   /* 印刷では、見出しと導入文を図の本体から離さない。注記は本体と別のページに分かれてよい。
      条件と表の図は、見出しから本体の終わりまでをまとめて改ページを避ける（Firefox は break-after: avoid に
-     対応していないため、Firefox も対応している break-inside で守る。Safari は未確認）。背の高い手順図はまとめると大きな空白が出るので、
+     対応していないため、対応表で Firefox も対応している break-inside を使う。Firefox・Safari での効き目は未確認）。
+     ただし本体が1ページに収まらない図は、Chrome でも丸ごと次のページへ送ってから切るため、前のページの下が大きく空く
+     （A6 や文字を大きくした印刷。docs/status.md）。背の高い手順図はまとめると大きな空白が出るので、
      手順ごとに避け（FigureSteps.astro）、見出しと導入文は break-after で最初の手順につなげる（Chromium で効く）。
      導入文と注記の項目は途中で切らない（導入文を切れるままにすると、Chrome は見出しと1行目だけをページ末尾に残すことがある）。
      本体が1ページに収まらないときは、表はまとまりと行ごと（FigureQuickTable.astro）に切る */

@@ -484,7 +484,7 @@ const figures: { path: string; id: string; title: string; source: RegExp; cited:
  * 夜の配色と印刷での図表。夜の配色に切り替わってもコントラストを保つこと。
  * 印刷では、夜の配色の端末からでも白地・黒字に戻り、改ページで図表が崩れにくい設定であること
  * （見出しと導入文を本体から離さない。条件と表の図は Firefox でも効くよう見出しから本体までをまとめて避ける。
- * 手順は矢印ごと次のページへ送る。表は丸ごと送らず、行とまとまりの途中で切らない）。
+ * 手順は矢印ごと次のページへ送る。1ページに収まらない表は、行とまとまりの途中で切らない）。
  * 実際の改ページの位置は Chromium の PDF で確かめた（docs/status.md）。ここでは設定を確かめる。
  */
 async function expectNightAndPrint(page: Page, f: Locator, id: string) {
@@ -507,9 +507,10 @@ async function expectNightAndPrint(page: Page, f: Locator, id: string) {
       lead: root.querySelector('.editorial-figure__lead') ? `${style(root.querySelector('.editorial-figure__lead'))!.breakAfter} ${style(root.querySelector('.editorial-figure__lead'))!.breakInside}` : 'avoid avoid',
       figure: getComputedStyle(root).breakInside,
       main: style(root.querySelector('.editorial-figure__main'))!.breakInside,
-      // 見出し・導入文・図の本体がまとまりの直下にあり、注記はまとまりの外にある（Firefox で見出しを本体から離さないため）
-      wrapped: [root.querySelector('h2'), root.querySelector('.editorial-figure__lead'), root.querySelector('.steps, .editorial-figure__frame, table')]
-        .filter((el) => el !== null).every((el) => el!.parentElement!.matches('.editorial-figure__main'))
+      // 図の本体があり、見出し・導入文・本体がまとまりの中に、注記はまとまりの外にある（Firefox で見出しを本体から離さないため）
+      wrapped: root.querySelector('.steps, .editorial-figure__frame, table') !== null
+        && [root.querySelector('h2'), root.querySelector('.editorial-figure__lead'), root.querySelector('.steps, .editorial-figure__frame, table')]
+          .every((el) => el === null || el.closest('.editorial-figure__main') !== null)
         && root.querySelector('.editorial-figure__main .editorial-figure__notes') === null,
       // 表のまとまり（食事・飲料など）が複数あれば、まとまりの途中で切らず、まとまりの名前を次の行から離さない
       groups: [...root.querySelectorAll('.quick-table tbody')].filter((_, __, all) => all.length > 1).map((el) => getComputedStyle(el).breakInside).filter((value) => value !== 'avoid'),
