@@ -17,7 +17,8 @@ const titleId = figure ? `${figure.id}-title` : '';
 ---
 {figure && (
   <section id={figure.id} class={`editorial-figure editorial-figure--${figure.kind}`} aria-labelledby={titleId}>
-    {/* 見出し・導入文・図の本体のまとまり。印刷で見出しだけがページ末尾に残らないよう、まとめて改ページを避ける（下の @media print） */}
+    {/* 見出し・導入文・図の本体のまとまり。印刷で見出しだけがページ末尾に残らないよう、条件と表の図はまとまりごと改ページを避ける
+        （手順の図は手順ごとに避ける。下の @media print）。注記はまとまりの外に置き、別のページに分かれてよい */}
     <div class="editorial-figure__main">
       <h2 id={titleId}>{figure.title}</h2>
       {figure.lead && <p class="editorial-figure__lead"><FigureLine line={figure.lead} article={article} sourceNumber={sourceNumber} /></p>}
@@ -85,7 +86,7 @@ const titleId = figure ? `${figure.id}-title` : '';
   .editorial-figure__notes ul { margin: 0; padding-inline-start: 1.2em; list-style: disc; }
   /* 印刷では、見出しと導入文を図の本体から離さない。注記は本体と別のページに分かれてよい。
      条件と表の図は、見出しから本体の終わりまでをまとめて改ページを避ける（Firefox は break-after: avoid に
-     対応していないため、どのブラウザでも効く break-inside で守る）。背の高い手順図はまとめると大きな空白が出るので、
+     対応していないため、Firefox も対応している break-inside で守る。Safari は未確認）。背の高い手順図はまとめると大きな空白が出るので、
      手順ごとに避け（FigureSteps.astro）、見出しと導入文は break-after で最初の手順につなげる（Chromium で効く）。
      導入文と注記の項目は途中で切らない（導入文を切れるままにすると、Chrome は見出しと1行目だけをページ末尾に残すことがある）。
      本体が1ページに収まらないときは、表はまとまりと行ごと（FigureQuickTable.astro）に切る */

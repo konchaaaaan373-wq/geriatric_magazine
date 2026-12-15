@@ -507,6 +507,10 @@ async function expectNightAndPrint(page: Page, f: Locator, id: string) {
       lead: root.querySelector('.editorial-figure__lead') ? `${style(root.querySelector('.editorial-figure__lead'))!.breakAfter} ${style(root.querySelector('.editorial-figure__lead'))!.breakInside}` : 'avoid avoid',
       figure: getComputedStyle(root).breakInside,
       main: style(root.querySelector('.editorial-figure__main'))!.breakInside,
+      // 見出し・導入文・図の本体がまとまりの直下にあり、注記はまとまりの外にある（Firefox で見出しを本体から離さないため）
+      wrapped: [root.querySelector('h2'), root.querySelector('.editorial-figure__lead'), root.querySelector('.steps, .editorial-figure__frame, table')]
+        .filter((el) => el !== null).every((el) => el!.parentElement!.matches('.editorial-figure__main'))
+        && root.querySelector('.editorial-figure__main .editorial-figure__notes') === null,
       // 表のまとまり（食事・飲料など）が複数あれば、まとまりの途中で切らず、まとまりの名前を次の行から離さない
       groups: [...root.querySelectorAll('.quick-table tbody')].filter((_, __, all) => all.length > 1).map((el) => getComputedStyle(el).breakInside).filter((value) => value !== 'avoid'),
       labels: [...root.querySelectorAll('.quick-table__group')].map((el) => getComputedStyle(el).breakAfter).filter((value) => value !== 'avoid'),
@@ -519,7 +523,7 @@ async function expectNightAndPrint(page: Page, f: Locator, id: string) {
     };
   });
   // 背の高い手順図は、まとめると大きな空白が出るので手順ごとに避ける（main は auto）
-  expect(print).toEqual({ color: 'rgb(0, 0, 0)', shaded: [], heading: 'avoid', lead: 'avoid avoid', figure: 'auto', main: kind === 'steps' ? 'auto' : 'avoid', groups: [], labels: [], parts: [], arrows: [] });
+  expect(print).toEqual({ color: 'rgb(0, 0, 0)', shaded: [], heading: 'avoid', lead: 'avoid avoid', figure: 'auto', main: kind === 'steps' ? 'auto' : 'avoid', wrapped: true, groups: [], labels: [], parts: [], arrows: [] });
   const paper = await new AxeBuilder({ page }).include(`#${id}`).withTags(WCAG_TAGS).analyze();
   expect(paper.violations.map((v) => v.id)).toEqual([]);
   await page.emulateMedia({ media: 'screen', colorScheme: 'light' });
