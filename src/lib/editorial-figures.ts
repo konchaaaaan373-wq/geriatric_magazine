@@ -24,8 +24,8 @@ export interface FigureNote { label: string; text?: string; items?: string[]; ci
 interface FigureBase { id: string; basis: string; title: string; lead?: FigureText; notes?: FigureNote[] }
 export interface StepsFigure extends FigureBase { kind: 'steps'; steps: FigureStep[] }
 export interface CriteriaFigure extends FigureBase { kind: 'criteria'; criteria: FigureCriteria; lines?: FigureText[] }
-/** wideHeader：行の見出し（場面など）が長く、値が短い表。見出しの列を広く取る。narrowHeader：行の見出しが年などの短い語の表。見出しの列を狭くする。 */
-export interface TableFigure extends FigureBase { kind: 'table'; columns: string[]; groups: FigureRowGroup[]; wideHeader?: boolean; narrowHeader?: boolean }
+/** headerWidth：行の見出しの列の幅。wide は見出し（場面など）が長く値が短い表、narrow は見出しが年などの短い語の表。行の見出しがある表にだけ使う。 */
+export interface TableFigure extends FigureBase { kind: 'table'; columns: string[]; groups: FigureRowGroup[]; headerWidth?: 'wide' | 'narrow' }
 export type EditorialFigure = StepsFigure | CriteriaFigure | TableFigure;
 
 const FIGURES: Record<string, EditorialFigure> = {
@@ -73,7 +73,7 @@ const FIGURES: Record<string, EditorialFigure> = {
     ],
   },
   'delirium-4at': {
-    kind: 'table', id: 'four-at-settings', basis: '33c149e59bee1b34', title: 'せん妄の兆候があるときの評価法', wideHeader: true,
+    kind: 'table', id: 'four-at-settings', basis: '33c149e59bee1b34', title: 'せん妄の兆候があるときの評価法', headerWidth: 'wide',
     lead: { text: '病院や長期ケアの場で兆候が認められたら、場面に合う方法で評価します。', cite: { p: 0 } },
     columns: ['場面', '評価法'],
     groups: [{ rows: [
@@ -385,7 +385,7 @@ const FIGURES: Record<string, EditorialFigure> = {
     ],
   },  'frailty-assessment-comparison': {
     kind: 'table', id: 'assessment-purposes', basis: '049c6751ef06c47f', title: '目的と評価法',
-    columns: ['評価の目的', '評価法'], wideHeader: true,
+    columns: ['評価の目的', '評価法'], headerWidth: 'wide',
     groups: [{ rows: [
       { header: '身体的な表現型を分類する', cells: [{ text: 'Friedの表現型', cite: { p: 0, sources: ['FRIED'] } }] },
       { header: '健康上の欠損を数える', cells: [{ text: 'Frailty Index', cite: { p: 0, sources: ['FI'] } }] },
@@ -489,7 +489,7 @@ const FIGURES: Record<string, EditorialFigure> = {
   'sarcopenia': {
     kind: 'table', id: 'sarcopenia-measures', basis: '03f3db09bfaa85e9', title: '記録する指標とみるもの',
     lead: { text: 'AWGS 2025では、筋力と筋量の両方の低下を確認します。', cite: { p: 0, sources: ['AWGS25'] } },
-    columns: ['指標', 'みるもの'], wideHeader: true,
+    columns: ['指標', 'みるもの'], headerWidth: 'wide',
     groups: [
       { label: '診断の判定', rows: [
         { header: '握力', cells: [{ text: '筋力', cite: { p: 2 } }] },
@@ -1547,13 +1547,16 @@ const FIGURES: Record<string, EditorialFigure> = {
   },
 };
 
-/** 本文の途中に置く図表。after は図表の直前の段落の番号で、見出しのまとまりの最後の段落にする（まとまりを図表で分けない）。 */
-export type InlineFigure = EditorialFigure & { after: number };
+/**
+ * 本文の途中に置く図表。after は図表の直前の段落の番号で、見出しのまとまりの最後の段落にする（まとまりを図表で分けない）。
+ * 見出しは本文の見出し（h2）の下の h3 になるため、手順の図（手順ごとに h3 を置く）は使わない。
+ */
+export type InlineFigure = (CriteriaFigure | TableFigure) & { after: number };
 
 const INLINE_FIGURES: Record<string, InlineFigure[]> = {
   // 「概念と基準の変遷」の年表（段落12〜16）を評価法ごとに並べ直す。CFS の2007年の版は段落6から補う
   'frailty': [{
-    kind: 'table', id: 'frailty-history', after: 16, basis: 'f7a0cb1bb560dbfd', title: '評価法ごとの報告と改訂', narrowHeader: true,
+    kind: 'table', id: 'frailty-history', after: 16, basis: 'f7a0cb1bb560dbfd', title: '評価法ごとの報告と改訂', headerWidth: 'narrow',
     lead: { text: '評価法ごとに並べ、それぞれの改訂を別に追跡します。', cite: { p: 16 } },
     columns: ['年', '出来事'],
     groups: [

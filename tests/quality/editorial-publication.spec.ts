@@ -20,7 +20,7 @@ test('the editorial index, sitemap and search link to each approved article once
 
 // 解説の冒頭の図表：導入文の直後にあること、判定のつなぎ（両方・いずれか・または）を文字で示すこと、
 // 引用番号から出典欄へ移れること、狭い幅でも横にはみ出さないことを確かめる。
-// follows がある図表は本文の途中に置き、その文で終わる段落の直後に来る（ないものは導入文の直後）
+// follows がある図表は本文の途中に置き、その文で始まる段落の直後に来る。見出しは h3（ないものは導入文の直後で、見出しは h2）
 const figures: { path: string; id: string; title: string; follows?: string; source: RegExp; cited: string; check: (f: Locator) => Promise<void> }[] = [
   { path: '/reference/sarcopenia/awgs-2025/', id: 'awgs-criteria', title: '診断に必要な2つの条件', source: /#src-AWGS25$/, cited: 'PMID 41188603', check: async (f) => {
     await expect(f.locator('dt')).toHaveText(['低筋力', '低筋量']);
@@ -496,7 +496,8 @@ const figures: { path: string; id: string; title: string; follows?: string; sour
  * 実際の改ページの位置は Chromium の PDF で確かめた（docs/status.md）。ここでは設定を確かめる。
  */
 async function expectNightAndPrint(page: Page, f: Locator, id: string) {
-  const kind = await f.evaluate((el) => [...el.classList].find((name) => name.startsWith('editorial-figure--'))!.slice('editorial-figure--'.length));
+  // 種類（steps・criteria・table）。本文の途中の印（--inline）はクラスの順によらず除く
+  const kind = await f.evaluate((el) => [...el.classList].find((name) => name.startsWith('editorial-figure--') && name !== 'editorial-figure--inline')!.slice('editorial-figure--'.length));
   const inline = await f.evaluate((el) => el.classList.contains('editorial-figure--inline'));
   const day = await f.evaluate((el) => getComputedStyle(el).color);
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -512,13 +513,13 @@ async function expectNightAndPrint(page: Page, f: Locator, id: string) {
       color: getComputedStyle(root).color,
       // 背景は白か透明（暗い面や色の付いた面が残らない）
       shaded: all.map((el) => getComputedStyle(el).backgroundColor).filter((bg) => bg !== 'rgba(0, 0, 0, 0)' && bg !== 'rgb(255, 255, 255)'),
-      heading: style(root.querySelector('h2'))!.breakAfter,
+      heading: style(root.querySelector(':scope > .editorial-figure__main > :is(h2, h3)'))!.breakAfter,
       lead: root.querySelector('.editorial-figure__lead') ? `${style(root.querySelector('.editorial-figure__lead'))!.breakAfter} ${style(root.querySelector('.editorial-figure__lead'))!.breakInside}` : 'avoid avoid',
       figure: getComputedStyle(root).breakInside,
       main: style(root.querySelector('.editorial-figure__main'))!.breakInside,
       // 図の本体があり、見出し・導入文・本体がまとまりの中に、注記はまとまりの外にある（Firefox で見出しを本体から離さないため）
       wrapped: root.querySelector('.steps, .editorial-figure__frame, table') !== null
-        && [root.querySelector('h2'), root.querySelector('.editorial-figure__lead'), root.querySelector('.steps, .editorial-figure__frame, table')]
+        && [root.querySelector(':is(h2, h3)'), root.querySelector('.editorial-figure__lead'), root.querySelector('.steps, .editorial-figure__frame, table')]
           .every((el) => el === null || el.closest('.editorial-figure__main') !== null)
         && root.querySelector('.editorial-figure__main .editorial-figure__notes') === null,
       // 表のまとまり（食事・飲料など）が複数あれば、まとまりの途中で切らず、まとまりの名前を次の行から離さない
@@ -532,14 +533,15 @@ async function expectNightAndPrint(page: Page, f: Locator, id: string) {
       }).map((li) => li.textContent!.trim().slice(0, 20)),
     };
   });
-  // 背の高い手順図と、本文の途中の図表は、まとめると大きな空白が出るので手順・行・まとまりごとに避ける（main は auto）
-  expect(print).toEqual({ color: 'rgb(0, 0, 0)', shaded: [], heading: 'avoid', lead: 'avoid avoid', figure: 'auto', main: kind === 'steps' || inline ? 'auto' : 'avoid', wrapped: true, groups: [], labels: [], parts: [], arrows: [] });
+  // 背の高い手順図と、本文の途中の表の図は、まとめると大きな空白が出るので手順・行・まとまりごとに避ける（main は auto）。
+  // 条件の図は枠を切らないので、本文の途中でもまとめる
+  expect(print).toEqual({ color: 'rgb(0, 0, 0)', shaded: [], heading: 'avoid', lead: 'avoid avoid', figure: 'auto', main: kind === 'steps' || (inline && kind === 'table') ? 'auto' : 'avoid', wrapped: true, groups: [], labels: [], parts: [], arrows: [] });
   const paper = await new AxeBuilder({ page }).include(`#${id}`).withTags(WCAG_TAGS).analyze();
   expect(paper.violations.map((v) => v.id)).toEqual([]);
   await page.emulateMedia({ media: 'screen', colorScheme: 'light' });
 }
 
-/** 見出しの列を広く取る表（wideHeader）で、見出しの列が表の半分より広いこと。 */
+/** 見出しの列を広く取る表（headerWidth: 'wide'）で、見出しの列が表の半分より広いこと。 */
 async function expectWideHeader(table: Locator) {
   const ratio = await table.evaluate((el) => el.querySelector('thead th')!.getBoundingClientRect().width / el.getBoundingClientRect().width);
   expect(ratio).toBeGreaterThan(0.5);
@@ -559,7 +561,7 @@ for (const width of [320, 390, 1440]) {
       } else {
         await expect(page.locator('.editorial-article__lead + .editorial-figure')).toHaveAttribute('id', figure.id);
       }
-      await expect(f.getByRole('heading', { level: 2 })).toHaveText(figure.title);
+      await expect(f.getByRole('heading', { level: figure.follows ? 3 : 2 })).toHaveText(figure.title);
       await figure.check(f);
       // 図表の中の要素が、図表の幅（viewport が真なら画面の幅も）を越えない。
       const figureOverflow = (viewport: boolean) => f.evaluate((root, viewport) => {

@@ -14,7 +14,7 @@ const { figure, labelledby, article, sourceNumber } = Astro.props;
 // 行の見出しがない表は、観点ごとの見出し行の下に値を並べて比べる（列を等分する）。
 const compare = figure.groups.every((group) => group.rows.every((row) => row.header === undefined));
 ---
-<table class:list={["quick-table", { "quick-table--wide-head": figure.wideHeader, "quick-table--narrow-head": figure.narrowHeader, "quick-table--compare": compare }]} aria-labelledby={labelledby}>
+<table class:list={["quick-table", { "quick-table--wide-head": figure.headerWidth === 'wide', "quick-table--narrow-head": figure.headerWidth === 'narrow', "quick-table--compare": compare }]} aria-labelledby={labelledby}>
   <thead><tr>{figure.columns.map((column) => <th scope="col">{column}</th>)}</tr></thead>
   {figure.groups.map((group) => (
     <tbody>

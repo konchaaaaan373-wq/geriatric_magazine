@@ -66,6 +66,14 @@ describe('editorial figures', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it('set the width of the row header column only on tables whose rows all have headers', () => {
+    for (const [id, figure] of definitions()) {
+      if (figure.kind !== 'table' || figure.headerWidth === undefined) continue;
+      // 行の見出しがない表（比べる表）は列を等分するので、見出しの列の幅を指定しない
+      expect(figure.groups.every((group) => group.rows.every((row) => row.header !== undefined)), id).toBe(true);
+    }
+  });
+
   it.skipIf(pages.length === 0)('add no number that the published text does not already state', () => {
     for (const [id, figure] of definitions()) {
       const article = articleOf(id);

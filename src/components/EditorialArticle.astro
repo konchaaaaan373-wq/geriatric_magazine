@@ -59,7 +59,7 @@ const crumbs = [
         <>
           {paragraph.heading && <h2>{paragraph.heading}</h2>}
           <p>{paragraph.text}<ReferenceCitations citations={paragraph.citations} sourceNumber={sourceNumber} /></p>
-          {inlineFigures.filter((figure) => figure.after === index + 1).map((figure) => <EditorialFigure article={article} sourceNumber={sourceNumber} figure={figure} />)}
+          {inlineFigures.filter((figure) => figure.after === index + 1).map((figure) => <EditorialFigure article={article} sourceNumber={sourceNumber} inline={figure} />)}
         </>
       ))}
     </div>
