@@ -483,10 +483,12 @@ const figures: { path: string; id: string; title: string; source: RegExp; cited:
 /**
  * 夜の配色と印刷での図表。夜の配色に切り替わってもコントラストを保つこと。
  * 印刷では、夜の配色の端末からでも白地・黒字に戻り、改ページで図表が崩れにくい設定であること
- * （見出しと導入文を本体から離さない、手順は矢印ごと次のページへ送る、表は丸ごと送らず行の途中で切らない）。
+ * （見出しと導入文を本体から離さない。条件と表の図は Firefox でも効くよう見出しから本体までをまとめて避ける。
+ * 手順は矢印ごと次のページへ送る。表は丸ごと送らず、行とまとまりの途中で切らない）。
  * 実際の改ページの位置は Chromium の PDF で確かめた（docs/status.md）。ここでは設定を確かめる。
  */
 async function expectNightAndPrint(page: Page, f: Locator, id: string) {
+  const kind = await f.evaluate((el) => [...el.classList].find((name) => name.startsWith('editorial-figure--'))!.slice('editorial-figure--'.length));
   const day = await f.evaluate((el) => getComputedStyle(el).color);
   await page.emulateMedia({ colorScheme: 'dark' });
   expect(await f.evaluate((el) => getComputedStyle(el).color)).not.toBe(day);
@@ -504,6 +506,10 @@ async function expectNightAndPrint(page: Page, f: Locator, id: string) {
       heading: style(root.querySelector('h2'))!.breakAfter,
       lead: root.querySelector('.editorial-figure__lead') ? `${style(root.querySelector('.editorial-figure__lead'))!.breakAfter} ${style(root.querySelector('.editorial-figure__lead'))!.breakInside}` : 'avoid avoid',
       figure: getComputedStyle(root).breakInside,
+      main: style(root.querySelector('.editorial-figure__main'))!.breakInside,
+      // 表のまとまり（食事・飲料など）が複数あれば、まとまりの途中で切らず、まとまりの名前を次の行から離さない
+      groups: [...root.querySelectorAll('.quick-table tbody')].filter((_, __, all) => all.length > 1).map((el) => getComputedStyle(el).breakInside).filter((value) => value !== 'avoid'),
+      labels: [...root.querySelectorAll('.quick-table__group')].map((el) => getComputedStyle(el).breakAfter).filter((value) => value !== 'avoid'),
       parts: [...root.querySelectorAll('.editorial-figure__frame, .editorial-figure__notes > div, .steps__item, tr')].map((el) => getComputedStyle(el).breakInside).filter((value) => value !== 'avoid'),
       // 手順の間の矢印は、次の手順の li の中（上の余白）に描かれている
       arrows: items.slice(1).filter((li) => {
@@ -512,7 +518,8 @@ async function expectNightAndPrint(page: Page, f: Locator, id: string) {
       }).map((li) => li.textContent!.trim().slice(0, 20)),
     };
   });
-  expect(print).toEqual({ color: 'rgb(0, 0, 0)', shaded: [], heading: 'avoid', lead: 'avoid avoid', figure: 'auto', parts: [], arrows: [] });
+  // 背の高い手順図は、まとめると大きな空白が出るので手順ごとに避ける（main は auto）
+  expect(print).toEqual({ color: 'rgb(0, 0, 0)', shaded: [], heading: 'avoid', lead: 'avoid avoid', figure: 'auto', main: kind === 'steps' ? 'auto' : 'avoid', groups: [], labels: [], parts: [], arrows: [] });
   const paper = await new AxeBuilder({ page }).include(`#${id}`).withTags(WCAG_TAGS).analyze();
   expect(paper.violations.map((v) => v.id)).toEqual([]);
   await page.emulateMedia({ media: 'screen', colorScheme: 'light' });
