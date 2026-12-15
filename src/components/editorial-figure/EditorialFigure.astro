@@ -3,20 +3,23 @@ import FigureLine from './FigureLine.astro';
 import FigureSteps from './FigureSteps.astro';
 import FigureCriteria from './FigureCriteria.astro';
 import FigureQuickTable from './FigureQuickTable.astro';
-import { figureFor } from '../../lib/editorial-figures';
+import { figureFor, type EditorialFigure } from '../../lib/editorial-figures';
 import type { EditorialArticle } from '../../../pipeline/editorial-publication';
 
-// 解説の導入文の直後に置く図表。種類（手順・条件・早見表）は src/lib/editorial-figures.ts の定義で決まる。
+// 解説の導入文の直後に置く図表。本文の途中に置く図表は figure で渡す。種類（手順・条件・早見表）は src/lib/editorial-figures.ts の定義で決まる。
 interface Props {
   article: EditorialArticle;
   sourceNumber: (key: string) => number | undefined;
+  figure?: EditorialFigure;
 }
 const { article, sourceNumber } = Astro.props;
-const figure = figureFor(article);
+const figure = Astro.props.figure ?? figureFor(article);
+// 本文の途中の図表。ページのどこに来るか決まらないので、印刷でまとめて送らない（下の @media print）
+const inline = Astro.props.figure !== undefined;
 const titleId = figure ? `${figure.id}-title` : '';
 ---
 {figure && (
-  <section id={figure.id} class={`editorial-figure editorial-figure--${figure.kind}`} aria-labelledby={titleId}>
+  <section id={figure.id} class:list={['editorial-figure', `editorial-figure--${figure.kind}`, { 'editorial-figure--inline': inline }]} aria-labelledby={titleId}>
     {/* 見出し・導入文・図の本体のまとまり。印刷で見出しだけがページ末尾に残らないよう、条件と表の図はまとまりごと改ページを避ける
         （手順の図は手順ごとに避ける。下の @media print）。注記はまとまりの外に置き、別のページに分かれてよい */}
     <div class="editorial-figure__main">
@@ -91,10 +94,13 @@ const titleId = figure ? `${figure.id}-title` : '';
      （A6 や文字を大きくした印刷。docs/status.md）。背の高い手順図はまとめると大きな空白が出るので、
      手順ごとに避け（FigureSteps.astro）、見出しと導入文は break-after で最初の手順につなげる（Chromium で効く）。
      導入文と注記の項目は途中で切らない（導入文を切れるままにすると、Chrome は見出しと1行目だけをページ末尾に残すことがある）。
-     本体が1ページに収まらないときは、表はまとまりと行ごと（FigureQuickTable.astro）に切る */
+     本体が1ページに収まらないときは、表はまとまりと行ごと（FigureQuickTable.astro）に切る。
+     本文の途中の図表はまとめない。表の図の多くは A5 の本文の高さの6〜9割あり、冒頭の図は導入文の直後でページの上のほうに
+     来るのでまとめて送れるが、途中の図はページの下のほうに来ると前のページがほぼ空く */
   @media print {
     h2, .editorial-figure__lead { break-after: avoid; }
-    .editorial-figure--criteria .editorial-figure__main, .editorial-figure--table .editorial-figure__main,
+    .editorial-figure--criteria:not(.editorial-figure--inline) .editorial-figure__main,
+    .editorial-figure--table:not(.editorial-figure--inline) .editorial-figure__main,
     .editorial-figure__lead, .editorial-figure__frame, .editorial-figure__notes > div { break-inside: avoid; }
   }
 </style>

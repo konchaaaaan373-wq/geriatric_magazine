@@ -6,6 +6,7 @@ import JchsFlow from './JchsFlow.astro';
 import EditorialFigure from './editorial-figure/EditorialFigure.astro';
 import { EDITORIAL_LABEL, type EditorialPage } from '../../pipeline/editorial-publication';
 import { editorialForSlug, editorialSource } from '../lib/editorial';
+import { inlineFiguresFor } from '../lib/editorial-figures';
 import { breadcrumbJsonLd } from '../lib/seo';
 
 interface Props { page: EditorialPage }
@@ -26,6 +27,8 @@ const sources = [...locators.keys()].map((id) => editorialSource(id)!);
 const numbers = new Map(sources.map((source, index) => [source.source_id, index + 1]));
 const sourceNumber = (id: string) => numbers.get(id);
 const related = article.related_slugs.map((slug) => editorialForSlug(slug)!);
+// 本文の途中に置く図表（見出しのまとまりの最後の段落の直後）
+const inlineFigures = inlineFiguresFor(article);
 const quickCriteria = article.kind === '総論' ? related.find((p) => p.article.kind === '基準') : undefined;
 const crumbs = [
   { label: 'ホーム', href: '/' }, { label: '解説一覧', href: '/articles/' },
@@ -52,10 +55,11 @@ const crumbs = [
           <p class="editorial-article__meta">各項目の評価条件は、出典に示した版の原典で確認してください。</p>
         </section>
       )}
-      {body.map((paragraph) => (
+      {body.map((paragraph, index) => (
         <>
           {paragraph.heading && <h2>{paragraph.heading}</h2>}
           <p>{paragraph.text}<ReferenceCitations citations={paragraph.citations} sourceNumber={sourceNumber} /></p>
+          {inlineFigures.filter((figure) => figure.after === index + 1).map((figure) => <EditorialFigure article={article} sourceNumber={sourceNumber} figure={figure} />)}
         </>
       ))}
     </div>
