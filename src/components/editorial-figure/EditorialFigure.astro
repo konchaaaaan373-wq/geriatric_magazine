@@ -17,16 +17,20 @@ const titleId = figure ? `${figure.id}-title` : '';
 ---
 {figure && (
   <section id={figure.id} class={`editorial-figure editorial-figure--${figure.kind}`} aria-labelledby={titleId}>
-    <h2 id={titleId}>{figure.title}</h2>
-    {figure.lead && <p class="editorial-figure__lead"><FigureLine line={figure.lead} article={article} sourceNumber={sourceNumber} /></p>}
-    {figure.kind === 'steps' && <FigureSteps steps={figure.steps} article={article} sourceNumber={sourceNumber} />}
-    {figure.kind === 'criteria' && (
-      <div class="editorial-figure__frame">
-        <FigureCriteria criteria={figure.criteria} article={article} sourceNumber={sourceNumber} />
-        {figure.lines?.map((line) => <p class="editorial-figure__line"><FigureLine line={line} article={article} sourceNumber={sourceNumber} /></p>)}
-      </div>
-    )}
-    {figure.kind === 'table' && <FigureQuickTable figure={figure} labelledby={titleId} article={article} sourceNumber={sourceNumber} />}
+    {/* 見出し・導入文・図の本体のまとまり。印刷で見出しだけがページ末尾に残らないよう、条件と表の図はまとまりごと改ページを避ける
+        （手順の図は手順ごとに避ける。下の @media print）。注記はまとまりの外に置き、別のページに分かれてよい */}
+    <div class="editorial-figure__main">
+      <h2 id={titleId}>{figure.title}</h2>
+      {figure.lead && <p class="editorial-figure__lead"><FigureLine line={figure.lead} article={article} sourceNumber={sourceNumber} /></p>}
+      {figure.kind === 'steps' && <FigureSteps steps={figure.steps} article={article} sourceNumber={sourceNumber} />}
+      {figure.kind === 'criteria' && (
+        <div class="editorial-figure__frame">
+          <FigureCriteria criteria={figure.criteria} article={article} sourceNumber={sourceNumber} />
+          {figure.lines?.map((line) => <p class="editorial-figure__line"><FigureLine line={line} article={article} sourceNumber={sourceNumber} /></p>)}
+        </div>
+      )}
+      {figure.kind === 'table' && <FigureQuickTable figure={figure} labelledby={titleId} article={article} sourceNumber={sourceNumber} />}
+    </div>
     {figure.notes && (
       <dl class="editorial-figure__notes">
         {figure.notes.map((note) => (
@@ -80,11 +84,17 @@ const titleId = figure ? `${figure.id}-title` : '';
   .editorial-figure__notes dd { margin: 0; color: var(--ink-2); overflow-wrap: anywhere; }
   .editorial-figure__notes p { margin: 0; }
   .editorial-figure__notes ul { margin: 0; padding-inline-start: 1.2em; list-style: disc; }
-  /* 印刷では、見出しと導入文を図の本体から離さない。導入文・条件の枠・注記の項目は途中で切らない
-     （導入文を切れるままにすると、Chrome は見出しと導入文の1行目だけをページ末尾に残すことがある）。
-     手順図は手順ごと（FigureSteps.astro）、表はまとまりと行ごと（FigureQuickTable.astro）に改ページを避ける */
+  /* 印刷では、見出しと導入文を図の本体から離さない。注記は本体と別のページに分かれてよい。
+     条件と表の図は、見出しから本体の終わりまでをまとめて改ページを避ける（Firefox は break-after: avoid に
+     対応していないため、対応表で Firefox も対応している break-inside を使う。Firefox・Safari での効き目は未確認）。
+     ただし本体が1ページに収まらない図は、Chrome でも丸ごと次のページへ送ってから切るため、前のページの下が大きく空く
+     （A6 や文字を大きくした印刷。docs/status.md）。背の高い手順図はまとめると大きな空白が出るので、
+     手順ごとに避け（FigureSteps.astro）、見出しと導入文は break-after で最初の手順につなげる（Chromium で効く）。
+     導入文と注記の項目は途中で切らない（導入文を切れるままにすると、Chrome は見出しと1行目だけをページ末尾に残すことがある）。
+     本体が1ページに収まらないときは、表はまとまりと行ごと（FigureQuickTable.astro）に切る */
   @media print {
     h2, .editorial-figure__lead { break-after: avoid; }
+    .editorial-figure--criteria .editorial-figure__main, .editorial-figure--table .editorial-figure__main,
     .editorial-figure__lead, .editorial-figure__frame, .editorial-figure__notes > div { break-inside: avoid; }
   }
 </style>
