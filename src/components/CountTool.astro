@@ -1,0 +1,207 @@
+---
+/**
+ * 項目の該当数で区分を判定する計算ツールの画面（ADR-0020。最初は J-CHS 2020）。
+ * 項目・区分・出典は公開済みの基準ページのデータから受け取る（基準の値をここに書かない）。判定は src/lib/tool-assess.ts。
+ * 入力はブラウザの中だけで扱う：保存しない・送信しない・URL に載せない。
+ * JavaScript がなくても、項目の条件・区分・出典は読める（結果の表示だけが動かない）。
+ * 見た目：読むページと用途が違うので、角の丸い札と丸い選択肢にする。選んだ状態は色だけでなく、印（✓）と枠の太さでも示す。
+ */
+import ReferenceCitations from './ReferenceCitations.astro';
+import type { ToolRule } from '../../pipeline/tools/publication';
+
+interface Props {
+  rule: ToolRule;
+  /** 転記用テキストの題と末尾の行 */
+  title: string;
+  footer: string[];
+  sourceNumber: (key: string) => number | undefined;
+}
+const { rule, title, footer, sourceNumber } = Astro.props;
+const total = rule.items.length;
+const OPTIONS = [['met', '該当'], ['not-met', '非該当'], ['unassessed', '未評価']] as const;
+---
+<div class="ctool" data-count-tool data-bands={JSON.stringify(rule.bands)} data-title={title} data-footer={JSON.stringify(footer)}>
+  <form class="ctool__form" autocomplete="off" aria-label="評価項目">
+    <ol class="plain-list ctool__items">
+      {rule.items.map((item, i) => (
+        <li>
+          <fieldset class="ctool__item" data-item data-label={item.label}>
+            <legend class="ctool__legend"><span class="ctool__no num" aria-hidden="true">{i + 1}</span><span class="ctool__label">{item.label}</span></legend>
+            {item.lines.map((line) => <p class="ctool__criterion">{line.text}<ReferenceCitations citations={line.citations} sourceNumber={sourceNumber} /></p>)}
+            <div class="ctool__options">
+              {OPTIONS.map(([value, label]) => (
+                <label class:list={['ctool__option', `ctool__option--${value}`]}>
+                  <input type="radio" name={`item-${i}`} value={value} checked={value === 'unassessed'} />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </li>
+      ))}
+    </ol>
+    <p class="ctool__actions"><button class="button button--ghost ctool__reset" type="reset">入力を消す</button></p>
+    {/* 狭い画面：結果は項目の下にあるので、選んでいるあいだは画面の下端に該当数と区分を出す（結果の欄へ移れる） */}
+    <p class="ctool__bar" data-out="bar" hidden><span class="ctool__bar-text" data-out="bar-text"></span><a class="arrow-link ctool__bar-link" href="#ctool-result">結果を見る</a></p>
+  </form>
+
+  <section class="ctool__result" id="ctool-result" aria-labelledby="ctool-result-title">
+    <h2 id="ctool-result-title" class="ctool__result-title">結果</h2>
+    <p class="ctool__count" aria-hidden="true"><span class="ctool__count-no num" data-out="count">–</span><span class="ctool__count-of">/ {total} 項目に該当</span></p>
+    <p class="ctool__dots" aria-hidden="true">{rule.items.map(() => <span class="ctool__dot" data-dot data-state="unassessed"></span>)}</p>
+    {/* 見た目は区分の名前を大きく、その下に補足。読み上げは一文にまとめて知らせる */}
+    <p class="ctool__verdict" aria-hidden="true"><span class="ctool__verdict-label" data-out="verdict">結果の表示には JavaScript が必要です。項目の条件と区分は、このページでそのまま読めます。</span><span class="ctool__verdict-sub" data-out="verdict-sub"></span></p>
+    <p class="visually-hidden" role="status" data-out="summary"></p>
+    {/* 区分の一覧。JavaScript がなくても区分の一覧として読める */}
+    <ol class="plain-list ctool__bands" aria-label="該当数と区分">
+      {rule.results.map((r, i) => (
+        <li class="ctool__band" data-band={i}>
+          <span class="ctool__band-label">{r.label}</span>
+          <span class="ctool__band-range">{r.text}<ReferenceCitations citations={r.citations} sourceNumber={sourceNumber} /></span>
+        </li>
+      ))}
+    </ol>
+    <dl class="ctool__detail" data-out="detail" hidden>
+      <div><dt>該当</dt><dd data-out="met-list"></dd></div>
+      <div><dt>非該当</dt><dd data-out="notmet-list"></dd></div>
+      <div><dt>未評価</dt><dd data-out="pending-list"></dd></div>
+    </dl>
+    <div class="ctool__copy" data-out="copy" hidden>
+      <label class="ctool__copy-label" for="ctool-transcript">転記用テキスト</label>
+      <textarea id="ctool-transcript" class="ctool__transcript" data-out="transcript" readonly rows={8}></textarea>
+      <p class="ctool__copy-actions"><button class="button" type="button" data-copy>コピー</button><span class="ctool__copied" role="status" data-out="copied"></span></p>
+    </div>
+    <p class="ctool__privacy">入力した内容は保存も送信もされません。</p>
+  </section>
+</div>
+
+<script>
+  import { assess, summaryLine, transcript, type Answer, type Band } from '../lib/tool-assess';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-count-tool]')) {
+    const bands = JSON.parse(root.dataset.bands!) as Band[];
+    const footer = JSON.parse(root.dataset.footer!) as string[];
+    const form = root.querySelector('form')!;
+    const items = [...root.querySelectorAll<HTMLElement>('[data-item]')];
+    const labels = items.map((el) => el.dataset.label!);
+    const out = (name: string) => root.querySelector<HTMLElement>(`[data-out="${name}"]`)!;
+    const dots = [...root.querySelectorAll<HTMLElement>('[data-dot]')];
+    const bandEls = [...root.querySelectorAll<HTMLElement>('[data-band]')];
+    // 最初の文は JavaScript が動かないとき用。動いたら、選ぶ前の案内に替える
+    const idle = '項目を選ぶと、ここに結果が出ます。';
+
+    const update = () => {
+      const answers = items.map((el) => (el.querySelector<HTMLInputElement>('input:checked')?.value ?? 'unassessed') as Answer);
+      const a = assess(bands, answers);
+      const started = a.unassessed < answers.length;
+      root.classList.toggle('is-started', started);
+      out('count').textContent = started ? String(a.met) : '–';
+      dots.forEach((d, i) => { d.dataset.state = answers[i]!; });
+      out('summary').textContent = started ? summaryLine(a, answers.length) : '';
+      out('verdict').textContent = !started ? idle : a.band ? a.band.label : '判定保留';
+      out('verdict-sub').textContent = !started || a.unassessed === 0 ? ''
+        : a.band ? `未評価が ${a.unassessed} 項目ありますが、区分は変わりません。`
+        : `未評価が ${a.unassessed} 項目あります。${a.candidates.map((b) => b.label).join('または')}のどちらかです。`;
+      bandEls.forEach((el, i) => {
+        const hit = started && a.candidates.includes(bands[i]!);
+        el.dataset.state = !hit ? 'off' : a.band ? 'on' : 'maybe';
+      });
+      const names = (kind: Answer) => labels.filter((_, i) => answers[i] === kind).join('、') || 'なし';
+      out('met-list').textContent = names('met');
+      out('notmet-list').textContent = names('not-met');
+      out('pending-list').textContent = names('unassessed');
+      out('bar').hidden = !started;
+      out('bar-text').textContent = started ? `該当 ${a.met} / ${answers.length}・${a.band ? a.band.label : '判定保留'}` : '';
+      out('detail').hidden = !started;
+      out('copy').hidden = !started;
+      (out('transcript') as HTMLTextAreaElement).value = started ? transcript({ title: root.dataset.title!, labels, answers, bands, footer }) : '';
+      out('copied').textContent = '';
+    };
+
+    form.addEventListener('change', update);
+    // 入力を消す：ブラウザが選択を戻した後に、結果も戻す
+    form.addEventListener('reset', () => setTimeout(update));
+    root.querySelector('[data-copy]')!.addEventListener('click', async () => {
+      const area = out('transcript') as HTMLTextAreaElement;
+      try { await navigator.clipboard.writeText(area.value); out('copied').textContent = 'コピーしました'; }
+      catch { area.focus(); area.select(); out('copied').textContent = '選択しました。コピーしてください'; }
+    });
+    // 再読み込みでブラウザが前の選択を戻すことがあるので、最初に一度そろえる
+    update();
+  }
+</script>
+
+<style>
+  .ctool { --tool: var(--indigo); --tool-radius: 0.75rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+  @media (min-width: 64rem) {
+    .ctool { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--space-6); }
+    .ctool__result { position: sticky; top: var(--space-4); }
+  }
+  .ctool__items { display: grid; gap: var(--space-3); }
+  .ctool__item { margin: 0; min-width: 0; padding: var(--space-4); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--tool-radius); }
+  .ctool__legend { display: flex; align-items: center; gap: var(--space-2); padding: 0; float: left; width: 100%; font-size: var(--fs-md); font-weight: var(--fw-semibold); line-height: 1.4; }
+  .ctool__no { flex: none; display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--tool); color: var(--paper-raised); font-family: var(--font-serif); font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+  .ctool__criterion { clear: both; margin: 0; padding-top: var(--space-2); color: var(--ink-2); line-height: 1.7; word-break: auto-phrase; }
+  /* 選択肢：3つを同じ幅で並べる。入力そのものは見えなくして、札全体を押せるようにする（キーボードの輪郭は札に出す） */
+  .ctool__options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
+  .ctool__option { position: relative; display: flex; }
+  .ctool__option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .ctool__option span { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.3em; min-height: 48px; padding: var(--space-1) var(--space-2); border: 1px solid var(--rule-strong); border-radius: 999px; background: var(--paper); color: var(--ink); font-weight: var(--fw-medium); line-height: 1.3; text-align: center; transition: background .12s ease, border-color .12s ease; }
+  .ctool__option input:hover + span { background: var(--paper-sunk); }
+  .ctool__option input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .ctool__option input:checked + span { border-width: 2px; }
+  .ctool__option input:checked + span::before { content: '✓'; content: '✓' / ''; }
+  .ctool__option--met input:checked + span { background: var(--tint-terracotta); border-color: var(--terracotta); }
+  .ctool__option--not-met input:checked + span { background: var(--tint-sage); border-color: var(--sage); }
+  /* 未評価（最初の状態）は、選んだものと見分けられるよう破線と補助文字の色にする */
+  .ctool__option--unassessed span { border-style: dashed; color: var(--ink-2); }
+  .ctool__option--unassessed input:checked + span { background: var(--paper-sunk); border-style: dashed; }
+  @media (prefers-reduced-motion: reduce) { .ctool__option span { transition: none; } }
+  .ctool__actions { margin: var(--space-3) 0 0; }
+  .ctool__bar { position: sticky; bottom: var(--space-2); z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin: var(--space-3) 0 0; padding: var(--space-1) var(--space-4); background: var(--tool); color: var(--paper-raised); border-radius: 999px; box-shadow: 0 2px 10px rgb(0 0 0 / 0.18); font-weight: var(--fw-medium); }
+  .ctool__bar[hidden] { display: none; }
+  .ctool__bar-link, .ctool__bar-link:visited, .ctool__bar-link:hover { color: inherit; flex: none; }
+  /* 帯の下に隠れないよう、キーボードで移った項目は帯の高さだけ上に出す */
+  .ctool__item { scroll-margin-bottom: 5rem; }
+  @media (min-width: 64rem) { .ctool__bar { display: none; } }
+  .ctool__result { scroll-margin-top: var(--space-4); }
+
+  .ctool__result { padding: var(--space-5); background: var(--paper-raised); border: 1px solid var(--rule); border-top: 4px solid var(--tool); border-radius: var(--tool-radius); }
+  .ctool__result-title { margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-medium); letter-spacing: 0.08em; color: var(--tool); }
+  .ctool__count { display: flex; align-items: baseline; gap: var(--space-2); margin: var(--space-2) 0 0; }
+  .ctool__count-no { font-family: var(--font-serif); font-size: 3.5rem; font-weight: var(--fw-medium); line-height: 1; min-width: 1ch; text-align: center; }
+  .ctool__count-of { color: var(--ink-2); }
+  .ctool__dots { display: flex; gap: var(--space-2); margin: var(--space-3) 0 0; }
+  .ctool__dot { width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 2px dashed var(--ink-3); transition: background .12s ease; }
+  .ctool__dot[data-state='met'] { border: 2px solid var(--terracotta); background: var(--terracotta); }
+  .ctool__dot[data-state='not-met'] { border: 2px solid var(--sage); }
+  @media (prefers-reduced-motion: reduce) { .ctool__dot { transition: none; } }
+  .ctool__verdict { display: grid; gap: var(--space-1); margin: var(--space-4) 0 0; }
+  .ctool__verdict-label { font-family: var(--font-serif); font-size: var(--fs-xl); font-weight: var(--fw-semibold); line-height: 1.4; word-break: auto-phrase; }
+  .ctool__verdict-sub { font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.6; }
+  .ctool__verdict-sub:empty { display: none; }
+  .ctool:not(.is-started) .ctool__verdict-label { font-family: var(--font-sans); font-size: var(--fs-base); font-weight: var(--fw-regular); color: var(--ink-2); }
+  .ctool__bands { display: flex; gap: var(--space-1); margin-top: var(--space-4); }
+  .ctool__band { flex: 1 1 0; min-width: 0; display: grid; align-content: center; gap: 0; padding: var(--space-2); border: 1px solid var(--rule); border-radius: var(--space-2); background: var(--paper); font-size: var(--fs-xs); line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
+  @media (max-width: 29.99rem) {
+    .ctool__bands { flex-direction: column; }
+    .ctool__band { display: flex; justify-content: space-between; gap: var(--space-2); text-align: left; padding: var(--space-2) var(--space-3); }
+  }
+  .ctool__band-label { font-weight: var(--fw-medium); }
+  .ctool__band-range { color: var(--ink-2); }
+  /* 決まった区分は塗り、保留の候補は太い破線（色だけに頼らない） */
+  .ctool__band[data-state='on'] { background: var(--tool); border-color: var(--tool); color: var(--paper-raised); }
+  .ctool__band[data-state='on'] .ctool__band-range, .ctool__band[data-state='on'] :global(.cite) { color: inherit; }
+  .ctool__band[data-state='maybe'] { border: 2px dashed var(--tool); }
+  .ctool__detail { display: grid; gap: var(--space-1); margin: var(--space-4) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--rule); font-size: var(--fs-sm); }
+  .ctool__detail[hidden], .ctool__copy[hidden] { display: none; }
+  .ctool__detail > div { display: grid; grid-template-columns: 4em minmax(0, 1fr); gap: var(--space-2); }
+  .ctool__detail dt { color: var(--ink-2); font-weight: var(--fw-medium); }
+  .ctool__detail dd { margin: 0; word-break: auto-phrase; }
+  .ctool__copy { margin-top: var(--space-4); }
+  .ctool__copy-label { display: block; margin-bottom: var(--space-1); font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+  .ctool__transcript { display: block; width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--rule); border-radius: var(--space-2); background: var(--paper); color: var(--ink); font: inherit; font-size: var(--fs-sm); line-height: 1.6; resize: vertical; }
+  .ctool__copy-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: var(--space-2) 0 0; }
+  .ctool__copied { font-size: var(--fs-sm); color: var(--ink-2); }
+  .ctool__privacy { margin: var(--space-4) 0 0; font-size: var(--fs-xs); color: var(--ink-2); }
+</style>
