@@ -1,7 +1,7 @@
 import type { EditorialArticle } from '../../pipeline/editorial-publication';
 import { emphasisParts, figureFor } from './editorial-figures';
 
-// トップの「診療・研究に役立つツール」（図解・早見表・基準の比較・計算ツールへの入口）。
+// トップの「臨床で使えるツール」（図解・早見表・基準の比較・計算ツールへの入口）。
 // 行き先は、このチャネルに公開されているページだけ（未公開・未実装のものは出さない）。
 // 基準の値や判定条件はここに書かない：プレビューの語は、公開済みのページの図表から名前だけを取る。
 // 計算・評価ツール（Issue #106・ADR-0020）は、公開の指示があるものを src/lib/tool-pages.ts から受け取り、目録の後ろに並べる。

@@ -1,10 +1,10 @@
 ---
 /**
  * トップ（docs/design/home-ia-20261203.md）。全ページの目録ではなく、知識体系への入口と、いまの研究動向を見渡す場所。
- * 公開されている量で並びと中身が変わる（存在しない記事・順位・実績・リンク先は作らない）：
- *   公開0件   ：題と説明・読者別の入口 → 基本概念・基準を引く → 研究ページで読めること → 読みもの（予告1行）→ 編集方針
- *   一部公開  ：題と横断検索・読者別の入口 → 基本概念・基準を引く → 公開中の基本概念・基準 → 最新研究 → テーマから探す → 読みもの → 編集方針
- *   多数公開  ：同じ並び。各節は上限件数と「すべて（n件）」への導線で長さを保ち、詳しい分類は一覧・テーマへ委ねる
+ * 公開されている量で並びと中身が変わる（存在しない記事・順位・実績・リンク先は作らない）。並びは「引く → 使う → 読む」（2026-12-17 本人の指示）：
+ *   題と説明・横断検索・読者別の入口 → 基本概念・基準を引く（主な基準・評価法の近道）→ 公開中の基本概念・基準 → 臨床で使えるツール
+ *   → 最新研究（公開0件のあいだは研究ページの構成を短く）→ 解説 → 読みもの（一般向け。記事があるときだけ）→ 論説 → テーマから探す → 編集方針
+ *   各節は上限件数と「すべて（n件）」への導線で長さを保ち、詳しい分類は一覧・テーマへ委ねる
  * 役割の分担（2026-12-11 本人の要望）：「基本概念・基準を引く」は辞書（領域名に代表的な基準・評価法名を添える）。
  * 「テーマから探す」は研究・読みものの束で、研究か読みもののあるテーマだけを出す（読めるもののない索引で辞書と重ねない）。
  * リンクは、このチャネルに版があるページだけ（public は人の承認済みだけ）。
@@ -21,7 +21,8 @@ import { activeClusters, clusterPages, plannedClusters } from '../lib/reference'
 import { publishedIssues } from '../lib/issues';
 import { latestPublishedIssue } from '../../pipeline/issues';
 import { CONCEPT_SHORTCUTS } from '../../pipeline/reference/catalog';
-import { buildTopicIndex, lastPublished, latestEvidence, pickFeaturedReference } from '../lib/home';
+import { buildTopicIndex, criteriaShortcuts, lastPublished, latestEvidence, pickFeaturedReference, pickHomeArticles } from '../lib/home';
+import { figureFor } from '../lib/editorial-figures';
 import { referenceEntries, searchCounts } from '../lib/site-data';
 import { editorialForPath, editorialPages } from '../lib/editorial';
 import { isSearchable, KIND_LABEL } from '../lib/site-search';
@@ -36,7 +37,8 @@ import { PERSPECTIVE_PLANS } from '../../pipeline/perspective/plan';
 const total = evidenceList().length;
 // 出版日の新しい順（スナップショットも同じ順だが、ここでも並べて見出しと一致させる。「加わった日」はデータにないため使わない）
 // 掲載日があれば「新しく掲載した研究」、なければ出版日順（site-definition.md §4）
-const latest = latestEvidence(evidenceList(), 5);
+// トップに出すのは4件まで（研究の一覧で絞り込める。2026-12-17 本人の指示「最新の3〜4件」）
+const latest = latestEvidence(evidenceList(), 4);
 const articles = articleList();
 const [feature, ...more] = articles;
 const topics = topicList();
@@ -69,7 +71,7 @@ const concepts: ConceptEntry[] = active.flatMap((c) => [
 // 目次のまだない領域は、引ける領域の札と分けて名前だけを控えめに並べる（リンクにしない：たどった先に読めるものがないため。
 // 札の形にしない：「準備中」の箱を並べない（site-definition.md §5）。基準・評価法の名前や制作の予定も添えない。2026-12-12 本人の要望で再設計）
 const plannedConcepts = plannedClusters().map((c) => ({ id: c.id, name: c.name }));
-// 診療・研究に役立つツール：公開されているページのある図解・早見表・比較だけ（未公開・未実装のものは出さない）。
+// 臨床で使えるツール：公開されているページのある図解・早見表・比較だけ（未公開・未実装のものは出さない）。
 // プレビューは公開済みの解説の図表から作る（試作版など解説のないチャネルではプレビューなし）
 const publishedPaths = new Set(entries.filter((e) => e.asset).map((e) => e.path));
 // 計算ツール（ADR-0020）は、公開の指示があるものだけが toolPages() に入る
@@ -85,6 +87,14 @@ const toolsCalculatorsPending = calculatorsPending(toolPublished, toolCatalog);
 const topicRows = rows.filter((r) => r.topic.evidence_ids.length + r.topic.article_ids.length > 0);
 // 月号は公開済みの号があるときだけ案内する（フッターと同じ条件）
 const latestIssue = latestPublishedIssue(publishedIssues());
+// 主な基準・評価法：公開されている基準・評価法のページへの近道（領域の札とは別の列。src/lib/home.ts の CRITERIA_SHORTCUTS）
+const pagePublished = (path: string) => Boolean(editorialForPath(path)) || entries.some((e) => e.asset && e.path === path);
+const shortcuts = criteriaShortcuts(pagePublished);
+// 解説：基本概念・基準のページを除いた解説から、領域が重ならないように5本。先頭は特集の位置に置き、図表があればその題を添える
+const homeArticles = pickHomeArticles(editorialPages, 5);
+const articleCount = editorialPages.length;
+const [leadArticle, ...moreArticles] = homeArticles;
+const leadFigure = leadArticle ? figureFor(leadArticle.article)?.title ?? null : null;
 // 検索できるものを種類ごとに示す（0件の種類は書かない）
 const nf = (n: number) => n.toLocaleString('ja-JP');
 const scopeKinds = ([['reference', counts.reference, 'ページ'], ['evidence', counts.evidence, '件'], ['learn', counts.learn, '本'], ['topic', counts.topic, '件']] as const).filter(([, n]) => n > 0);
@@ -98,7 +108,10 @@ const plannedPerspectives = isPreview ? PERSPECTIVE_PLANS.filter((x) => !perspec
 // 研究ページの骨格（/evidence/[id] の節の順と同じ）。公開0件のあいだだけ「何が読めるか」を示す
 // 研究ページの冒頭に置く「30秒サマリー」（現場への一言と職種のタグ。src/components/EvidenceBrief.astro）。
 // 一言の入力（取込・作業台）はまだないので、すべての研究にあるとは書かない（用意できた研究だけ）
-const anatomy = [
+// 2026-12-17：公開後は研究そのものを主役にするため、公開0件のあいだも短くする（1行1項目。説明の枠と「重点」の札は置かない）
+const anatomy: { label: string; note?: string; body: string }[] = [
+  // 30秒サマリーは一言の入力がまだないため、すべての研究にあるとは書かない（狭い画面で説明を省いても残るよう、名前に添える）
+  { label: '30秒サマリー', note: '（用意できた研究）', body: '現場への一言と関係する職種' },
   { label: '研究の骨格', body: '問い・研究デザイン・対象集団・比較対照・追跡期間' },
   { label: '主要な結果', body: '効果量と信頼区間を、原典の表・本文の位置とともに' },
   { label: '高齢者への適用可能性', body: '年齢分布・フレイル・ADL・認知機能・併存疾患の扱い' },
@@ -112,18 +125,6 @@ const anatomy = [
       <div class="hero__text">
         <h1 id="h-hero" class="hero__title">ひらかれた<wbr />老年医学へ。</h1>
         <p class="hero__lead"><span>基本概念や診断・評価基準から、世界の最新研究まで。</span><span>専門や職種を越えて、老年医学の知識を届けます。</span></p>
-        {/* 読者別の入口（2026-12-12 本人の要望で再設計）。主な読者は医療・介護職：二つの行き先（このページの節）を札や枠に入れず、柱の色の線と矢印で並べる。
-            ヘッダーと同じ行き先（/reference/・/evidence/）は重ねない。一般向けは独立したサイトを検討中のため、リンクを置かず「準備中」とだけ示す（読みもののページ・URL は残す） */}
-        <div class="audience">
-          <nav aria-labelledby="audience-pro">
-            <p class="kicker kicker--pro audience__who" id="audience-pro">医療・介護職の方へ</p>
-            <ul class="plain-list audience__routes">
-              <li><a class="audience__route audience__route--reference" href="#concepts">基本概念・基準を引く</a></li>
-              <li><a class="audience__route audience__route--evidence" href="#latest">最新研究を読む</a></li>
-            </ul>
-          </nav>
-          <p class="audience__public">ご本人・ご家族の方へ<span class="visually-hidden">、</span><span class="status audience__soon">準備中</span></p>
-        </div>
         {searchable && (
           <form class="hero-search" action="/search/" method="get" role="search" aria-label="サイト内検索">
             <label for="hero-q" class="hero-search__label">キーワード・識別子で探す</label>
@@ -134,6 +135,20 @@ const anatomy = [
             <p class="hero-search__scope" id="hero-q-scope">検索できるもの：{scope}</p>
           </form>
         )}
+        {/* 読者別の入口（2026-12-12 本人の要望で再設計）。主な読者は医療・介護職：二つの行き先（このページの節）を札や枠に入れず、柱の色の線と矢印で並べる。
+            2026-12-17：行き先にツールの節を加え（引く・使う・読む）、横断検索を説明の直後に上げた（狭い画面でも最初の画面で検索できる）。
+            ヘッダーと同じ行き先（/reference/・/evidence/）は重ねない。一般向けは独立したサイトを検討中のため、リンクを置かず「準備中」とだけ示す（読みもののページ・URL は残す） */}
+        <div class="audience">
+          <nav aria-labelledby="audience-pro">
+            <p class="kicker kicker--pro audience__who" id="audience-pro">医療・介護職の方へ</p>
+            <ul class:list={['plain-list', 'audience__routes', { 'audience__routes--three': tools.length > 0 }]}>
+              <li><a class="audience__route audience__route--reference" href="#concepts">基本概念・基準を引く</a></li>
+              {tools.length > 0 && <li><a class="audience__route audience__route--tools" href="#tools">臨床で使えるツール</a></li>}
+              <li><a class="audience__route audience__route--evidence" href="#latest">最新研究を読む</a></li>
+            </ul>
+          </nav>
+          <p class="audience__public">ご本人・ご家族の方へ<span class="visually-hidden">、</span><span class="status audience__soon">準備中</span></p>
+        </div>
       </div>
       <div class="hero__art"><HeroScene /></div>
     </div>
@@ -149,35 +164,30 @@ const anatomy = [
         <p class="home-concepts__sub">定義・診断基準・評価法のリファレンス</p>
       </div>
       {!anyConceptPublished && <p class="home-concepts__note">本文は監修中です。いまは各領域の目次をご覧いただけます。</p>}
-      {editorialPages.length > 0 && <p class="home-concepts__note"><a class="arrow-link" href="/articles/">解説一覧（{editorialPages.length}本）</a></p>}
+      {/* 主な基準・評価法（2026-12-17）：よく使う基準・評価法のページへ、領域のページを経ずに移る。領域の札の中にリンクを詰めず、見出しの直下に小さな挿絵リンクで1列に並べる */}
+      {shortcuts.length > 0 && (
+        <div class="home-concepts__shortcuts">
+          <p class="home-concepts__shortcuts-title" id="concepts-shortcuts">主な基準・評価法</p>
+          <ul class="plain-list home-concepts__shortcut-list" aria-labelledby="concepts-shortcuts">
+            {shortcuts.map((s) => <li><a class="glyph-link glyph-link--sm" href={s.path}><ThemeGlyph name={s.cluster} /><span>{s.name}</span></a></li>)}
+          </ul>
+        </div>
+      )}
       {/* 格子（.index-grid）：列の幅・間隔・行の高さをそろえ、図像・名前・基準の名前の位置を縦にそろえる。
           名前・基準の名前・状態は縦に並べて見せる。読み上げでは続けて一語に聞こえないよう、見えない「、」で区切る */}
       <ul class="plain-list index-grid home-concepts__list">
         {concepts.map((c) => <li><a class="glyph-link" href={c.href}><ThemeGlyph name={c.glyph} /><span class="home-concepts__text"><span class="home-concepts__name">{c.name}</span>{c.labels.length > 0 && <><span class="visually-hidden">、</span><span class="home-concepts__labels">{c.labels.join('・')}</span></>}{c.state && <><span class="visually-hidden">、</span><span class="home-concepts__state">{c.state}</span></>}</span></a></li>)}
       </ul>
+      {/* 目次を準備中の領域は、引ける札より目立たないよう、補助文字の色で1つの段落のように続けて並べる（2026-12-17。以前は札の列にそろえて1行1領域） */}
       {plannedConcepts.length > 0 && (
         <div class="home-concepts__planned">
           <p class="home-concepts__planned-title" id="concepts-planned">目次を準備中の領域</p>
-          <ul class="plain-list index-grid home-concepts__planned-list" aria-labelledby="concepts-planned">
+          <ul class="plain-list home-concepts__planned-list" aria-labelledby="concepts-planned">
             {plannedConcepts.map((c) => <li>{c.name}</li>)}
           </ul>
         </div>
       )}
     </nav>
-  )}
-
-  {/* 繰り返し使う図解・早見表・基準の比較・計算ツールへの入口（2026-12-17 本人の要望）。位置は「基本概念・基準を引く」の直後。
-      計算・評価ツール（Issue #106）は公開できたものからカードに加える。それまでは、リンクにしない1行だけ */}
-  {tools.length > 0 && (
-    <section class="wrap home-tools" id="tools" aria-labelledby="h-tools">
-      <div class="section-head section-head--reference">
-        <h2 id="h-tools">診療・研究に役立つツール</h2>
-        <p class="home-tools__sub">{calculators.length > 0 ? '計算ツールと、診断基準の図解・早見表・比較' : '診断基準の図解・早見表・基準の比較'}</p>
-        {calculators.length > 0 && <a class="section-head__more" href="/tools/">ツールの一覧</a>}
-      </div>
-      <ToolCards tools={tools} />
-      {toolsCalculatorsPending && <p class="home-tools__pending">計算・評価ツール<span class="visually-hidden">、</span><span class="status home-tools__soon">準備中</span></p>}
-    </section>
   )}
 
   {featured.length > 0 && (
@@ -203,6 +213,20 @@ const anatomy = [
     </section>
   )}
 
+  {/* 繰り返し使う図解・早見表・基準の比較・計算ツールへの入口（2026-12-17 本人の要望）。位置は「基本概念・基準を引く」の直後。
+      計算・評価ツール（Issue #106）は公開できたものからカードに加える。それまでは、リンクにしない1行だけ */}
+  {tools.length > 0 && (
+    <section class="wrap home-tools" id="tools" aria-labelledby="h-tools">
+      <div class="section-head section-head--reference">
+        <h2 id="h-tools">臨床で使えるツール</h2>
+        <p class="home-tools__sub">{calculators.length > 0 ? '計算ツールと、診断基準の図解・早見表・比較' : '診断基準の図解・早見表・基準の比較'}</p>
+        {calculators.length > 0 && <a class="section-head__more" href="/tools/">ツールの一覧</a>}
+      </div>
+      <ToolCards tools={tools} />
+      {toolsCalculatorsPending && <p class="home-tools__pending">計算・評価ツール<span class="visually-hidden">、</span><span class="status home-tools__soon">準備中</span></p>}
+    </section>
+  )}
+
   <section class="home-ev" id="latest" aria-labelledby="h-evidence">
     <div class="wrap home-ev__inner">
       <header class="home-ev__head">
@@ -218,17 +242,16 @@ const anatomy = [
       {total > 0 ? (
         <div class="home-ev__list">
           <h3 class="home-ev__sub">{latest.by === 'listed' ? '新しく掲載した研究' : '出版日の新しい研究'}</h3>
-          <ol class="plain-list">{latest.items.map((e) => <EvidenceRow e={e} topicNames={topicNames} listed={latest.by === 'listed'} />)}</ol>
+          <ol class="plain-list">{latest.items.map((e) => <EvidenceRow e={e} topicNames={topicNames} listed={latest.by === 'listed'} withBrief />)}</ol>
         </div>
       ) : (
         <div class="home-ev__anatomy">
           <h3 class="home-ev__sub">研究ページで読めること</h3>
-          <p class="anatomy__brief"><span class="anatomy__brief-label">30秒サマリー</span><span class="anatomy__brief-body">用意できた研究では冒頭に、現場への一言（2〜3行）と関係する職種（医師・看護・薬剤・リハ・介護）を示します。</span></p>
           <ol class="plain-list anatomy">
             {anatomy.map((a, i) => (
-              <li class:list={['anatomy__item', { 'anatomy__item--key': i === 2 }]}>
+              <li class="anatomy__item">
                 <span class="anatomy__no num" aria-hidden="true">{i + 1}</span>
-                <span class="anatomy__label">{a.label}{i === 2 && <span class="anatomy__badge">このサイトの重点</span>}</span>
+                <span class="anatomy__label">{a.label}{a.note && <span class="anatomy__note">{a.note}</span>}</span>
                 <span class="anatomy__body">{a.body}</span>
               </li>
             ))}
@@ -237,6 +260,56 @@ const anatomy = [
       )}
     </div>
   </section>
+
+  {/* 解説（医療・介護職向けの読みもの。2026-12-17）：基本概念・基準のページを除いた解説を、領域が重ならないように5本。
+      先頭は特集の位置に大きく置き（図表があればその題を添える）、残りは題の一覧。分類は解説一覧へ委ねる */}
+  {leadArticle && (
+    <section class="wrap home-reads" id="articles" aria-labelledby="h-reads">
+      <div class="section-head section-head--public">
+        <h2 id="h-reads">解説</h2>
+        <p class="home-reads__sub">医療・介護職向けの読みもの</p>
+        <a class="section-head__more" href="/articles/">解説一覧・{nf(articleCount)}本</a>
+      </div>
+      <div class="home-reads__body">
+        <article class="home-reads__lead">
+          <p class="home-reads__meta">{leadArticle.article.theme_ja}・{leadArticle.article.kind}</p>
+          <h3 class="home-reads__title"><a href={leadArticle.path}>{leadArticle.article.title}</a></h3>
+          {leadFigure && <p class="home-reads__figure"><span class="home-reads__figure-type">図表</span><span class="visually-hidden">：</span>{leadFigure}</p>}
+        </article>
+        {moreArticles.length > 0 && (
+          <ul class="plain-list home-reads__list">
+            {moreArticles.map((p) => (
+              <li>
+                <p class="home-reads__meta">{p.article.theme_ja}・{p.article.kind}</p>
+                <a class="home-reads__item" href={p.path}>{p.article.title}</a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  )}
+
+  {/* 一般向けの読みもの：記事があるときだけ（ないあいだは、ヒーローの「ご本人・ご家族の方へ　準備中」の1行だけにし、空の節を重ねない。2026-12-17） */}
+  {feature && <section class="wrap home-learn" id="learn" aria-labelledby="h-learn">
+    <div class="home-learn__head">
+      <p class="kicker kicker--public">ご本人・ご家族・介護に関わる方へ</p>
+      <h2 id="h-learn">読みもの</h2>
+    </div>
+    <div class="home-learn__body">
+        <article class="feature">
+          <h3 class="feature__title"><a href={`/learn/${feature.slug}/`}>{feature.title}</a></h3>
+          {feature.dek && <p class="feature__dek">{feature.dek}</p>}
+          {isPreview && <Status status={feature.editorial_status} />}
+        </article>
+        {more.length > 0 && (
+          <ul class="plain-list more">
+            {more.slice(0, 4).map((a) => <li><a href={`/learn/${a.slug}/`}>{a.title}</a>{isPreview && <Status status={a.editorial_status} />}</li>)}
+          </ul>
+        )}
+        {articles.length > 5 && <p class="home-learn__all"><a class="arrow-link" href="/learn/">読みものをすべて見る（{nf(articles.length)}本）</a></p>}
+    </div>
+  </section>}
 
   {showPerspectives && <section class="wrap home-persp" aria-labelledby="h-perspective">
     <div class="section-head">
@@ -255,28 +328,6 @@ const anatomy = [
   </section>}
 
   <TopicIndex rows={topicRows} />
-
-  <section class:list={['wrap', 'home-learn', { 'home-learn--empty': !feature }]} id="learn" aria-labelledby="h-learn">
-    <div class="home-learn__head">
-      <p class="kicker kicker--public">ご本人・ご家族・介護に関わる方へ</p>
-      <h2 id="h-learn">読みもの</h2>
-    </div>
-    {feature ? (
-      <div class="home-learn__body">
-        <article class="feature">
-          <h3 class="feature__title"><a href={`/learn/${feature.slug}/`}>{feature.title}</a></h3>
-          {feature.dek && <p class="feature__dek">{feature.dek}</p>}
-          {isPreview && <Status status={feature.editorial_status} />}
-        </article>
-        {more.length > 0 && (
-          <ul class="plain-list more">
-            {more.slice(0, 4).map((a) => <li><a href={`/learn/${a.slug}/`}>{a.title}</a>{isPreview && <Status status={a.editorial_status} />}</li>)}
-          </ul>
-        )}
-        {articles.length > 5 && <p class="home-learn__all"><a class="arrow-link" href="/learn/">読みものをすべて見る（{nf(articles.length)}本）</a></p>}
-      </div>
-    ) : <p class="home-learn__empty">高齢期の健康と医療を、研究にもとづいて暮らしの言葉で解説します。公開中の記事はまだありません。</p>}
-  </section>
 
   <section class="wrap home-policy" aria-labelledby="h-policy">
     <div class="home-policy__inner">
@@ -309,10 +360,13 @@ const anatomy = [
   .hero__lead > span { display: inline-block; text-wrap: balance; }
   .hero__lead { margin: 0 0 var(--space-5); max-width: 36rem; font-size: var(--fs-md); line-height: 1.9; color: var(--ink-2); word-break: auto-phrase; }
   /* 読者別の入口：医療・介護職へ二つの行き先。札・枠・丸いボタンを重ねず、柱の色の線（基本概念・基準＝セージ、研究＝藍）と下向きの矢印（このページの節へ移る）で示す */
-  .audience { max-width: 36rem; }
+  .audience { max-width: 40rem; container-type: inline-size; }
   .audience__who { margin-bottom: var(--space-2); }
   /* 二つの行き先は、名前が一行に収まる幅（12rem）がとれるときだけ横に並べ、狭い画面では縦に積む（「基本概念・基準を／引く」と折らない） */
   .audience__routes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0 var(--space-5); }
+  /* 三つの行き先（2026-12-17）：三つが一行に収まる幅（各 11.5rem）がとれるときだけ横に並べ、それより狭いときは縦に積む（2つと1つに分かれた並びにしない） */
+  .audience__routes--three { grid-template-columns: minmax(0, 1fr); }
+  @container (min-width: 37rem) { .audience__routes--three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--space-4); } }
   .audience__route { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 44px; padding: var(--space-2) 0; border-top: 2px solid var(--route); color: var(--ink); font-weight: var(--fw-medium); line-height: 1.45; text-decoration: none; word-break: auto-phrase; }
   .audience__route:visited { color: var(--ink); }
   .audience__route:hover { color: var(--link); }
@@ -321,10 +375,12 @@ const anatomy = [
   @media (prefers-reduced-motion: reduce) { .audience__route::after { transition: none; } }
   .audience__route--reference { --route: var(--sage); }
   .audience__route--evidence { --route: var(--indigo); }
+  .audience__route--tools { --route: var(--sage); }
   /* 一般向けは補助：医療・介護職の入口の直後に、リンクにせず小さな文字と「準備中」の札だけを置く（独立したサイトを検討中。docs/design/site-definition.md） */
   .audience__public { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
   .audience__soon { font-size: var(--fs-xs); font-weight: var(--fw-regular); }
-  .hero-search { max-width: 36rem; margin-top: var(--space-5); }
+  /* 横断検索は説明の直後（2026-12-17）。入口はその下 */
+  .hero-search { max-width: 36rem; margin: 0 0 var(--space-5); }
   .hero-search__label { display: block; font-weight: var(--fw-medium); font-size: var(--fs-sm); margin-bottom: var(--space-2); }
   .hero-search__row { display: flex; gap: var(--space-2); }
   .hero-search__row input { flex: 1; width: 100%; min-width: 0; min-height: 48px; font-size: var(--fs-base); }
@@ -340,10 +396,17 @@ const anatomy = [
   .home-concepts__labels, .home-concepts__state { font-size: var(--fs-xs); font-weight: var(--fw-regular); color: var(--ink-2); letter-spacing: 0.02em; line-height: 1.5; }
   .home-concepts__labels { overflow-wrap: anywhere; }
   /* 目次を準備中の領域：札にせず、同じ列の位置に名前だけを補助文字の色で並べる（リンクではないことが形で分かるように） */
-  .home-concepts__planned { margin-top: var(--space-4); }
-  .home-concepts__planned-title { margin: 0 0 var(--space-1); font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--ink-2); letter-spacing: 0.04em; }
-  .home-concepts__planned-list { row-gap: 0; }
-  .home-concepts__planned-list > li { padding: var(--space-1) 0; font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.6; word-break: auto-phrase; }
+  /* 主な基準・評価法：見出しの直下に、小さな挿絵リンクを折り返して並べる（横に送らない） */
+  .home-concepts__shortcuts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-3); }
+  .home-concepts__shortcuts-title { margin: 0; font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--ink-2); letter-spacing: 0.04em; }
+  .home-concepts__shortcut-list { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .home-concepts__shortcut-list .glyph-link { white-space: nowrap; }
+  /* 目次を準備中の領域：札より目立たないよう、補助文字の色の小さな字で続けて並べる。区切りの斜線は読み上げない */
+  .home-concepts__planned { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); margin-top: var(--space-3); font-size: var(--fs-xs); color: var(--ink-2); line-height: 1.8; }
+  .home-concepts__planned-title { margin: 0; font-weight: var(--fw-medium); letter-spacing: 0.04em; }
+  .home-concepts__planned-list { display: flex; flex-wrap: wrap; }
+  .home-concepts__planned-list > li { word-break: auto-phrase; }
+  .home-concepts__planned-list > li:not(:last-child)::after { content: '／'; content: '／' / ''; margin: 0 0.4em; color: var(--rule-strong); }
   /* 狭い画面：図像を題の横に小さく置く。題は2行（ひらかれた／老年医学へ。） */
   @media (max-width: 47.99rem) {
     .hero { padding: var(--space-4) 0 var(--space-5); }
@@ -358,12 +421,12 @@ const anatomy = [
     .hero__art :global(.scene) { width: 342.86%; max-width: none; margin: -177.14% 0 0 -114.29%; }
     .hero__lead { margin: var(--space-3) 0 var(--space-4); font-size: var(--fs-base); line-height: 1.8; }
     .hero__lead > span { display: inline; }
-    .hero-search { margin-top: var(--space-4); }
+    .hero-search { margin-bottom: var(--space-4); }
   }
   /* 入口から移る節：見出しが画面の上端に貼りつかないよう少し余白をとる */
-  #concepts, #tools, #latest, #learn { scroll-margin-top: var(--space-4); }
+  #concepts, #tools, #latest, #articles, #learn { scroll-margin-top: var(--space-4); }
 
-  /* 診療・研究に役立つツール：見出しは他の節と同じ形。カードは ToolCards.astro。計算ツールの「準備中」はヒーローの一般向けと同じ形（リンクにしない） */
+  /* 臨床で使えるツール：見出しは他の節と同じ形。カードは ToolCards.astro。計算ツールの「準備中」はヒーローの一般向けと同じ形（リンクにしない） */
   .home-tools { margin-top: var(--space-7); }
   .home-tools__sub { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); letter-spacing: 0.02em; }
   .home-tools :global(.tool-cards) { margin-top: var(--space-3); }
@@ -393,15 +456,20 @@ const anatomy = [
   .home-ev__lead { margin: 0; color: var(--ink-2); max-width: 34rem; }
   .home-ev__count, .home-ev__state, .home-ev__issue, .home-ev__feed { margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
   .home-ev__feed a { display: inline-flex; align-items: center; min-height: 44px; }
-  .anatomy__brief { display: grid; gap: var(--space-1); margin: var(--space-3) 0 var(--space-2); padding: var(--space-3) var(--space-4); background: var(--paper-raised); border-left: 3px solid var(--terracotta); border-radius: var(--radius); }
-  .anatomy__brief-label { font-weight: var(--fw-medium); }
-  .anatomy__brief-body { font-size: var(--fs-sm); color: var(--ink-2); }
   .home-ev__sub { font-size: var(--fs-sm); font-weight: var(--fw-medium); letter-spacing: 0.08em; color: var(--ink-2); padding-bottom: var(--space-2); border-bottom: 1px solid var(--rule-strong); }
-  .anatomy__item { display: grid; grid-template-columns: 2rem minmax(0, 1fr); column-gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); }
-  .anatomy__no { grid-row: span 2; font-family: var(--font-serif); font-size: var(--fs-lg); color: var(--indigo); line-height: 1.3; }
-  .anatomy__label { font-weight: var(--fw-medium); }
+  /* 研究ページで読めること（公開0件のあいだだけ）：1行1項目で、番号・名前・説明を横に並べる。
+     狭い画面は名前だけを2列に並べ、説明は省く（中身は「研究の選び方・確認方法」で読める。研究が公開されるまでの案内を長くしない） */
+  .anatomy__item { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); column-gap: var(--space-2); align-items: baseline; padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); }
+  .anatomy__no { font-family: var(--font-serif); font-size: var(--fs-md); color: var(--indigo); line-height: 1.5; }
+  .anatomy__label { font-weight: var(--fw-medium); word-break: auto-phrase; }
   .anatomy__body { font-size: var(--fs-sm); color: var(--ink-2); }
-  .anatomy__badge { margin-left: var(--space-2); font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--terracotta); border: 1px solid currentColor; border-radius: 999px; padding: 0 0.6em; display: inline-block; max-width: calc(100% - var(--space-2)); word-break: auto-phrase; }
+  .anatomy__note { display: block; font-size: var(--fs-xs); font-weight: var(--fw-regular); color: var(--ink-2); }
+  @media (max-width: 39.99rem) {
+    .anatomy { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-4); }
+    .anatomy__label { font-size: var(--fs-sm); }
+    .anatomy__body { display: none; }
+  }
+  @media (min-width: 40rem) { .anatomy__item { grid-template-columns: 1.5rem 11rem minmax(0, 1fr); column-gap: var(--space-3); } }
 
   /* 論説（試作版のみ） */
   .home-persp { margin-top: var(--space-7); }
@@ -410,13 +478,31 @@ const anatomy = [
   .home-persp__format { font-size: var(--fs-xs); color: var(--ink-2); font-weight: var(--fw-medium); }
   .home-persp__pending { color: var(--ink-2); }
 
-  /* 読みもの：記事があるときは淡い灯りの面で特集を1本、ないときは予告の1行だけ（空の大きな箱を置かない） */
+  /* 解説：左に特集の1本（淡い灯りの面。図表があればその題）、右に題の一覧。狭い画面は特集の下に一覧 */
+  .home-reads { margin-top: var(--space-7); }
+  .home-reads__sub { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); letter-spacing: 0.02em; }
+  .home-reads__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4) var(--space-6); margin-top: var(--space-3); }
+  @media (min-width: 48rem) { .home-reads__body { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+  .home-reads__lead { align-self: start; padding: var(--space-5); background: var(--tint-terracotta); border-radius: var(--radius); }
+  .home-reads__meta { margin: 0; font-size: var(--fs-xs); color: var(--ink-2); letter-spacing: 0.04em; }
+  .home-reads__lead .home-reads__meta { color: var(--terracotta); font-weight: var(--fw-medium); }
+  .home-reads__title { margin: var(--space-2) 0 0; font-family: var(--font-serif); font-size: var(--fs-lg); font-weight: var(--fw-medium); line-height: 1.55; word-break: auto-phrase; }
+  .home-reads__title a, .home-reads__item { color: var(--ink); text-decoration: none; }
+  .home-reads__title a:visited, .home-reads__item:visited { color: var(--ink); }
+  .home-reads__title a:hover, .home-reads__item:hover { color: var(--link); }
+  .home-reads__figure { display: flex; flex-wrap: wrap; gap: 0 0.75em; margin: var(--space-4) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--rule); font-size: var(--fs-sm); color: var(--ink-2); }
+  .home-reads__figure-type { font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--terracotta); letter-spacing: 0.04em; }
+  .home-reads__list > li { display: grid; gap: 2px; padding: var(--space-3) 0; border-top: 1px solid var(--rule); }
+  .home-reads__list > li:last-child { border-bottom: 1px solid var(--rule); }
+  .home-reads__list > li:first-child { padding-top: 0; border-top: 0; }
+  .home-reads__item { font-family: var(--font-serif); font-size: var(--fs-md); font-weight: var(--fw-medium); line-height: 1.55; word-break: auto-phrase; }
+
+  /* 読みもの（一般向け）：記事があるときだけ、淡い灯りの面で特集を1本（ないあいだは節を出さない） */
   .home-learn { margin-top: var(--space-7); }
   .home-learn__head { border-top: 1px solid var(--rule); padding-top: var(--space-4); position: relative; }
   .home-learn__head::before { content: ''; position: absolute; top: -2px; left: 0; width: 3rem; height: 3px; background: var(--terracotta); }
   .home-learn__head h2 { font-family: var(--font-serif); font-size: var(--fs-lg); }
   .home-learn__body { margin-top: var(--space-3); background: var(--tint-terracotta); padding: var(--space-5); border-radius: var(--radius); }
-  .home-learn__empty { margin: var(--space-2) 0 0; color: var(--ink-2); font-size: var(--fs-sm); }
   .feature__title { font-family: var(--font-serif); font-size: var(--fs-md); font-weight: var(--fw-medium); line-height: 1.6; margin-bottom: var(--space-2); }
   .feature__title a, .more a { color: var(--ink); text-decoration: none; }
   .feature__title a:hover, .more a:hover { color: var(--link); }

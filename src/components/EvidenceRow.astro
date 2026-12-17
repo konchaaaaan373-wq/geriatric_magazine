@@ -3,9 +3,13 @@ import type { EvidenceView } from '../../pipeline/snapshot-types';
 import { formatPartialDateJa, formatUpdated, LANG_LABEL } from '../lib/labels';
 import { isPreview } from '../lib/data';
 import { primarySource } from '../lib/source-link';
+import { evidenceBrief } from '../lib/evidence-brief';
 // listed：掲載日も出す（「新しく掲載した研究」の並びのとき。出版日と区別するため、どちらにも語を添える。site-definition.md §4）
-interface Props { e: EvidenceView; headingLevel?: 'h2' | 'h3'; topicNames: Record<string, string>; listed?: boolean }
-const { e, headingLevel = 'h3', topicNames, listed = false } = Astro.props;
+// withBrief：題の下に30秒サマリーの一言（主要な知見の短い要約）を添える（トップの最新研究。2026-12-17）。
+// 公開版では承認済みの要約にあるときだけ（src/lib/evidence-brief.ts）。ないときは何も足さない
+interface Props { e: EvidenceView; headingLevel?: 'h2' | 'h3'; topicNames: Record<string, string>; listed?: boolean; withBrief?: boolean }
+const { e, headingLevel = 'h3', topicNames, listed = false, withBrief = false } = Astro.props;
+const brief = withBrief ? evidenceBrief(e.summary, isPreview, e.retracted) : null;
 const showListed = listed && !!e.listed_at;
 const H = headingLevel;
 const reviewed = e.summary?.human_approved === true;
@@ -18,6 +22,7 @@ const source = primarySource(e.identifiers);
     <a href={`/evidence/${e.evidence_id}/`}>{e.title_ja?.text ?? e.title_original}</a>
   </H>
   {e.title_ja && <p class="ev-row__original" lang="en">{e.title_original}</p>}
+  {brief && <p class="ev-row__brief">{brief.lines.join('')}</p>}
   <p class="ev-row__meta">
     <span>{e.journal_abbr ?? e.journal}</span>
     <span class="num">{showListed && '出版 '}{formatPartialDateJa(e.pub_date)}</span>

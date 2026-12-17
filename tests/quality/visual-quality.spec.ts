@@ -91,9 +91,11 @@ for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/');
     // 読者別の入口（2026-12-11）の分を除いて、題と説明の高さは従来どおり。入口は札にせず低く並べる
+    // 2026-12-17：ツールの節があるときは行き先が三つ（狭い画面では縦に積むので、その1行分だけ高くなってよい）
     const hero = await page.locator('.hero').boundingBox();
     const audience = await page.locator('.audience').boundingBox();
-    expect(audience!.height, 'audience entries').toBeLessThanOrEqual(160);
+    const routes = await page.locator('.audience__route').count();
+    expect(audience!.height, 'audience entries').toBeLessThanOrEqual(routes > 2 ? 210 : 160);
     expect(hero!.height - audience!.height).toBeLessThanOrEqual(400);
     const next = await page.locator('main h2').first().boundingBox();
     expect(next!.y + next!.height, 'first section heading').toBeLessThanOrEqual(844);
@@ -127,7 +129,7 @@ for (const width of [320, 360, 390]) {
 // トップの「基本概念・基準を引く」（2026-12-12 再設計。以前の「名前は一行」の方針は、整列・読みやすさ・増やせることを優先して改めた）：
 // 札は格子に並べる。列の幅・行の上端と高さ・図像と名前と基準の名前の位置がそろい、最後の行も伸びない。並びは文書の順のまま（見た目・キーボード・読み上げで同じ）。
 // 名前は省略・切り捨てをせず、小さくしすぎない（名前 16px・基準の名前 13px 以上）。長い名前は欄の中で折り返してよいが、欄からも画面からもはみ出さない。
-// 目次を準備中の領域はリンクにせず、札の列と同じ位置に名前だけを並べる。
+// 目次を準備中の領域はリンクにせず、名前だけを札より小さな補助の字で続けて並べる（2026-12-17。以前は札の列と同じ位置に1行1領域）。
 // 幅は 320〜1440px を 4px ごとに見る（列の数が変わる境目を見逃さない）。列の数の決定（PC 4列・中間 3列・タブレット 2列・スマートフォン 1列）もここで固定する
 test('home concept grid keeps equal columns, aligned rows and starts, document order, and full names', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -156,7 +158,9 @@ test('home concept grid keeps equal columns, aligned rows and starts, document o
     const rows = new Map<number, typeof items>();
     for (const x of items) rows.set(x.top, [...(rows.get(x.top) ?? []), x]);
     const spread = (a: number[]) => Math.max(...a) - Math.min(...a);
-    const planned = [...section.querySelectorAll('.home-concepts__planned-list > li')].map((li) => px(li.getBoundingClientRect().left));
+    // 目次を準備中の領域（2026-12-17）：札の格子には並べず、札の名前より小さな補助の字で続けて並べる（引ける札より目立たせない）
+    const nameSize = parseFloat(getComputedStyle(section.querySelector('.home-concepts__name')!).fontSize);
+    const planned = [...section.querySelectorAll('.home-concepts__planned-list > li')].map((li) => parseFloat(getComputedStyle(li).fontSize));
     const badges = [...document.querySelectorAll('.anatomy__badge')].map((e) => e.getBoundingClientRect().right);
     return {
       columns: columns.length,
@@ -168,12 +172,12 @@ test('home concept grid keeps equal columns, aligned rows and starts, document o
       overflow: items.filter((x) => x.right > lr.right + 0.5 || x.left < lr.left - 0.5).map((x) => x.name),
       cut: items.filter((x) => x.cut).map((x) => x.name),
       small: items.filter((x) => x.small).map((x) => x.name),
-      plannedOffGrid: planned.filter((x) => !columns.some((c) => Math.abs(c - x) <= 1)).length,
+      plannedProminent: planned.filter((x) => x >= nameSize).length,
       plannedLinks: section.querySelectorAll('.home-concepts__planned a').length,
       badgeOverflow: badges.some((r) => r > vw + 0.5),
     };
   });
-  const ok = { unequalWidths: false, raggedRows: false, unalignedStarts: false, outOfOrder: false, overflow: [], cut: [], small: [], plannedOffGrid: 0, plannedLinks: 0, badgeOverflow: false };
+  const ok = { unequalWidths: false, raggedRows: false, unalignedStarts: false, outOfOrder: false, overflow: [], cut: [], small: [], plannedProminent: 0, plannedLinks: 0, badgeOverflow: false };
   for (let width = 320; width <= 1440; width += 4) {
     await page.setViewportSize({ width, height: 844 });
     const { columns, ...r } = await inspect();
@@ -323,7 +327,8 @@ test('public screens follow the available articles and avoid empty research filt
   await expect(page.getByText('公開中の研究はまだありません。')).toBeVisible();
   // ヒーローは題と説明だけ（ナビと同じ行き先のリンクを重ねない。次の行動は直後の「基本概念・基準を引く」。公開方針は理念の節で一度だけ）
   // 2026-12-11：題の直下に読者別の入口（このページの節へのリンクだけ）を置く。2026-12-12：一般向けはリンクを置かず「準備中」とだけ示す
-  expect(await page.locator('.hero a').evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(['#concepts', '#latest']);
+  // 2026-12-17：ツールの節があるときは、その節への行き先も（引く・使う・読む）
+  expect(await page.locator('.hero a').evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(editorial.length > 0 ? ['#concepts', '#tools', '#latest'] : ['#concepts', '#latest']);
   await expect(page.getByText('医学監修の有無は各ページに表示します。')).toHaveCount(1);
   // 公開0件：検索欄・検索への導線は出さない。題の直後の「基本概念・基準を引く」から基準の領域（目次の該当箇所）へたどれる。未承認ページへのリンクはない。制作の予定は書かない
   await expect(page.locator('.header-search')).toHaveCount(0);
@@ -331,8 +336,8 @@ test('public screens follow the available articles and avoid empty research filt
   const sarcopeniaHref = sarcopenia?.path ?? '/reference/#sarcopenia';
   await expect(page.getByRole('navigation', { name: /^基本概念・基準を引く/ }).getByRole('link', { name: /^サルコペニア/ })).toHaveAttribute('href', sarcopeniaHref);
   await expect(page.getByText(/目次を作ります|掲載予定/)).toHaveCount(0);
-  // 索引からサルコペニアの領域へのリンクは1つ（「診療・研究に役立つツール」のカードは別の節。2026-12-17）
-  await expect(page.locator('.home-concepts a[href^="/reference/sarcopenia"]')).toHaveCount(sarcopenia ? 1 : 0);
+  // 索引の札からサルコペニアの領域へのリンクは1つ（「臨床で使えるツール」のカードは別の節、「主な基準・評価法」の近道は札の外の列。2026-12-17）
+  await expect(page.locator('.home-concepts__list a[href^="/reference/sarcopenia"]')).toHaveCount(sarcopenia ? 1 : 0);
   // 認知症・MCI は目次がある（2026-12-05）。本文は未公開なので、目次の該当箇所へ移り、ページの見出しはリンクにしない
   const concepts = page.getByRole('navigation', { name: /^基本概念・基準を引く/ });
   const mci = editorial.find((p) => p.article.reference_id === 'dementia-mci');
@@ -348,8 +353,9 @@ test('public screens follow the available articles and avoid empty research filt
   await expect(page.locator('#osteoporosis')).toContainText('骨粗鬆症');
   await expect(page.getByText(/順に展開|これから取り上げる/)).toHaveCount(0);
   await page.goto('/');
-  // 読みものは予告の1行だけ（空の大きな箱を置かない）
-  await expect(page.locator('.home-learn__body')).toHaveCount(0);
+  // 一般向けの読みものは記事がないあいだは節を出さない（ヒーローの「準備中」の1行だけ。空の箱や「まだありません」を重ねない。2026-12-17）
+  await expect(page.locator('#learn')).toHaveCount(0);
+  await expect(page.getByText('公開中の記事はまだありません。')).toHaveCount(0);
   await page.goto('/search/');
   await expect(page.getByRole('search')).toHaveCount(editorial.length > 0 ? 1 : 0);
   if (editorial.length === 0) await expect(page.getByRole('link', { name: '基本概念・基準の目次' })).toBeVisible();
@@ -477,7 +483,14 @@ test('perspective specimen: statement kinds are labelled and the editorial bylin
 test('home: audience entries move to their sections, concepts carry criteria names, and RSS is linked', async ({ page, request }) => {
   await page.goto('/');
   const audience = page.getByRole('navigation', { name: '医療・介護職の方へ' });
-  await expect(audience.getByRole('link')).toHaveCount(2);
+  // 2026-12-17：ツールの節があるときは三つ目の行き先（臨床で使えるツール）
+  const hasTools = (await page.locator('#tools').count()) > 0;
+  await expect(audience.getByRole('link')).toHaveCount(hasTools ? 3 : 2);
+  if (hasTools) {
+    await audience.getByRole('link', { name: '臨床で使えるツール' }).click();
+    await expect(page).toHaveURL(/#tools$/);
+    await expect(page.getByRole('heading', { level: 2, name: '臨床で使えるツール' })).toBeInViewport();
+  }
   await audience.getByRole('link', { name: '最新研究を読む' }).click();
   await expect(page).toHaveURL(/#latest$/);
   await expect(page.getByRole('heading', { level: 2, name: '最新研究' })).toBeInViewport();
@@ -574,7 +587,7 @@ for (const [path, sel, edgeWidth, innerWidth, dayWidth] of [['/', 'svg.scene', '
   });
 }
 
-// 2026-12-17：トップの「診療・研究に役立つツール」。位置は「基本概念・基準を引く」の直後・最新研究の前。
+// 2026-12-17：トップの「臨床で使えるツール」（同日、「診療・研究に役立つツール」から改名）。位置は「基本概念・基準を引く」の直後・最新研究の前。
 // カードは公開中のページだけへ送り、全体がひとつのリンク。計算ツールは公開されるまで、リンクにしない「準備中」の1行だけ。
 // 広い画面は横一列でカードの高さがそろい、狭い画面は縦に積む。カードは押せる大きさで、横にはみ出さない。
 test('home tools: cards link only to published pages, sit between concepts and research, and reflow', async ({ page }) => {
@@ -587,7 +600,7 @@ test('home tools: cards link only to published pages, sit between concepts and r
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
-    const section = page.getByRole('region', { name: '診療・研究に役立つツール' });
+    const section = page.getByRole('region', { name: '臨床で使えるツール' });
     await expect(section).toBeVisible();
     const cards = section.locator('a.tool-card');
     expect(await cards.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(expected);
@@ -619,6 +632,46 @@ test('home tools: cards link only to published pages, sit between concepts and r
   await expect(page).toHaveURL(/\/reference\/sarcopenia\/awgs-2025\/$/);
 });
 
+// 2026-12-17 本人の指示「トップページ・レイアウト改善」：
+// ・「主な基準・評価法」：公開中の基準・評価法のページへの近道。領域の札の中ではなく札の上の1列で、折り返して並べる（横に送らない）
+// ・解説：基本概念・基準のページを除いた公開中の解説を、領域が重ならないように5本。先頭は特集の位置、すべては解説一覧へ
+// ・最新研究：公開0件のあいだは研究ページの構成を短く示すだけ（説明の枠・「重点」の札を置かない）
+test('home: criteria shortcuts, articles and the empty research state stay short and link only to published pages', async ({ page }) => {
+  test.skip(specimen || editorial.length === 0);
+  const published = new Map(editorial.map((p) => [p.path, p]));
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const shortcuts = page.getByRole('list', { name: '主な基準・評価法' }).getByRole('link');
+    const hrefs = await shortcuts.evaluateAll((els) => els.map((e) => e.getAttribute('href')!));
+    expect(hrefs.length, `${width}px`).toBeGreaterThanOrEqual(4);
+    for (const h of hrefs) expect(published.has(h), h).toBe(true);
+    await expect(shortcuts.filter({ hasText: /^AWGS 2025$/ })).toHaveAttribute('href', '/reference/sarcopenia/awgs-2025/');
+    const box = await page.evaluate(() => {
+      const list = document.querySelector('.home-concepts__shortcut-list')!.getBoundingClientRect();
+      const grid = document.querySelector('.home-concepts__list')!.getBoundingClientRect();
+      const links = [...document.querySelectorAll('.home-concepts__shortcut-list a')].map((a) => a.getBoundingClientRect());
+      return { above: list.bottom <= grid.top, right: Math.max(...links.map((r) => r.right)), minHeight: Math.min(...links.map((r) => r.height)), vw: document.documentElement.clientWidth };
+    });
+    expect(box.above, `${width}px：札の上`).toBe(true);
+    expect(box.right, `${width}px：はみ出さない`).toBeLessThanOrEqual(box.vw);
+    expect(box.minHeight, `${width}px：押せる大きさ`).toBeGreaterThanOrEqual(44);
+    // 解説
+    const reads = page.getByRole('region', { name: '解説' });
+    const items = await reads.locator('.home-reads__lead a, .home-reads__item').evaluateAll((els) => els.map((e) => e.getAttribute('href')!));
+    expect(items).toHaveLength(5);
+    const themes = items.map((h) => published.get(h)!.article);
+    expect(themes.every((a) => a && a.reference_id === null), 'reference pages are reached from the concepts').toBe(true);
+    expect(new Set(themes.map((a) => a.theme)).size, '領域が重ならない').toBe(5);
+    await expect(reads.getByRole('link', { name: /^解説一覧・/ })).toHaveAttribute('href', '/articles/');
+    const order = await page.evaluate(() => ['#tools', '#latest', '#articles', '.home-policy'].map((sel) => document.querySelector(sel)!.getBoundingClientRect().top));
+    expect([...order].sort((a, b) => a - b), `${width}px：ツール → 研究 → 解説 → 編集方針`).toEqual(order);
+    // 最新研究（公開0件）：構成は1行1項目で、説明の枠と札を置かない
+    await expect(page.locator('.anatomy__item')).toHaveCount(6);
+    await expect(page.locator('.anatomy__brief, .anatomy__badge')).toHaveCount(0);
+    if (width === 1440) expect((await page.locator('#latest').boundingBox())!.height, '研究の帯の高さ').toBeLessThanOrEqual(480);
+  }
+});
 // 計算ツール（ADR-0020）：J-CHS 2020。公開の指示があるとき（または確認用のビルド TOOLS_PREVIEW=true）だけページがある。
 // 未評価は非該当として数えない・区分が分かれるときは保留・入力を消すと最初に戻る・入力を URL や保存領域に残さない・狭い画面で横にはみ出さない。
 test('tool: J-CHS 2020 counts met items, holds the verdict while unassessed items could change it, and keeps input on the page only', async ({ page }) => {
