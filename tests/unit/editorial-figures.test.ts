@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { loadEditorialPublication } from '../../pipeline/editorial-publication.ts';
 import {
-  articleBasis, emphasisParts, figureCitations, figureTailHasText, splitFigureTail, figureCites, figureDefinition, figureFor, figureKey, figuredKeys, type EditorialFigure,
+  articleBasis, emphasisParts, figureCitations, figureTailHasText, splitFigureTail, figureCites, figureDefinition, figureFor, figureKey, figuredKeys,
+  inlineFigureDefinitions, inlineFiguredKeys, inlineFiguresFor, type EditorialFigure,
 } from '../../src/lib/editorial-figures.ts';
 
 const pages = loadEditorialPublication().pages;
 const articleOf = (key: string) => pages.find((p) => figureKey(p.article) === key)!.article;
-const definitions = () => figuredKeys().map((key) => [key, figureDefinition(key)!] as const);
+// 冒頭の図表と本文の途中の図表のすべて
+const definitions = () => [
+  ...figuredKeys().map((key) => [key, figureDefinition(key)!] as const),
+  ...inlineFiguredKeys().flatMap((key) => inlineFigureDefinitions(key).map((figure) => [key, figure as EditorialFigure] as const)),
+];
 
 // 図表に出てくる文字列（見出し・項目・注記）をすべて集める。
 function figureTexts(figure: EditorialFigure): string[] {
@@ -30,7 +35,7 @@ describe('editorial figures', () => {
       expect(article, id).toBeDefined();
       // 本文が改訂されたら、図表を本文に合わせて見直してから basis を更新する。
       expect(figure.basis, `${id}: 本文が図表の作成時から変わった`).toBe(articleBasis(article));
-      expect(figureFor(article), id).toBe(figure);
+      expect([figureFor(article), ...inlineFiguresFor(article)], id).toContain(figure);
       const cites = figureCites(figure);
       expect(cites.length, id).toBeGreaterThan(0);
       for (const cite of cites) expect(figureCitations(article, cite).length, `${id} p${cite.p}`).toBeGreaterThan(0);
@@ -41,6 +46,36 @@ describe('editorial figures', () => {
     const article = articleOf('malnutrition-glim');
     const revised = { ...article, paragraphs: article.paragraphs.map((p, i) => (i === 1 ? { ...p, text: `${p.text}改訂。` } : p)) };
     expect(figureFor(revised)).toBeUndefined();
+    const frailty = articleOf('frailty');
+    expect(inlineFiguresFor(frailty)).toHaveLength(1);
+    expect(inlineFiguresFor({ ...frailty, paragraphs: frailty.paragraphs.map((p, i) => (i === 16 ? { ...p, text: `${p.text}改訂。` } : p)) })).toEqual([]);
+  });
+
+  it.skipIf(pages.length === 0)('place figures inside the text only after the last paragraph of a headed section, with unique ids', () => {
+    for (const key of inlineFiguredKeys()) {
+      const article = articleOf(key);
+      for (const figure of inlineFigureDefinitions(key)) {
+        // 導入文（0番）より後の段落で、次の段落が見出しで始まるか本文の終わり（まとまりの途中に入れない）
+        expect(figure.after, figure.id).toBeGreaterThan(0);
+        expect(figure.after, figure.id).toBeLessThan(article.paragraphs.length);
+        const next = article.paragraphs[figure.after + 1];
+        expect(next === undefined || Boolean(next.heading), figure.id).toBe(true);
+        // そのまとまりが本文の見出しで始まる（図表の見出し h3 が、導入文の直後や冒頭の図表の下に来ない）
+        let start = figure.after;
+        while (start > 0 && !article.paragraphs[start]!.heading) start -= 1;
+        expect(start, `${figure.id}: 見出しのないまとまり`).toBeGreaterThan(0);
+      }
+    }
+    const ids = definitions().map(([, figure]) => figure.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('set the width of the row header column only on tables whose rows all have headers', () => {
+    for (const [id, figure] of definitions()) {
+      if (figure.kind !== 'table' || figure.headerWidth === undefined) continue;
+      // 行の見出しがない表（比べる表）は列を等分するので、見出しの列の幅を指定しない
+      expect(figure.groups.every((group) => group.rows.every((row) => row.header !== undefined)), id).toBe(true);
+    }
   });
 
   it.skipIf(pages.length === 0)('add no number that the published text does not already state', () => {

@@ -14,7 +14,7 @@ const { figure, labelledby, article, sourceNumber } = Astro.props;
 // 行の見出しがない表は、観点ごとの見出し行の下に値を並べて比べる（列を等分する）。
 const compare = figure.groups.every((group) => group.rows.every((row) => row.header === undefined));
 ---
-<table class:list={["quick-table", { "quick-table--wide-head": figure.wideHeader, "quick-table--compare": compare }]} aria-labelledby={labelledby}>
+<table class:list={["quick-table", { "quick-table--wide-head": figure.headerWidth === 'wide', "quick-table--narrow-head": figure.headerWidth === 'narrow', "quick-table--compare": compare }]} aria-labelledby={labelledby}>
   <thead><tr>{figure.columns.map((column) => <th scope="col">{column}</th>)}</tr></thead>
   {figure.groups.map((group) => (
     <tbody>
@@ -49,8 +49,9 @@ const compare = figure.groups.every((group) => group.rows.every((row) => row.hea
     background: var(--section-tint);
     border-top-color: var(--section-line);
   }
-  .quick-table:not(.quick-table--compare):not(.quick-table--wide-head) thead th:first-child { width: 40%; }
+  .quick-table:not(.quick-table--compare):not(.quick-table--wide-head):not(.quick-table--narrow-head) thead th:first-child { width: 40%; }
   .quick-table--wide-head thead th:first-child { width: 52%; }
+  .quick-table--narrow-head thead th:first-child { width: 28%; }
   .quick-table--compare thead th { width: 50%; }
   tbody { background: var(--paper-raised); }
   .quick-table__group th {
@@ -61,8 +62,8 @@ const compare = figure.groups.every((group) => group.rows.every((row) => row.hea
   @supports (word-break: auto-phrase) {
     th, td { word-break: auto-phrase; }
   }
-  /* 印刷では、表を丸ごと次のページへ送らず、行の途中とまとまり（食事・飲料など）の途中で切らない。
-     ページをまたぐときは列の見出し（thead）が次のページにも出る */
+  /* 印刷では、行の途中とまとまり（食事・飲料など）の途中で切らない。1ページに収まる表の図は、
+     EditorialFigure.astro のまとまりで見出しから丸ごと送る。ページをまたぐときは列の見出し（thead）が次のページにも出る */
   @media print {
     tr, .quick-table tbody:not(:only-of-type) { break-inside: avoid; }
     .quick-table__group { break-after: avoid; }
