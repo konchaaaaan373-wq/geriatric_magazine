@@ -117,3 +117,32 @@ describe('verifyPublicBuild', () => {
     expect(verifyPublicBuild(dist({}), { ...snap, meta: { ...snap.meta, channel: 'preview' } }, false).map((v) => v.rule)).toContain('channel');
   });
 });
+
+// 計算ツール（ADR-0020）：公開の指示（いまの決まりの指紋と一致）がないツールのページ・リンクは、公開ビルドに出さない
+describe('verifyPublicBuild: 計算ツール', async () => {
+  const { loadEditorialPublication } = await import('../../pipeline/editorial-publication.ts');
+  const { JCHS_TOOL, TOOL_LABEL, ruleFromFlow } = await import('../../pipeline/tools/publication.ts');
+  const editorial = loadEditorialPublication().pages.filter((p) => p.path === JCHS_TOOL.referencePath);
+  const rule = ruleFromFlow(JCHS_TOOL.id, JCHS_TOOL.logic, editorial[0]!.article);
+  const toolRules = (files: Record<string, string>, release: { id: string; rule_sha256: string; approved_on: string }[]) =>
+    verifyPublicBuild(dist(files), snap, false, undefined, undefined, editorial, release).filter((v) => v.rule.includes('tool')).map((v) => `${v.file} ${v.rule}`);
+  const toolHtml = (sha: string, extra = '') => page(`<article data-tool="j-chs-2020" data-tool-rule="${sha}">${TOOL_LABEL}<section id="sources"></section>${extra}</article>`);
+  const approved = [{ id: rule.id, rule_sha256: rule.sha256, approved_on: '2026-12-17' }];
+
+  it('指示がなければ、ツールのページ・一覧・リンクはすべて違反', () => {
+    expect(toolRules({ 'tools/index.html': page(''), 'tools/j-chs-2020/index.html': toolHtml(rule.sha256), 'index.html': page('<a href="/tools/j-chs-2020/">x</a>') }, []).sort()).toEqual([
+      'index.html unapproved-tool-link', 'tools/index.html unapproved-tool-page', 'tools/j-chs-2020/index.html unapproved-tool-page',
+    ]);
+    // 指紋の違う古い指示も、指示なしと同じ
+    expect(toolRules({ 'tools/j-chs-2020/index.html': toolHtml(rule.sha256) }, [{ ...approved[0]!, rule_sha256: 'f'.repeat(64) }])).toEqual(['tools/j-chs-2020/index.html unapproved-tool-page']);
+  });
+
+  it('指示があれば通る。指紋の違うページ・確認用の表示・ページの欠落・目録にないツールは違反', () => {
+    const ok = { 'tools/index.html': page('<a href="/tools/j-chs-2020/">x</a>'), 'tools/j-chs-2020/index.html': toolHtml(rule.sha256) };
+    expect(toolRules(ok, approved)).toEqual([]);
+    expect(toolRules({ ...ok, 'tools/j-chs-2020/index.html': toolHtml('0'.repeat(64)) }, approved)).toEqual(['tools/j-chs-2020/index.html tool-release-scope']);
+    expect(toolRules({ ...ok, 'tools/j-chs-2020/index.html': toolHtml(rule.sha256, '公開前の確認用') }, approved)).toEqual(['tools/j-chs-2020/index.html tool-release-scope']);
+    expect(toolRules({ 'tools/index.html': page('') }, approved)).toEqual(['/tools/j-chs-2020/ tool-release-page-missing']);
+    expect(toolRules({ ...ok, 'tools/other/index.html': toolHtml(rule.sha256) }, approved)).toEqual(['tools/other/index.html unapproved-tool-page']);
+  });
+});

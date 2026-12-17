@@ -1,6 +1,6 @@
 ---
 /**
- * トップの「診療・研究に役立つツール」のカード（docs/design/direction.md §5「配置の規則」・§6）。
+ * トップの「臨床で使えるツール」のカード（docs/design/direction.md §5「配置の規則」・§6）。
  * 上の「基本概念・基準を引く」の札（図像＋名前）とは形を変える：種類（図解・評価項目・比較表・計算ツール）を先頭に示し、
  * 公開済みの図表から作った小さなプレビューを添える。カード全体がひとつのリンク。
  * 計算ツールは、読むページと用途が違うことが分かるよう、沈めた面と藍の印にする。
@@ -25,6 +25,8 @@ const { tools } = Astro.props;
             </svg><span>{TOOL_KIND_LABEL[tool.kind]}</span></span><span class="visually-hidden">：</span><span class="tool-card__name">{tool.name}</span><span class="visually-hidden">、</span><span class="tool-card__summary">{tool.summary}</span>
         </span>
         {/* プレビューは図表の一部を写したもの。読み上げは種類・名前・説明だけにし、内容はリンク先の図表で読む */}
+        {/* 計算ツールは開いて使うもの：プレビューの代わりに、丸い「開く」の印を置く（カード全体がリンクなので、印は読み上げない） */}
+        {tool.kind === 'calculator' && <span class="tool-card__open" aria-hidden="true">ツールを開く</span>}
         {preview && (
           <span class="tool-card__preview" aria-hidden="true">
             {preview.kind === 'items' && <>
@@ -80,6 +82,10 @@ const { tools } = Astro.props;
   .tool-card__row-body strong { font-weight: var(--fw-semibold); color: var(--tool); }
   /* 計算ツール：入力して使うものなので、読むページ（生成りの明るい面・セージ）と分けて、沈めた面と藍の上の線にする */
   .tool-card--calculator { --tool: var(--indigo); background: var(--paper-sunk); border-top: 2px solid var(--tool); }
+  .tool-card__open { align-self: end; justify-self: start; display: inline-flex; align-items: center; gap: 0.4em; min-height: 2.25rem; padding: 0 var(--space-4); border-radius: 999px; background: var(--tool); color: var(--paper-raised); font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+  .tool-card__open::after { content: '→'; transition: transform .15s ease; }
+  .tool-card:hover .tool-card__open::after { transform: translateX(2px); }
+  @media (prefers-reduced-motion: reduce) { .tool-card__open::after { transition: none; } }
   @media (max-width: 39.99rem) { .tool-card { padding: var(--space-3) var(--space-4); gap: var(--space-2); } .tool-card__preview { padding-top: var(--space-2); } }
   @media (min-width: 40rem) and (max-width: 63.99rem) {
     .tool-card { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: var(--space-5); }

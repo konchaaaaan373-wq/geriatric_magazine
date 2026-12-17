@@ -1,0 +1,128 @@
+---
+/**
+ * 計算・評価ツール（ADR-0020、Issue #106）。1ページに1ツール。/tools/ は一覧。
+ * 公開版に出るのは、運営者の公開の指示があるツールだけ（なければ、このページも一覧も作らない）。
+ * ページの下に、もとの基準の解説・関連する解説・ほかのツールへの導線を置く。
+ */
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import CountTool from '../../components/CountTool.astro';
+import ToolCards from '../../components/ToolCards.astro';
+import ThemeGlyph from '../../components/ThemeGlyph.astro';
+import { editorialForPath, editorialForSlug } from '../../lib/editorial';
+import { breadcrumbJsonLd } from '../../lib/seo';
+import { toolPages, toolsPreview, type ToolPage } from '../../lib/tool-pages';
+import { TOOL_CATALOG, calculatorEntry, toolPreview } from '../../lib/tools';
+import { TOOL_LABEL } from '../../../pipeline/tools/publication';
+
+export function getStaticPaths() {
+  const pages = toolPages();
+  if (pages.length === 0) return [];
+  return [
+    { params: { tool: undefined }, props: { page: null } },
+    ...pages.map((page) => ({ params: { tool: page.id }, props: { page } })),
+  ];
+}
+
+interface Props { page: ToolPage | null }
+const { page } = Astro.props;
+const pages = toolPages();
+// ほかのツール：計算ツールと、公開中の図解・評価項目・比較表（自分は除く）
+const cards = [...pages.map(calculatorEntry), ...TOOL_CATALOG.filter((t) => editorialForPath(t.path))]
+  .filter((t) => t.path !== page?.path)
+  .map((tool) => { const ref = editorialForPath(tool.path); return { tool, preview: ref ? toolPreview(ref.article) : null }; });
+const crumbs = [{ label: 'ホーム', href: '/' }, { label: 'ツール', href: '/tools/' }, ...(page ? [{ label: page.name, href: page.path }] : [])];
+const numbers = new Map((page?.sources ?? []).map((s, i) => [s.source_id, i + 1]));
+const sourceNumber = (id: string) => numbers.get(id);
+const related = page ? page.reference.article.related_slugs.map((slug) => editorialForSlug(slug)).filter((p) => p !== undefined) : [];
+const status = page ? (page.approvedOn ? `${TOOL_LABEL} · ${page.approvedOn}` : `${TOOL_LABEL} · 公開前の確認用`) : '';
+// 確認用のビルドは検索エンジンに載せない
+const noindex = toolsPreview && pages.some((p) => !p.approvedOn);
+---
+{page ? (
+  <Base title={page.name} section="reference" description={`${page.name}：${page.summary}。`} canonicalPath={page.path} jsonLd={[breadcrumbJsonLd(crumbs)]} noindex={noindex}>
+    <article class="wrap tool-page" data-tool={page.id} data-tool-rule={page.rule.sha256}>
+      <Breadcrumbs items={crumbs} />
+      <header class="page-head">
+        <p class="kicker kicker--evidence">{page.reference.article.theme_ja}・計算ツール</p>
+        <h1>{page.name}</h1>
+        <p class="page-head__lead">{page.rule.items.length}項目の該当・非該当を選ぶと、該当数と区分が出ます。</p>
+        <p class="tool-page__status">{status}</p>
+      </header>
+
+      <CountTool rule={page.rule} title={page.name} footer={[`基準：${page.sources[0]!.citation}`, `老年医学マガジン ${TOOL_LABEL}`]} sourceNumber={sourceNumber} />
+
+      <p class="note note--info tool-page__note"><strong>使うときの注意</strong>基準の項目に当てはめた結果で、診断ではありません。測り方と聞き取り方は<a href={page.reference.path}>基準の解説</a>で確かめてください。未評価の項目は非該当として数えません。</p>
+
+      <section id="sources" class="tool-page__sources" aria-labelledby="sources-title">
+        <h2 id="sources-title">出典</h2>
+        <ol>
+          {page.sources.map((source) => (
+            <li id={`src-${source.source_id}`}>
+              <p><cite>{source.citation}</cite></p>
+              <p class="text-links">
+                <a href={source.url} rel="noopener noreferrer">原典</a>
+                {source.doi && <> · <a href={`https://doi.org/${source.doi}`} rel="noopener noreferrer">DOI {source.doi}</a></>}
+                {source.pmid && <> · <a href={`https://pubmed.ncbi.nlm.nih.gov/${source.pmid}/`} rel="noopener noreferrer">PMID {source.pmid}</a></>}
+              </p>
+              <p class="tool-page__meta">確認範囲は{source.checked_scope}。</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section class="tool-page__next" aria-labelledby="next-reference">
+        <h2 id="next-reference">この基準の解説</h2>
+        <ul class="plain-list tool-page__refs">
+          <li><a class="glyph-link" href={page.reference.path}><ThemeGlyph name={page.reference.article.theme} /><span>{page.reference.article.title}</span></a></li>
+        </ul>
+        {related.length > 0 && (
+          <ul class="plain-list title-list tool-page__related">
+            {related.map((p) => <li><a href={p.path}>{p.article.title}</a></li>)}
+          </ul>
+        )}
+      </section>
+
+      {cards.length > 0 && (
+        <section class="tool-page__next" aria-labelledby="next-tools">
+          <div class="tool-page__next-head">
+            <h2 id="next-tools">ほかのツール</h2>
+            <a class="arrow-link" href="/tools/">ツールの一覧</a>
+          </div>
+          <ToolCards tools={cards} />
+        </section>
+      )}
+      <p class="tool-page__corrections"><a class="arrow-link" href="/corrections/">訂正窓口</a></p>
+    </article>
+  </Base>
+) : (
+  <Base title="ツール" section="reference" description="診療・研究で繰り返し使う、計算ツールと診断基準の図解・早見表・比較。" canonicalPath="/tools/" jsonLd={[breadcrumbJsonLd(crumbs)]} noindex={noindex}>
+    <div class="wrap tool-page">
+      <Breadcrumbs items={crumbs} />
+      <header class="page-head">
+        <p class="kicker kicker--pro">臨床で使えるツール</p>
+        <h1>ツール</h1>
+        <p class="page-head__lead">計算ツールと、診断基準の図解・早見表・比較です。</p>
+      </header>
+      <ToolCards tools={cards} />
+    </div>
+  </Base>
+)}
+
+<style>
+  .tool-page { padding-bottom: var(--space-7); }
+  .tool-page__status, .tool-page__meta { margin: var(--space-2) 0 0; color: var(--ink-2); font-size: var(--fs-sm); }
+  .tool-page__note { margin-top: var(--space-5); max-width: 58rem; }
+  .tool-page__note strong { display: block; }
+  .tool-page__sources, .tool-page__next, .tool-page__corrections { margin-top: var(--space-6); border-top: 1px solid var(--rule); }
+  .tool-page h2 { margin: var(--space-5) 0 var(--space-3); font-size: var(--fs-lg); font-family: var(--font-serif); }
+  .tool-page__sources { max-width: 58rem; }
+  .tool-page__sources ol { padding-inline-start: 1.7em; }
+  .tool-page__sources li { margin-block: var(--space-3); scroll-margin-top: var(--space-4); overflow-wrap: anywhere; }
+  .tool-page__sources p { margin-block: var(--space-1); }
+  .tool-page__sources cite { font-style: normal; }
+  .tool-page__next-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-3); }
+  .tool-page__related { margin-top: var(--space-3); }
+  .tool-page__related li { padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); }
+  .tool-page__corrections { padding-block-start: var(--space-3); }
+</style>

@@ -6,7 +6,7 @@ const pages = loadEditorialPublication().pages;
 const articleAt = (path: string) => pages.find((p) => p.path === path)?.article;
 const flat = (parts: { text: string }[]) => parts.map((p) => p.text).join('');
 
-describe('トップの「診療・研究に役立つツール」', () => {
+describe('トップの「臨床で使えるツール」', () => {
   it('公開されているページのあるものだけを、掲載の順で上限まで並べる', () => {
     const many: ToolEntry[] = Array.from({ length: 6 }, (_, i) => ({ id: `t${i}`, kind: 'figure', name: `T${i}`, summary: '', path: `/t/${i}/` }));
     expect(homeTools((p) => p !== '/t/1/', many).map((t) => t.id)).toEqual(['t0', 't2', 't3', 't4']);

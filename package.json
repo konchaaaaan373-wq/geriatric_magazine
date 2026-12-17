@@ -11,6 +11,7 @@
     "dev": "ASTRO_TELEMETRY_DISABLED=1 SNAPSHOT_CHANNEL=preview astro dev",
     "build": "npm run build:public",
     "build:public": "ASTRO_TELEMETRY_DISABLED=1 SNAPSHOT_CHANNEL=public ASTRO_OUT_DIR=dist astro build && tsx scripts/verify-public-build.ts dist",
+    "build:tools-preview": "ASTRO_TELEMETRY_DISABLED=1 SNAPSHOT_CHANNEL=public TOOLS_PREVIEW=true ASTRO_OUT_DIR=dist-tools-preview astro build",
     "build:preview": "ASTRO_TELEMETRY_DISABLED=1 SNAPSHOT_CHANNEL=preview ASTRO_OUT_DIR=dist-preview astro build",
     "check": "ASTRO_TELEMETRY_DISABLED=1 SNAPSHOT_CHANNEL=preview astro check && tsc --noEmit -p tsconfig.json",
     "test": "vitest run --project unit",

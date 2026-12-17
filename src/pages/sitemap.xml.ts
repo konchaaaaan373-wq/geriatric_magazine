@@ -4,6 +4,7 @@ import { activeClusters, clusterHasPages, resolvedPages } from '../lib/reference
 import { sitemapEntries, sitemapXml } from '../lib/sitemap';
 import { allIssues } from '../lib/issues';
 import { editorialFallbacks } from '../lib/editorial';
+import { toolPages } from '../lib/tool-pages';
 
 /**
  * サイトマップは public チャンネルの公開承認を経たページ。preview では空にする。
@@ -17,6 +18,8 @@ export const GET: APIRoute = () => {
   const hubs = activeClusters().filter((c) => clusterHasPages(c) && !occupied.has(`/reference/${c.id}/`)).map((c) => `/reference/${c.id}/`);
   const entries = channel !== 'public' ? [] : sitemapEntries({
     reference, hubs, perspectives: perspectiveList(), evidence: evidenceList(), topics: topicList(), articles: articleList(), editorial, issues: allIssues(),
+    // 確認用のビルドで出しているだけのツール（公開の指示なし）は載せない
+    tools: toolPages().filter((t) => t.approvedOn).map((t) => ({ path: t.path, lastmod: t.approvedOn! })),
   });
   return new Response(sitemapXml(entries, absoluteUrl), { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
 };
