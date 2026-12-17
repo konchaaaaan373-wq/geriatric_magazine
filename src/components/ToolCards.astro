@@ -1,0 +1,93 @@
+---
+/**
+ * トップの「診療・研究に役立つツール」のカード（docs/design/direction.md §5「配置の規則」・§6）。
+ * 上の「基本概念・基準を引く」の札（図像＋名前）とは形を変える：種類（図解・評価項目・比較表・計算ツール）を先頭に示し、
+ * 公開済みの図表から作った小さなプレビューを添える。カード全体がひとつのリンク。
+ * 計算ツールは、読むページと用途が違うことが分かるよう、沈めた面と藍の印にする。
+ */
+import type { ToolEntry, ToolPreview } from '../lib/tools';
+import { TOOL_KIND_LABEL } from '../lib/tools';
+
+interface Props { tools: { tool: ToolEntry; preview: ToolPreview | null }[] }
+const { tools } = Astro.props;
+---
+<ul class="plain-list tool-cards" style={`--tool-cols: ${tools.length}`}>
+  {tools.map(({ tool, preview }) => (
+    <li>
+      <a class:list={['tool-card', `tool-card--${tool.kind}`]} href={tool.path}>
+        <span class="tool-card__head">
+          <span class="tool-card__kind">
+            <svg class="tool-card__icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+              {tool.kind === 'figure' && <><rect x="1.5" y="2" width="5" height="4" rx=".6" /><rect x="9.5" y="2" width="5" height="4" rx=".6" /><rect x="4.5" y="10.5" width="7" height="3.5" rx=".6" /><path d="M4 6v2h8V6M8 8v2.5" /></>}
+              {tool.kind === 'checklist' && <><path d="M2 3.6l1.2 1.2 2-2.2M2 8.4l1.2 1.2 2-2.2" /><path d="M7.5 4h6.5M7.5 8.8h6.5M2.4 13.2h1.6M7.5 13.2h6.5" /></>}
+              {tool.kind === 'comparison' && <><rect x="1.5" y="2.5" width="13" height="11" rx=".8" /><path d="M1.5 6.2h13M8 2.5v11" /></>}
+              {tool.kind === 'calculator' && <><rect x="3" y="1.5" width="10" height="13" rx="1" /><path d="M5.4 4.4h5.2M5.6 8h.01M8 8h.01M10.4 8h.01M5.6 11h.01M8 11h.01M10.4 11h.01" /></>}
+            </svg><span>{TOOL_KIND_LABEL[tool.kind]}</span></span><span class="visually-hidden">：</span><span class="tool-card__name">{tool.name}</span><span class="visually-hidden">、</span><span class="tool-card__summary">{tool.summary}</span>
+        </span>
+        {/* プレビューは図表の一部を写したもの。読み上げは種類・名前・説明だけにし、内容はリンク先の図表で読む */}
+        {preview && (
+          <span class="tool-card__preview" aria-hidden="true">
+            {preview.kind === 'items' && <>
+              <span class="tool-card__items">{preview.items.map((i) => <span class="tool-card__item">{i}</span>)}</span>
+              {preview.outcomes.length > 0 && (
+                <span class="tool-card__outcome">
+                  <span class="tool-card__outcome-text">
+                    {preview.note && <span class="tool-card__note">{preview.note}</span>}
+                    <span class="tool-card__results">{preview.outcomes.map((o) => <span>{o}</span>)}</span>
+                  </span>
+                </span>
+              )}
+            </>}
+            {preview.kind === 'rows' && preview.rows.map((r) => (
+              <span class="tool-card__row">
+                <span class="tool-card__row-head">{r.header}</span>
+                {r.cells.map((cell) => <span class="tool-card__row-body">{cell.map((p) => (p.strong ? <strong>{p.text}</strong> : p.text))}</span>)}
+              </span>
+            ))}
+          </span>
+        )}
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  /* 並び：広い画面は横に（上限4列）、中間は1列でカードの中を左右（名前｜プレビュー）、狭い画面は縦に積む */
+  .tool-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .tool-cards > li { display: flex; min-width: 0; }
+  .tool-card { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-3); padding: var(--space-4); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--radius); color: var(--ink); text-decoration: none; --tool: var(--sage); }
+  .tool-card:visited { color: var(--ink); }
+  .tool-card:hover { border-color: var(--tool); }
+  .tool-card__head { display: grid; gap: var(--space-1); align-content: start; }
+  .tool-card__kind { display: inline-flex; align-items: center; gap: 0.4em; font-size: var(--fs-xs); font-weight: var(--fw-medium); letter-spacing: 0.04em; color: var(--tool); }
+  .tool-card__icon { flex: none; width: 1rem; height: 1rem; }
+  .tool-card__name { font-family: var(--font-serif); font-size: var(--fs-md); font-weight: var(--fw-medium); line-height: 1.45; word-break: auto-phrase; }
+  .tool-card:hover .tool-card__name { color: var(--link); }
+  .tool-card__summary { font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.6; word-break: auto-phrase; }
+  /* プレビュー：ページの図表（.criteria__group・表）と同じ生成りの面と細い罫線を、小さく写す */
+  .tool-card__preview { display: grid; align-content: start; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--rule); font-size: var(--fs-xs); line-height: 1.5; color: var(--ink-2); }
+  .tool-card__items { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+  .tool-card__item { padding: 0.1em 0.6em; background: var(--paper); border: 1px solid var(--rule); color: var(--ink); }
+  /* 矢印の右に結果を置く（折り返しても矢印の下に回り込ませない） */
+  .tool-card__outcome { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.5em; }
+  .tool-card__outcome-text { display: flex; flex-wrap: wrap; gap: 0 0.5em; word-break: auto-phrase; }
+  .tool-card__outcome::before { content: '→'; color: var(--tool); }
+  .tool-card__results { display: flex; flex-wrap: wrap; gap: 0 0.15em; color: var(--ink); }
+  .tool-card__results > span + span::before { content: '／'; margin-right: 0.15em; color: var(--ink-2); }
+  .tool-card__row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding-bottom: var(--space-2); border-bottom: 1px solid var(--rule); }
+  .tool-card__row:last-child { padding-bottom: 0; border-bottom: 0; }
+  .tool-card__row-body { color: var(--ink); word-break: auto-phrase; }
+  .tool-card__row-body strong { font-weight: var(--fw-semibold); color: var(--tool); }
+  /* 計算ツール：入力して使うものなので、読むページ（生成りの明るい面・セージ）と分けて、沈めた面と藍の上の線にする */
+  .tool-card--calculator { --tool: var(--indigo); background: var(--paper-sunk); border-top: 2px solid var(--tool); }
+  @media (max-width: 39.99rem) { .tool-card { padding: var(--space-3) var(--space-4); gap: var(--space-2); } .tool-card__preview { padding-top: var(--space-2); } }
+  @media (min-width: 40rem) and (max-width: 63.99rem) {
+    .tool-card { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: var(--space-5); }
+    .tool-card__preview { padding-top: 0; padding-left: var(--space-5); border-top: 0; border-left: 1px solid var(--rule); }
+  }
+  @media (min-width: 64rem) {
+    .tool-cards { grid-template-columns: repeat(max(3, var(--tool-cols, 3)), minmax(0, 1fr)); }
+    /* 見出しの高さが違っても、プレビューの始まりの線を横にそろえる */
+    .tool-card { grid-template-rows: auto 1fr; }
+  }
+</style>
