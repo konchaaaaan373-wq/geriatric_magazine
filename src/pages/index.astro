@@ -79,6 +79,10 @@ const tools = homeTools(toolPublished).map((tool) => {
   return { tool, preview: page ? toolPreview(page.article) : null };
 });
 const toolsCalculatorsPending = calculatorsPending(toolPublished);
+// テーマから探す：研究か読みもののあるテーマだけ（記事が充実するまで、読めるもののないテーマの索引をトップに出さない）
+const topicRows = rows.filter((r) => r.topic.evidence_ids.length + r.topic.article_ids.length > 0);
+// 月号は公開済みの号があるときだけ案内する（フッターと同じ条件）
+const latestIssue = latestPublishedIssue(publishedIssues());
 // 主な基準・評価法：公開されている基準・評価法のページへの近道（領域の札とは別の列。src/lib/home.ts の CRITERIA_SHORTCUTS）
 const pagePublished = (path: string) => Boolean(editorialForPath(path)) || entries.some((e) => e.asset && e.path === path);
 const shortcuts = criteriaShortcuts(pagePublished);
@@ -87,10 +91,6 @@ const homeArticles = pickHomeArticles(editorialPages, 5);
 const articleCount = editorialPages.length;
 const [leadArticle, ...moreArticles] = homeArticles;
 const leadFigure = leadArticle ? figureFor(leadArticle.article)?.title ?? null : null;
-// テーマから探す：研究か読みもののあるテーマだけ（記事が充実するまで、読めるもののないテーマの索引をトップに出さない）
-const topicRows = rows.filter((r) => r.topic.evidence_ids.length + r.topic.article_ids.length > 0);
-// 月号は公開済みの号があるときだけ案内する（フッターと同じ条件）
-const latestIssue = latestPublishedIssue(publishedIssues());
 // 検索できるものを種類ごとに示す（0件の種類は書かない）
 const nf = (n: number) => n.toLocaleString('ja-JP');
 const scopeKinds = ([['reference', counts.reference, 'ページ'], ['evidence', counts.evidence, '件'], ['learn', counts.learn, '本'], ['topic', counts.topic, '件']] as const).filter(([, n]) => n > 0);
