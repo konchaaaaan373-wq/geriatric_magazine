@@ -59,7 +59,11 @@ describe('editorial figures', () => {
         expect(figure.after, figure.id).toBeGreaterThan(0);
         expect(figure.after, figure.id).toBeLessThan(article.paragraphs.length);
         const next = article.paragraphs[figure.after + 1];
-        expect(next === undefined || next.heading !== null, figure.id).toBe(true);
+        expect(next === undefined || Boolean(next.heading), figure.id).toBe(true);
+        // そのまとまりが本文の見出しで始まる（図表の見出し h3 が、導入文の直後や冒頭の図表の下に来ない）
+        let start = figure.after;
+        while (start > 0 && !article.paragraphs[start]!.heading) start -= 1;
+        expect(start, `${figure.id}: 見出しのないまとまり`).toBeGreaterThan(0);
       }
     }
     const ids = definitions().map(([, figure]) => figure.id);

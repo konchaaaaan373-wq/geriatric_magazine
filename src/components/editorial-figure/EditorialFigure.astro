@@ -97,8 +97,8 @@ const titleId = figure ? `${figure.id}-title` : '';
      本体が1ページに収まらないときは、表はまとまりと行ごと（FigureQuickTable.astro）に切る。
      本文の途中の表の図はまとめない。表の図の多くは A5 の本文の高さの6〜9割あり、冒頭の図は導入文の直後でページの上のほうに
      来るのでまとめて送れるが、途中の図はページの下のほうに来ると前のページがほぼ空く。条件の図は枠（frame）を切らないため、
-     見出しと導入文も break-after で枠につながり、まとめを外しても Chromium では丸ごと送られる。途中に置いてもまとめたままにし、
-     Firefox でも見出しを枠から離さない */
+     見出しと導入文も break-after で枠につながり、まとめを外しても Chromium では丸ごと送られると想定する（本文の途中の条件の図は
+     まだなく、未計測）。途中に置いてもまとめたままにし、Firefox でも見出しを枠から離さない */
   @media print {
     h2, h3, .editorial-figure__lead { break-after: avoid; }
     .editorial-figure--criteria .editorial-figure__main,
