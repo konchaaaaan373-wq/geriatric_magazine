@@ -331,7 +331,8 @@ test('public screens follow the available articles and avoid empty research filt
   const sarcopeniaHref = sarcopenia?.path ?? '/reference/#sarcopenia';
   await expect(page.getByRole('navigation', { name: /^基本概念・基準を引く/ }).getByRole('link', { name: /^サルコペニア/ })).toHaveAttribute('href', sarcopeniaHref);
   await expect(page.getByText(/目次を作ります|掲載予定/)).toHaveCount(0);
-  await expect(page.locator('a[href^="/reference/sarcopenia"]')).toHaveCount(sarcopenia ? 1 : 0);
+  // 索引からサルコペニアの領域へのリンクは1つ（「診療・研究に役立つツール」のカードは別の節。2026-12-17）
+  await expect(page.locator('.home-concepts a[href^="/reference/sarcopenia"]')).toHaveCount(sarcopenia ? 1 : 0);
   // 認知症・MCI は目次がある（2026-12-05）。本文は未公開なので、目次の該当箇所へ移り、ページの見出しはリンクにしない
   const concepts = page.getByRole('navigation', { name: /^基本概念・基準を引く/ });
   const mci = editorial.find((p) => p.article.reference_id === 'dementia-mci');
@@ -572,3 +573,41 @@ for (const [path, sel, edgeWidth, innerWidth, dayWidth] of [['/', 'svg.scene', '
     expect(await look()).toEqual(day);
   });
 }
+
+// 2026-12-17：トップの「診療・研究に役立つツール」。位置は「基本概念・基準を引く」の直後・最新研究の前。
+// カードは公開中のページだけへ送り、全体がひとつのリンク。計算ツールは公開されるまで、リンクにしない「準備中」の1行だけ。
+// 広い画面は横一列でカードの高さがそろい、狭い画面は縦に積む。カードは押せる大きさで、横にはみ出さない。
+test('home tools: cards link only to published pages, sit between concepts and research, and reflow', async ({ page }) => {
+  test.skip(specimen);
+  const expected = ['/reference/sarcopenia/awgs-2025/', '/reference/frailty/j-chs-2020/', '/reference/sarcopenia/awgs-2025-2019-2014/'];
+  for (const path of expected) expect(editorial.some((p) => p.path === path), path).toBe(true);
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const section = page.getByRole('region', { name: '診療・研究に役立つツール' });
+    await expect(section).toBeVisible();
+    const cards = section.locator('a.tool-card');
+    expect(await cards.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(expected);
+    // リンクはカードだけ（「準備中」はリンクにしない）。読み上げの名前は種類・名前・説明（プレビューは読み上げない）
+    await expect(section.locator('a')).toHaveCount(expected.length);
+    await expect(section.locator('.home-tools__pending')).toHaveText(/計算・評価ツール.*準備中/);
+    await expect(cards.first()).toHaveAccessibleName(/^図解\s*：\s*AWGS 2025\s*、\s*サルコペニアの診断基準$/);
+    const layout = await page.evaluate(() => {
+      const top = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top;
+      const rects = [...document.querySelectorAll('.tool-card')].map((e) => e.getBoundingClientRect());
+      return { order: [top('#concepts'), top('#tools'), top('#latest')], rects: rects.map((r) => ({ top: Math.round(r.top), height: Math.round(r.height), right: r.right })), vw: innerWidth };
+    });
+    expect([...layout.order].sort((a, b) => a - b), `${width}px`).toEqual(layout.order);
+    for (const r of layout.rects) { expect(r.height, `${width}px`).toBeGreaterThanOrEqual(48); expect(r.right, `${width}px`).toBeLessThanOrEqual(layout.vw); }
+    const tops = new Set(layout.rects.map((r) => r.top));
+    if (width >= 1440) { expect(tops.size, '横一列').toBe(1); expect(new Set(layout.rects.map((r) => r.height)).size, '高さをそろえる').toBe(1); }
+    else expect(tops.size, `${width}px 縦に積む`).toBe(expected.length);
+  }
+  // キーボード：カードに移れて輪郭が出て、Enter でページへ移る
+  const first = page.locator('a.tool-card').first();
+  await first.focus();
+  await expect(first).toBeFocused();
+  expect(await first.evaluate((e) => getComputedStyle(e).outlineStyle)).not.toBe('none');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/reference\/sarcopenia\/awgs-2025\/$/);
+});

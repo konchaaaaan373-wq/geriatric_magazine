@@ -15,6 +15,7 @@ import Status from '../components/Status.astro';
 import HeroScene from '../components/HeroScene.astro';
 import TopicIndex from '../components/TopicIndex.astro';
 import ThemeGlyph from '../components/ThemeGlyph.astro';
+import ToolCards from '../components/ToolCards.astro';
 import { evidenceList, articleList, topicList, perspectiveList, isPreview, perspectivesVisible } from '../lib/data';
 import { activeClusters, clusterPages, plannedClusters } from '../lib/reference';
 import { publishedIssues } from '../lib/issues';
@@ -24,6 +25,7 @@ import { buildTopicIndex, lastPublished, latestEvidence, pickFeaturedReference }
 import { referenceEntries, searchCounts } from '../lib/site-data';
 import { editorialForPath, editorialPages } from '../lib/editorial';
 import { isSearchable, KIND_LABEL } from '../lib/site-search';
+import { calculatorsPending, homeTools, toolPreview } from '../lib/tools';
 import { websiteJsonLd } from '../lib/seo';
 import { formatUpdated } from '../lib/labels';
 import { pageTypeLabel } from '../../pipeline/reference/catalog';
@@ -66,6 +68,15 @@ const concepts: ConceptEntry[] = active.flatMap((c) => [
 // 目次のまだない領域は、引ける領域の札と分けて名前だけを控えめに並べる（リンクにしない：たどった先に読めるものがないため。
 // 札の形にしない：「準備中」の箱を並べない（site-definition.md §5）。基準・評価法の名前や制作の予定も添えない。2026-12-12 本人の要望で再設計）
 const plannedConcepts = plannedClusters().map((c) => ({ id: c.id, name: c.name }));
+// 診療・研究に役立つツール：公開されているページのある図解・早見表・比較だけ（未公開・未実装のものは出さない）。
+// プレビューは公開済みの解説の図表から作る（試作版など解説のないチャネルではプレビューなし）
+const publishedPaths = new Set(entries.filter((e) => e.asset).map((e) => e.path));
+const toolPublished = (path: string) => Boolean(editorialForPath(path)) || publishedPaths.has(path);
+const tools = homeTools(toolPublished).map((tool) => {
+  const page = editorialForPath(tool.path);
+  return { tool, preview: page ? toolPreview(page.article) : null };
+});
+const toolsCalculatorsPending = calculatorsPending(toolPublished);
 // テーマから探す：研究か読みもののあるテーマだけ（記事が充実するまで、読めるもののないテーマの索引をトップに出さない）
 const topicRows = rows.filter((r) => r.topic.evidence_ids.length + r.topic.article_ids.length > 0);
 // 月号は公開済みの号があるときだけ案内する（フッターと同じ条件）
@@ -149,6 +160,19 @@ const anatomy = [
         </div>
       )}
     </nav>
+  )}
+
+  {/* 繰り返し使う図解・早見表・基準の比較・計算ツールへの入口（2026-12-17 本人の要望）。位置は「基本概念・基準を引く」の直後。
+      計算・評価ツール（Issue #106）は公開できたものからカードに加える。それまでは、リンクにしない1行だけ */}
+  {tools.length > 0 && (
+    <section class="wrap home-tools" id="tools" aria-labelledby="h-tools">
+      <div class="section-head section-head--reference">
+        <h2 id="h-tools">診療・研究に役立つツール</h2>
+        <p class="home-tools__sub">診断基準の図解・早見表・基準の比較</p>
+      </div>
+      <ToolCards tools={tools} />
+      {toolsCalculatorsPending && <p class="home-tools__pending">計算・評価ツール<span class="visually-hidden">、</span><span class="status home-tools__soon">準備中</span></p>}
+    </section>
   )}
 
   {featured.length > 0 && (
@@ -332,7 +356,14 @@ const anatomy = [
     .hero-search { margin-top: var(--space-4); }
   }
   /* 入口から移る節：見出しが画面の上端に貼りつかないよう少し余白をとる */
-  #concepts, #latest, #learn { scroll-margin-top: var(--space-4); }
+  #concepts, #tools, #latest, #learn { scroll-margin-top: var(--space-4); }
+
+  /* 診療・研究に役立つツール：見出しは他の節と同じ形。カードは ToolCards.astro。計算ツールの「準備中」はヒーローの一般向けと同じ形（リンクにしない） */
+  .home-tools { margin-top: var(--space-7); }
+  .home-tools__sub { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); letter-spacing: 0.02em; }
+  .home-tools :global(.tool-cards) { margin-top: var(--space-3); }
+  .home-tools__pending { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  .home-tools__soon { font-size: var(--fs-xs); font-weight: var(--fw-regular); }
 
   /* 公開中の基本概念・基準 */
   .home-ref { margin-top: var(--space-7); --section-color: var(--sage); }
