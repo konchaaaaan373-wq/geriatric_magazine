@@ -42,6 +42,47 @@ export function latestEvidence(list: EvidenceView[], limit = 5): { by: 'listed' 
   return { by, items };
 }
 
+/**
+ * トップの「主な基準・評価法」（2026-12-17 本人の要望：よく使う診断基準・評価法へ、領域のページを経ずに移れる近道）。
+ * 名前は行き先のページの題と同じ版の表記。図像は領域のもの。公開されているページのあるものだけを、この順で並べる。
+ * SPPB などは、ページが公開されたらここに足す（未公開のページへの近道は出さない）。
+ */
+export interface CriteriaShortcut { name: string; cluster: string; path: string }
+export const CRITERIA_SHORTCUTS: readonly CriteriaShortcut[] = [
+  { name: 'AWGS 2025', cluster: 'sarcopenia', path: '/reference/sarcopenia/awgs-2025/' },
+  { name: 'J-CHS 2020', cluster: 'frailty', path: '/reference/frailty/j-chs-2020/' },
+  { name: 'CFS', cluster: 'frailty', path: '/reference/frailty/clinical-frailty-scale/' },
+  { name: 'GLIM 2019', cluster: 'malnutrition', path: '/reference/malnutrition/glim/' },
+  { name: 'MNA-SF', cluster: 'malnutrition', path: '/reference/malnutrition/mna-sf/' },
+  { name: '4AT', cluster: 'delirium', path: '/reference/delirium/four-at/' },
+  { name: 'Beers 2023', cluster: 'medication', path: '/reference/medication/beers-2023/' },
+  { name: 'STOPP/START', cluster: 'medication', path: '/reference/medication/stopp-start-v3/' },
+];
+export const criteriaShortcuts = (isPublished: (path: string) => boolean, list: readonly CriteriaShortcut[] = CRITERIA_SHORTCUTS): CriteriaShortcut[] =>
+  list.filter((s) => isPublished(s.path));
+
+/** トップの「解説」に並べる解説（基本概念・基準のページを除く。編集初版の型の一部だけを受け取る）。 */
+export interface HomeArticle { path: string; approvedOn: string; article: { title: string; theme: string; kind: string; reference_id: string | null } }
+
+/**
+ * トップの「解説」：基本概念・基準のページ（領域の入口から引ける）を除いた解説から、公開日の新しいものを、領域が重ならないように選ぶ。
+ * 各領域からは、その領域でいちばん新しい公開日の解説のうち、総論を優先して1本（同じ日なら掲載の順）。
+ * 領域の数が足りなければ、残りを公開日の新しい順で足す。先頭は特集の位置に大きく置く。
+ */
+export function pickHomeArticles<T extends HomeArticle>(pages: readonly T[], limit = 5): T[] {
+  const order = new Map(pages.map((p, i) => [p, i]));
+  const sorted = pages.filter((p) => !p.article.reference_id)
+    .sort((a, b) => b.approvedOn.localeCompare(a.approvedOn) || order.get(a)! - order.get(b)!);
+  const byTheme = new Map<string, T[]>();
+  for (const p of sorted) byTheme.set(p.article.theme, [...(byTheme.get(p.article.theme) ?? []), p]);
+  const lead = [...byTheme.values()].map((list) => {
+    const newest = list.filter((p) => p.approvedOn === list[0]!.approvedOn);
+    return newest.find((p) => p.article.kind === '総論') ?? list[0]!;
+  });
+  const rest = sorted.filter((p) => !lead.includes(p));
+  return [...lead, ...rest].slice(0, limit);
+}
+
 export interface TopicRow {
   topic: TopicView;
   /** このテーマに対応する基本概念の領域（目録の topic_ids で結ぶ） */
