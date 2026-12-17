@@ -1,4 +1,10 @@
 {
   "schema": "owner-tool-publication/1",
-  "tools": []
+  "tools": [
+    {
+      "id": "j-chs-2020",
+      "rule_sha256": "1a554b3dcc98ebdc5c37a207fa57245a7bb3290294606d9e95f67d971c3e2b3c",
+      "approved_on": "2026-12-17"
+    }
+  ]
 }
