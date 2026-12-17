@@ -12,6 +12,7 @@ import { REFERENCE_CLUSTERS, pathForSlug } from '../pipeline/reference/catalog.t
 import { isMainModule } from '../pipeline/is-main.ts';
 import { isPublished, loadIssues, type Issue } from '../pipeline/issues.ts';
 import { EDITORIAL_LABEL, loadEditorialPublication, type EditorialPage } from '../pipeline/editorial-publication.ts';
+import { JCHS_TOOL, TOOL_LABEL, approvalFor, loadToolRelease, ruleFromFlow, type ToolApproval } from '../pipeline/tools/publication.ts';
 
 export interface Violation { file: string; rule: string; detail: string; }
 
@@ -60,7 +61,7 @@ const SECRET_PATTERNS: [string, RegExp][] = [
 /** 状態凡例として draft/warn 表示を含めてよいページ */
 const LEGEND_PAGES = new Set(['about/index.html']);
 
-export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: boolean, dataPolicy: DataPolicyLike = readDataPolicy(), issues: Issue[] = loadIssues('data/issues'), editorial: EditorialPage[] = []): Violation[] {
+export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: boolean, dataPolicy: DataPolicyLike = readDataPolicy(), issues: Issue[] = loadIssues('data/issues'), editorial: EditorialPage[] = [], toolRelease: ToolApproval[] = []): Violation[] {
   const v: Violation[] = [];
   const add = (file: string, rule: string, detail: string) => v.push({ file, rule, detail });
   for (const p of verifyPublicSnapshot(snap)) add('-', p.rule, p.detail);
@@ -84,6 +85,15 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     || [...clustersWithApproved].some((c) => id === `${c}-editions`);
 
   if (existsSync(join(dist, 'internal'))) add('internal/', 'internal-pages', 'internal directory exists in public build');
+  // 計算ツール（ADR-0020）：公開の指示（いまの決まりの指紋と一致するもの）があるツールだけ。なければ /tools/ のページもリンクも出さない
+  const approvedTools = new Map<string, string>();
+  const jchsReference = editorial.find((p) => p.path === JCHS_TOOL.referencePath);
+  if (jchsReference?.article.flow) {
+    const rule = ruleFromFlow(JCHS_TOOL.id, JCHS_TOOL.logic, jchsReference.article);
+    if (approvalFor(toolRelease, rule)) approvedTools.set(JCHS_TOOL.path, rule.sha256);
+  }
+  const allowedToolLinks = new Set(approvedTools.size > 0 ? ['/tools/', ...approvedTools.keys()] : []);
+  const renderedTools = new Set<string>();
 
   for (const abs of walk(dist)) {
     const file = relative(dist, abs).split('\\').join('/');
@@ -100,6 +110,17 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     const rm = file.match(/^reference\/(.+)\/index\.html$/);
     if (rm && !allowedReference.has(`/reference/${rm[1]}/`)) add(file, 'unapproved-reference-page', rm[1]!);
     for (const m of text.matchAll(/href="(\/reference\/[^"#?]*)/g)) if (!allowedReference.has(m[1]!)) add(file, 'unapproved-reference-link', m[1]!);
+    const tm = file.match(/^tools\/(?:([^/]+)\/)?index\.html$/);
+    if (tm) {
+      const toolPath = tm[1] ? `/tools/${tm[1]}/` : '/tools/';
+      if (!allowedToolLinks.has(toolPath)) add(file, 'unapproved-tool-page', toolPath);
+      else if (tm[1]) {
+        renderedTools.add(toolPath);
+        // 公開する決まりの指紋・状態の表示・出典がそろっていること。確認用の表示が残っていないこと
+        if (!text.includes(`data-tool-rule="${approvedTools.get(toolPath)}"`) || !text.includes(TOOL_LABEL) || !text.includes('id="sources"') || text.includes('公開前の確認用')) add(file, 'tool-release-scope', toolPath);
+      }
+    }
+    for (const m of text.matchAll(/href="(\/tools\/[^"#?]*)/g)) if (!allowedToolLinks.has(m[1]!)) add(file, 'unapproved-tool-link', m[1]!);
     const em = file.match(/^articles\/([^/]+)\/index\.html$/);
     if (em && !editorialPaths.has(`/articles/${em[1]}/`)) add(file, 'unapproved-editorial-page', em[1]!);
     for (const m of text.matchAll(/href="(\/articles\/[^"#?]*)/g)) if (!allowedEditorialLinks.has(m[1]!)) add(file, 'unapproved-editorial-link', m[1]!);
@@ -133,6 +154,7 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     }
   }
   for (const path of editorialPaths) if (!renderedEditorial.has(path)) add(path, 'editorial-release-page-missing', path);
+  for (const path of approvedTools.keys()) if (!renderedTools.has(path)) add(path, 'tool-release-page-missing', path);
 
   const idxPath = join(dist, 'evidence', 'index.json');
   if (existsSync(idxPath)) {
@@ -227,6 +249,7 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     if (cp && !approvedConcepts.has(cp[1]!)) add('sitemap.xml', 'sitemap-unapproved', path);
     if (path.startsWith('/reference/') && !allowedReference.has(path)) add('sitemap.xml', 'sitemap-unapproved', path);
     if (path.startsWith('/articles/') && !allowedEditorialLinks.has(path)) add('sitemap.xml', 'sitemap-unapproved', path);
+    if (path.startsWith('/tools/') && !allowedToolLinks.has(path)) add('sitemap.xml', 'sitemap-unapproved', path);
     if (editorialPaths.has(path)) {
       if (mappedEditorial.has(path)) add('sitemap.xml', 'editorial-release-sitemap-duplicate', path);
       mappedEditorial.add(path);
@@ -259,7 +282,7 @@ if (isMain) {
   const snap = JSON.parse(readFileSync(snapFile, 'utf8')) as Snapshot;
   const allowIndexing = process.env['ALLOW_INDEXING'] === 'true';
   const editorial = loadEditorialPublication().pages;
-  const violations = verifyPublicBuild(dist, snap, allowIndexing, undefined, undefined, editorial);
+  const violations = verifyPublicBuild(dist, snap, allowIndexing, undefined, undefined, editorial, loadToolRelease());
   if (violations.length) {
     console.error(`public build leak check FAILED: ${violations.length} violation(s)`);
     for (const x of violations.slice(0, 50)) console.error(`  [${x.rule}] ${x.file}: ${x.detail}`);

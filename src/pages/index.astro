@@ -25,7 +25,8 @@ import { buildTopicIndex, lastPublished, latestEvidence, pickFeaturedReference }
 import { referenceEntries, searchCounts } from '../lib/site-data';
 import { editorialForPath, editorialPages } from '../lib/editorial';
 import { isSearchable, KIND_LABEL } from '../lib/site-search';
-import { calculatorsPending, homeTools, toolPreview } from '../lib/tools';
+import { TOOL_CATALOG, calculatorEntry, calculatorsPending, homeTools, toolPreview } from '../lib/tools';
+import { toolPages } from '../lib/tool-pages';
 import { websiteJsonLd } from '../lib/seo';
 import { formatUpdated } from '../lib/labels';
 import { pageTypeLabel } from '../../pipeline/reference/catalog';
@@ -71,12 +72,15 @@ const plannedConcepts = plannedClusters().map((c) => ({ id: c.id, name: c.name }
 // 診療・研究に役立つツール：公開されているページのある図解・早見表・比較だけ（未公開・未実装のものは出さない）。
 // プレビューは公開済みの解説の図表から作る（試作版など解説のないチャネルではプレビューなし）
 const publishedPaths = new Set(entries.filter((e) => e.asset).map((e) => e.path));
-const toolPublished = (path: string) => Boolean(editorialForPath(path)) || publishedPaths.has(path);
-const tools = homeTools(toolPublished).map((tool) => {
+// 計算ツール（ADR-0020）は、公開の指示があるものだけが toolPages() に入る
+const calculators = toolPages();
+const toolCatalog = [...TOOL_CATALOG, ...calculators.map(calculatorEntry)];
+const toolPublished = (path: string) => Boolean(editorialForPath(path)) || publishedPaths.has(path) || calculators.some((c) => c.path === path);
+const tools = homeTools(toolPublished, toolCatalog).map((tool) => {
   const page = editorialForPath(tool.path);
   return { tool, preview: page ? toolPreview(page.article) : null };
 });
-const toolsCalculatorsPending = calculatorsPending(toolPublished);
+const toolsCalculatorsPending = calculatorsPending(toolPublished, toolCatalog);
 // テーマから探す：研究か読みもののあるテーマだけ（記事が充実するまで、読めるもののないテーマの索引をトップに出さない）
 const topicRows = rows.filter((r) => r.topic.evidence_ids.length + r.topic.article_ids.length > 0);
 // 月号は公開済みの号があるときだけ案内する（フッターと同じ条件）
@@ -168,7 +172,8 @@ const anatomy = [
     <section class="wrap home-tools" id="tools" aria-labelledby="h-tools">
       <div class="section-head section-head--reference">
         <h2 id="h-tools">診療・研究に役立つツール</h2>
-        <p class="home-tools__sub">診断基準の図解・早見表・基準の比較</p>
+        <p class="home-tools__sub">{calculators.length > 0 ? '計算ツールと、診断基準の図解・早見表・比較' : '診断基準の図解・早見表・基準の比較'}</p>
+        {calculators.length > 0 && <a class="section-head__more" href="/tools/">ツールの一覧</a>}
       </div>
       <ToolCards tools={tools} />
       {toolsCalculatorsPending && <p class="home-tools__pending">計算・評価ツール<span class="visually-hidden">、</span><span class="status home-tools__soon">準備中</span></p>}

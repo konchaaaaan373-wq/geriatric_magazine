@@ -581,6 +581,9 @@ test('home tools: cards link only to published pages, sit between concepts and r
   test.skip(specimen);
   const expected = ['/reference/sarcopenia/awgs-2025/', '/reference/frailty/j-chs-2020/', '/reference/sarcopenia/awgs-2025-2019-2014/'];
   for (const path of expected) expect(editorial.some((p) => p.path === path), path).toBe(true);
+  // 計算ツール（ADR-0020）は、公開の指示があるときだけカードに加わり、「準備中」の行が「ツールの一覧」への導線に替わる
+  const hasCalculator = (await page.request.get('/tools/j-chs-2020/')).status() === 200;
+  if (hasCalculator) expected.push('/tools/j-chs-2020/');
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
@@ -589,8 +592,12 @@ test('home tools: cards link only to published pages, sit between concepts and r
     const cards = section.locator('a.tool-card');
     expect(await cards.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(expected);
     // リンクはカードだけ（「準備中」はリンクにしない）。読み上げの名前は種類・名前・説明（プレビューは読み上げない）
-    await expect(section.locator('a')).toHaveCount(expected.length);
-    await expect(section.locator('.home-tools__pending')).toHaveText(/計算・評価ツール.*準備中/);
+    await expect(section.locator('a')).toHaveCount(expected.length + (hasCalculator ? 1 : 0));
+    if (hasCalculator) {
+      await expect(section.locator('.home-tools__pending')).toHaveCount(0);
+      await expect(section.getByRole('link', { name: 'ツールの一覧' })).toHaveAttribute('href', '/tools/');
+      await expect(cards.last()).toHaveAccessibleName(/^計算ツール\s*：/);
+    } else await expect(section.locator('.home-tools__pending')).toHaveText(/計算・評価ツール.*準備中/);
     await expect(cards.first()).toHaveAccessibleName(/^図解\s*：\s*AWGS 2025\s*、\s*サルコペニアの診断基準$/);
     const layout = await page.evaluate(() => {
       const top = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top;
@@ -610,4 +617,94 @@ test('home tools: cards link only to published pages, sit between concepts and r
   expect(await first.evaluate((e) => getComputedStyle(e).outlineStyle)).not.toBe('none');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/reference\/sarcopenia\/awgs-2025\/$/);
+});
+
+// 計算ツール（ADR-0020）：J-CHS 2020。公開の指示があるとき（または確認用のビルド TOOLS_PREVIEW=true）だけページがある。
+// 未評価は非該当として数えない・区分が分かれるときは保留・入力を消すと最初に戻る・入力を URL や保存領域に残さない・狭い画面で横にはみ出さない。
+test('tool: J-CHS 2020 counts met items, holds the verdict while unassessed items could change it, and keeps input on the page only', async ({ page }) => {
+  test.skip(specimen);
+  const response = await page.goto('/tools/j-chs-2020/');
+  test.skip(response?.status() === 404, '公開の指示がまだない（確認用のビルドで実行する）');
+  const jchs = editorial.find((p) => p.path === '/reference/frailty/j-chs-2020/')!.article.flow!;
+  const [robust, pre, frail] = jchs.results.map((r) => r.label) as [string, string, string];
+  const status = page.locator('[data-out="summary"]');
+  const verdict = page.locator('[data-out="verdict"]');
+  const pick = (i: number, name: '該当' | '非該当' | '未評価') => page.getByRole('group', { name: jchs.items[i]!.label }).getByRole('radio', { name, exact: true }).check({ force: true });
+
+  // 最初はすべて未評価：結果を出さない
+  await expect(page.getByRole('group')).toHaveCount(jchs.items.length);
+  await expect(page.getByRole('radio', { name: '未評価', checked: true })).toHaveCount(jchs.items.length);
+  await expect(status).toHaveText('');
+  await expect(page.locator('[data-out="copy"]')).toBeHidden();
+  // 項目の条件は基準ページと同じ文
+  for (const item of jchs.items) await expect(page.getByRole('group', { name: item.label })).toContainText(item.lines[0]!.text);
+
+  // 該当2・非該当1・未評価2：2〜4項目があり得るので保留
+  await pick(0, '該当'); await pick(1, '非該当'); await pick(2, '該当');
+  await expect(verdict).toHaveText('判定保留');
+  await expect(status).toHaveText(`該当 2 / 5 項目（未評価 2 項目）：判定保留（${pre}または${frail}）`);
+  // すべて評価：区分が決まる
+  await pick(3, '非該当'); await pick(4, '非該当');
+  await expect(verdict).toHaveText(pre);
+  await expect(status).toHaveText(`該当 2 / 5 項目：${pre}`);
+  await expect(page.locator('[data-band][data-state="on"]')).toHaveCount(1);
+  await expect(page.locator('[data-out="transcript"]')).toHaveValue(new RegExp(`^J-CHS 2020 フレイル判定\\n該当 2 / 5 項目：${pre}\\n該当：${jchs.items[0]!.label}、${jchs.items[2]!.label}\\n`));
+  // 境目：3項目でフレイル、0項目でロバスト
+  await pick(4, '該当');
+  await expect(verdict).toHaveText(frail);
+  for (const i of [0, 2, 4]) await pick(i, '非該当');
+  await expect(verdict).toHaveText(robust);
+  // 非該当4・未評価1：0項目か1項目かで分かれるので保留（未評価を非該当に数えない）
+  await pick(4, '未評価');
+  await expect(status).toHaveText(`該当 0 / 5 項目（未評価 1 項目）：判定保留（${robust}または${pre}）`);
+
+  // 入力は URL・保存領域に残さない
+  expect(new URL(page.url()).search + new URL(page.url()).hash).toBe('');
+  expect(await page.evaluate(() => localStorage.length + sessionStorage.length + document.cookie.length)).toBe(0);
+
+  // 入力を消す：最初に戻る
+  await page.getByRole('button', { name: '入力を消す' }).click();
+  await expect(page.getByRole('radio', { name: '未評価', checked: true })).toHaveCount(jchs.items.length);
+  await expect(status).toHaveText('');
+
+  // キーボード：選択肢に移ると輪郭が出て、矢印キーで選べる
+  const first = page.getByRole('group', { name: jchs.items[0]!.label }).getByRole('radio', { name: '未評価' });
+  await first.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('group', { name: jchs.items[0]!.label }).getByRole('radio', { name: '非該当', exact: true })).toBeChecked();
+  expect(await page.evaluate(() => getComputedStyle(document.activeElement!.nextElementSibling!).outlineStyle)).not.toBe('none');
+
+  // 下の導線：もとの基準の解説と、ほかのツール。出典へ移れる
+  await expect(page.getByRole('region', { name: 'この基準の解説' }).getByRole('link').first()).toHaveAttribute('href', '/reference/frailty/j-chs-2020/');
+  expect(await page.getByRole('region', { name: 'ほかのツール' }).locator('a.tool-card').count()).toBeGreaterThan(0);
+  await expect(page.locator('#sources a[href^="https://"]').first()).toBeVisible();
+
+  // 幅320〜1440・WCAG
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await pick(1, '該当');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}px`).toBeLessThanOrEqual(0);
+    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(r.violations.map((v) => `${width}px: ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
+  }
+  // トップ・基準ページ・一覧からツールへ移れる
+  for (const from of ['/', '/reference/frailty/j-chs-2020/', '/tools/']) {
+    await page.goto(from);
+    await expect(page.locator('a[href="/tools/j-chs-2020/"]').first(), from).toBeVisible();
+  }
+});
+
+// JavaScript がなくても、項目の条件・区分・出典は読める（結果の表示だけが動かない）
+test.describe('tool without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('tool: criteria, bands and sources stay readable without JavaScript', async ({ page }) => {
+    test.skip(specimen);
+    const response = await page.goto('/tools/j-chs-2020/');
+    test.skip(response?.status() === 404, '公開の指示がまだない（確認用のビルドで実行する）');
+    const jchs = editorial.find((p) => p.path === '/reference/frailty/j-chs-2020/')!.article.flow!;
+    for (const item of jchs.items) await expect(page.getByText(item.lines[0]!.text)).toBeVisible();
+    for (const r of jchs.results) await expect(page.getByRole('list', { name: '該当数と区分' })).toContainText(`${r.label}${r.line.text}`);
+    await expect(page.getByText('結果の表示には JavaScript が必要です。')).toBeVisible();
+    await expect(page.locator('#sources a[href^="https://"]').first()).toBeVisible();
+  });
 });
