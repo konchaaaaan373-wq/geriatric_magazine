@@ -2,7 +2,7 @@ import type { ConceptCitation } from '../../pipeline/concept/content';
 import type { EditorialArticle } from '../../pipeline/editorial-publication';
 import { sha256 } from '../../pipeline/hash';
 
-// 編集初版の解説の冒頭に置く図表の定義。
+// 編集初版の解説の冒頭に置く図表と、本文の途中に置く図表の定義。
 // 文言は公開済みの本文を言い換えたもので、出典は本文の段落の引用を参照する（新しい出典・基準値は足さない）。
 // 本文にない基準値・評価票の項目を載せるときは、原典照合と利用条件の確認を経てから追加する。
 // basis は、図表を作ったときの本文（段落の文と引用）の指紋。本文が改訂されたら図表を出さず、単体試験で作り直しを促す。
@@ -24,8 +24,8 @@ export interface FigureNote { label: string; text?: string; items?: string[]; ci
 interface FigureBase { id: string; basis: string; title: string; lead?: FigureText; notes?: FigureNote[] }
 export interface StepsFigure extends FigureBase { kind: 'steps'; steps: FigureStep[] }
 export interface CriteriaFigure extends FigureBase { kind: 'criteria'; criteria: FigureCriteria; lines?: FigureText[] }
-/** wideHeader：行の見出し（場面など）が長く、値が短い表。見出しの列を広く取る。 */
-export interface TableFigure extends FigureBase { kind: 'table'; columns: string[]; groups: FigureRowGroup[]; wideHeader?: boolean }
+/** headerWidth：行の見出しの列の幅。wide は見出し（場面など）が長く値が短い表、narrow は見出しが年などの短い語の表。行の見出しがある表にだけ使う。 */
+export interface TableFigure extends FigureBase { kind: 'table'; columns: string[]; groups: FigureRowGroup[]; headerWidth?: 'wide' | 'narrow' }
 export type EditorialFigure = StepsFigure | CriteriaFigure | TableFigure;
 
 const FIGURES: Record<string, EditorialFigure> = {
@@ -73,7 +73,7 @@ const FIGURES: Record<string, EditorialFigure> = {
     ],
   },
   'delirium-4at': {
-    kind: 'table', id: 'four-at-settings', basis: '33c149e59bee1b34', title: 'せん妄の兆候があるときの評価法', wideHeader: true,
+    kind: 'table', id: 'four-at-settings', basis: '33c149e59bee1b34', title: 'せん妄の兆候があるときの評価法', headerWidth: 'wide',
     lead: { text: '病院や長期ケアの場で兆候が認められたら、場面に合う方法で評価します。', cite: { p: 0 } },
     columns: ['場面', '評価法'],
     groups: [{ rows: [
@@ -385,7 +385,7 @@ const FIGURES: Record<string, EditorialFigure> = {
     ],
   },  'frailty-assessment-comparison': {
     kind: 'table', id: 'assessment-purposes', basis: '049c6751ef06c47f', title: '目的と評価法',
-    columns: ['評価の目的', '評価法'], wideHeader: true,
+    columns: ['評価の目的', '評価法'], headerWidth: 'wide',
     groups: [{ rows: [
       { header: '身体的な表現型を分類する', cells: [{ text: 'Friedの表現型', cite: { p: 0, sources: ['FRIED'] } }] },
       { header: '健康上の欠損を数える', cells: [{ text: 'Frailty Index', cite: { p: 0, sources: ['FI'] } }] },
@@ -489,7 +489,7 @@ const FIGURES: Record<string, EditorialFigure> = {
   'sarcopenia': {
     kind: 'table', id: 'sarcopenia-measures', basis: '03f3db09bfaa85e9', title: '記録する指標とみるもの',
     lead: { text: 'AWGS 2025では、筋力と筋量の両方の低下を確認します。', cite: { p: 0, sources: ['AWGS25'] } },
-    columns: ['指標', 'みるもの'], wideHeader: true,
+    columns: ['指標', 'みるもの'], headerWidth: 'wide',
     groups: [
       { label: '診断の判定', rows: [
         { header: '握力', cells: [{ text: '筋力', cite: { p: 2 } }] },
@@ -1547,6 +1547,39 @@ const FIGURES: Record<string, EditorialFigure> = {
   },
 };
 
+/**
+ * 本文の途中に置く図表。after は図表の直前の段落の番号で、見出しのまとまりの最後の段落にする（まとまりを図表で分けない）。
+ * 見出しは本文の見出し（h2）の下の h3 になるため、手順の図（手順ごとに h3 を置く）は使わない。
+ */
+export type InlineFigure = (CriteriaFigure | TableFigure) & { after: number };
+
+const INLINE_FIGURES: Record<string, InlineFigure[]> = {
+  // 「概念と基準の変遷」の年表（段落12〜16）を評価法ごとに並べ直す。CFS の2007年の版は段落6から補う
+  'frailty': [{
+    kind: 'table', id: 'frailty-history', after: 16, basis: 'f7a0cb1bb560dbfd', title: '評価法ごとの報告と改訂', headerWidth: 'narrow',
+    lead: { text: '評価法ごとに並べ、それぞれの改訂を別に追跡します。', cite: { p: 16 } },
+    columns: ['年', '出来事'],
+    groups: [
+      { label: 'Friedの表現型', rows: [{ header: '2001年', cells: [{ text: '表現型モデルの報告', cite: { p: 12, sources: ['FRIED'] } }] }] },
+      { label: 'J-CHS', rows: [{ header: '2020年', cells: [{ text: '基準の改訂', cite: { p: 16, sources: ['JCHSEN'] } }] }] },
+      { label: 'Frailty Index', rows: [
+        { header: '2001年', cells: [{ text: '欠損蓄積によるFIの報告', cite: { p: 12, sources: ['FIFIRST'] } }] },
+        { header: '2008年', cells: [{ text: '作成の標準的な手順を整理', cite: { p: 14 } }] },
+      ] },
+      { label: 'CFS', rows: [
+        { header: '2005年', cells: [{ text: '原著', cite: { p: 13 } }] },
+        { header: '2007年', cells: [{ text: '拡張された版', cite: { p: 6 } }] },
+        { header: '2020年', cells: [{ text: 'Version 2.0', cite: { p: 16, sources: ['CFS'] } }] },
+      ] },
+    ],
+    notes: [
+      { label: '用語', text: '2014年に日本老年医学会が「フレイル」の使用を提唱しました。', cite: { p: 15 } },
+      { label: 'CFSの版', text: '現行の9段階版と、当初の7段階版を区別します。', cite: { p: 13 } },
+      { label: 'J-CHSとFried原著', text: '日本で用いるJ-CHSの測定条件を、Fried原著の条件と混ぜないようにします。', cite: { p: 4 } },
+    ],
+  }],
+};
+
 /** 本文（段落の文と引用）の指紋。図表の basis と比べる。 */
 export const articleBasis = (article: EditorialArticle) => sha256(article.paragraphs).slice(0, 16);
 
@@ -1564,6 +1597,17 @@ export function figureFor(article: EditorialArticle): EditorialFigure | undefine
 }
 
 export const figuredKeys = () => Object.keys(FIGURES);
+
+/** 本文の途中に置くと定義された図表。本文の指紋は確かめない（試験用）。 */
+export const inlineFigureDefinitions = (key: string): InlineFigure[] =>
+  Object.hasOwn(INLINE_FIGURES, key) ? INLINE_FIGURES[key]! : [];
+
+/** 本文の途中に置く図表。冒頭の図表と同じく、本文が作ったときの版から変わっていれば出さない。 */
+export function inlineFiguresFor(article: EditorialArticle): InlineFigure[] {
+  return inlineFigureDefinitions(figureKey(article)).filter((figure) => figure.basis === articleBasis(article));
+}
+
+export const inlineFiguredKeys = () => Object.keys(INLINE_FIGURES);
 
 /** 図表の引用を本文の段落の引用から取り出す。見つからなければ公開ビルドを止める。 */
 export function figureCitations(article: EditorialArticle, cite: FigureCite): ConceptCitation[] {
