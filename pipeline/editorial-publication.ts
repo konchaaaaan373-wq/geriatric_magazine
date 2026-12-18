@@ -4,6 +4,7 @@ import { sha256 } from './hash.ts';
 import type { ConceptCitation } from './concept/content.ts';
 import { findPage, pagePath } from './reference/catalog.ts';
 import { safeUrl } from './reference/validate.ts';
+import type { PageRevision } from './editorial-revision.ts';
 
 export const EDITORIAL_PUBLICATION_DIR = 'data/published/editorial';
 export const EDITORIAL_LABEL = '編集初版（医学監修前）';
@@ -42,6 +43,8 @@ export interface EditorialPage {
   article: EditorialArticle;
   path: string;
   approvedOn: string;
+  /** 運営者が承認した改訂（ADR-0021。サイト側で付ける）。 */
+  revision?: PageRevision;
 }
 
 export interface EditorialPublication {

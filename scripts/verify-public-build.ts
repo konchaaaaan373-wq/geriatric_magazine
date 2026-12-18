@@ -12,6 +12,7 @@ import { REFERENCE_CLUSTERS, pathForSlug } from '../pipeline/reference/catalog.t
 import { isMainModule } from '../pipeline/is-main.ts';
 import { isPublished, loadIssues, type Issue } from '../pipeline/issues.ts';
 import { EDITORIAL_LABEL, loadEditorialPublication, type EditorialPage } from '../pipeline/editorial-publication.ts';
+import { REVISION_PREVIEW_LABEL, loadRevisionRecord, revisionApprovalFor, type RevisionApproval } from '../pipeline/editorial-revision.ts';
 import { JCHS_TOOL, TOOL_LABEL, approvalFor, loadToolRelease, ruleFromFlow, type ToolApproval } from '../pipeline/tools/publication.ts';
 
 export interface Violation { file: string; rule: string; detail: string; }
@@ -61,7 +62,7 @@ const SECRET_PATTERNS: [string, RegExp][] = [
 /** 状態凡例として draft/warn 表示を含めてよいページ */
 const LEGEND_PAGES = new Set(['about/index.html']);
 
-export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: boolean, dataPolicy: DataPolicyLike = readDataPolicy(), issues: Issue[] = loadIssues('data/issues'), editorial: EditorialPage[] = [], toolRelease: ToolApproval[] = []): Violation[] {
+export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: boolean, dataPolicy: DataPolicyLike = readDataPolicy(), issues: Issue[] = loadIssues('data/issues'), editorial: EditorialPage[] = [], toolRelease: ToolApproval[] = [], revisionRecord: RevisionApproval[] = []): Violation[] {
   const v: Violation[] = [];
   const add = (file: string, rule: string, detail: string) => v.push({ file, rule, detail });
   for (const p of verifyPublicSnapshot(snap)) add('-', p.rule, p.detail);
@@ -92,6 +93,14 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     const rule = ruleFromFlow(JCHS_TOOL.id, JCHS_TOOL.logic, jchsReference.article);
     if (approvalFor(toolRelease, rule)) approvedTools.set(JCHS_TOOL.path, rule.sha256);
   }
+  // 編集初版の改訂（ADR-0021）：承認の記録（いまの初版の指紋と一致するもの）がある改訂だけ。ページの path → 内容の指紋
+  const approvedRevisions = new Map<string, string>();
+  for (const p of editorial) {
+    if (!editorialPaths.has(p.path)) continue;
+    const approval = revisionApprovalFor(revisionRecord, p.article);
+    if (approval) approvedRevisions.set(p.path, approval.sha256);
+  }
+  const renderedRevisions = new Set<string>();
   const allowedToolLinks = new Set(approvedTools.size > 0 ? ['/tools/', ...approvedTools.keys()] : []);
   const renderedTools = new Set<string>();
 
@@ -140,6 +149,11 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
       if (markup.includes('data-editorial-edition="first"')) {
         if (!editorialPaths.has(path) || !markup.includes(EDITORIAL_LABEL) || !markup.includes('id="sources"')) add(file, 'editorial-release-scope', path);
         else renderedEditorial.add(path);
+        if (markup.includes(REVISION_PREVIEW_LABEL)) add(file, 'editorial-revision-preview', path);
+      }
+      for (const m of markup.matchAll(/data-revision="([^"]*)"/g)) {
+        if (approvedRevisions.get(path) !== m[1]) add(file, 'unapproved-editorial-revision', `${path} ${m[1]}`);
+        else renderedRevisions.add(path);
       }
       if (/<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>/.test(text)) add(file, 'inline-script', 'inline executable script breaks CSP script-src self');
       if (text.includes('preview-bar')) add(file, 'preview-banner', 'preview bar rendered');
@@ -155,6 +169,7 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
   }
   for (const path of editorialPaths) if (!renderedEditorial.has(path)) add(path, 'editorial-release-page-missing', path);
   for (const path of approvedTools.keys()) if (!renderedTools.has(path)) add(path, 'tool-release-page-missing', path);
+  for (const path of approvedRevisions.keys()) if (!renderedRevisions.has(path)) add(path, 'editorial-revision-missing', path);
 
   const idxPath = join(dist, 'evidence', 'index.json');
   if (existsSync(idxPath)) {
@@ -282,7 +297,7 @@ if (isMain) {
   const snap = JSON.parse(readFileSync(snapFile, 'utf8')) as Snapshot;
   const allowIndexing = process.env['ALLOW_INDEXING'] === 'true';
   const editorial = loadEditorialPublication().pages;
-  const violations = verifyPublicBuild(dist, snap, allowIndexing, undefined, undefined, editorial, loadToolRelease());
+  const violations = verifyPublicBuild(dist, snap, allowIndexing, undefined, undefined, editorial, loadToolRelease(), loadRevisionRecord());
   if (violations.length) {
     console.error(`public build leak check FAILED: ${violations.length} violation(s)`);
     for (const x of violations.slice(0, 50)) console.error(`  [${x.rule}] ${x.file}: ${x.detail}`);
