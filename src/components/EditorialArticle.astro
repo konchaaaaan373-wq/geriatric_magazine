@@ -4,7 +4,9 @@ import Breadcrumbs from './Breadcrumbs.astro';
 import ReferenceCitations from './ReferenceCitations.astro';
 import JchsFlow from './JchsFlow.astro';
 import EditorialFigure from './editorial-figure/EditorialFigure.astro';
+import EditorialThresholds from './EditorialThresholds.astro';
 import { EDITORIAL_LABEL, type EditorialPage } from '../../pipeline/editorial-publication';
+import { REVISION_PREVIEW_LABEL } from '../../pipeline/editorial-revision';
 import { editorialForSlug, editorialSource } from '../lib/editorial';
 import { inlineFiguresFor } from '../lib/editorial-figures';
 import { breadcrumbJsonLd } from '../lib/seo';
@@ -12,13 +14,17 @@ import { toolForReference } from '../lib/tool-pages';
 
 interface Props { page: EditorialPage }
 const { page } = Astro.props;
-const { article, path, approvedOn } = page;
+const { article, path, approvedOn, revision } = page;
 const [lead, ...body] = article.paragraphs;
 const flowLines = article.flow
   ? [...article.flow.items.flatMap((item) => item.lines), ...article.flow.results.map((result) => result.line)]
   : [];
 const locators = new Map<string, Set<string>>();
-for (const line of [lead!, ...flowLines, ...body]) {
+// 改訂の基準値（ADR-0021）。出典の番号は、ページに出る順（導入・判定の流れ・基準値・本文）に振る
+const revisionLines = revision
+  ? [...revision.thresholds.groups.map((group) => ({ citations: group.citations })), ...revision.thresholds.lines]
+  : [];
+for (const line of [lead!, ...flowLines, ...revisionLines, ...body]) {
   for (const citation of line.citations) {
     if (!locators.has(citation.source_id)) locators.set(citation.source_id, new Set());
     locators.get(citation.source_id)!.add(citation.locator);
@@ -38,13 +44,17 @@ const crumbs = [
   { label: article.title, href: path },
 ];
 ---
-<Base title={article.title} section="reference" description={lead!.text} canonicalPath={path} jsonLd={[breadcrumbJsonLd(crumbs)]} ogType="article">
+<Base title={article.title} section="reference" description={lead!.text} canonicalPath={path} jsonLd={[breadcrumbJsonLd(crumbs)]} ogType="article" noindex={revision !== undefined && revision.revisedOn === null}>
   <article class="wrap editorial-article" data-editorial-edition="first">
     <Breadcrumbs items={crumbs} />
     <header class="page-head">
       <p class="kicker kicker--pro">{article.theme_ja}・{article.kind}</p>
       <h1>{article.title}</h1>
-      <p class="editorial-article__status">{EDITORIAL_LABEL} · <time datetime={approvedOn}>{approvedOn}</time></p>
+      <p class="editorial-article__status">
+        {EDITORIAL_LABEL} · <time datetime={approvedOn}>{approvedOn}</time>
+        {revision?.revisedOn && <> · <span class="editorial-article__nowrap"><time datetime={revision.revisedOn}>{revision.revisedOn}</time> 改訂</span></>}
+        {revision && revision.revisedOn === null && <> · <span class="editorial-article__nowrap">{REVISION_PREVIEW_LABEL}</span></>}
+      </p>
     </header>
 
     <div class="editorial-article__body">
@@ -59,6 +69,7 @@ const crumbs = [
           {tool && <p class="editorial-article__tool"><a class="arrow-link" href={tool.path}>計算ツールで判定する（{tool.name}）</a></p>}
         </section>
       )}
+      {revision && <EditorialThresholds revision={revision} sourceNumber={sourceNumber} />}
       {body.map((paragraph, index) => (
         <>
           {paragraph.heading && <h2>{paragraph.heading}</h2>}
@@ -103,6 +114,7 @@ const crumbs = [
   .editorial-article { padding-bottom: var(--space-7); }
   .editorial-article__status, .editorial-article__meta { color: var(--ink-2); font-size: var(--fs-sm); }
   .editorial-article__status { margin-block: var(--space-2) 0; }
+  .editorial-article__nowrap { white-space: nowrap; }
   .editorial-article__body > p, .editorial-article__body > h2 { max-width: 42rem; }
   .editorial-article__lead { font-size: var(--fs-lg); line-height: 1.85; }
   .editorial-article__body, .editorial-article__sources, .editorial-article__related { max-width: 58rem; }
