@@ -12,7 +12,7 @@ import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import { editorialForPath, editorialForSlug } from '../../lib/editorial';
 import { breadcrumbJsonLd } from '../../lib/seo';
 import { toolPages, toolsPreview, type ToolPage } from '../../lib/tool-pages';
-import { TOOL_CATALOG, calculatorEntry, toolPreview } from '../../lib/tools';
+import { TOOL_CATALOG, calculatorEntry, orderTools, toolPreview } from '../../lib/tools';
 import { TOOL_LABEL } from '../../../pipeline/tools/publication';
 
 export function getStaticPaths() {
@@ -28,7 +28,7 @@ interface Props { page: ToolPage | null }
 const { page } = Astro.props;
 const pages = toolPages();
 // ほかのツール：計算ツールと、公開中の図解・評価項目・比較表（自分は除く）
-const cards = [...pages.map(calculatorEntry), ...TOOL_CATALOG.filter((t) => editorialForPath(t.path))]
+const cards = orderTools([...pages.map(calculatorEntry), ...TOOL_CATALOG.filter((t) => editorialForPath(t.path))])
   .filter((t) => t.path !== page?.path)
   .map((tool) => { const ref = editorialForPath(tool.path); return { tool, preview: ref ? toolPreview(ref.article) : null }; });
 const crumbs = [{ label: 'ホーム', href: '/' }, { label: 'ツール', href: '/tools/' }, ...(page ? [{ label: page.name, href: page.path }] : [])];
@@ -40,7 +40,7 @@ const status = page ? (page.approvedOn ? `${TOOL_LABEL} · ${page.approvedOn}` :
 const noindex = toolsPreview && pages.some((p) => !p.approvedOn);
 ---
 {page ? (
-  <Base title={page.name} section="reference" description={`${page.name}：${page.summary}。`} canonicalPath={page.path} jsonLd={[breadcrumbJsonLd(crumbs)]} noindex={noindex}>
+  <Base title={page.name} section="tools" description={`${page.name}：${page.summary}。`} canonicalPath={page.path} jsonLd={[breadcrumbJsonLd(crumbs)]} noindex={noindex}>
     <article class="wrap tool-page" data-tool={page.id} data-tool-rule={page.rule.sha256}>
       <Breadcrumbs items={crumbs} />
       <header class="page-head">
@@ -96,7 +96,7 @@ const noindex = toolsPreview && pages.some((p) => !p.approvedOn);
     </article>
   </Base>
 ) : (
-  <Base title="ツール" section="reference" description="診療・研究で繰り返し使う、計算ツールと診断基準の図解・早見表・比較。" canonicalPath="/tools/" jsonLd={[breadcrumbJsonLd(crumbs)]} noindex={noindex}>
+  <Base title="ツール" section="tools" description="診療・研究で繰り返し使う、計算ツールと診断基準の図解・早見表・比較。" canonicalPath="/tools/" jsonLd={[breadcrumbJsonLd(crumbs)]} noindex={noindex}>
     <div class="wrap tool-page">
       <Breadcrumbs items={crumbs} />
       <header class="page-head">

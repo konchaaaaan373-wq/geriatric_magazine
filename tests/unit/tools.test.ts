@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadEditorialPublication } from '../../pipeline/editorial-publication.ts';
-import { HOME_TOOL_LIMIT, TOOL_CATALOG, calculatorsPending, homeTools, toolPreview, type ToolEntry } from '../../src/lib/tools.ts';
+import { HOME_TOOL_LIMIT, TOOL_CATALOG, calculatorsPending, homeTools, orderTools, toolPreview, type ToolEntry } from '../../src/lib/tools.ts';
 
 const pages = loadEditorialPublication().pages;
 const articleAt = (path: string) => pages.find((p) => p.path === path)?.article;
@@ -21,6 +21,13 @@ describe('トップの「臨床で使えるツール」', () => {
     expect(homeTools(published, catalog).some((t) => t.kind === 'calculator')).toBe(false);
     expect(calculatorsPending(published, catalog)).toBe(true);
     expect(calculatorsPending(() => true, catalog)).toBe(false);
+  });
+
+  it('入力して使う計算ツールを先に、図解・評価項目・比較表を後に並べる（同じ種類の中は掲載の順。2026-12-18）', () => {
+    const calcs: ToolEntry[] = ['c1', 'c2'].map((id) => ({ id, kind: 'calculator', name: id, summary: '', path: `/tools/${id}/` }));
+    const catalog = [...TOOL_CATALOG, ...calcs];
+    expect(homeTools(() => true, catalog).map((t) => t.id)).toEqual(['c1', 'c2', ...TOOL_CATALOG.slice(0, HOME_TOOL_LIMIT - 2).map((t) => t.id)]);
+    expect(orderTools(catalog).map((t) => t.id)).toEqual(['c1', 'c2', ...TOOL_CATALOG.map((t) => t.id)]);
   });
 
   it('いまの目録は、公開中の編集初版のページだけを指す（計算ツールはまだ載せていない）', () => {

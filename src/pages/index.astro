@@ -21,7 +21,7 @@ import { activeClusters, clusterPages, plannedClusters } from '../lib/reference'
 import { publishedIssues } from '../lib/issues';
 import { latestPublishedIssue } from '../../pipeline/issues';
 import { CONCEPT_SHORTCUTS } from '../../pipeline/reference/catalog';
-import { buildTopicIndex, criteriaShortcuts, lastPublished, latestEvidence, pickFeaturedReference, pickHomeArticles } from '../lib/home';
+import { buildTopicIndex, criteriaShortcuts, lastPublished, latestEvidence, phraseParts, pickFeaturedReference, pickHomeArticles } from '../lib/home';
 import { figureFor } from '../lib/editorial-figures';
 import { referenceEntries, searchCounts } from '../lib/site-data';
 import { editorialForPath, editorialPages } from '../lib/editorial';
@@ -98,26 +98,14 @@ const leadFigure = leadArticle ? figureFor(leadArticle.article)?.title ?? null :
 // 検索できるものを種類ごとに示す（0件の種類は書かない）
 const nf = (n: number) => n.toLocaleString('ja-JP');
 const scopeKinds = ([['reference', counts.reference, 'ページ'], ['evidence', counts.evidence, '件'], ['learn', counts.learn, '本'], ['topic', counts.topic, '件']] as const).filter(([, n]) => n > 0);
-const scope = scopeKinds.map(([k, n, unit]) => `${KIND_LABEL[k]} ${nf(n)}${unit}`).join('・');
+// 数と単位は「64／本」のように間で折り返さない（区切りの「・」は数の塊の末尾に付ける）
+const scope = scopeKinds.map(([k, n, unit], i) => ({ label: KIND_LABEL[k], count: `${nf(n)}${unit}${i < scopeKinds.length - 1 ? '・' : ''}` }));
 
 // 論説は事業化まで入口に出さない（2026-12-01 の本人の方針。公開版では承認済みの論説があるときだけ）
 const showPerspectives = perspectivesVisible();
 const perspectives = perspectiveList().slice(0, 3);
 // 準備中の題は試作版だけ（公開版に制作の予定を出さない。2026-12-04 本人方針）
 const plannedPerspectives = isPreview ? PERSPECTIVE_PLANS.filter((x) => !perspectives.some((p) => p.slug === x.id)).slice(0, 2) : [];
-// 研究ページの骨格（/evidence/[id] の節の順と同じ）。公開0件のあいだだけ「何が読めるか」を示す
-// 研究ページの冒頭に置く「30秒サマリー」（現場への一言と職種のタグ。src/components/EvidenceBrief.astro）。
-// 一言の入力（取込・作業台）はまだないので、すべての研究にあるとは書かない（用意できた研究だけ）
-// 2026-12-17：公開後は研究そのものを主役にするため、公開0件のあいだも短くする（1行1項目。説明の枠と「重点」の札は置かない）
-const anatomy: { label: string; note?: string; body: string }[] = [
-  // 30秒サマリーは一言の入力がまだないため、すべての研究にあるとは書かない（狭い画面で説明を省いても残るよう、名前に添える）
-  { label: '30秒サマリー', note: '（用意できた研究）', body: '現場への一言と関係する職種' },
-  { label: '研究の骨格', body: '問い・研究デザイン・対象集団・比較対照・追跡期間' },
-  { label: '主要な結果', body: '効果量と信頼区間を、原典の表・本文の位置とともに' },
-  { label: '高齢者への適用可能性', body: '年齢分布・フレイル・ADL・認知機能・併存疾患の扱い' },
-  { label: '限界と確実性', body: 'バイアスの評価、エビデンスの確実性、利益相反' },
-  { label: '原典', body: 'DOI・PMID・誌名。いつでも原著に戻れる' },
-];
 ---
 <Base title="老年医学マガジン" section="home" jsonLd={[websiteJsonLd()]}>
   <section class="hero" aria-labelledby="h-hero">
@@ -132,7 +120,7 @@ const anatomy: { label: string; note?: string; body: string }[] = [
               <input id="hero-q" name="q" type="search" placeholder="例：フレイル、AWGS、減処方、PMID" autocomplete="off" aria-describedby="hero-q-scope" />
               <button class="button" type="submit">検索</button>
             </div>
-            <p class="hero-search__scope" id="hero-q-scope">検索できるもの：{scope}</p>
+            <p class="hero-search__scope" id="hero-q-scope">検索できるもの：{scope.map((x) => <>{x.label} <span class="hero-search__count">{x.count}</span></>)}</p>
           </form>
         )}
         {/* 読者別の入口（2026-12-12 本人の要望で再設計）。主な読者は医療・介護職：二つの行き先（このページの節）を札や枠に入れず、柱の色の線と矢印で並べる。
@@ -176,7 +164,7 @@ const anatomy: { label: string; note?: string; body: string }[] = [
       {/* 格子（.index-grid）：列の幅・間隔・行の高さをそろえ、図像・名前・基準の名前の位置を縦にそろえる。
           名前・基準の名前・状態は縦に並べて見せる。読み上げでは続けて一語に聞こえないよう、見えない「、」で区切る */}
       <ul class="plain-list index-grid home-concepts__list">
-        {concepts.map((c) => <li><a class="glyph-link" href={c.href}><ThemeGlyph name={c.glyph} /><span class="home-concepts__text"><span class="home-concepts__name">{c.name}</span>{c.labels.length > 0 && <><span class="visually-hidden">、</span><span class="home-concepts__labels">{c.labels.join('・')}</span></>}{c.state && <><span class="visually-hidden">、</span><span class="home-concepts__state">{c.state}</span></>}</span></a></li>)}
+        {concepts.map((c) => <li><a class="glyph-link" href={c.href}><ThemeGlyph name={c.glyph} /><span class="home-concepts__text"><span class="home-concepts__name">{phraseParts(c.name).map((x, i) => <>{i > 0 && <wbr />}{x}</>)}</span>{c.labels.length > 0 && <><span class="visually-hidden">、</span><span class="home-concepts__labels">{c.labels.map((l, i) => <span class:list={['home-concepts__label', { 'home-concepts__label--keep': /^[ -~]+$/.test(l) }]}>{phraseParts(l).map((x, k) => <>{k > 0 && <wbr />}{x}</>)}{i < c.labels.length - 1 ? '・' : ''}</span>)}</span></>}{c.state && <><span class="visually-hidden">、</span><span class="home-concepts__state">{c.state}</span></>}</span></a></li>)}
       </ul>
       {/* 目次を準備中の領域は、引ける札より目立たないよう、補助文字の色で1つの段落のように続けて並べる（2026-12-17。以前は札の列にそろえて1行1領域） */}
       {plannedConcepts.length > 0 && (
@@ -227,39 +215,43 @@ const anatomy: { label: string; note?: string; body: string }[] = [
     </section>
   )}
 
-  <section class="home-ev" id="latest" aria-labelledby="h-evidence">
-    <div class="wrap home-ev__inner">
-      <header class="home-ev__head">
-        <p class="kicker kicker--evidence">世界の主要誌・学会・ガイドラインから</p>
-        <h2 id="h-evidence">最新研究</h2>
-        <p class="home-ev__lead">研究デザイン・対象・効果量・限界まで同じ骨格で整理し、高齢者に当てはめられるかを毎回確かめます。</p>
-        {total > 0
-          ? <p class="home-ev__count"><a class="arrow-link" href={latest.by === 'listed' ? '/evidence/?sort=listed' : '/evidence/'}>{isPreview ? '試作データ' : '公開中の研究'} {nf(total)}件を、テーマ・研究デザイン・出版年で絞り込む</a></p>
-          : <p class="home-ev__state">公開中の研究はまだありません。<a class="arrow-link" href="/methods/">研究の選び方・確認方法</a></p>}
-        {latestIssue && <p class="home-ev__issue">月号は、その月に公開・更新したページをまとめた目次です。<a class="arrow-link" href={`/issues/${latestIssue.issue_id}/`}>最新号（{latestIssue.title}）</a></p>}
-        <p class="home-ev__feed"><a class="arrow-link" href="/feed.xml">更新情報をRSSで受け取る</a></p>
-      </header>
-      {total > 0 ? (
-        <div class="home-ev__list">
-          <h3 class="home-ev__sub">{latest.by === 'listed' ? '新しく掲載した研究' : '出版日の新しい研究'}</h3>
-          <ol class="plain-list">{latest.items.map((e) => <EvidenceRow e={e} topicNames={topicNames} listed={latest.by === 'listed'} withBrief />)}</ol>
+  {/* 最新研究（2026-12-18 Phase 2）：公開0件のあいだは、紹介・公開状況・研究の選び方・RSS だけを短く置く（研究ページの構成の説明は方法論のページ）。
+      1件以上になったら、新しい研究の一覧を主役にする（見出しの横に研究一覧への導線、一覧の後に月号と RSS）。ダミーの研究・公開の予定は出さない */}
+  {total > 0 ? (
+    <section class="home-ev" id="latest" aria-labelledby="h-evidence">
+      <div class="wrap">
+        <div class="section-head section-head--evidence home-ev__section-head">
+          <p class="kicker kicker--evidence">世界の主要誌・学会・ガイドラインから</p>
+          <h2 id="h-evidence">最新研究</h2>
+          <a class="section-head__more" href={latest.by === 'listed' ? '/evidence/?sort=listed' : '/evidence/'}>{isPreview ? '試作データの一覧' : '研究一覧'}・{nf(total)}件</a>
         </div>
-      ) : (
-        <div class="home-ev__anatomy">
-          <h3 class="home-ev__sub">研究ページで読めること</h3>
-          <ol class="plain-list anatomy">
-            {anatomy.map((a, i) => (
-              <li class="anatomy__item">
-                <span class="anatomy__no num" aria-hidden="true">{i + 1}</span>
-                <span class="anatomy__label">{a.label}{a.note && <span class="anatomy__note">{a.note}</span>}</span>
-                <span class="anatomy__body">{a.body}</span>
-              </li>
-            ))}
-          </ol>
+        <h3 class="home-ev__sub">{latest.by === 'listed' ? '新しく掲載した研究' : '出版日の新しい研究'}</h3>
+        <ol class="plain-list home-ev__list">{latest.items.map((e) => <EvidenceRow e={e} topicNames={topicNames} listed={latest.by === 'listed'} withBrief />)}</ol>
+        <div class="home-ev__more">
+          {latestIssue && <p class="home-ev__issue">月号は、その月に公開・更新したページをまとめた目次です。<a class="arrow-link" href={`/issues/${latestIssue.issue_id}/`}>最新号（{latestIssue.title}）</a></p>}
+          <p class="home-ev__feed"><a class="arrow-link" href="/feed.xml">更新情報をRSSで受け取る</a></p>
         </div>
-      )}
-    </div>
-  </section>
+      </div>
+    </section>
+  ) : (
+    <section class="home-ev home-ev--empty" id="latest" aria-labelledby="h-evidence">
+      <div class="wrap home-ev__inner">
+        <header class="home-ev__head">
+          <p class="kicker kicker--evidence">世界の主要誌・学会・ガイドラインから</p>
+          <h2 id="h-evidence">最新研究</h2>
+          <p class="home-ev__lead">研究デザイン・対象・効果量・限界まで同じ骨格で整理し、高齢者に当てはめられるかを毎回確かめます。</p>
+        </header>
+        <div class="home-ev__status">
+          <p class="home-ev__state">公開中の研究はまだありません。</p>
+          <ul class="plain-list home-ev__links">
+            <li><a class="arrow-link" href="/methods/">研究の選び方・確認方法</a></li>
+            {latestIssue && <li><a class="arrow-link" href={`/issues/${latestIssue.issue_id}/`}>最新号（{latestIssue.title}）</a></li>}
+            <li><a class="arrow-link" href="/feed.xml">更新情報をRSSで受け取る</a></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  )}
 
   {/* 解説（医療・介護職向けの読みもの。2026-12-17）：基本概念・基準のページを除いた解説を、領域が重ならないように5本。
       先頭は特集の位置に大きく置き（図表があればその題を添える）、残りは題の一覧。分類は解説一覧へ委ねる */}
@@ -385,6 +377,7 @@ const anatomy: { label: string; note?: string; body: string }[] = [
   .hero-search__row { display: flex; gap: var(--space-2); }
   .hero-search__row input { flex: 1; width: 100%; min-width: 0; min-height: 48px; font-size: var(--fs-base); }
   .hero-search__scope { margin: var(--space-2) 0 0; font-size: var(--fs-xs); color: var(--ink-2); }
+  .hero-search__count { white-space: nowrap; }
   .hero__art { max-width: 22rem; justify-self: end; width: 100%; }
   /* 基本概念・基準を引く：見出しは他の節と同じ形（柱の色の線と明朝）。札は .index-grid（global.css）で格子に並べる */
   .home-concepts__sub { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); letter-spacing: 0.02em; }
@@ -407,6 +400,41 @@ const anatomy: { label: string; note?: string; body: string }[] = [
   .home-concepts__planned-list { display: flex; flex-wrap: wrap; }
   .home-concepts__planned-list > li { word-break: auto-phrase; }
   .home-concepts__planned-list > li:not(:last-child)::after { content: '／'; content: '／' / ''; margin: 0 0.4em; color: var(--rule-strong); }
+  /* スマートフォン（2026-12-18 Phase 2）：12領域を2列にして、ツールの節までの距離を縮める。
+     列の幅の下限を狭め（2列が入る幅だけ2列。320px や文字の拡大では従来どおり1列）、図像と余白を小さくする。名前の字の大きさは変えない */
+  /* 基準の名前は「NIA-／AA」のように名前の途中で折り返さない：英数字だけの短い名前は折り返さず、日本語の名前は文節（と区切りの候補）で折り返す。
+     インラインのまま区切る（読み上げの名前に余分な区切りを入れない） */
+  .home-concepts__label { word-break: auto-phrase; }
+  .home-concepts__label--keep { white-space: nowrap; }
+  /* スマートフォン（2026-12-18 Phase 2）：12領域を2列にして、ツールの節までの距離を縮める。
+     2列にするのは、いちばん長い語（ポリファーマシー：8字）が欄の中で切れずに1行に入る幅（欄 10.25rem）がとれるときだけ。
+     それより狭い画面（360px 以下）や文字の拡大では従来どおり1列。2列のあいだは図像・余白を小さくし、名前を 15px にする（基準の名前は 13px のまま） */
+  @media (max-width: 47.99rem) {
+    .home-concepts__list { --index-min: 10.25rem; }
+    .home-concepts__list :global(.glyph-link) { gap: 0.375rem; padding: var(--space-2); }
+    .home-concepts__list :global(.glyph-link > .glyph) { width: 1.125rem; height: 1.125rem; margin-block: calc((1lh - 1.125rem) / 2); }
+    /* 基準の名前は図像の下から欄の幅いっぱいに置く（図像の横の狭い幅に詰めて3行にしない）。図像と名前は1行目にそろえる */
+    .home-concepts__list :global(.glyph-link) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; row-gap: 0.125rem; }
+    .home-concepts__list .home-concepts__text { display: contents; }
+    .home-concepts__list .home-concepts__labels, .home-concepts__list .home-concepts__state { grid-column: 1 / -1; }
+  }
+  @media (max-width: 47.99rem) and (min-width: 23rem) {
+    .home-concepts__name { font-size: 0.9375rem; }
+  }
+
+  /* タブレット（48〜64rem。2026-12-18 Phase 2）：文章の列を広げて（5:3）、説明を PC と同じ2行にする（1文1行）。
+     題・説明・検索を窓辺の図の左に置き、読者別の入口は図の下まで横幅いっぱいに使って三つを1行に並べる（縦に長く積まない）。
+     並びは文書の順のまま（題 → 説明 → 検索 → 入口。図は装飾） */
+  @media (min-width: 48rem) and (max-width: 63.99rem) {
+    .hero { padding: var(--space-5) 0 var(--space-6); }
+    .hero__inner { grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); column-gap: var(--space-5); row-gap: 0; }
+    .hero__text { display: contents; }
+    .hero__title { grid-column: 1; grid-row: 1; }
+    .hero__lead { grid-column: 1; grid-row: 2; font-size: var(--fs-base); line-height: 1.85; }
+    .hero-search { grid-column: 1; grid-row: 3; }
+    .hero__art { grid-column: 2; grid-row: 1 / 4; align-self: center; }
+    .audience { grid-column: 1 / -1; grid-row: 4; max-width: none; }
+  }
   /* 狭い画面：図像を題の横に小さく置く。題は2行（ひらかれた／老年医学へ。） */
   @media (max-width: 47.99rem) {
     .hero { padding: var(--space-4) 0 var(--space-5); }
@@ -447,29 +475,21 @@ const anatomy: { label: string; note?: string; body: string }[] = [
   .ref-feature__title .glyph { flex: none; width: 1.5rem; height: 1.5rem; margin-top: calc((1lh - 1.5rem) / 2); color: var(--sage); }
   .ref-feature__meta { margin: 0; font-size: var(--fs-xs); color: var(--ink-2); }
 
-  /* 最新研究 */
+  /* 最新研究：藍の淡い帯。公開1件以上は一覧が主役（見出しの行・一覧・絞り込みと月号・RSS の順） */
   .home-ev { background: var(--tint-indigo); padding: var(--space-7) 0; margin-top: var(--space-7); }
-  .home-ev__inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
-  @media (min-width: 60rem) { .home-ev__inner { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: var(--space-8); } }
-  .home-ev__head { align-self: start; }
+  .home-ev__sub { margin-top: var(--space-4); font-size: var(--fs-sm); font-weight: var(--fw-medium); letter-spacing: 0.08em; color: var(--ink-2); padding-bottom: var(--space-2); border-bottom: 1px solid var(--rule-strong); }
+  .home-ev__state, .home-ev__issue, .home-ev__feed { margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  .home-ev__feed a { display: inline-flex; align-items: center; min-height: 44px; }
+  .home-ev__more { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-5); margin-top: var(--space-2); }
+  .home-ev__more > p { margin: 0; }
+  /* 公開0件：紹介（左）と公開状況・研究の選び方・RSS（右）だけの短い帯。狭い画面は縦に積む（研究ページの構成の説明は方法論のページ） */
+  .home-ev--empty { padding: var(--space-6) 0; }
+  .home-ev__inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  @media (min-width: 60rem) { .home-ev__inner { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: var(--space-8); align-items: end; } }
   .home-ev__head h2 { font-family: var(--font-serif); font-size: var(--fs-lg); line-height: 1.35; margin: var(--space-1) 0 var(--space-2); }
   .home-ev__lead { margin: 0; color: var(--ink-2); max-width: 34rem; }
-  .home-ev__count, .home-ev__state, .home-ev__issue, .home-ev__feed { margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
-  .home-ev__feed a { display: inline-flex; align-items: center; min-height: 44px; }
-  .home-ev__sub { font-size: var(--fs-sm); font-weight: var(--fw-medium); letter-spacing: 0.08em; color: var(--ink-2); padding-bottom: var(--space-2); border-bottom: 1px solid var(--rule-strong); }
-  /* 研究ページで読めること（公開0件のあいだだけ）：1行1項目で、番号・名前・説明を横に並べる。
-     狭い画面は名前だけを2列に並べ、説明は省く（中身は「研究の選び方・確認方法」で読める。研究が公開されるまでの案内を長くしない） */
-  .anatomy__item { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); column-gap: var(--space-2); align-items: baseline; padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); }
-  .anatomy__no { font-family: var(--font-serif); font-size: var(--fs-md); color: var(--indigo); line-height: 1.5; }
-  .anatomy__label { font-weight: var(--fw-medium); word-break: auto-phrase; }
-  .anatomy__body { font-size: var(--fs-sm); color: var(--ink-2); }
-  .anatomy__note { display: block; font-size: var(--fs-xs); font-weight: var(--fw-regular); color: var(--ink-2); }
-  @media (max-width: 39.99rem) {
-    .anatomy { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-4); }
-    .anatomy__label { font-size: var(--fs-sm); }
-    .anatomy__body { display: none; }
-  }
-  @media (min-width: 40rem) { .anatomy__item { grid-template-columns: 1.5rem 11rem minmax(0, 1fr); column-gap: var(--space-3); } }
+  .home-ev__status .home-ev__state { margin: 0; }
+  .home-ev__links { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); font-size: var(--fs-sm); }
 
   /* 論説（試作版のみ） */
   .home-persp { margin-top: var(--space-7); }

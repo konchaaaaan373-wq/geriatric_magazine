@@ -169,7 +169,8 @@
   }
 }
 
-body[data-section="reference"] { --section: var(--sage); --section-tint: var(--tint-sage); --section-line: var(--sage); }
+/* ツール（/tools/）は基準の図解・早見表と同じセージ（2026-12-18 にヘッダーの独立した項目にするまでは基本概念・基準の一部として表示していた） */
+body[data-section="reference"], body[data-section="tools"] { --section: var(--sage); --section-tint: var(--tint-sage); --section-line: var(--sage); }
 body[data-section="evidence"] { --section: var(--indigo); --section-tint: var(--tint-indigo); --section-line: var(--indigo); }
 body[data-section="learn"] { --section: var(--terracotta); --section-tint: var(--tint-terracotta); --section-line: var(--terracotta); }
 
