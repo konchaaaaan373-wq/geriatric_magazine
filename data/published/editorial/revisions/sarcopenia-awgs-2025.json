@@ -1,0 +1,88 @@
+{
+  "slug": "sarcopenia-awgs-2025",
+  "thresholds": {
+    "title": "基準値",
+    "groups": [
+      {
+        "id": "grip",
+        "label": "握力",
+        "condition": "次の値未満を低筋力とします。",
+        "unit": "kg",
+        "comparator": "lt",
+        "method": null,
+        "adjustment": null,
+        "rows": [
+          { "age": "65歳以上", "male": "28", "female": "18" },
+          { "age": "50〜64歳", "male": "34", "female": "20" }
+        ],
+        "citations": [{ "source_id": "JASSO", "locator": "p.1、握力のカットオフ値" }]
+      },
+      {
+        "id": "asm-dxa-height",
+        "label": "四肢骨格筋量（DXA・身長の二乗で補正）",
+        "condition": null,
+        "unit": "kg/m²",
+        "comparator": null,
+        "method": "DXA",
+        "adjustment": "身長の二乗",
+        "rows": [
+          { "age": "65歳以上", "male": "7.0", "female": "5.4" },
+          { "age": "50〜64歳", "male": "7.2", "female": "5.5" }
+        ],
+        "citations": [{ "source_id": "JASSO", "locator": "p.1、DXAでの身長補正のカットオフ値" }]
+      },
+      {
+        "id": "asm-dxa-bmi",
+        "label": "四肢骨格筋量（DXA・BMIで補正）",
+        "condition": null,
+        "unit": null,
+        "comparator": null,
+        "method": "DXA",
+        "adjustment": "BMI",
+        "rows": [
+          { "age": "65歳以上", "male": "0.73", "female": "0.52" },
+          { "age": "50〜64歳", "male": "0.80", "female": "0.55" }
+        ],
+        "citations": [{ "source_id": "JASSO", "locator": "p.1、DXAでのBMI補正のカットオフ値" }]
+      },
+      {
+        "id": "asm-bia-height",
+        "label": "四肢骨格筋量（BIA・身長の二乗で補正）",
+        "condition": null,
+        "unit": "kg/m²",
+        "comparator": null,
+        "method": "BIA",
+        "adjustment": "身長の二乗",
+        "rows": [
+          { "age": "65歳以上", "male": "7.0", "female": "5.7" },
+          { "age": "50〜64歳", "male": "7.5", "female": "5.7" }
+        ],
+        "citations": [{ "source_id": "JASSO", "locator": "p.1、BIAでの身長補正のカットオフ値" }]
+      },
+      {
+        "id": "asm-bia-bmi",
+        "label": "四肢骨格筋量（BIA・BMIで補正）",
+        "condition": null,
+        "unit": null,
+        "comparator": null,
+        "method": "BIA",
+        "adjustment": "BMI",
+        "rows": [
+          { "age": "65歳以上", "male": "0.83", "female": "0.57" },
+          { "age": "50〜64歳", "male": "0.90", "female": "0.63" }
+        ],
+        "citations": [{ "source_id": "JASSO", "locator": "p.1、BIAでのBMI補正のカットオフ値" }]
+      }
+    ],
+    "lines": [
+      {
+        "text": "BMIが24以上では、身長の二乗で補正すると低骨格筋量と判定されることがほとんどないため、BMIで補正した基準値が加わりました。",
+        "citations": [{ "source_id": "JASSO", "locator": "p.1、BMI補正の新設" }]
+      },
+      {
+        "text": "四肢骨格筋量の値は、出典がカットオフ値として示した数値です。",
+        "citations": [{ "source_id": "JASSO", "locator": "p.1、四肢骨格筋量のカットオフ値" }]
+      }
+    ]
+  }
+}

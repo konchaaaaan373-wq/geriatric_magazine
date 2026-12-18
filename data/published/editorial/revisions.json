@@ -1,4 +1,11 @@
 {
   "schema": "owner-editorial-revision/1",
-  "revisions": []
+  "revisions": [
+    {
+      "slug": "sarcopenia-awgs-2025",
+      "sha256": "3973afbe502cf1568df409323a95407c35b806f2abf0cea6cdac2cc55dbc8b8e",
+      "base_sha256": "0c1cf135e71ac42a1a2ce138ea49eab63010e2cc0f925a90298ac03dd8a86c39",
+      "approved_on": "2026-12-18"
+    }
+  ]
 }
