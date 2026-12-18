@@ -1,0 +1,83 @@
+---
+import ReferenceCitations from './ReferenceCitations.astro';
+import type { PageRevision } from '../../pipeline/editorial-revision';
+
+// 基準値の表（ADR-0021 の改訂）。測り方ごとに小さな表を1つずつ置き、年齢区分・男性・女性を並べる。
+// 値は原典の表記のまま。比較の向きが「未満」と示されたときだけ「未満」を添え、向きのない値（カットオフ値）には何も足さない。
+interface Props {
+  revision: PageRevision;
+  sourceNumber: (key: string) => number | undefined;
+}
+const { revision, sourceNumber } = Astro.props;
+const { thresholds } = revision;
+---
+<section id="thresholds" class="thresholds" aria-labelledby="thresholds-title" data-revision={revision.sha256}>
+  <h2 id="thresholds-title">{thresholds.title}</h2>
+  <div class="thresholds__tables">
+    {thresholds.groups.map((group) => (
+      <table class="thresholds__table" id={`threshold-${group.id}`}>
+        <caption>
+          <span class="thresholds__label">{group.label}{group.unit && <span class="thresholds__unit">（{group.unit}）</span>}<ReferenceCitations citations={group.citations} sourceNumber={sourceNumber} /></span>
+          {group.condition && <span class="thresholds__condition">{group.condition}</span>}
+        </caption>
+        <thead><tr><th scope="col">年齢区分</th><th scope="col">男性</th><th scope="col">女性</th></tr></thead>
+        <tbody>
+          {group.rows.map((row) => (
+            <tr>
+              <th scope="row">{row.age}</th>
+              <td>{row.male}{group.comparator === 'lt' && <span class="thresholds__cmp"> 未満</span>}</td>
+              <td>{row.female}{group.comparator === 'lt' && <span class="thresholds__cmp"> 未満</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    ))}
+  </div>
+  {thresholds.lines.map((line) => <p class="thresholds__note">{line.text}<ReferenceCitations citations={line.citations} sourceNumber={sourceNumber} /></p>)}
+</section>
+<style>
+  .thresholds { max-width: 42rem; margin-block: var(--space-5); }
+  h2 { margin: 0 0 var(--space-3); }
+  .thresholds__tables { display: grid; gap: var(--space-4); }
+  .thresholds__table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    line-height: 1.6;
+  }
+  caption {
+    caption-side: top;
+    text-align: left;
+    padding-block-end: var(--space-2);
+  }
+  .thresholds__label { display: block; font-weight: var(--fw-medium); }
+  .thresholds__unit { font-weight: var(--fw-regular); color: var(--ink-2); }
+  .thresholds__condition { display: block; color: var(--ink-2); font-size: var(--fs-sm); }
+  th, td {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--rule);
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+  th { font-weight: var(--fw-medium); }
+  thead th {
+    background: var(--section-tint);
+    border-top-color: var(--section-line);
+    font-size: var(--fs-sm);
+  }
+  thead th:first-child { width: 40%; }
+  tbody { background: var(--paper-raised); }
+  td { font-variant-numeric: tabular-nums; }
+  .thresholds__cmp { color: var(--ink-2); font-size: var(--fs-sm); }
+  .thresholds__note {
+    margin: var(--space-3) 0 0;
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+    line-height: 1.65;
+  }
+  @media print {
+    .thresholds__table { break-inside: avoid; }
+    h2 { break-after: avoid; }
+  }
+</style>
