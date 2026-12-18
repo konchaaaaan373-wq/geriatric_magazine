@@ -33,7 +33,8 @@ for (const width of [320, 352, 360, 390]) {
   for (const zoom of [false, true]) {
     test(`${width}px${zoom ? ', text 200%' : ''}: main navigation labels never break inside a word (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
-      // six：承認済みの論説が加わって6項目になったときの並び（いまの公開データにはないため、トップで項目を1つ足して確かめる）
+      // six：承認済みの論説が加わって1項目増えたときの並び（いまの公開データにはないため、トップで項目を1つ足して確かめる）。
+      // 2026-12-18：公開版は「ツール」を加えて6項目。論説が加わると7項目になり、1行4項目の2段（nav--wrap は7項目以上で付く）
       const cases: [string, boolean][] = [['/', false], ['/', true], ['/evidence/', false], ...(specimen ? [['/evidence/SPECIMEN-001/', false] as [string, boolean]] : [])];
       for (const [p, six] of cases) {
         await page.goto(p); await page.evaluate(() => document.fonts.ready);
@@ -43,7 +44,7 @@ for (const width of [320, 352, 360, 390]) {
           const li = ul.children[1]!.cloneNode(true) as HTMLElement;
           li.querySelector('a')!.setAttribute('href', '/perspectives/'); li.querySelector('a')!.setAttribute('aria-label', '論説');
           for (const x of li.querySelectorAll('.nav__label, .nav__short')) x.textContent = '論説';
-          ul.insertBefore(li, ul.children[2]!); ul.classList.add('nav--wrap');
+          ul.insertBefore(li, ul.children[2]!); if (ul.children.length > 6) ul.classList.add('nav--wrap');
         });
         const r = await page.evaluate(() => {
           const vw = document.documentElement.clientWidth;
@@ -65,10 +66,10 @@ for (const width of [320, 352, 360, 390]) {
         expect(r.items.filter((i) => i.spill || i.right > r.vw + 0.5 || i.h < 43.5).map((i) => `${i.text} spill=${i.spill} right=${i.right} h=${i.h}`), at).toEqual([]);
         // 見た目の順（行ごとに左から右）が DOM の順（Tab・読み上げの順）と同じ
         r.items.forEach((i, k) => { if (k) { const prev = r.items[k - 1]!; expect(i.top > prev.top + 1 || (Math.abs(i.top - prev.top) <= 1 && i.left >= prev.right - 0.5), `${at}: ${prev.text} → ${i.text}`).toBe(true); } });
-        // 5項目までは、拡大しなければ1段に収まる
-        if (!zoom && r.items.length <= 5) expect(new Set(r.items.map((i) => Math.round(i.top))).size, `${at}: one row`).toBe(1);
-        // 6項目は、拡大しなければ3項目ずつ2段
-        if (!zoom && six) expect(new Set(r.items.map((i) => Math.round(i.top))).size, `${at}: two rows`).toBe(2);
+        // 6項目までは、拡大しなければ1段に収まる（ヘッダーを2段にしない）
+        if (!zoom && r.items.length <= 6) expect(new Set(r.items.map((i) => Math.round(i.top))).size, `${at}: one row`).toBe(1);
+        // 7項目以上は、拡大しなければ4項目ずつの2段
+        if (!zoom && r.items.length >= 7) expect(new Set(r.items.map((i) => Math.round(i.top))).size, `${at}: two rows`).toBe(2);
         expect(r.items.map((i) => i.text), at).not.toContain('編集・レビュー');
         expect(r.previewLinks, at).toEqual(specimen ? expect.arrayContaining(['編集・レビュー']) : []);
       }
@@ -130,7 +131,9 @@ for (const width of [320, 360, 390]) {
 // 札は格子に並べる。列の幅・行の上端と高さ・図像と名前と基準の名前の位置がそろい、最後の行も伸びない。並びは文書の順のまま（見た目・キーボード・読み上げで同じ）。
 // 名前は省略・切り捨てをせず、小さくしすぎない（名前 16px・基準の名前 13px 以上）。長い名前は欄の中で折り返してよいが、欄からも画面からもはみ出さない。
 // 目次を準備中の領域はリンクにせず、名前だけを札より小さな補助の字で続けて並べる（2026-12-17。以前は札の列と同じ位置に1行1領域）。
-// 幅は 320〜1440px を 4px ごとに見る（列の数が変わる境目を見逃さない）。列の数の決定（PC 4列・中間 3列・タブレット 2列・スマートフォン 1列）もここで固定する
+// 幅は 320〜1440px を 4px ごとに見る（列の数が変わる境目を見逃さない）。列の数の決定（PC 4列・中間 3列・タブレット 2列・スマートフォン 2列・360px 以下 1列）もここで固定する。
+// 2026-12-18 Phase 2：スマートフォン（48rem 未満）は札を詰めて2列にする。札の中は図像と名前を1行目にそろえ、基準の名前は図像の下から欄の幅いっぱいに置く
+// （図像の横の狭い幅で3行に折り返さない）。2列のあいだ（368px 以上）は名前を 15px にする（ポリファーマシーが欄の中で切れずに入る大きさ）
 test('home concept grid keeps equal columns, aligned rows and starts, document order, and full names', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
@@ -139,6 +142,9 @@ test('home concept grid keeps equal columns, aligned rows and starts, document o
     const lr = list.getBoundingClientRect();
     const vw = document.documentElement.clientWidth;
     const px = (n: number) => Math.round(n);
+    // スマートフォンの札（基準の名前を図像の下に置く）と、名前を 15px にする幅（2列のあいだ）
+    const compact = vw < 768;
+    const minName = compact && vw >= 368 ? 15 : 16;
     const items = [...list.children].map((li, i) => {
       const name = li.querySelector('.home-concepts__name') as HTMLElement;
       const labels = li.querySelector('.home-concepts__labels') as HTMLElement | null;
@@ -150,7 +156,8 @@ test('home concept grid keeps equal columns, aligned rows and starts, document o
         glyphX: px(g.left - b.left), nameX: px(n.left - b.left), nameY: px(n.top - b.top),
         labelsX: labels ? px(labels.getBoundingClientRect().left - b.left) : null,
         cut: cut(name) || (labels ? cut(labels) : false),
-        small: parseFloat(getComputedStyle(name).fontSize) < 16 || (labels ? parseFloat(getComputedStyle(labels).fontSize) < 13 : false),
+        small: parseFloat(getComputedStyle(name).fontSize) < minName * parseFloat(getComputedStyle(document.documentElement).fontSize) / 16
+          || (labels ? parseFloat(getComputedStyle(labels).fontSize) < 13 : false),
       };
     });
     const visual = [...items].sort((a, b) => a.top - b.top || a.left - b.left).map((x) => x.i);
@@ -167,7 +174,7 @@ test('home concept grid keeps equal columns, aligned rows and starts, document o
       unequalWidths: spread(items.map((x) => x.width)) > 1,
       raggedRows: [...rows.values()].some((r) => spread(r.map((x) => x.height)) > 1),
       unalignedStarts: spread(items.map((x) => x.glyphX)) > 1 || spread(items.map((x) => x.nameX)) > 1 || spread(items.map((x) => x.nameY)) > 1
-        || items.some((x) => x.labelsX !== null && Math.abs(x.labelsX - x.nameX) > 1),
+        || items.some((x) => x.labelsX !== null && Math.abs(x.labelsX - (compact ? x.glyphX : x.nameX)) > 1),
       outOfOrder: visual.some((v, k) => v !== k),
       overflow: items.filter((x) => x.right > lr.right + 0.5 || x.left < lr.left - 0.5).map((x) => x.name),
       cut: items.filter((x) => x.cut).map((x) => x.name),
@@ -182,7 +189,7 @@ test('home concept grid keeps equal columns, aligned rows and starts, document o
     await page.setViewportSize({ width, height: 844 });
     const { columns, ...r } = await inspect();
     expect(r, `${width}px`).toEqual(ok);
-    if ([390, 768, 1024, 1440].includes(width)) expect(columns, `columns at ${width}px`).toBe({ 390: 1, 768: 2, 1024: 3, 1440: 4 }[width]);
+    if ([360, 376, 392, 432, 768, 1024, 1440].includes(width)) expect(columns, `columns at ${width}px`).toBe({ 360: 1, 376: 2, 392: 2, 432: 2, 768: 2, 1024: 3, 1440: 4 }[width]);
   }
   // 文字を200%に拡大：列が減るだけで、整列・順・はみ出さないことは同じ
   await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
@@ -590,13 +597,14 @@ for (const [path, sel, edgeWidth, innerWidth, dayWidth] of [['/', 'svg.scene', '
 // 2026-12-17：トップの「臨床で使えるツール」（同日、「診療・研究に役立つツール」から改名）。位置は「基本概念・基準を引く」の直後・最新研究の前。
 // カードは公開中のページだけへ送り、全体がひとつのリンク。計算ツールは公開されるまで、リンクにしない「準備中」の1行だけ。
 // 広い画面は横一列でカードの高さがそろい、狭い画面は縦に積む。カードは押せる大きさで、横にはみ出さない。
+// 2026-12-18 Phase 2：入力して使う計算ツールを先頭に置き、図解・評価項目・比較表を後に並べる。並びはどの幅でも同じ（見た目・キーボード・読み上げの順を変えない）
 test('home tools: cards link only to published pages, sit between concepts and research, and reflow', async ({ page }) => {
   test.skip(specimen);
   const expected = ['/reference/sarcopenia/awgs-2025/', '/reference/frailty/j-chs-2020/', '/reference/sarcopenia/awgs-2025-2019-2014/'];
   for (const path of expected) expect(editorial.some((p) => p.path === path), path).toBe(true);
   // 計算ツール（ADR-0020）は、公開の指示があるときだけカードに加わり、「準備中」の行が「ツールの一覧」への導線に替わる
   const hasCalculator = (await page.request.get('/tools/j-chs-2020/')).status() === 200;
-  if (hasCalculator) expected.push('/tools/j-chs-2020/');
+  if (hasCalculator) expected.unshift('/tools/j-chs-2020/');
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
@@ -609,9 +617,9 @@ test('home tools: cards link only to published pages, sit between concepts and r
     if (hasCalculator) {
       await expect(section.locator('.home-tools__pending')).toHaveCount(0);
       await expect(section.getByRole('link', { name: 'ツールの一覧' })).toHaveAttribute('href', '/tools/');
-      await expect(cards.last()).toHaveAccessibleName(/^計算ツール\s*：/);
+      await expect(cards.first()).toHaveAccessibleName(/^計算ツール\s*：/);
     } else await expect(section.locator('.home-tools__pending')).toHaveText(/計算・評価ツール.*準備中/);
-    await expect(cards.first()).toHaveAccessibleName(/^図解\s*：\s*AWGS 2025\s*、\s*サルコペニアの診断基準$/);
+    await expect(cards.nth(hasCalculator ? 1 : 0)).toHaveAccessibleName(/^図解\s*：\s*AWGS 2025\s*、\s*サルコペニアの診断基準$/);
     const layout = await page.evaluate(() => {
       const top = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top;
       const rects = [...document.querySelectorAll('.tool-card')].map((e) => e.getBoundingClientRect());
@@ -629,13 +637,13 @@ test('home tools: cards link only to published pages, sit between concepts and r
   await expect(first).toBeFocused();
   expect(await first.evaluate((e) => getComputedStyle(e).outlineStyle)).not.toBe('none');
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/reference\/sarcopenia\/awgs-2025\/$/);
+  await expect(page).toHaveURL(hasCalculator ? /\/tools\/j-chs-2020\/$/ : /\/reference\/sarcopenia\/awgs-2025\/$/);
 });
 
 // 2026-12-17 本人の指示「トップページ・レイアウト改善」：
 // ・「主な基準・評価法」：公開中の基準・評価法のページへの近道。領域の札の中ではなく札の上の1列で、折り返して並べる（横に送らない）
 // ・解説：基本概念・基準のページを除いた公開中の解説を、領域が重ならないように5本。先頭は特集の位置、すべては解説一覧へ
-// ・最新研究：公開0件のあいだは研究ページの構成を短く示すだけ（説明の枠・「重点」の札を置かない）
+// ・最新研究：公開0件のあいだは紹介・公開状況・研究の選び方・RSS だけの短い帯（2026-12-18 Phase 2。研究ページの構成は方法論のページへ移した）
 test('home: criteria shortcuts, articles and the empty research state stay short and link only to published pages', async ({ page }) => {
   test.skip(specimen || editorial.length === 0);
   const published = new Map(editorial.map((p) => [p.path, p]));
@@ -666,11 +674,18 @@ test('home: criteria shortcuts, articles and the empty research state stay short
     await expect(reads.getByRole('link', { name: /^解説一覧・/ })).toHaveAttribute('href', '/articles/');
     const order = await page.evaluate(() => ['#tools', '#latest', '#articles', '.home-policy'].map((sel) => document.querySelector(sel)!.getBoundingClientRect().top));
     expect([...order].sort((a, b) => a - b), `${width}px：ツール → 研究 → 解説 → 編集方針`).toEqual(order);
-    // 最新研究（公開0件）：構成は1行1項目で、説明の枠と札を置かない
-    await expect(page.locator('.anatomy__item')).toHaveCount(6);
-    await expect(page.locator('.anatomy__brief, .anatomy__badge')).toHaveCount(0);
-    if (width === 1440) expect((await page.locator('#latest').boundingBox())!.height, '研究の帯の高さ').toBeLessThanOrEqual(480);
+    // 最新研究（公開0件）：研究ページの構成の一覧は置かず、研究の選び方（方法論）と RSS へのリンクだけ。帯は短く保つ
+    const research = page.getByRole('region', { name: '最新研究' });
+    const links = await research.getByRole('link').evaluateAll((els) => els.map((e) => e.getAttribute('href')!));
+    expect(links, `${width}px`).toEqual(expect.arrayContaining(['/methods/', '/feed.xml']));
+    expect(links.filter((h) => !['/methods/', '/feed.xml'].includes(h) && !h.startsWith('/issues/')), `${width}px`).toEqual([]);
+    await expect(research.locator('.anatomy__item, ol, .ev-row')).toHaveCount(0);
+    expect((await page.locator('#latest').boundingBox())!.height, `${width}px：研究の帯の高さ`).toBeLessThanOrEqual(width >= 1024 ? 260 : 420);
   }
+  // 研究ページの構成は方法論のページで読める（/evidence/[id] の節の順と同じ6項目）
+  await page.goto('/methods/');
+  await expect(page.getByRole('heading', { level: 2, name: '研究ページの構成' })).toBeVisible();
+  await expect(page.locator('#evidence-page li')).toHaveCount(6);
 });
 // 計算ツール（ADR-0020）：J-CHS 2020。公開の指示があるとき（または確認用のビルド TOOLS_PREVIEW=true）だけページがある。
 // 未評価は非該当として数えない・区分が分かれるときは保留・入力を消すと最初に戻る・入力を URL や保存領域に残さない・狭い画面で横にはみ出さない。
@@ -695,9 +710,13 @@ test('tool: J-CHS 2020 counts met items, holds the verdict while unassessed item
   // 該当2・非該当1・未評価2：2〜4項目があり得るので保留
   await pick(0, '該当'); await pick(1, '非該当'); await pick(2, '該当');
   await expect(verdict).toHaveText('判定保留');
+  // 狭い画面の帯：入力の進み具合（2026-12-18 Phase 2）
+  const progress = page.locator('[data-out="bar-progress"]');
+  await expect(progress).toHaveText('入力済み 3 / 5');
   await expect(status).toHaveText(`該当 2 / 5 項目（未評価 2 項目）：判定保留（${pre}または${frail}）`);
   // すべて評価：区分が決まる
   await pick(3, '非該当'); await pick(4, '非該当');
+  await expect(progress).toHaveText('すべて入力しました');
   await expect(verdict).toHaveText(pre);
   await expect(status).toHaveText(`該当 2 / 5 項目：${pre}`);
   await expect(page.locator('[data-band][data-state="on"]')).toHaveCount(1);
@@ -719,6 +738,18 @@ test('tool: J-CHS 2020 counts met items, holds the verdict while unassessed item
   await page.getByRole('button', { name: '入力を消す' }).click();
   await expect(page.getByRole('radio', { name: '未評価', checked: true })).toHaveCount(jchs.items.length);
   await expect(status).toHaveText('');
+  await expect(progress).toHaveText('');
+
+  // スマートフォン：下端の帯が選択肢を覆ったまま押せなくならない（強制せずに押せる）。すべて選ぶと案内が出て、帯から結果へ移れる
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (let i = 0; i < jchs.items.length; i++) await page.getByRole('group', { name: jchs.items[i]!.label }).getByRole('radio', { name: '非該当', exact: true }).check();
+  await expect(page.locator('.ctool__bar')).toBeVisible();
+  await expect(progress).toHaveText('すべて入力しました');
+  await page.locator('.ctool__bar-link').click();
+  await expect(page.locator('#ctool-result')).toBeInViewport();
+  await page.getByRole('button', { name: '入力を消す' }).click();
+  await expect(page.locator('.ctool__bar')).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 900 });
 
   // キーボード：選択肢に移ると輪郭が出て、矢印キーで選べる
   const first = page.getByRole('group', { name: jchs.items[0]!.label }).getByRole('radio', { name: '未評価' });
@@ -744,6 +775,17 @@ test('tool: J-CHS 2020 counts met items, holds the verdict while unassessed item
   for (const from of ['/', '/reference/frailty/j-chs-2020/', '/tools/']) {
     await page.goto(from);
     await expect(page.locator('a[href="/tools/j-chs-2020/"]').first(), from).toBeVisible();
+  }
+  // ヘッダーの「ツール」（2026-12-18 Phase 2）：どのページからも一覧へ移れ、ツールのページでは現在地として示す
+  for (const [from, current] of [['/', false], ['/reference/frailty/j-chs-2020/', false], ['/articles/', false], ['/tools/', true], ['/tools/j-chs-2020/', true]] as const) {
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(from);
+      const link = page.getByRole('navigation', { name: '主要' }).getByRole('link', { name: 'ツール', exact: true });
+      await expect(link, `${from} ${width}px`).toBeVisible();
+      await expect(link).toHaveAttribute('href', '/tools/');
+      if (current) await expect(link).toHaveAttribute('aria-current', 'page'); else await expect(link).not.toHaveAttribute('aria-current', 'page');
+    }
   }
 });
 

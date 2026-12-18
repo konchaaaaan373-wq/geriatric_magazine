@@ -22,9 +22,19 @@ export const TOOL_CATALOG: readonly ToolEntry[] = [
 /** トップに並べる数の上限（増えたら専用の一覧ページへ送る）。 */
 export const HOME_TOOL_LIMIT = 4;
 
-/** 公開されているページのあるものだけを、上限まで。 */
+/**
+ * 並べる順の優先度（小さいほど先）。入力して使う計算ツールを先に、読む図解・評価項目・比較表をその後に置く（2026-12-18 本人の指示）。
+ * 同じ優先度の中は、目録（TOOL_CATALOG）と計算ツールの公開の順のまま。画面の幅で並びを変えない（見た目・キーボード・読み上げの順を同じにする）。
+ */
+export const TOOL_KIND_PRIORITY: Record<ToolKind, number> = { calculator: 0, figure: 1, checklist: 1, comparison: 1 };
+
+/** 種類の優先度の順に並べる（同じ優先度の中は元の順）。 */
+export const orderTools = <T extends { kind: ToolKind }>(tools: readonly T[]): T[] =>
+  tools.map((t, i) => ({ t, i })).sort((a, b) => TOOL_KIND_PRIORITY[a.t.kind] - TOOL_KIND_PRIORITY[b.t.kind] || a.i - b.i).map(({ t }) => t);
+
+/** 公開されているページのあるものだけを、優先度の順に上限まで。 */
 export function homeTools(isPublished: (path: string) => boolean, catalog: readonly ToolEntry[] = TOOL_CATALOG, limit = HOME_TOOL_LIMIT): ToolEntry[] {
-  return catalog.filter((t) => isPublished(t.path)).slice(0, limit);
+  return orderTools(catalog.filter((t) => isPublished(t.path))).slice(0, limit);
 }
 
 /** 計算ツールが一つも公開されていないか（「準備中」の1行を出すかどうか）。 */

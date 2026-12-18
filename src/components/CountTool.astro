@@ -41,8 +41,9 @@ const OPTIONS = [['met', '該当'], ['not-met', '非該当'], ['unassessed', '�
       ))}
     </ol>
     <p class="ctool__actions"><button class="button button--ghost ctool__reset" type="reset">入力を消す</button></p>
-    {/* 狭い画面：結果は項目の下にあるので、選んでいるあいだは画面の下端に該当数と区分を出す（結果の欄へ移れる） */}
-    <p class="ctool__bar" data-out="bar" hidden><span class="ctool__bar-text" data-out="bar-text"></span><a class="arrow-link ctool__bar-link" href="#ctool-result">結果を見る</a></p>
+    {/* 狭い画面：結果は項目の下にあるので、選んでいるあいだは画面の下端に入力の進み具合・該当数・区分を出す（結果の欄へ移れる）。
+        すべての項目を選んだら「すべて入力しました」と知らせる（2026-12-18 Phase 2。判定の決まりと表示の文言は変えない） */}
+    <p class="ctool__bar" data-out="bar" hidden><span class="ctool__bar-text"><span class="ctool__bar-progress" data-out="bar-progress"></span><span data-out="bar-text"></span></span><a class="arrow-link ctool__bar-link" href="#ctool-result">結果を見る</a></p>
   </form>
 
   <section class="ctool__result" id="ctool-result" aria-labelledby="ctool-result-title">
@@ -112,6 +113,7 @@ const OPTIONS = [['met', '該当'], ['not-met', '非該当'], ['unassessed', '�
       out('pending-list').textContent = names('unassessed');
       out('bar').hidden = !started;
       out('bar-text').textContent = started ? `該当 ${a.met} / ${answers.length}・${a.band ? a.band.label : '判定保留'}` : '';
+      out('bar-progress').textContent = !started ? '' : a.unassessed === 0 ? 'すべて入力しました' : `入力済み ${answers.length - a.unassessed} / ${answers.length}`;
       out('detail').hidden = !started;
       out('copy').hidden = !started;
       (out('transcript') as HTMLTextAreaElement).value = started ? transcript({ title: root.dataset.title!, labels, answers, bands, footer }) : '';
@@ -161,8 +163,11 @@ const OPTIONS = [['met', '該当'], ['not-met', '非該当'], ['unassessed', '�
   .ctool__bar { position: sticky; bottom: var(--space-2); z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin: var(--space-3) 0 0; padding: var(--space-1) var(--space-4); background: var(--tool); color: var(--paper-raised); border-radius: 999px; box-shadow: 0 2px 10px rgb(0 0 0 / 0.18); font-weight: var(--fw-medium); }
   .ctool__bar[hidden] { display: none; }
   .ctool__bar-link, .ctool__bar-link:visited, .ctool__bar-link:hover { color: inherit; flex: none; }
-  /* 帯の下に隠れないよう、キーボードで移った項目は帯の高さだけ上に出す */
-  .ctool__item { scroll-margin-bottom: 5rem; }
+  .ctool__bar-text { display: grid; line-height: 1.35; min-width: 0; }
+  .ctool__bar-progress { font-size: var(--fs-xs); font-weight: var(--fw-regular); }
+  /* 帯の下に隠れないよう、キーボードで移った項目は帯の高さだけ上に出す。
+     フォーカスを受けるのは選択肢の入力と「入力を消す」なので、それにも同じ余白を付ける（最後の項目の選択肢が帯に隠れたまま選ばれないように。2026-12-18） */
+  .ctool__item, .ctool__option input, .ctool__reset { scroll-margin-bottom: 5rem; }
   @media (min-width: 64rem) { .ctool__bar { display: none; } }
   .ctool__result { scroll-margin-top: var(--space-4); }
 
