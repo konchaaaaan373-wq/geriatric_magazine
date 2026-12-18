@@ -62,6 +62,18 @@ export const criteriaShortcuts = (isPublished: (path: string) => boolean, list: 
   list.filter((s) => isPublished(s.path));
 
 /** トップの「解説」に並べる解説（基本概念・基準のページを除く。編集初版の型の一部だけを受け取る）。 */
+/**
+ * 狭い欄（スマートフォンの2列）で、複合語の途中で折り返さないための区切りの候補（2026-12-18）。
+ * ブラウザの文節の区切り（word-break: auto-phrase）は長い複合語を一つの塊として扱い、欄に入らないと語の途中で切るため、
+ * 欄より長くなりうる名前だけ、意味の切れ目を指定する。ここにない名前はそのまま（区切りを増やすだけで、表示の文字は変えない）。
+ */
+const PHRASE_BREAKS: Readonly<Record<string, readonly string[]>> = {
+  '高齢者総合機能評価（CGA）': ['高齢者総合', '機能評価', '（CGA）'],
+  '世界転倒ガイドライン': ['世界転倒', 'ガイドライン'],
+};
+/** 名前を、折り返してよい位置で区切った断片にする（つなげると元の名前に戻る）。 */
+export const phraseParts = (text: string): readonly string[] => PHRASE_BREAKS[text] ?? [text];
+
 export interface HomeArticle { path: string; approvedOn: string; article: { title: string; theme: string; kind: string; reference_id: string | null } }
 
 /**
