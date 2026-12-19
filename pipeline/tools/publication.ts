@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
-import type { EditorialArticle } from '../editorial-publication';
+import type { EditorialArticle, EditorialPage } from '../editorial-publication';
 import { sha256 } from '../hash';
 import { parseBands, type Band } from '../../src/lib/tool-assess';
+import { ruleFromThresholds, type ThresholdRule } from './threshold';
 
 // 計算ツールの公開の記録（ADR-0020）。
 // ツールは、公開済みの基準ページのデータ（項目と区分）から計算の決まりを作る。基準の値をここに書き写さない。
@@ -14,6 +15,7 @@ export const TOOL_RELEASE_FILE = 'data/published/tools/release.json';
 export const TOOL_LABEL = '計算ツール初版（医学監修前）';
 
 export interface ToolRule {
+  kind: 'count';
   id: string;
   /** 数え方の版。数え方（未評価の扱いなど）を変えたら上げる：指紋が変わり、公開の指示を取り直す。 */
   logic: string;
@@ -23,7 +25,14 @@ export interface ToolRule {
   sha256: string;
 }
 
-export const JCHS_TOOL = { id: 'j-chs-2020', logic: 'count-bands/1', referencePath: '/reference/frailty/j-chs-2020/', path: '/tools/j-chs-2020/' } as const;
+/** 決まりの作り方：count は判定の流れの項目を数える、threshold は基準値の表と比べる。 */
+export interface ToolDef { id: string; logic: string; kind: 'count' | 'threshold'; referencePath: string; path: string; name: string; summary: string }
+export const JCHS_TOOL = { id: 'j-chs-2020', logic: 'count-bands/1', kind: 'count', referencePath: '/reference/frailty/j-chs-2020/', path: '/tools/j-chs-2020/', name: 'J-CHS 2020 フレイル判定', summary: '5項目の該当数から区分を判定' } as const satisfies ToolDef;
+export const AWGS_TOOL = { id: 'awgs-2025', logic: 'threshold-compare/1', kind: 'threshold', referencePath: '/reference/sarcopenia/awgs-2025/', path: '/tools/awgs-2025/', name: 'AWGS 2025 サルコペニア判定', summary: '握力と筋量の値を基準値と比べる' } as const satisfies ToolDef;
+/** 計算ツールの目録（並びは一覧の順）。 */
+export const TOOL_DEFS: readonly ToolDef[] = [JCHS_TOOL, AWGS_TOOL];
+
+export type AnyToolRule = ToolRule | ThresholdRule;
 
 /** 基準ページの「判定の流れ」から、計算の決まりを作る。流れのないページ・読めない区分は誤りにする。 */
 export function ruleFromFlow(id: string, logic: string, article: EditorialArticle): ToolRule {
@@ -32,7 +41,18 @@ export function ruleFromFlow(id: string, logic: string, article: EditorialArticl
   const results = article.flow.results.map((r) => ({ label: r.label, text: r.line.text, citations: r.line.citations }));
   const bands = parseBands(results, items.length);
   const fingerprint = { id, logic, items: items.map((i) => ({ label: i.label, lines: i.lines.map((l) => l.text) })), results: results.map((r) => ({ label: r.label, text: r.text })) };
-  return { id, logic, items, results, bands, sha256: sha256(fingerprint) };
+  return { kind: 'count', id, logic, items, results, bands, sha256: sha256(fingerprint) };
+}
+
+/**
+ * 基準ページから、そのツールの決まりを作る。もとのデータがなければ null（ツールは出ない）。
+ * 基準値と比べるツールは、運営者が承認した改訂（revisedOn のあるもの）の基準値の表だけを使う。
+ */
+export function ruleForTool(def: ToolDef, page: EditorialPage | undefined): AnyToolRule | null {
+  if (!page) return null;
+  if (def.kind === 'count') return page.article.flow ? ruleFromFlow(def.id, def.logic, page.article) : null;
+  if (!page.revision || page.revision.revisedOn === null) return null;
+  return ruleFromThresholds(def.id, def.logic, page.revision.thresholds);
 }
 
 export interface ToolApproval { id: string; rule_sha256: string; approved_on: string }
@@ -51,5 +71,5 @@ export function loadToolRelease(file = TOOL_RELEASE_FILE): ToolApproval[] {
 }
 
 /** いまの決まりと同じ指紋で公開の指示が出ているか（指紋が違えば、古い指示は使わない）。 */
-export const approvalFor = (release: readonly ToolApproval[], rule: ToolRule): ToolApproval | undefined =>
+export const approvalFor = (release: readonly ToolApproval[], rule: AnyToolRule): ToolApproval | undefined =>
   release.find((t) => t.id === rule.id && t.rule_sha256 === rule.sha256);

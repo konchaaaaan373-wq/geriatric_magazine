@@ -15,6 +15,7 @@
 
 | 範囲 | 担当 | 状態 | 備考 |
 |---|---|---|---|
+| 計算ツール2つ目：AWGS 2025 サルコペニア判定（`pipeline/tools/`・`src/lib/tool-pages.ts`・`src/lib/threshold-assess.ts`・`src/components/ThresholdTool.astro`・`src/pages/tools/[...tool].astro`・`src/components/EditorialArticle.astro` のツールへの導線・`scripts/verify-public-build.ts` のツールの検査・関連試験・ADR-0020・`docs/design/direction.md` のツールの部分） | Claude（ブランチ `claude/beautiful-bardeen-2dmcxn`） | 2026-12-19 実装。確認用のビルド（`npm run build:tools-preview`）だけに出る。決まりは承認済みの基準値の表から作り（threshold-compare/1）、2つの補正は組み合わせず、分かれたら分かれたと示す | 公開の記録（`data/published/tools/release.json`）には加えていない。公開は運営者の指示を受けてから。J-CHS の品質試験の選択肢を強制せずに押すよう直した（狭い画面の帯を押して、ときどき失敗していた） |
 | UI/UX改善 Phase 2（`src/pages/index.astro` の `.home-concepts`・ヒーローのタブレット・最新研究、`src/layouts/Base.astro` のナビ、`src/lib/tools.ts` の並びの優先度、`src/lib/home.ts` の `phraseParts`、`src/components/CountTool.astro` の帯、`src/pages/tools/[...tool].astro` の section と並び、`src/pages/methods.astro` の研究ページの構成、`src/styles/global.css` のツールの柱の色、関連試験、`docs/design/direction.md` §5） | Claude（ブランチ `claude/admiring-edison-meh321`） | 2026-12-18 実装。本人の指示（ChatGPT の実画面レビュー：PC 90点・スマートフォン 80点）による。390px でツールの見出しまで 2,035px → 1,602px、768px のヒーロー 730px → 541px。計算の決まり・判定基準・医学的な説明は変えていない | 本番の画面での確認は統合・配信の後 |
 | トップページ・レイアウト改善（`src/pages/index.astro` のヒーロー・`.home-concepts`・研究・`.home-reads`・並び、`src/lib/home.ts` の `CRITERIA_SHORTCUTS`・`pickHomeArticles`、`src/components/EvidenceRow.astro` の `withBrief`、`tests/unit/home.test.ts`、`tests/quality/visual-quality.spec.ts` のトップの試験、`docs/design/direction.md` §5・§6） | Claude（ブランチ `claude/wizardly-johnson-jx148c`） | 2026-12-17 実装。本人の指示「トップページ・レイアウト改善」：検索を説明の直後へ、入口を三つ（引く・使う・読む）、主な基準・評価法の近道（公開中の8ページ）、準備中の領域を小さな字の1行に、ツールの節を「臨床で使えるツール」に改名、研究0件の案内を1行1項目に短縮（公開後は新しい4件と30秒サマリーの一言）、公開中の解説を領域の重ならない5本で掲載、一般向けの読みものは記事があるときだけ。ヘッダーは評価のうえ変更なし（`/tools/` の公開後に本人判断）。main 統合後に手元で check・単体397・DB 215・公開ビルド（漏えい検査）・e2e 54・品質（公開 341・模式 42）を通過、幅375・768・1440で目視 | 計算ツール（PR #108）は main に統合済み。main を取り込み、ツールの節の説明文・「ツールの一覧」と試験を「臨床で使えるツール」の名前で合わせ、`/tools/<id>/` の見出し上の小見出しも同じ名前にした。`/tools/` と計算ツールの中身は PR #108 の担当 |
 | 計算・評価ツール（`pipeline/tools/publication.ts`・`src/lib/{tool-assess,tool-pages}.ts`・`src/components/CountTool.astro`・`src/pages/tools/[...tool].astro`・`data/published/tools/release.json`・`scripts/verify-public-build.ts` のツールの検査・`src/lib/sitemap.ts`・`src/components/EditorialArticle.astro` の計算ツールへの導線・`tests/unit/tool-assess.test.ts`・`tests/quality/visual-quality.spec.ts` の tool・ADR-0020） | Claude（ブランチ `claude/beautiful-bardeen-2dmcxn`） | 2026-12-17 実装。J-CHS 2020 フレイル判定：5項目を該当・非該当・未評価で選び、該当数と区分（未評価で区分が変わり得るときは判定保留）を表示。項目と区分は公開済みの基準ページのデータから作る。2026-12-17 に運営者が公開を指示し、公開の記録（release.json）に記入した（医学監修の記録ではない） | Issue #106 第1段階の一部。数値入力からの自動判定・AWGS 2025・検索の索引は未着手。確認は `npm run build:tools-preview` |
@@ -106,7 +107,7 @@
 
 ## 未実装
 
-- 計算・評価ツール（Issue #106）：J-CHS 2020 は該当・非該当を選ぶ版を実装（2026-12-17、ADR-0020。同日に公開の指示）。未実装：握力・歩行速度などの数値入力からの自動判定（閾値の構造化と原典照合が要る）、AWGS 2025、結果欄の適用範囲・確認日、ツールの検索の索引への追加、利用の集計。
+- 計算・評価ツール（Issue #106）：J-CHS 2020 は該当・非該当を選ぶ版を実装（2026-12-17、ADR-0020。同日に公開の指示）。AWGS 2025 は値を入れて基準値と比べる版を実装（2026-12-19。公開の指示はまだなく、公開版には出ない。医学監修前）。未実装：J-CHS の数値入力からの自動判定、結果欄の適用範囲・確認日、ツールの検索の索引への追加、利用の集計。
 - 研究ページの「30秒サマリー」（`extra.bottom_line`）と職種のタグ（`extra.professions`）の入力：表示と仕様（`docs/data-spec.md` §5）だけ。取込（work-clinical/1）・監修作業台での入力・検証は未実装（2026-12-11）
 - 本番の認証基盤（多要素・端末の制限）。試作としてパスフレーズの本人確認と役割の DB 強制を追加済み（ADR-0014）。職務の分離（自分の修正を自分で承認しない）は本人の判断待ち
 - （済み 2026-12-01）作業台での記事の構造の編集（段落・節の追加・削除・並べ替え、見出し・題・リード）。記事・基本概念の版の差分は `/asset/<id>/diff` で見られる
@@ -126,6 +127,7 @@
 - 研究結果の図（フォレストプロット等）。基準表・比較表の図（SVG）は ADR-0013 で実装
 
 ## 未検証（「合格」と書いていないもの）
+- 計算ツール AWGS 2025（2026-12-19）：確かめたのは確認用のビルドを Linux の Chromium で（幅320〜1440、昼と夜の配色、JavaScript なし、axe）。Safari・Firefox・実機のスマートフォン、日本語入力中の数の欄、印刷、読み上げソフトでの実際の読み上げは未確認。判定の決まりの医学的な確認（医学監修）と運営者の公開の指示はまだない。
 
 - 編集初版への改訂（2026-12-18）：承認前の内容を読む確認用のビルド（`npm run build:revision-preview`）で、AWGS 2025 の基準値の節を Linux の Chromium で見た（幅1280の昼と夜、390、320。横のはみ出しなし、axe の違反なし、出典の番号が出典の一覧に行き着く）。承認したときの公開ビルドは、手元で仮の記録を置いて漏えい検査が通ることだけを確かめ、記録は消した（コミットしていない）。表示試験（`tests/quality/editorial-publication.spec.ts` の改訂の試験）は承認された改訂がないため飛ばしている。Safari・Firefox・実機、印刷、文字200%は見ていない。値が原典どおりかは運営者の確認待ち。
 - 計算ツール J-CHS 2020（2026-12-17）：確かめたのは公開版と確認用のビルドを Linux の Chromium で（幅320〜1440、昼と夜の配色、キーボード、axe、JavaScript なし）。印刷・文字200%・Safari・Firefox・実機・スクリーンリーダーの実機は未確認。

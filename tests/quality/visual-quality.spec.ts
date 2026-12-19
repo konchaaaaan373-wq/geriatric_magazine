@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { loadEditorialPublication } from '../../pipeline/editorial-publication';
+import { loadEditorialRevisions } from '../../pipeline/editorial-revision';
+import { ruleFromThresholds } from '../../pipeline/tools/threshold';
 
 const specimen = process.env['QUALITY_BUILD'] === 'specimen';
 const editorial = specimen ? [] : loadEditorialPublication().pages;
@@ -603,8 +605,12 @@ test('home tools: cards link only to published pages, sit between concepts and r
   const expected = ['/reference/sarcopenia/awgs-2025/', '/reference/frailty/j-chs-2020/', '/reference/sarcopenia/awgs-2025-2019-2014/'];
   for (const path of expected) expect(editorial.some((p) => p.path === path), path).toBe(true);
   // 計算ツール（ADR-0020）は、公開の指示があるときだけカードに加わり、「準備中」の行が「ツールの一覧」への導線に替わる
-  const hasCalculator = (await page.request.get('/tools/j-chs-2020/')).status() === 200;
-  if (hasCalculator) expected.unshift('/tools/j-chs-2020/');
+  // 計算ツールが先、上限（HOME_TOOL_LIMIT = 4）を超えた分は「ツールの一覧」から
+  const calculators: string[] = [];
+  for (const path of ['/tools/j-chs-2020/', '/tools/awgs-2025/']) if ((await page.request.get(path)).status() === 200) calculators.push(path);
+  const hasCalculator = calculators.length > 0;
+  expected.unshift(...calculators);
+  expected.splice(4);
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
@@ -619,7 +625,7 @@ test('home tools: cards link only to published pages, sit between concepts and r
       await expect(section.getByRole('link', { name: 'ツールの一覧' })).toHaveAttribute('href', '/tools/');
       await expect(cards.first()).toHaveAccessibleName(/^計算ツール\s*：/);
     } else await expect(section.locator('.home-tools__pending')).toHaveText(/計算・評価ツール.*準備中/);
-    await expect(cards.nth(hasCalculator ? 1 : 0)).toHaveAccessibleName(/^図解\s*：\s*AWGS 2025\s*、\s*サルコペニアの診断基準$/);
+    await expect(cards.nth(calculators.length)).toHaveAccessibleName(/^図解\s*：\s*AWGS 2025\s*、\s*サルコペニアの診断基準$/);
     const layout = await page.evaluate(() => {
       const top = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top;
       const rects = [...document.querySelectorAll('.tool-card')].map((e) => e.getBoundingClientRect());
@@ -637,7 +643,7 @@ test('home tools: cards link only to published pages, sit between concepts and r
   await expect(first).toBeFocused();
   expect(await first.evaluate((e) => getComputedStyle(e).outlineStyle)).not.toBe('none');
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(hasCalculator ? /\/tools\/j-chs-2020\/$/ : /\/reference\/sarcopenia\/awgs-2025\/$/);
+  await expect(page).toHaveURL(hasCalculator ? new RegExp(`${calculators[0]}$`) : /\/reference\/sarcopenia\/awgs-2025\/$/);
 });
 
 // 2026-12-17 本人の指示「トップページ・レイアウト改善」：
@@ -697,7 +703,8 @@ test('tool: J-CHS 2020 counts met items, holds the verdict while unassessed item
   const [robust, pre, frail] = jchs.results.map((r) => r.label) as [string, string, string];
   const status = page.locator('[data-out="summary"]');
   const verdict = page.locator('[data-out="verdict"]');
-  const pick = (i: number, name: '該当' | '非該当' | '未評価') => page.getByRole('group', { name: jchs.items[i]!.label }).getByRole('radio', { name, exact: true }).check({ force: true });
+  // 強制せずに押す：狭い画面で下端の帯が選択肢に重なる位置のまま押すと、帯を押してしまう（2026-12-19、ページの長さによって失敗していた）
+  const pick = (i: number, name: '該当' | '非該当' | '未評価') => page.getByRole('group', { name: jchs.items[i]!.label }).getByRole('radio', { name, exact: true }).check();
 
   // 最初はすべて未評価：結果を出さない
   await expect(page.getByRole('group')).toHaveCount(jchs.items.length);
@@ -800,6 +807,107 @@ test.describe('tool without JavaScript', () => {
     for (const item of jchs.items) await expect(page.getByText(item.lines[0]!.text)).toBeVisible();
     for (const r of jchs.results) await expect(page.getByRole('list', { name: '該当数と区分' })).toContainText(`${r.label}${r.line.text}`);
     await expect(page.getByText('結果の表示には JavaScript が必要です。')).toBeVisible();
+    await expect(page.locator('#sources a[href^="https://"]').first()).toBeVisible();
+  });
+});
+
+// 計算ツール（ADR-0020 の threshold-compare/1）：AWGS 2025。公開の指示があるとき（または確認用のビルド）だけページがある。
+// 入力の値は、読み込んだ基準値の表から作る（基準値を書き写さない）。身長 200 cm（身長の二乗 4）にして補正した値を決めやすくする。
+function awgsRule() {
+  const pub = loadEditorialPublication();
+  const revision = loadEditorialRevisions(pub.pages, pub.sources, { warn: () => {} }).get('sarcopenia-awgs-2025')!;
+  return ruleFromThresholds('awgs-2025', 'threshold-compare/1', revision.thresholds);
+}
+
+test('tool: AWGS 2025 compares grip and adjusted muscle mass with the cutoffs, shows a split between adjustments, and keeps input on the page only', async ({ page }) => {
+  test.skip(specimen);
+  const response = await page.goto('/tools/awgs-2025/');
+  test.skip(response?.status() === 404, '公開の指示がまだない（確認用のビルドで実行する）');
+  const rule = awgsRule();
+  const band = rule.bands.at(-1)!;
+  const method = rule.methods[0]!;
+  const cut = (g: typeof rule.grip) => g.rows.find((r) => r.band.label === band.label)!.male.value;
+  const grip = String(Math.max(1, Math.floor(cut(rule.grip)) - 2));
+  const asm = (4 * cut(rule.mass[method]!.height) - 1).toFixed(1);
+  // BMI で補正した値 = 4 × asm ÷ 体重。重い体重で低筋量、軽い体重で低筋量でない
+  const heavy = String(Math.ceil((4 * Number(asm)) / cut(rule.mass[method]!.bmi)) + 10);
+  const light = String(Math.max(1, Math.floor((4 * Number(asm)) / cut(rule.mass[method]!.bmi) / 2)));
+  const verdict = page.locator('[data-out="verdict"]');
+  const status = page.locator('[data-out="summary"]');
+  const set = async (label: string, value: string) => { await page.getByLabel(label, { exact: true }).fill(value); };
+
+  await expect(status).toHaveText('');
+  await expect(page.locator('[data-out="copy"]')).toBeHidden();
+  await set('年齢', String(band.min));
+  await page.getByRole('radio', { name: '男性' }).check();
+  await expect(page.locator('[data-out="applied"]')).toContainText(`${band.label}・男性`);
+  await set('握力', grip);
+  await expect(page.locator('[data-row="grip"]')).toHaveAttribute('data-state', 'met');
+  await expect(verdict).toHaveText('判定保留');
+  await page.getByRole('radio', { name: method }).check();
+  await set('四肢骨格筋量', asm); await set('身長', '200'); await set('体重', heavy);
+  await expect(verdict).toHaveText('診断の条件（低筋力と低筋量）を満たします');
+  await expect(page.locator('[data-row][data-state="met"]')).toHaveCount(3);
+  await expect(status).toContainText('診断の条件（低筋力と低筋量）を満たします');
+  // 二つの補正で分かれる：どちらも選ばない
+  await set('体重', light);
+  await expect(verdict).toHaveText('補正の方法で結果が分かれます');
+  await expect(page.locator('[data-row="bmi"]')).toHaveAttribute('data-state', 'not-met');
+  // 体重がない：身長の二乗で補正した値の結果だけを言う
+  await set('体重', '');
+  await expect(verdict).toHaveText(/^身長の二乗で補正した値では、診断の条件を満たします$/);
+  await expect(page.locator('[data-row="bmi"]')).toHaveAttribute('data-state', 'unassessed');
+  await expect(page.locator('[data-out="transcript"]')).toHaveValue(/^AWGS 2025 サルコペニア判定\n入力：/);
+  await expect(page.locator('[data-out="transcript"]')).toHaveValue(/解説：https?:\/\/[^\n]+\/reference\/sarcopenia\/awgs-2025\/$/);
+  // 握力が基準値以上なら満たさない
+  await set('握力', String(Math.ceil(cut(rule.grip)) + 5));
+  await expect(verdict).toHaveText('診断の条件（低筋力と低筋量）を満たしません');
+  // 表より若い年齢は適用外
+  await set('年齢', String(rule.bands[0]!.min - 1));
+  await expect(verdict).toHaveText('適用外');
+  // 身長を m で入れた：欄を離れると誤りの文が出て、欄と結び付いている
+  const height = page.getByLabel('身長', { exact: true });
+  await height.fill('1.6'); await height.blur();
+  await expect(height).toHaveAttribute('aria-invalid', 'true');
+  await expect(height).toHaveAccessibleDescription('身長は cm で入力してください');
+
+  expect(new URL(page.url()).search + new URL(page.url()).hash).toBe('');
+  expect(await page.evaluate(() => localStorage.length + sessionStorage.length + document.cookie.length)).toBe(0);
+  await page.getByRole('button', { name: '入力を消す' }).click();
+  await expect(status).toHaveText('');
+  await expect(height).not.toHaveAttribute('aria-invalid', 'true');
+
+  // 下の導線：もとの基準の解説、ほかのツール（J-CHS を含む）、出典
+  await expect(page.getByRole('region', { name: 'この基準の解説' }).getByRole('link').first()).toHaveAttribute('href', '/reference/sarcopenia/awgs-2025/');
+  await expect(page.getByRole('region', { name: 'ほかのツール' }).locator('a.tool-card[href="/tools/j-chs-2020/"]')).toHaveCount((await page.request.get('/tools/j-chs-2020/')).status() === 200 ? 1 : 0);
+  await expect(page.locator('#sources a[href^="https://"]').first()).toBeVisible();
+
+  // 幅320〜1440・WCAG（入力した状態で）
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await set('年齢', String(band.min)); await set('握力', grip); await set('四肢骨格筋量', asm); await set('身長', '200'); await set('体重', light);
+    await page.getByRole('radio', { name: '男性' }).check();
+    await page.getByRole('radio', { name: method }).check();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}px`).toBeLessThanOrEqual(0);
+    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(r.violations.map((v) => `${width}px: ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
+  }
+  // 基準ページの基準値の表の後から、ツールへ移れる
+  await page.goto('/reference/sarcopenia/awgs-2025/');
+  await expect(page.getByRole('link', { name: '計算ツールで判定する（AWGS 2025 サルコペニア判定）' })).toHaveAttribute('href', '/tools/awgs-2025/');
+});
+
+test.describe('AWGS tool without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('tool: AWGS 2025 inputs, the formula note and sources stay readable without JavaScript', async ({ page }) => {
+    test.skip(specimen);
+    const response = await page.goto('/tools/awgs-2025/');
+    test.skip(response?.status() === 404, '公開の指示がまだない（確認用のビルドで実行する）');
+    const rule = awgsRule();
+    for (const label of ['年齢', '握力', '四肢骨格筋量', '身長', '体重']) await expect(page.getByLabel(label, { exact: true })).toBeVisible();
+    await expect(page.getByText(rule.formula.text)).toBeVisible();
+    await expect(page.getByText('結果の表示には JavaScript が必要です。')).toBeVisible();
+    await expect(page.getByRole('link', { name: '基準の解説の基準値の表' })).toHaveAttribute('href', '/reference/sarcopenia/awgs-2025/#thresholds');
     await expect(page.locator('#sources a[href^="https://"]').first()).toBeVisible();
   });
 });

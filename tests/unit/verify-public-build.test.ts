@@ -146,3 +146,38 @@ describe('verifyPublicBuild: 計算ツール', async () => {
     expect(toolRules({ ...ok, 'tools/other/index.html': toolHtml(rule.sha256) }, approved)).toEqual(['tools/other/index.html unapproved-tool-page']);
   });
 });
+
+// 基準値と比べるツール（AWGS 2025）：承認済みの改訂から作った決まりに、公開の指示があるときだけ
+describe('verifyPublicBuild: 基準値と比べる計算ツール', async () => {
+  const { loadEditorialPublication } = await import('../../pipeline/editorial-publication.ts');
+  const { loadEditorialRevisions, loadRevisionRecord } = await import('../../pipeline/editorial-revision.ts');
+  const { AWGS_TOOL, TOOL_LABEL, ruleForTool } = await import('../../pipeline/tools/publication.ts');
+  const pub = loadEditorialPublication();
+  const revisions = loadEditorialRevisions(pub.pages, pub.sources, { warn: () => {} });
+  const ref = pub.pages.find((p) => p.path === AWGS_TOOL.referencePath)!;
+  const editorial = [{ ...ref, revision: revisions.get(ref.article.slug)! }];
+  const rule = ruleForTool(AWGS_TOOL, editorial[0])!;
+  const records = loadRevisionRecord();
+  const approved = [{ id: rule.id, rule_sha256: rule.sha256, approved_on: '2026-12-20' }];
+  const html = (sha: string) => page(`<article data-tool="awgs-2025" data-tool-rule="${sha}">${TOOL_LABEL}<section id="sources"></section></article>`);
+  const check = (files: Record<string, string>, release: typeof approved, recs = records) =>
+    verifyPublicBuild(dist(files), snap, false, undefined, undefined, editorial, release, recs).filter((v) => v.rule.includes('tool')).map((v) => `${v.file} ${v.rule}`);
+
+  it('指示がなければ、ページもリンクも違反（いまのリポジトリの状態）', () => {
+    expect(check({ 'tools/awgs-2025/index.html': html(rule.sha256), 'reference/sarcopenia/awgs-2025/index.html': page('<a href="/tools/awgs-2025/">x</a>') }, []).sort()).toEqual([
+      'reference/sarcopenia/awgs-2025/index.html unapproved-tool-link', 'tools/awgs-2025/index.html unapproved-tool-page',
+    ]);
+  });
+
+  it('指示があれば通り、ページの欠落・指紋の違い・確認用の表示は違反', () => {
+    const ok = { 'tools/index.html': page('<a href="/tools/awgs-2025/">x</a>'), 'tools/awgs-2025/index.html': html(rule.sha256) };
+    expect(check(ok, approved)).toEqual([]);
+    expect(check({ 'tools/index.html': page('') }, approved)).toEqual(['/tools/awgs-2025/ tool-release-page-missing']);
+    expect(check({ ...ok, 'tools/awgs-2025/index.html': html('0'.repeat(64)) }, approved)).toEqual(['tools/awgs-2025/index.html tool-release-scope']);
+    expect(check({ ...ok, 'tools/awgs-2025/index.html': html(rule.sha256).replace('</article>', '公開前の確認用</article>') }, approved)).toEqual(['tools/awgs-2025/index.html tool-release-scope']);
+  });
+
+  it('基準値の表の改訂に承認の記録がなければ、ツールの指示があっても出せない', () => {
+    expect(check({ 'tools/awgs-2025/index.html': html(rule.sha256) }, approved, [])).toEqual(['tools/awgs-2025/index.html unapproved-tool-page']);
+  });
+});

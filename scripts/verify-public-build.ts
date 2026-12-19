@@ -12,8 +12,8 @@ import { REFERENCE_CLUSTERS, pathForSlug } from '../pipeline/reference/catalog.t
 import { isMainModule } from '../pipeline/is-main.ts';
 import { isPublished, loadIssues, type Issue } from '../pipeline/issues.ts';
 import { EDITORIAL_LABEL, loadEditorialPublication, type EditorialPage } from '../pipeline/editorial-publication.ts';
-import { REVISION_PREVIEW_LABEL, loadRevisionRecord, revisionApprovalFor, type RevisionApproval } from '../pipeline/editorial-revision.ts';
-import { JCHS_TOOL, TOOL_LABEL, approvalFor, loadToolRelease, ruleFromFlow, type ToolApproval } from '../pipeline/tools/publication.ts';
+import { REVISION_PREVIEW_LABEL, loadEditorialRevisions, loadRevisionRecord, revisionApprovalFor, type RevisionApproval } from '../pipeline/editorial-revision.ts';
+import { TOOL_DEFS, TOOL_LABEL, approvalFor, loadToolRelease, ruleForTool, type ToolApproval } from '../pipeline/tools/publication.ts';
 
 export interface Violation { file: string; rule: string; detail: string; }
 
@@ -87,11 +87,13 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
 
   if (existsSync(join(dist, 'internal'))) add('internal/', 'internal-pages', 'internal directory exists in public build');
   // 計算ツール（ADR-0020）：公開の指示（いまの決まりの指紋と一致するもの）があるツールだけ。なければ /tools/ のページもリンクも出さない
+  // 基準値の表を使うツールは、承認の記録と指紋が一致する改訂だけをもとにする（承認のない改訂からは作らない）
   const approvedTools = new Map<string, string>();
-  const jchsReference = editorial.find((p) => p.path === JCHS_TOOL.referencePath);
-  if (jchsReference?.article.flow) {
-    const rule = ruleFromFlow(JCHS_TOOL.id, JCHS_TOOL.logic, jchsReference.article);
-    if (approvalFor(toolRelease, rule)) approvedTools.set(JCHS_TOOL.path, rule.sha256);
+  for (const def of TOOL_DEFS) {
+    const page = editorial.find((p) => p.path === def.referencePath);
+    const revisionOk = page?.revision && revisionApprovalFor(revisionRecord, page.article)?.sha256 === page.revision.sha256;
+    const rule = ruleForTool(def, page && !revisionOk ? { article: page.article, path: page.path, approvedOn: page.approvedOn } : page);
+    if (rule && approvalFor(toolRelease, rule)) approvedTools.set(def.path, rule.sha256);
   }
   // 編集初版の改訂（ADR-0021）：承認の記録（いまの初版の指紋と一致するもの）がある改訂だけ。ページの path → 内容の指紋
   const approvedRevisions = new Map<string, string>();
@@ -296,7 +298,10 @@ if (isMain) {
   const snapFile = resolve(process.argv[3] || process.env['SNAPSHOT_FILE'] || PUBLISHED_PUBLIC_SNAPSHOT);
   const snap = JSON.parse(readFileSync(snapFile, 'utf8')) as Snapshot;
   const allowIndexing = process.env['ALLOW_INDEXING'] === 'true';
-  const editorial = loadEditorialPublication().pages;
+  // ビルドと同じく、承認済みの改訂（基準値の表）をページに付けて渡す（基準値と比べる計算ツールの決まりのもと）
+  const publication = loadEditorialPublication();
+  const revisions = loadEditorialRevisions(publication.pages, publication.sources);
+  const editorial = publication.pages.map((p) => { const revision = revisions.get(p.article.slug); return revision ? { ...p, revision } : p; });
   const violations = verifyPublicBuild(dist, snap, allowIndexing, undefined, undefined, editorial, loadToolRelease(), loadRevisionRecord());
   if (violations.length) {
     console.error(`public build leak check FAILED: ${violations.length} violation(s)`);
