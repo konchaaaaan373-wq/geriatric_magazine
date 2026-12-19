@@ -74,7 +74,7 @@ describe('AWGS 2025 の決まり（公開済みの基準値の表から作る）
   });
 
   it('指紋は、値・単位・比較の向き・補正・計算式の文・決まりの版のどれが変わっても変わる。出典の箇所だけなら変わらない', () => {
-    const changed = (edit: (t: Thresholds) => void, logic = AWGS_TOOL.logic) => {
+    const changed = (edit: (t: Thresholds) => void, logic: string = AWGS_TOOL.logic) => {
       const t = structuredClone(revision.thresholds); edit(t);
       return ruleFromThresholds(AWGS_TOOL.id, logic, t).sha256;
     };
