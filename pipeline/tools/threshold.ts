@@ -36,7 +36,7 @@ export function parseAgeBand(label: string): AgeBand {
   return fail(`年齢区分「${label}」`);
 }
 
-/** 値の表記（「28」「7.0」「0.73」）を数に直す。ほかの書き方は誤り。 */
+/** 値の表記（整数か小数。例の形：「12」「3.4」「0.56」）を数に直す。ほかの書き方は誤り。 */
 export function parseCutoff(text: string, where: string): Cutoff {
   const m = /^(\d+)(?:\.(\d+))?$/.exec(text);
   if (!m) return fail(`${where} の値「${text}」`);
