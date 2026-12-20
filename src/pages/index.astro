@@ -39,7 +39,7 @@ const total = evidenceList().length;
 // 掲載日があれば「新しく掲載した研究」、なければ出版日順（site-definition.md §4）
 // トップに出すのは4件まで（研究の一覧で絞り込める。2026-12-17 本人の指示「最新の3〜4件」）
 const latest = latestEvidence(evidenceList(), 4);
-const articles = articleList();
+const articles = articleList().filter((a) => a.audience === 'public');
 const [feature, ...more] = articles;
 const topics = topicList();
 const topicNames = Object.fromEntries(topics.map((t) => [t.topic_id, t.name_ja]));
