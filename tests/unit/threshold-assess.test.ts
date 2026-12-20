@@ -235,3 +235,31 @@ describe('公開の記録：ツールが2つ', () => {
     for (const t of loadToolRelease().filter((x) => x.id === AWGS_TOOL.id)) expect(approvalFor([t], real)).toBeDefined();
   });
 });
+
+describe('極端な入力と測定値の比べ方（模式の表）', () => {
+  const huge = '9'.repeat(400);
+  it('桁が多すぎて数として扱えない入力は誤りにし、確定の判定に入れない', () => {
+    for (const name of ['age', 'grip', 'asm', 'height', 'weight'] as const) {
+      const a = assessThresholds(rule, full({ [name]: huge }));
+      expect(a.fields[name].state, name).toBe('error');
+      expect(['met', 'not-met', 'split'], name).not.toContain(a.overall.kind);
+    }
+    // 正確に持てない整数の年齢も誤り
+    expect(assessThresholds(rule, full({ age: '9'.repeat(20) })).fields.age.state).toBe('error');
+  });
+  it('計算した値が有限の正の数にならないときは、その補正を未評価にする', () => {
+    // 体重が極端に大きい（数としては有限）と BMI で補正した値が 0 に落ちる。0 を「未満」に数えない
+    const a = assessThresholds(rule, full({ weight: '9'.repeat(300), asm: '0.' + '0'.repeat(40) + '1' }));
+    expect(a.mass.bmi.state).toBe('unassessed');
+    expect(a.mass.bmi.missing.length).toBeGreaterThan(0);
+    expect(a.overall.kind).not.toBe('met');
+  });
+  it('入力した握力は誤差の扱いをせずに比べる（基準値のごくわずか下は該当）', () => {
+    expect(assessThresholds(rule, full({ grip: '19.99999999999' })).grip.state).toBe('met');
+    expect(assessThresholds(rule, full({ grip: '20' })).grip.state).toBe('not-met');
+  });
+  it('計算した補正の値は、ちょうど基準値になる入力を未満にしない', () => {
+    // 身長 200 cm（身長の二乗 4）で四肢骨格筋量 24 → 6.0（基準値と同じ）
+    expect(assessThresholds(rule, full({ asm: '24' })).mass.height.state).toBe('not-met');
+  });
+});

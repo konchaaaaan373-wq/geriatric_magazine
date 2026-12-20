@@ -42,6 +42,8 @@ export function parseField(name: Exclude<FieldName, 'sex' | 'method'>, raw: stri
     return { state: 'error', message: name === 'age' ? '年齢は整数（歳）で入力してください' : '数字で入力してください' };
   }
   const value = Number(text);
+  // 桁が多すぎて数として扱えない入力（無限大になる・整数として正確に持てない年齢）は判定に入れない
+  if (!Number.isFinite(value) || (name === 'age' && !Number.isSafeInteger(value))) return { state: 'error', message: '桁が多すぎます。入力を確かめてください' };
   if (!(value > 0)) return { state: 'error', message: '0より大きい数を入力してください' };
   if (name === 'height' && value < 3) return { state: 'error', message: '身長は cm で入力してください' };
   return { state: 'ok', value, text };
@@ -83,6 +85,10 @@ export interface Assessment {
 const sameValue = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
 /** 基準値「未満」か（表の比較の向きは、決まりを作るときに 'lt' だけを受け付けている）。 */
 export const below = (value: number, cutoff: Cutoff) => value < cutoff.value && !sameValue(value, cutoff.value);
+/** 入力した測定値そのもの（握力）は、誤差の扱いをせずにそのまま比べる。 */
+export const belowExact = (value: number, cutoff: Cutoff) => value < cutoff.value;
+/** 計算した値が判定に使えるか（有限で正の数）。極端な入力で 0 や無限大になった値は使わない。 */
+const usable = (x: number | null): number | null => (x !== null && Number.isFinite(x) && x > 0 ? x : null);
 
 /**
  * 計算した値の表示。基準値より1桁多く丸める。丸めた表示が基準値と同じ数になり、実際には未満のとき（判定と食い違って見えるとき）は、
@@ -106,11 +112,11 @@ const cutoffFor = (group: CutoffGroup, band: AgeBand, sex: Sex) => {
 const maxDecimals = (group: CutoffGroup) => Math.max(...group.rows.flatMap((r) => [r.male.decimals, r.female.decimals]));
 const missingOf = (fields: Record<FieldName, Field>, names: readonly FieldName[]) => names.filter((n) => fields[n].state !== 'ok');
 
-function judge(value: number | null, cutoff: Cutoff | null, missing: FieldName[], outOfRange: boolean, extra: Partial<Judgement> = {}): Judgement {
+function judge(value: number | null, cutoff: Cutoff | null, missing: FieldName[], outOfRange: boolean, extra: Partial<Judgement> = {}, compare = below): Judgement {
   const base = { value, shown: null, cutoff, unit: null, missing: [] as FieldName[], unroundedNote: false, ...extra };
   if (outOfRange) return { ...base, state: 'not-applicable' };
   if (value === null || cutoff === null) return { ...base, state: 'unassessed', missing };
-  return { ...base, state: below(value, cutoff) ? 'met' : 'not-met' };
+  return { ...base, state: compare(value, cutoff) ? 'met' : 'not-met' };
 }
 
 export function assessThresholds(rule: ThresholdRuleData, raw: RawInput): Assessment {
@@ -134,17 +140,19 @@ export function assessThresholds(rule: ThresholdRuleData, raw: RawInput): Assess
   const gripCut = band && sex ? cutoffFor(rule.grip, band, sex) : null;
   const gripField = fields.grip;
   const grip = judge(num('grip'), gripCut, missingOf(fields, ['age', 'sex', 'grip']), outOfRange,
-    { unit: rule.grip.unit, shown: gripField.state === 'ok' ? gripField.text : null });
+    { unit: rule.grip.unit, shown: gripField.state === 'ok' ? gripField.text : null }, belowExact);
 
   const asm = num('asm');
   const height = num('height');
   const weight = num('weight');
-  const h2 = height === null ? null : (height / 100) ** 2;
-  const bmi = h2 !== null && weight !== null ? weight / h2 : null;
+  const h2 = usable(height === null ? null : (height / 100) ** 2);
+  const bmi = usable(h2 !== null && weight !== null ? weight / h2 : null);
   const values: Record<Adjustment, number | null> = {
-    height: asm !== null && h2 !== null ? asm / h2 : null,
-    bmi: asm !== null && bmi !== null ? asm / bmi : null,
+    height: usable(asm !== null && h2 !== null ? asm / h2 : null),
+    bmi: usable(asm !== null && bmi !== null ? asm / bmi : null),
   };
+  // 入力はそろっているのに計算した値が使えないとき、その計算に使う入力を「確かめる入力」として挙げる
+  const uncomputed: Record<Adjustment, FieldName[]> = { height: ['asm', 'height'], bmi: ['asm', 'height', 'weight'] };
   const needs: Record<Adjustment, FieldName[]> = { height: ['age', 'sex', 'method', 'asm', 'height'], bmi: ['age', 'sex', 'method', 'asm', 'height', 'weight'] };
   const mass = {} as Record<Adjustment, Judgement>;
   for (const adj of ADJUSTMENTS) {
@@ -154,7 +162,8 @@ export function assessThresholds(rule: ThresholdRuleData, raw: RawInput): Assess
     // 測定法を選ぶ前は、どの測定法でも同じ桁にそろう値として、すべての表の最大の桁で表示する
     const decimals = group ? maxDecimals(group) : Math.max(...rule.methods.map((m) => maxDecimals(rule.mass[m]![adj])));
     const fmt = value === null ? { shown: null, unroundedNote: false } : formatIndex(value, cutoff, decimals);
-    mass[adj] = judge(value, cutoff, missingOf(fields, needs[adj]), outOfRange, { unit: group?.unit ?? rule.mass[rule.methods[0]!]![adj].unit, ...fmt });
+    const missing = missingOf(fields, needs[adj]);
+    mass[adj] = judge(value, cutoff, value === null && missing.length === 0 ? uncomputed[adj] : missing, outOfRange, { unit: group?.unit ?? rule.mass[rule.methods[0]!]![adj].unit, ...fmt });
   }
 
   return {
