@@ -187,16 +187,19 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
   if (existsSync(siteIdxPath)) {
     const idx = JSON.parse(readFileSync(siteIdxPath, 'utf8')) as { k: string; h: string; m?: string; st?: unknown }[];
     const topicPaths = new Set(snap.topics.map((t) => `/topics/${t.topic_id}/`));
+    // DB 記事は承認済みのURLと対象読者の組み合わせだけを許す。
+    const approvedArticleKinds = new Map(snap.articles.filter((a) => a.human_approved)
+      .map((a) => [`/learn/${a.slug}/`, a.audience === 'public' ? 'learn' : 'professional']));
     for (const it of idx) {
       if (it.st !== undefined) add('search/index.json', 'search-index-state', it.h);
-      const editorialMatch = editorialPaths.has(it.h) && (it.k === 'reference' ? it.h.startsWith('/reference/') : it.k === 'learn' && it.h.startsWith('/articles/'));
+      const editorialMatch = editorialPaths.has(it.h) && (it.k === 'reference' ? it.h.startsWith('/reference/') : it.k === 'professional' && it.h.startsWith('/articles/'));
       if (editorialMatch) {
         if (indexedEditorial.has(it.h)) add('search/index.json', 'editorial-release-index-duplicate', it.h);
         if (!it.m?.includes(EDITORIAL_LABEL)) add('search/index.json', 'editorial-release-index-status', it.h);
         indexedEditorial.add(it.h);
       }
       const ok = editorialMatch || (it.k === 'reference' ? approvedReference.has(it.h) && it.h !== '/reference/'
-        : it.k === 'learn' ? approvedSlugs.has(it.h.replace(/^\/learn\/([^/]+)\/$/, '$1'))
+        : it.k === 'learn' || it.k === 'professional' ? approvedArticleKinds.get(it.h) === it.k
           : it.k === 'topic' ? topicPaths.has(it.h) : false);
       if (!ok) add('search/index.json', 'search-index-unapproved', `${it.k} ${it.h}`);
     }

@@ -97,7 +97,7 @@ const [leadArticle, ...moreArticles] = homeArticles;
 const leadFigure = leadArticle ? figureFor(leadArticle.article)?.title ?? null : null;
 // 検索できるものを種類ごとに示す（0件の種類は書かない）
 const nf = (n: number) => n.toLocaleString('ja-JP');
-const scopeKinds = ([['reference', counts.reference, 'ページ'], ['evidence', counts.evidence, '件'], ['learn', counts.learn, '本'], ['topic', counts.topic, '件']] as const).filter(([, n]) => n > 0);
+const scopeKinds = ([['reference', counts.reference, 'ページ'], ['evidence', counts.evidence, '件'], ['professional', counts.professional, '本'], ['learn', counts.learn, '本'], ['topic', counts.topic, '件']] as const).filter(([, n]) => n > 0);
 // 数と単位は「64／本」のように間で折り返さない（区切りの「・」は数の塊の末尾に付ける）
 const scope = scopeKinds.map(([k, n, unit], i) => ({ label: KIND_LABEL[k], count: `${nf(n)}${unit}${i < scopeKinds.length - 1 ? '・' : ''}` }));
 

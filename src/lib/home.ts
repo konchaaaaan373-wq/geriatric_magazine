@@ -5,7 +5,7 @@
 import type { AssetView, EvidenceView, TopicView } from '../../pipeline/snapshot-types';
 import { pageTypeLabel, type CatalogPage, type ReferenceCluster } from '../../pipeline/reference/catalog';
 import { EDITORIAL_LABEL, editorialTone } from './labels';
-import type { SiteItem } from './site-search';
+import { articleSearchKind, type SiteItem } from './site-search';
 
 export interface RefPageEntry { cluster: ReferenceCluster; page: CatalogPage; path: string; asset: AssetView | undefined }
 
@@ -156,7 +156,7 @@ export function buildSiteIndex(input: {
   const state = (a: AssetView) => (input.preview ? { st: { label: EDITORIAL_LABEL[a.editorial_status], tone: editorialTone(a.editorial_status) } } : {});
   const items: SiteItem[] = [];
   for (const e of input.reference) {
-    if (!e.asset) continue;
+    if (!e.asset || (!input.preview && !e.asset.human_approved)) continue;
     // m は表示用。検索は題と x だけ（領域名・ページの種類は x にも入れる）
     items.push({
       k: 'reference', t: e.asset.title, m: `${e.cluster.name}・${pageTypeLabel(e.page)}`, h: e.path,
@@ -164,8 +164,10 @@ export function buildSiteIndex(input: {
     });
   }
   for (const a of input.articles) {
+    if (!input.preview && !a.human_approved) continue;
     const theme = a.topic_id ? (topicName[a.topic_id] ?? '') : '';
-    items.push({ k: 'learn', t: a.title, m: theme || '一般向け', h: `/learn/${a.slug}/`, x: [theme, a.dek ?? ''].join(' '), ...state(a) });
+    const k = articleSearchKind(a.audience);
+    items.push({ k, t: a.title, m: theme || (k === 'learn' ? '一般向け' : '医療・介護職向け'), h: `/learn/${a.slug}/`, x: [theme, a.dek ?? ''].join(' '), ...state(a) });
   }
   for (const t of input.topics) {
     const related = input.clusters.filter((c) => c.topic_ids.includes(t.topic_id)).map((c) => c.name);
