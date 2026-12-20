@@ -28,7 +28,7 @@ const jsonLd = [breadcrumbJsonLd(crumbs), articleJsonLd({ asset: a, path, descri
   <article class="wrap article">
     <Breadcrumbs items={crumbs} />
     <header class="article__head">
-      <p class="kicker kicker--public">一般向け{topic && <> ・<a class="kicker__topic" href={`/topics/${topic.topic_id}/`}><ThemeGlyph name={topic.topic_id} /><span>{topic.name_ja}</span></a></>}</p>
+      <p class:list={['kicker', a.audience === 'public' ? 'kicker--public' : 'kicker--pro']}>{a.audience === 'public' ? '一般向け' : '医療・介護職向け'}{topic && <> ・<a class="kicker__topic" href={`/topics/${topic.topic_id}/`}><ThemeGlyph name={topic.topic_id} /><span>{topic.name_ja}</span></a></>}</p>
       <h1>{a.title}</h1>
       {a.dek && <p class="article__dek">{a.dek}</p>}
       {evidence.length > 0 && <p class="article__source-link"><a class="arrow-link" href="#h-basis">参照した研究・原著へのリンク</a></p>}
