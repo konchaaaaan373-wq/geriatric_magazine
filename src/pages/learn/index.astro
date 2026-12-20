@@ -5,7 +5,13 @@ import EmptyState from '../../components/EmptyState.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { breadcrumbJsonLd } from '../../lib/seo';
 import { articleList, topicList, isPreview } from '../../lib/data';
-const articles = articleList();
+import { editorialPages } from '../../lib/editorial';
+const articles = articleList().filter((a) => a.audience === 'public');
+const hasClinicalEditions = editorialPages.some((p) => p.path.startsWith('/articles/'));
+const emptyLinks = [
+  { href: '/about/#readers', label: '読者別の編集方針' },
+  ...(hasClinicalEditions ? [{ href: '/articles/', label: '医療・介護職向けの解説一覧（専門職向け）' }] : []),
+];
 const topicNames = Object.fromEntries(topicList().map((t) => [t.topic_id, t.name_ja]));
 const crumbs = [{ label: 'ホーム', href: '/' }, { label: '読みもの', href: '/learn/' }];
 ---
@@ -29,7 +35,7 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: '読みもの', href
           </li>
         ))}
       </ol>
-    ) : <EmptyState title="公開中の読みものは、まだありません" />}
+    ) : <EmptyState title="公開中の読みものは、まだありません" description="一般向けの記事は原著との照合と編集・監修を終えたものから掲載します。" link={emptyLinks} />}
   </div>
 </Base>
 <style>

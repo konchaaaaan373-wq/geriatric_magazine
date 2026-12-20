@@ -2,6 +2,8 @@
 import { correctionsAccepting, loadOrganization, profileRows } from '../lib/organization';
 const org = loadOrganization();
 const rows = profileRows(org);
+const decidedRows = rows.filter((r) => r.value != null);
+const pendingRows = rows.filter((r) => r.value == null);
 const correctionsRow = rows.find((r) => r.key === 'corrections')!;
 import Base from '../layouts/Base.astro';
 import policyJson from '../../data/site/data-policy.json';
@@ -39,7 +41,7 @@ const showData = dataExportEnabled(isPreview, policy);
           <h2>誰に向けて書くか</h2>
           <p>読者を二つに分け、書き方を変えています。</p>
           <ul>
-            <li><span class="term">医療者向け（基本概念・基準、最新研究）</span>：医師、看護師などの医療職。研究デザイン、対象集団、結果と信頼区間、限界、高齢者への適用可能性を、原文に沿って示します。</li>
+            <li><span class="term">医療・介護職向け（基本概念・基準、解説、最新研究）</span>：医師、看護師、介護職など。研究デザイン、対象集団、結果と信頼区間、限界、高齢者への適用可能性を、原文に沿って示します。</li>
             <li><span class="term">一般向け（読みもの）</span>：高齢の家族がいる方、ご自身の健康が気になる方。専門用語を避け、研究で分かっていることと分かっていないことを区別して説明します。</li>
           </ul>
         </section>
@@ -71,9 +73,14 @@ const showData = dataExportEnabled(isPreview, policy);
         <section id="operator">
           <h2>運営者と監修体制</h2>
           <dl class="org-profile">
-            {rows.map((r) => (<><dt>{r.label}</dt><dd>{r.value == null ? <span class="pending">未定（決まり次第、このページに掲載します）</span> : r.href ? <a class="arrow-link" href={r.href} {...(r.href.startsWith('https://') ? { rel: 'noopener' } : {})}>{r.value}</a> : r.value}</dd></>))}
+            {decidedRows.map((r) => (<><dt>{r.label}</dt><dd>{r.href ? <a class="arrow-link" href={r.href} {...(r.href.startsWith('https://') ? { rel: 'noopener' } : {})}>{r.value}</a> : r.value}</dd></>))}
           </dl>
-          <p class="note">{org.medical_review.public_reviewers_note} 各ページに医学監修の状態を表示します。</p>
+          {org.operator.name === '老年医学マガジン編集部' && !org.operator.kind && <p>現在は運営者名を編集部名のみで公開し、運営者個人の氏名・住所は掲載しません。</p>}
+          <p class="note">{org.medical_review.public_reviewers_note} 各ページに医学監修の状態を表示します。<a href="#status">状態表示の意味</a>と<a href="/methods/">原著の確認・編集方法</a>をご覧ください。</p>
+          {pendingRows.length > 0 && <div class="org-pending">
+            <h3>未定の項目</h3>
+            <p>{pendingRows.map((r) => r.label).join('、')}。決まり次第、このページに掲載します。</p>
+          </div>}
         </section>
         <section id="corrections">
           <h2>訂正と撤回の方針</h2>
@@ -109,6 +116,9 @@ const showData = dataExportEnabled(isPreview, policy);
   .org-profile { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
   .org-profile dt { font-weight: var(--fw-medium); }
   .org-profile dd { margin: 0; }
+  .org-pending { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--rule); }
+  .org-pending h3 { font-size: var(--fs-md); margin: 0; }
+  .org-pending p { margin: var(--space-2) 0 0; }
   @media (max-width: 40rem) { .org-profile { grid-template-columns: 1fr; } .org-profile dd { margin-bottom: var(--space-2); } }
   .about-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); border-top: 2px solid var(--section-line); padding-top: var(--space-4); }
   @media (min-width: 60rem) { .about-grid { grid-template-columns: 14rem minmax(0, 1fr); gap: var(--space-7); } .toc { position: sticky; top: var(--space-4); align-self: start; } }

@@ -7,9 +7,17 @@ import { LANG_LABEL } from '../../lib/labels';
 import { SYNONYM_GROUPS } from '../../lib/search-vocab';
 import { breadcrumbJsonLd } from '../../lib/seo';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { editorialPages } from '../../lib/editorial';
+import { searchCounts } from '../../lib/site-data';
 
 const PAGE = 50;
 const all = evidenceList();
+// 研究が0件でも、既に公開されている資料だけを別種の資料として案内する。
+const emptyLinks = [
+  ...(searchCounts().reference > 0 ? [{ href: '/reference/', label: '基本概念・基準を引く' }] : []),
+  ...(editorialPages.some((p) => p.path.startsWith('/articles/')) ? [{ href: '/articles/', label: '医療・介護職向けの解説を読む' }] : []),
+  { href: '/methods/', label: '研究の選び方・確認方法を読む' },
+];
 const topics = topicList();
 const topicNames = Object.fromEntries(topics.map((t) => [t.topic_id, t.name_ja]));
 const designs = [...new Map(all.filter((e) => e.design).map((e) => [e.design!.code, e.design!.label_ja])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'ja'));
@@ -97,7 +105,7 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: '最新研究', href
     <p class="note" id="search-error" role="status" hidden>検索データを読み込めませんでした。下の一覧から研究を選ぶか、ページを再読み込みしてください。</p>
 
     {all.length === 0 && (
-      <div id="empty-static"><EmptyState title="公開中の研究は、まだありません" /></div>
+      <div id="empty-static"><EmptyState title="公開中の研究は、まだありません" link={emptyLinks} /></div>
     )}
     <ol class="ev-list" id="ev-list">
       {all.slice(0, PAGE).map((e) => <EvidenceRow e={e} topicNames={topicNames} headingLevel="h2" />)}
