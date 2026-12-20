@@ -113,6 +113,39 @@ describe('verifyPublicBuild', () => {
     expect(v.filter((x) => x.rule === 'search-index-unapproved').map((x) => x.detail)).toEqual(['topic /topics/falls/', 'learn /learn/draft/', 'reference /reference/', 'reference /reference/sarcopenia/awgs-2025/', 'evidence /evidence/']);
     expect(v.filter((x) => x.rule === 'search-index-state').map((x) => x.detail)).toEqual(['/topics/cga/']);
   });
+  it('rejects leaked or misclassified readership in cross-search without weakening editorial release checks', async () => {
+    const { EDITORIAL_LABEL, loadEditorialPublication } = await import('../../pipeline/editorial-publication.ts');
+    const published = loadEditorialPublication().pages.find((p) => p.path.startsWith('/articles/'))!;
+    const item = (k: string, h: string, extra: object = {}) => ({ k, t: '題', m: EDITORIAL_LABEL, h, x: '', ...extra });
+    const run = (items: unknown[]) => verifyPublicBuild(
+      dist({ 'search/index.json': JSON.stringify(items) }), snap, false, undefined, undefined, [published],
+    ).filter((v) => v.file === 'search/index.json').map((v) => v.rule);
+    expect(run([item('professional', published.path)])).toEqual([]);
+    expect(run([item('learn', published.path)])).toEqual(['search-index-unapproved', 'editorial-release-index-missing']);
+    expect(run([item('professional', '/articles/not-approved/'), item('professional', '/learn/not-approved/')])).toEqual(
+      ['search-index-unapproved', 'search-index-unapproved', 'editorial-release-index-missing'],
+    );
+    expect(run([item('professional', published.path, { m: '医学監修済み' })])).toEqual(['editorial-release-index-status']);
+    expect(run([item('professional', published.path, { st: { label: '下書き' } })])).toEqual(['search-index-state']);
+    expect(run([item('professional', published.path), item('professional', published.path)])).toEqual(['editorial-release-index-duplicate']);
+  });
+  it('accepts only an approved snapshot article with the matching audience and exact URL', () => {
+    const article = (slug: string, audience: 'public' | 'professional', human_approved = true): Snapshot['articles'][number] => ({
+      asset_id: slug, asset_kind: 'article', slug, audience, topic_id: null, title: '模式', dek: null, sections: [], extra: {},
+      evidence_ids: [], editorial_status: human_approved ? 'published' : 'draft', human_approved, version_no: 1,
+      created_by_kind: 'human', updated_at: '2026-01-01T00:00:00Z', hold_reason: null,
+    });
+    const body = { evidence: [], topics: [], articles: [article('general', 'public'), article('clinical', 'professional'), article('draft', 'professional', false)], concepts: [], concept_sources: [], perspectives: [], internal: null };
+    const withArticles = { ...snap, ...body, meta: { ...snap.meta, content_hash: sha256(body) } } as Snapshot;
+    const item = (k: string, h: string) => ({ k, h, t: '模式', m: '', x: '' });
+    const searchViolations = (items: unknown[]) => verifyPublicBuild(
+      dist({ 'search/index.json': JSON.stringify(items) }), withArticles, false,
+    ).filter((v) => v.file === 'search/index.json').map((v) => v.detail);
+    expect(searchViolations([item('learn', '/learn/general/'), item('professional', '/learn/clinical/')])).toEqual([]);
+    expect(searchViolations([item('professional', '/learn/general/'), item('learn', '/learn/clinical/'), item('professional', '/learn/draft/'), item('learn', 'general')])).toEqual([
+      'professional /learn/general/', 'learn /learn/clinical/', 'professional /learn/draft/', 'learn general',
+    ]);
+  });
   it('rejects a preview snapshot', () => {
     expect(verifyPublicBuild(dist({}), { ...snap, meta: { ...snap.meta, channel: 'preview' } }, false).map((v) => v.rule)).toContain('channel');
   });

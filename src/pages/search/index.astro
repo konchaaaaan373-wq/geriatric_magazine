@@ -1,6 +1,6 @@
 ---
 /**
- * サイト内の横断検索（src/lib/site-search.ts）。基本概念・基準／研究／読みもの／テーマを、種類ごとに分けて示す。
+ * サイト内の横断検索（src/lib/site-search.ts）。基本概念・基準／研究／医療・介護職向け解説／一般向け読みもの／テーマを、種類ごとに分けて示す。
  * 検索の対象は、このチャネルで表示できるページ。公開版には運営者が公開を承認した編集初版も含む。
  * 公開中のページが1件もないあいだは検索欄を出さず、目次への道を示す（機能しない検索欄を置かない）。
  * 検索結果のページは索引に載せない（noindex。サイトマップにも入れない）。
@@ -14,15 +14,16 @@ import { SYNONYM_GROUPS } from '../../lib/search-vocab';
 const counts = searchCounts();
 const searchable = isSearchable(counts);
 const topicNames = Object.fromEntries(topicList().map((t) => [t.topic_id, t.name_ja]));
-const countOf = { reference: counts.reference, evidence: counts.evidence, learn: counts.learn, topic: counts.topic } as const;
-const kinds = KIND_ORDER.filter((k) => countOf[k] > 0);
+const countOf = counts;
+// 読者別の2種類は、片方がまだ0件でも区別を示す。その他の0件の種類は従来どおり省く。
+const kinds = KIND_ORDER.filter((k) => countOf[k] > 0 || k === 'learn' || k === 'professional');
 ---
-<Base title="サイト内検索" section="search" noindex description="基本概念・基準、研究、読みもの、テーマを横断して探せます。">
+<Base title="サイト内検索" section="search" noindex description="基本概念・基準、研究、医療・介護職向け解説、一般向け読みもの、テーマを横断して探せます。">
   <div class="wrap">
     <header class="page-head">
       <h1>サイト内検索</h1>
       {searchable
-        ? <p class="page-head__lead">基本概念・基準、研究、読みもの、テーマを、種類ごとに分けて示します。</p>
+        ? <p class="page-head__lead">基本概念・基準、研究、医療・介護職向け解説、一般向け読みもの、テーマを、種類ごとに分けて示します。</p>
         : <p class="page-head__lead">公開中のページができてから、ここで横断して探せるようになります。いまは<a href="/reference/">基本概念・基準の目次</a>と<a href="/topics/">テーマ</a>からたどれます。</p>}
       {isPreview && searchable && <p class="page-head__caution">{isDesignSpecimen ? '模式データを検索します。実在の研究ではありません。' : '試作版は、公開前の下書きも検索します。'}</p>}
     </header>
@@ -46,7 +47,7 @@ const kinds = KIND_ORDER.filter((k) => countOf[k] > 0);
         </form>
 
         <p class="site-search__status" id="s-status" role="status" aria-live="polite"></p>
-        <noscript><p class="note">検索には JavaScript が必要です。<a href="/reference/">基本概念・基準</a>・<a href="/evidence/">最新研究</a>・<a href="/learn/">読みもの</a>・<a href="/topics/">テーマ</a>の一覧からたどれます。</p></noscript>
+        <noscript><p class="note">検索には JavaScript が必要です。<a href="/reference/">基本概念・基準</a>・<a href="/evidence/">最新研究</a>・<a href="/articles/">医療・介護職向け解説</a>・<a href="/learn/">一般向け読みもの</a>・<a href="/topics/">テーマ</a>の一覧からたどれます。</p></noscript>
         <p class="note" id="s-error" role="alert" hidden>検索データを読み込めませんでした。ページを再読み込みするか、各一覧からたどってください。</p>
         <div id="s-results" class="site-results"></div>
         <script type="application/json" id="s-config" set:html={JSON.stringify({ topicNames, synonyms: SYNONYM_GROUPS, evidence: counts.evidence > 0, labels: KIND_LABEL })} />
