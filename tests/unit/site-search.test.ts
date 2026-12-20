@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSearchable, siteSearch, type SiteItem } from '../../src/lib/site-search.ts';
+import { countSiteItems, isSearchable, siteSearch, type SiteItem } from '../../src/lib/site-search.ts';
 import type { IndexItem } from '../../src/lib/search.ts';
 import { buildSiteIndex, buildTopicIndex, latestEvidence, pickFeaturedReference, topicCounts, topicIndexLead, type RefPageEntry } from '../../src/lib/home.ts';
 import type { AssetView, EvidenceView, TopicView } from '../../pipeline/snapshot-types.ts';
@@ -12,6 +12,7 @@ const site: SiteItem[] = [
   { k: 'reference', t: 'AWGS 2019診断基準', m: 'サルコペニア・診断基準', h: '/reference/sarcopenia/awgs-2019/', x: 'サルコペニア 診断基準 Sarcopenia' },
   { k: 'reference', t: 'サルコペニアとは', m: 'サルコペニア・概念', h: '/reference/sarcopenia/', x: 'サルコペニア 概念 Sarcopenia' },
   { k: 'reference', t: '高齢者の不適切処方の基準の比較', m: '薬剤・ポリファーマシー・比較', h: '/reference/medication/comparison/', x: '薬剤・ポリファーマシー 比較 Medication' },
+  { k: 'professional', t: '薬剤照合の実務', m: '医療・介護職向け', h: '/articles/medication-check/', x: 'ポリファーマシーと減処方' },
   { k: 'learn', t: '薬が多いと感じたら', m: 'ポリファーマシーと減処方', h: '/learn/many-medicines/', x: 'ポリファーマシーと減処方' },
   { k: 'topic', t: 'ポリファーマシーと減処方', m: 'テーマのページ', h: '/topics/polypharmacy/', x: 'Polypharmacy 薬剤・ポリファーマシー' },
   { k: 'topic', t: 'フレイルと生活機能', m: 'テーマのページ', h: '/topics/frailty/', x: 'Frailty サルコペニア フレイル' },
@@ -25,8 +26,8 @@ const topicNames = { polypharmacy: 'ポリファーマシーと減処方', frail
 describe('siteSearch', () => {
   it('returns every kind in a fixed order and keeps zero-hit kinds for the screen', () => {
     const g = siteSearch('サルコペニア', { site, evidence, topicNames });
-    expect(g.map((x) => x.kind)).toEqual(['reference', 'evidence', 'learn', 'topic']);
-    expect(g.map((x) => x.total)).toEqual([2, 1, 0, 1]);
+    expect(g.map((x) => x.kind)).toEqual(['reference', 'evidence', 'professional', 'learn', 'topic']);
+    expect(g.map((x) => x.total)).toEqual([2, 1, 0, 0, 1]);
   });
 
   it('puts items whose title contains the query before items matched only by metadata', () => {
@@ -39,6 +40,7 @@ describe('siteSearch', () => {
     const by = Object.fromEntries(g.map((x) => [x.kind, x.total]));
     expect(by['evidence']).toBe(1);
     expect(by['learn']).toBe(1);
+    expect(by['professional']).toBe(1);
     expect(by['topic']).toBe(1);
     expect(by['reference']).toBe(1);
   });
@@ -75,14 +77,27 @@ describe('siteSearch', () => {
     expect(ref!.items.map((x) => (x as SiteItem).h)).toEqual(['/reference/b/', '/reference/a/']);
   });
 
+  it('separates both readerships and derives counts from the actual index', () => {
+    const counts = countSiteItems(site, evidence.length);
+    expect(counts).toEqual({ reference: 3, evidence: 2, professional: 1, learn: 1, topic: 2 });
+    for (const [kind, path] of [['learn', '/learn/many-medicines/'], ['professional', '/articles/medication-check/']] as const) {
+      const result = siteSearch('多剤併用', { site, evidence, topicNames, kind });
+      expect(result).toHaveLength(1);
+      expect(result[0]!.total).toBe(1);
+      expect((result[0]!.items[0] as SiteItem).h).toBe(path);
+    }
+    expect(siteSearch('不存在の語', { site, evidence, kind: 'professional' })[0]!.total).toBe(0);
+  });
+
   it('returns nothing for an empty query', () => {
     expect(siteSearch('  ', { site, evidence })).toEqual([]);
   });
 
   it('is searchable only when a published reference page, study or article exists (topics alone do not count)', () => {
-    expect(isSearchable({ reference: 0, evidence: 0, learn: 0 })).toBe(false);
-    expect(isSearchable({ reference: 1, evidence: 0, learn: 0 })).toBe(true);
-    expect(isSearchable({ reference: 0, evidence: 0, learn: 2 })).toBe(true);
+    expect(isSearchable({ reference: 0, evidence: 0, professional: 0, learn: 0 })).toBe(false);
+    expect(isSearchable({ reference: 1, evidence: 0, professional: 0, learn: 0 })).toBe(true);
+    expect(isSearchable({ reference: 0, evidence: 0, professional: 0, learn: 2 })).toBe(true);
+    expect(isSearchable({ reference: 0, evidence: 0, professional: 2, learn: 0 })).toBe(true);
   });
 });
 
@@ -159,22 +174,29 @@ describe('buildSiteIndex', () => {
   const c = cluster('a', ['t1'], [page('a1', 1, 'criteria')]);
   const input = (preview: boolean) => ({
     reference: [entry(c, c.pages[0]!, asset('a1', { title: 'A基準', editorial_status: preview ? 'draft' : 'published', human_approved: !preview })), entry(c, page('a2', 1))],
-    articles: [asset('art', { asset_kind: 'article', title: '記事', topic_id: 't1' })],
+    articles: [
+      asset('art', { asset_kind: 'article', title: '記事', topic_id: 't1' }),
+      asset('public-art', { asset_kind: 'article', audience: 'public', title: '一般向け記事', topic_id: 't1' }),
+      asset('draft-art', { asset_kind: 'article', title: '未承認', human_approved: false, editorial_status: 'draft' }),
+    ],
     topics: [topic('t1', { name_ja: 'テーマ1', evidence_ids: ['GME-000001'] })],
     clusters: [c],
     preview,
   });
   it('indexes only pages that have a version, with readable kinds and links', () => {
     const idx = buildSiteIndex(input(false));
-    expect(idx.map((x) => [x.k, x.h])).toEqual([['reference', '/reference/a/a1/'], ['learn', '/learn/art/'], ['topic', '/topics/t1/']]);
+    expect(idx.map((x) => [x.k, x.h])).toEqual([['reference', '/reference/a/a1/'], ['professional', '/learn/art/'], ['learn', '/learn/public-art/'], ['topic', '/topics/t1/']]);
     expect(idx.find((x) => x.k === 'topic')!.m).toBe('研究 1件');
     expect(idx.some((x) => x.st)).toBe(false);
     // 表示用の m は検索しないため、領域名・ページの種類・テーマ名は x に入れる
     expect(idx.find((x) => x.k === 'reference')!.x).toContain('領域a');
     expect(idx.find((x) => x.k === 'learn')!.x).toContain('テーマ1');
+    expect(idx.find((x) => x.k === 'professional')!.x).toContain('テーマ1');
+    expect(idx.some((x) => x.h === '/learn/draft-art/')).toBe(false);
   });
   it('marks editorial state only in the preview index', () => {
     expect(buildSiteIndex(input(true)).find((x) => x.k === 'reference')!.st).toEqual({ label: '下書き（未監修）', tone: 'draft' });
+    expect(buildSiteIndex(input(true)).find((x) => x.h === '/learn/draft-art/')).toMatchObject({ k: 'professional', st: { label: '下書き（未監修）', tone: 'draft' } });
   });
 });
 
