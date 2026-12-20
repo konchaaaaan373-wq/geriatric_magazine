@@ -61,8 +61,14 @@ jobs:
         run: |
           rm -rf data/snapshots
           npm run netlify:build
+          if test -f netlify-dist/_redirects && grep -Fq 'https://geriatrics-magazine.netlify.app/*' netlify-dist/_redirects; then echo "legacy host redirect must be production only"; exit 1; fi
+          # 本番相当の出力で恒久URL・全サイトマップページ・旧ホスト転送を検査。
+          # SITE_URL の旧設定が残っていても本番のURLが変わらないことを確認する。
+          CONTEXT=production ALLOW_INDEXING=true SITE_URL=https://geriatrics-magazine.netlify.app npm run netlify:build
+          test -f netlify-dist/_redirects
           if GM_DEPLOY_CHANNEL=preview npm run netlify:build; then echo "preview must be refused without GM_PREVIEW_ACCESS_PROTECTED"; exit 1; fi
           GM_DEPLOY_CHANNEL=preview GM_PREVIEW_ACCESS_PROTECTED=true npm run netlify:build
+          if test -f netlify-dist/_redirects && grep -Fq 'https://geriatrics-magazine.netlify.app/*' netlify-dist/_redirects; then echo "legacy host redirect must be production only"; exit 1; fi
       - name: e2e
         if: matrix.node == '24'
         run: npx playwright install --with-deps chromium && npm run e2e

@@ -88,6 +88,7 @@
 | ファビコンの背景の透明化（`public/{favicon.svg,favicon.ico,apple-touch-icon.png}`、`src/layouts/Base.astro` のアイコンの指定、`src/components/Mark.astro` のコメント、`docs/design/direction.md` §1・§6） | Claude（ブランチ `claude/laughing-feynman-vxdcid`） | 統合済み（PR #78、2026-12-12）。本番の配信を確認。レビューの指摘（数値の記録・作り直しの手順・アイコンの版・試験）を同日に修正 | A案の造形はそのまま、背景だけを透明にした。配色の食い違いに備えて中の輪の明度と線幅を微調整。`/favicon.ico` は以前、配信先の既定（Netlify のロゴ）が返っていた。Chromium の実際のタブで確認。Safari・Firefox・Windows の実機は未確認 |
 
 | 編集初版100本の統合と配信（ADR-0019、`data/published/editorial/`、`src/pages/articles/`・参照と検索） | Work（`feat/editorial-first-edition-publication-20261213`） | 2026-12-13 本人が公開を承認 | 原稿ZIPと公開ファイルの版を記録。既存Referenceの36 URLを活用し、医学監修の状態を本文で表示。研究DBの承認・公開経路は従来どおり。 |
+| 新ドメインの正規URL・301移行と回帰検査（`src/lib/{site-origin,data}.ts`、`scripts/{netlify-build,verify-production-origin}.ts`、`tests/unit/production-origin.test.ts`、CI） | Work（`fix/production-domain-20261220`） | 2026-12-20 本番監査で旧canonical・OGP・JSON-LD・サイトマップ110件・robots参照と旧ホスト非転送を確認し、移行修正を担当 | 医学本文・公開承認・索引許可条件は変更しない。PR #113 の計算ツール側は変更しない。CIと本番配信後の実測は未確認。 |
 
 ## 本人の承認待ち
 
@@ -126,6 +127,8 @@
 - 研究結果の図（フォレストプロット等）。基準表・比較表の図（SVG）は ADR-0013 で実装
 
 ## 未検証（「合格」と書いていないもの）
+
+- 2026-12-20 ドメイン移行：クラウド環境から直接 Git clone は証明書エラーのためできず、GitHub接続で main・開いたPR・差分対象・既存CIを代替確認。ローカルの Node で合成ファイルによる検査（正常・旧canonical/OGP/JSON-LD・旧robots・301欠落）に通過。完全なビルド／試験は PR の CI、本番後に旧ホストの301・新URL・Search Console を確認する。既存の個人名非公開方針と医学監修の記録はそのまま。
 
 - 編集初版への改訂（2026-12-18）：承認前の内容を読む確認用のビルド（`npm run build:revision-preview`）で、AWGS 2025 の基準値の節を Linux の Chromium で見た（幅1280の昼と夜、390、320。横のはみ出しなし、axe の違反なし、出典の番号が出典の一覧に行き着く）。承認したときの公開ビルドは、手元で仮の記録を置いて漏えい検査が通ることだけを確かめ、記録は消した（コミットしていない）。表示試験（`tests/quality/editorial-publication.spec.ts` の改訂の試験）は承認された改訂がないため飛ばしている。Safari・Firefox・実機、印刷、文字200%は見ていない。値が原典どおりかは運営者の確認待ち。
 - 計算ツール J-CHS 2020（2026-12-17）：確かめたのは公開版と確認用のビルドを Linux の Chromium で（幅320〜1440、昼と夜の配色、キーボード、axe、JavaScript なし）。印刷・文字200%・Safari・Firefox・実機・スクリーンリーダーの実機は未確認。
