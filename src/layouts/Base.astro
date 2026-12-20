@@ -67,6 +67,7 @@ const ICON_VERSION = '20261212';
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {allowIndexing && <meta name="google-site-verification" content="AjEQ_56TfZbZ48PHXOlte1yujMz5pO4H0-PybLMhYPU" />}
+    {allowIndexing && section === 'home' && <meta name="google-site-verification" content="69aG38Pr8iwKAe7qZVGiOWVVxaPjHuryNRNvFHVIdk4" />}
     {!allowIndexing ? <meta name="robots" content="noindex, nofollow, noarchive" /> : noindex && <meta name="robots" content="noindex, follow" />}
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f8f3ea" media="(prefers-color-scheme: light)" />
