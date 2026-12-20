@@ -30,31 +30,7 @@ test('public cross-search separates readership, counts and zero hits at desktop 
     await page.goto('/search/?q=%E3%83%95%E3%83%AC%E3%82%A4%E3%83%AB&kind=professional');
     const professional = page.getByRole('radio', { name: /医療・介護職向け解説/ });
     const general = page.getByRole('radio', { name: /一般向け読みもの/ });
-    await expect(professional).toHaveAccessibleName(new RegExp(`${count}import { test, expect, type Locator, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
-import { EDITORIAL_LABEL, loadEditorialPublication } from '../../pipeline/editorial-publication';
-import { loadRevisionRecord, revisionApprovalFor } from '../../pipeline/editorial-revision';
-
-const entry = process.env['QUALITY_BUILD'] === 'specimen' ? [] : loadEditorialPublication().pages;
-const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-
-test('the editorial index, sitemap and search link to each approved article once', async ({ page, request }) => {
-  test.skip(entry.length === 0);
-  await page.goto('/articles/');
-  const links = await page.locator('.editorial-index__group li a').evaluateAll((items) => items.map((item) => item.getAttribute('href')));
-  const all = entry.map((p) => p.path).sort();
-  expect(links.sort()).toEqual(all);
-  const sitemap = await (await request.get('/sitemap.xml')).text();
-  const locs = [...sitemap.matchAll(/<loc>https?:\/\/[^/]+([^<]+)<\/loc>/g)].map((match) => match[1]);
-  expect(locs.filter((loc) => all.includes(loc!)).sort()).toEqual(all);
-  const index = await (await request.get('/search/index.json')).json() as { k: string; h: string; m: string }[];
-  expect(index.filter((item) => item.m.includes(EDITORIAL_LABEL)).map((item) => item.h).sort()).toEqual(all);
-  expect(index.filter((item) => item.k === 'professional').map((item) => item.h).sort()).toEqual(all.filter((path) => path.startsWith('/articles/')));
-  expect(index.filter((item) => item.k === 'learn')).toEqual([]);
-  expect(index.filter((item) => item.k === 'reference').map((item) => item.h).sort()).toEqual(all.filter((path) => path.startsWith('/reference/')));
-});
-
-));
+    await expect(professional).toHaveAccessibleName(new RegExp(String(count) + '$'));
     await expect(general).toHaveAccessibleName(/0$/);
     await expect(professional).toBeChecked();
     const result = page.getByRole('region', { name: '医療・介護職向け解説' });
