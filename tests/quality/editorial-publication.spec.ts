@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { EDITORIAL_LABEL, loadEditorialPublication } from '../../pipeline/editorial-publication';
-import { loadRevisionRecord, revisionApprovalFor } from '../../pipeline/editorial-revision';
+import { loadEditorialRevisions, loadRevisionRecord, revisionApprovalFor } from '../../pipeline/editorial-revision';
 
 const entry = process.env['QUALITY_BUILD'] === 'specimen' ? [] : loadEditorialPublication().pages;
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -709,19 +709,32 @@ for (const width of [320, 1440]) {
   });
 }
 
-// 編集初版の改訂（ADR-0021）：承認された基準値の表。承認がないあいだ（公開版にまだ1件もない）は飛ばす。
+// 編集初版の改訂（ADR-0021）：基準値の表・本文段落とも、承認された版と表示を照合する。
+const revisionPublication = entry.length ? loadEditorialPublication() : null;
+const approvedPageRevisions = revisionPublication ? loadEditorialRevisions(revisionPublication.pages, revisionPublication.sources) : null;
 const revised = entry.flatMap((p) => {
   const approval = revisionApprovalFor(loadRevisionRecord(), p.article);
-  return approval ? [{ path: p.path, approval }] : [];
+  const revision = approvedPageRevisions?.get(p.article.slug);
+  return approval && revision ? [{ path: p.path, approval, revision }] : [];
 });
 for (const width of [320, 1280]) {
-  test(`approved editorial revisions show their thresholds at ${width}px`, async ({ page }) => {
+  test(`approved editorial revisions show their exact content at ${width}px`, async ({ page }) => {
     test.skip(revised.length === 0);
     await page.setViewportSize({ width, height: 850 });
-    for (const { path, approval } of revised) {
+    for (const { path, approval, revision } of revised) {
       await page.goto(path);
-      const section = page.locator('#thresholds');
+      const isThreshold = 'thresholds' in revision;
+      const section = page.locator(isThreshold ? '#thresholds' : 'article[data-editorial-edition]');
       await expect(section).toHaveAttribute('data-revision', approval.sha256);
+      if ('body' in revision) {
+        for (const patch of revision.body.patches) {
+          for (const paragraph of patch.paragraphs) {
+            await expect(page.locator('.editorial-article__body > p').filter({ hasText: paragraph.text })).toBeVisible();
+            if (paragraph.heading) await expect(page.getByRole('heading', { name: paragraph.heading, exact: true })).toBeVisible();
+          }
+        }
+        for (const source of revision.body.sources) await expect(page.locator(`#src-${source.source_id}`)).toContainText(source.citation);
+      }
       await expect(page.locator('.editorial-article__status')).toContainText(`${approval.approved_on} 改訂`);
       await expect(page.locator('body')).not.toContainText('公開前の確認用');
       // 表の出典の番号は、同じページの出典の一覧に行き着く
@@ -729,7 +742,7 @@ for (const width of [320, 1280]) {
         await expect(page.locator(href!)).toHaveCount(1);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-      const axe = await new AxeBuilder({ page }).include('#thresholds').withTags(WCAG_TAGS).analyze();
+      const axe = await new AxeBuilder({ page }).include(isThreshold ? '#thresholds' : 'article[data-editorial-edition]').withTags(WCAG_TAGS).analyze();
       expect(axe.violations.map((v) => v.id)).toEqual([]);
     }
   });

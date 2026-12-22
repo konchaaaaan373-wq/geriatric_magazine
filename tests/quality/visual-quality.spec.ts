@@ -832,7 +832,8 @@ test('editorial categories and governance links stay consistent', async ({ page 
 // 入力の値は、読み込んだ基準値の表から作る（基準値を書き写さない）。身長 200 cm（身長の二乗 4）にして補正した値を決めやすくする。
 function awgsRule() {
   const pub = loadEditorialPublication();
-  const revision = loadEditorialRevisions(pub.pages, pub.sources, { warn: () => {} }).get('sarcopenia-awgs-2025')!;
+  const revision = loadEditorialRevisions(pub.pages, pub.sources, { warn: () => {} }).get('sarcopenia-awgs-2025');
+  if (!revision || !('thresholds' in revision)) throw new Error('AWGS 2025の承認済み基準値表がありません');
   return ruleFromThresholds('awgs-2025', 'threshold-compare/1', revision.thresholds);
 }
 

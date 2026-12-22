@@ -1,11 +1,11 @@
 ---
 import ReferenceCitations from './ReferenceCitations.astro';
-import type { PageRevision } from '../../pipeline/editorial-revision';
+import type { ThresholdPageRevision } from '../../pipeline/editorial-revision';
 
 // 基準値の表（ADR-0021 の改訂）。測り方ごとに小さな表を1つずつ置き、年齢区分・男性・女性を並べる。
 // 値は原典の表記のまま。比較の向きが「未満」と示されたときだけ「未満」を添え、向きのない値（カットオフ値）には何も足さない。
 interface Props {
-  revision: PageRevision;
+  revision: ThresholdPageRevision;
   sourceNumber: (key: string) => number | undefined;
 }
 const { revision, sourceNumber } = Astro.props;

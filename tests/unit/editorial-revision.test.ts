@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { EditorialArticle, EditorialPage, EditorialSource } from '../../pipeline/editorial-publication.ts';
 import {
-  REVISION_PREVIEW_LABEL, loadEditorialRevisions, loadRevisionRecord, parseRevision, revisionApprovalFor, revisionBase,
+  REVISION_PREVIEW_LABEL, loadEditorialRevisions, loadRevisionRecord, parseRevision, parseBodyRevision, bodySegments, revisionApprovalFor, revisionBase,
 } from '../../pipeline/editorial-revision.ts';
 import { sha256 } from '../../pipeline/hash.ts';
 import { verifyPublicBuild } from '../../scripts/verify-public-build.ts';
@@ -93,7 +93,7 @@ describe('承認の記録', () => {
     const { dir, record, sha } = setup(content(), [approval(s.sha)]);
     const got = loadEditorialRevisions([page], sources, { dir, record }).get('sample-article');
     expect(got).toMatchObject({ sha256: sha, revisedOn: '2026-12-18' });
-    expect(got?.thresholds.groups[0]?.rows[0]).toEqual({ age: '模式A', male: '22', female: '11' });
+    expect(got && 'thresholds' in got ? got.thresholds.groups[0]?.rows[0] : null).toEqual({ age: '模式A', male: '22', female: '11' });
   });
 
   it('内容の指紋が違う・内容ファイルがない・ページがないときはビルドを止める', () => {
@@ -145,6 +145,8 @@ describe('verifyPublicBuild: 編集初版の改訂', () => {
   it('承認がなければ、改訂の節は違反。承認があれば通る', () => {
     expect(check(`<section id="thresholds" data-revision="${sha}"></section>`, [])).toEqual(['unapproved-editorial-revision']);
     expect(check(`<section id="thresholds" data-revision="${sha}"></section>`, [ok])).toEqual([]);
+    expect(check(`<div data-revision="${sha}">模式の本文改訂</div>`, [])).toEqual(['unapproved-editorial-revision']);
+    expect(check(`<div data-revision="${sha}">模式の本文改訂</div>`, [ok])).toEqual([]);
     expect(check('', [])).toEqual([]);
   });
   it('指紋の違う節・初版の変わった古い承認・節の欠落・確認用の表示は違反', () => {
@@ -152,5 +154,52 @@ describe('verifyPublicBuild: 編集初版の改訂', () => {
     expect(check(`<section data-revision="${sha}"></section>`, [{ ...ok, base_sha256: 'c'.repeat(64) }])).toEqual(['unapproved-editorial-revision']);
     expect(check('', [ok])).toEqual(['editorial-revision-missing']);
     expect(check(`<section data-revision="${sha}"></section>${REVISION_PREVIEW_LABEL}`, [ok])).toEqual(['editorial-revision-preview']);
+  });
+});
+
+describe('本文改訂：初版の段落・出典を保ち、既存の承認ゲートを使う', () => {
+  const extra: EditorialSource = { ...source, source_id: 'ADDED', citation: '追加の模式資料。' };
+  const makeBody = () => ({
+    slug: article.slug,
+    body: {
+      patches: [{ index: 1, paragraphs: [{ heading: '模式の改訂', text: '模式の改訂段落。', citations: [{ source_id: 'ADDED', locator: 'p.2' }] }, paragraph] }],
+      sources: [extra],
+    },
+  });
+  it('追加出典を含む段落の差し替えを通し、初版そのものは変えない', () => {
+    const before = revisionBase(article);
+    expect(parseBodyRevision(makeBody(), sources, article).body.patches[0]?.paragraphs).toHaveLength(2);
+    expect(revisionBase(article)).toBe(before);
+    const segments = bodySegments(article, { body: makeBody().body, sha256: 'a'.repeat(64), revisedOn: '2026-12-22' });
+    expect(segments.map((s) => [s.index, s.revised, s.paragraphs.length])).toEqual([[1, true, 2], [2, false, 1]]);
+    expect(segments[1]?.paragraphs[0]).toEqual(paragraph);
+  });
+  it('導入・不正な位置・重複・未参照の追加出典・既存出典の上書き・出典不明・余分なキーを拒む', () => {
+    const bad = (mutate: (r: ReturnType<typeof makeBody>) => void) => {
+      const candidate = makeBody();
+      mutate(candidate);
+      expect(() => parseBodyRevision(candidate, sources, article)).toThrow();
+    };
+    bad((r) => { r.body.patches[0]!.index = 0; });
+    bad((r) => { r.body.patches[0]!.index = 3; });
+    bad((r) => { r.body.patches.push(r.body.patches[0]!); });
+    bad((r) => { r.body.patches[0]!.paragraphs = []; });
+    bad((r) => { r.body.sources.push(source); });
+    bad((r) => { r.body.sources.push({ ...extra, source_id: 'UNUSED' }); });
+    bad((r) => { r.body.patches[0]!.paragraphs[0]!.citations = [{ source_id: 'UNKNOWN', locator: 'p.2' }]; });
+    bad((r) => { (r as Record<string, unknown>).extra = true; });
+  });
+  it('未承認・改ざんは公開せず、確認用ディレクトリからだけ読める。承認済みの同一内容だけ公開する', () => {
+    const candidate = makeBody();
+    const privateDraft = setup(candidate);
+    const none = setup(candidate, []);
+    expect(loadEditorialRevisions([page], sources, { dir: none.dir, record: none.record }).size).toBe(0);
+    expect(loadEditorialRevisions([page], sources, { dir: none.dir, record: none.record, previewDir: privateDraft.dir }).get(article.slug)).toMatchObject({ body: candidate.body, revisedOn: null });
+    const approved = setup(candidate, [approval(privateDraft.sha)]);
+    expect(loadEditorialRevisions([page], sources, { dir: approved.dir, record: approved.record }).get(article.slug)).toMatchObject({ body: candidate.body, revisedOn: '2026-12-18', sha256: approved.sha });
+    const wrong = setup(candidate, [approval('f'.repeat(64))]);
+    expect(() => loadEditorialRevisions([page], sources, { dir: wrong.dir, record: wrong.record })).toThrow(/指紋/);
+    const changed = { ...page, article: { ...article, paragraphs: article.paragraphs.slice(0, 2) } };
+    expect(loadEditorialRevisions([changed], sources, { dir: approved.dir, record: approved.record, warn: () => {} }).size).toBe(0);
   });
 });

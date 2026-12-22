@@ -12,7 +12,8 @@ import { assessThresholds, below, formatIndex, summaryText, thresholdTranscript,
 const publication = loadEditorialPublication();
 const revisions = loadEditorialRevisions(publication.pages, publication.sources, { warn: () => {} });
 const referencePage = publication.pages.find((p) => p.path === AWGS_TOOL.referencePath)!;
-const revision = revisions.get(referencePage.article.slug)!;
+const revision = revisions.get(referencePage.article.slug);
+if (!revision || !('thresholds' in revision)) throw new Error('AWGS 2025の承認済み基準値表がありません');
 const awgsPage = { ...referencePage, revision };
 const real = ruleFromThresholds(AWGS_TOOL.id, AWGS_TOOL.logic, revision.thresholds);
 

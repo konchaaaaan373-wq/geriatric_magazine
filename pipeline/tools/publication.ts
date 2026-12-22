@@ -51,7 +51,7 @@ export function ruleFromFlow(id: string, logic: string, article: EditorialArticl
 export function ruleForTool(def: ToolDef, page: EditorialPage | undefined): AnyToolRule | null {
   if (!page) return null;
   if (def.kind === 'count') return page.article.flow ? ruleFromFlow(def.id, def.logic, page.article) : null;
-  if (!page.revision || page.revision.revisedOn === null) return null;
+  if (!page.revision || page.revision.revisedOn === null || !('thresholds' in page.revision)) return null;
   return ruleFromThresholds(def.id, def.logic, page.revision.thresholds);
 }
 

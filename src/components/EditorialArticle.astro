@@ -6,7 +6,7 @@ import JchsFlow from './JchsFlow.astro';
 import EditorialFigure from './editorial-figure/EditorialFigure.astro';
 import EditorialThresholds from './EditorialThresholds.astro';
 import { EDITORIAL_LABEL, type EditorialPage } from '../../pipeline/editorial-publication';
-import { REVISION_PREVIEW_LABEL } from '../../pipeline/editorial-revision';
+import { REVISION_PREVIEW_LABEL, bodySegments } from '../../pipeline/editorial-revision';
 import { editorialForSlug, editorialSource } from '../lib/editorial';
 import { inlineFiguresFor } from '../lib/editorial-figures';
 import { breadcrumbJsonLd } from '../lib/seo';
@@ -15,7 +15,11 @@ import { toolForReference } from '../lib/tool-pages';
 interface Props { page: EditorialPage }
 const { page } = Astro.props;
 const { article, path, approvedOn, revision } = page;
-const [lead, ...body] = article.paragraphs;
+const [lead] = article.paragraphs;
+const thresholdRevision = revision && 'thresholds' in revision ? revision : undefined;
+const textRevision = revision && 'body' in revision ? revision : undefined;
+const segments = bodySegments(article, textRevision);
+const addedSources = new Map(textRevision?.body.sources.map((source) => [source.source_id, source]) ?? []);
 const flowLines = article.flow
   ? [...article.flow.items.flatMap((item) => item.lines), ...article.flow.results.map((result) => result.line)]
   : [];
@@ -23,8 +27,8 @@ const locators = new Map<string, Set<string>>();
 const initialLocators = new Map<string, Set<string>>();
 const revisionLocators = new Map<string, Set<string>>();
 // 改訂の基準値（ADR-0021）。出典の番号は、ページに出る順（導入・判定の流れ・基準値・本文）に振る
-const revisionLines = revision
-  ? [...revision.thresholds.groups.map((group) => ({ citations: group.citations })), ...revision.thresholds.lines]
+const revisionLines = thresholdRevision
+  ? [...thresholdRevision.thresholds.groups.map((group) => ({ citations: group.citations })), ...thresholdRevision.thresholds.lines]
   : [];
 function addLocators(line: { citations: { source_id: string; locator: string }[] }, edition: Map<string, Set<string>>) {
   for (const citation of line.citations) {
@@ -36,8 +40,10 @@ function addLocators(line: { citations: { source_id: string; locator: string }[]
 }
 for (const line of [lead!, ...flowLines]) addLocators(line, initialLocators);
 for (const line of revisionLines) addLocators(line, revisionLocators);
-for (const line of body) addLocators(line, initialLocators);
-const sources = [...locators.keys()].map((id) => editorialSource(id)!);
+for (const segment of segments) {
+  for (const line of segment.paragraphs) addLocators(line, segment.revised ? revisionLocators : initialLocators);
+}
+const sources = [...locators.keys()].map((id) => addedSources.get(id) ?? editorialSource(id)!);
 const numbers = new Map(sources.map((source, index) => [source.source_id, index + 1]));
 const sourceNumber = (id: string) => numbers.get(id);
 const related = article.related_slugs.map((slug) => editorialForSlug(slug)!);
@@ -53,7 +59,7 @@ const crumbs = [
 ];
 ---
 <Base title={article.title} section="reference" description={lead!.text} canonicalPath={path} jsonLd={[breadcrumbJsonLd(crumbs)]} ogType="article" noindex={revision !== undefined && revision.revisedOn === null}>
-  <article class="wrap editorial-article" data-editorial-edition="first">
+  <article class="wrap editorial-article" data-editorial-edition="first" data-revision={textRevision?.sha256}>
     <Breadcrumbs items={crumbs} />
     <header class="page-head">
       <p class="kicker kicker--pro">{article.theme_ja}・{article.kind}</p>
@@ -77,13 +83,17 @@ const crumbs = [
           {tool?.rule.kind === 'count' && <p class="editorial-article__tool"><a class="arrow-link" href={tool.path}>計算ツールで判定する（{tool.name}）</a></p>}
         </section>
       )}
-      {revision && <EditorialThresholds revision={revision} sourceNumber={sourceNumber} />}
-      {revision && tool?.rule.kind === 'threshold' && <p class="editorial-article__tool"><a class="arrow-link" href={tool.path}>計算ツールで判定する（{tool.name}）</a></p>}
-      {body.map((paragraph, index) => (
+      {thresholdRevision && <EditorialThresholds revision={thresholdRevision} sourceNumber={sourceNumber} />}
+      {thresholdRevision && tool?.rule.kind === 'threshold' && <p class="editorial-article__tool"><a class="arrow-link" href={tool.path}>計算ツールで判定する（{tool.name}）</a></p>}
+      {segments.map((segment) => (
         <>
-          {paragraph.heading && <h2>{paragraph.heading}</h2>}
-          <p>{paragraph.text}<ReferenceCitations citations={paragraph.citations} sourceNumber={sourceNumber} /></p>
-          {inlineFigures.filter((figure) => figure.after === index + 1).map((figure) => <EditorialFigure article={article} sourceNumber={sourceNumber} inline={figure} />)}
+          {segment.paragraphs.map((paragraph) => (
+            <>
+              {paragraph.heading && <h2>{paragraph.heading}</h2>}
+              <p>{paragraph.text}<ReferenceCitations citations={paragraph.citations} sourceNumber={sourceNumber} /></p>
+            </>
+          ))}
+          {inlineFigures.filter((figure) => figure.after === segment.index).map((figure) => <EditorialFigure article={article} sourceNumber={sourceNumber} inline={figure} />)}
         </>
       ))}
     </div>
@@ -103,7 +113,7 @@ const crumbs = [
             <p class="editorial-article__meta">
               {revisionLocators.has(source.source_id) ? (
                 <>
-                  初版の出典台帳での確認範囲は{source.checked_scope}。
+                  {addedSources.has(source.source_id) ? '追加出典の確認範囲は' : '初版の出典台帳での確認範囲は'}{source.checked_scope}。
                   {initialLocators.has(source.source_id) && <>初版の確認箇所は{[...initialLocators.get(source.source_id)!].join('、')}。</>}
                   {revision?.revisedOn ? '改訂の確認箇所は' : '改訂案の参照箇所は'}{[...revisionLocators.get(source.source_id)!].join('、')}。
                 </>
