@@ -25,11 +25,13 @@ describe('verifyPublicBuild', () => {
     expect(rules(dist({ 'index.html': page('ok'), 'evidence/index.json': '[]' }))).toEqual([]);
   });
   it('requires an open robots.txt and no site-wide noindex once indexing is allowed (2026-12-11)', () => {
-    const open = (files: Record<string, string>) => verifyPublicBuild(dist({ 'robots.txt': 'User-agent: *\nAllow: /\nDisallow: /internal/\n', ...files }), snap, true).map((v) => v.rule);
+    const open = (files: Record<string, string>) => verifyPublicBuild(dist({ 'robots.txt': 'User-agent: *\nAllow: /\nDisallow: /internal/\n\nUser-agent: Google-Extended\nAllow: /\nDisallow: /internal/\n', ...files }), snap, true).map((v) => v.rule);
     const indexable = '<html><head></head><body>ok</body></html>';
     const searchPage = '<html><head><meta name="robots" content="noindex, follow"></head><body>検索</body></html>';
     expect(open({ 'index.html': indexable, 'search/index.html': searchPage })).toEqual([]);
     expect(open({ 'index.html': page('ok') })).toContain('stray-noindex');
+    expect(open({ 'index.html': indexable, 'robots.txt': 'User-agent: *\nAllow: /\nDisallow: /internal/\n' })).toContain('robots-google-extended');
+    expect(open({ 'index.html': indexable, 'robots.txt': 'User-agent: *\nAllow: /\nDisallow: /internal/\n\nUser-agent: Google-Extended\nAllow: /\n' })).toContain('robots-google-extended');
     expect(verifyPublicBuild(dist({ 'index.html': indexable }), snap, true).map((v) => v.rule)).toContain('robots-closed');
   });
   it('catches each leak class', () => {
@@ -83,6 +85,7 @@ describe('verifyPublicBuild', () => {
   });
   it('requires robots to disallow before launch approval', () => {
     expect(rules(dist({ 'robots.txt': 'User-agent: *\nAllow: /\n' }))).toContain('robots-open');
+    expect(rules(dist({ 'robots.txt': 'User-agent: *\nDisallow: /\n\nUser-agent: Google-Extended\nAllow: /\nDisallow: /internal/\n' }))).toContain('robots-open');
   });
   it('accepts a study published with an approved bibliographic card only, and rejects a card flag without approval (ADR-0015)', () => {
     const ev = (card: boolean) => ({ evidence_id: 'GME-000007', fields: {}, outcomes: [], summary: null, retracted: false, notice_open: false,
