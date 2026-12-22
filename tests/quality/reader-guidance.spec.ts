@@ -39,10 +39,17 @@ test('operator presents every undecided field without inventing a decision or en
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/about/#operator');
     const operator = page.locator('#operator');
-    const pending = rows.filter(r => r.value == null);
+    const coi = page.locator('#coi');
+    const isCoi = (r: typeof rows[number]) => ['coi', 'funding', 'advertising'].includes(r.key);
+    const pending = rows.filter(r => r.value == null && !isCoi(r));
     for (const r of rows.filter(r => r.value != null)) {
-      await expect(operator.locator('.org-profile')).toContainText(r.label);
-      await expect(operator.locator('.org-profile')).toContainText(r.value!);
+      const section = isCoi(r) ? coi : operator;
+      await expect(section.locator('.org-profile')).toContainText(r.label);
+      await expect(section.locator('.org-profile')).toContainText(r.value!);
+    }
+    for (const r of rows.filter(r => r.value == null && isCoi(r))) {
+      await expect(coi.locator('.org-profile')).toContainText(r.label);
+      await expect(coi.locator('.org-profile')).toContainText('確認・開示準備中');
     }
     if (pending.length > 0) {
       await expect(operator.getByRole('heading', { name: '未定の項目' })).toBeVisible();
