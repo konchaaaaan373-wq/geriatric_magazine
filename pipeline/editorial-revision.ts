@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sha256 } from './hash.ts';
-import type { EditorialArticle, EditorialPage, EditorialSource } from './editorial-publication.ts';
+import { assertSource, type EditorialArticle, type EditorialPage, type EditorialSource } from './editorial-publication.ts';
 
 // 編集初版への改訂（ADR-0021）。ZIP から作った公開済みファイル（data/published/editorial/*.json）は変えずに、
 // 運営者が承認した追加（いまは基準値の表）を別のファイルに置き、同じページに出す。
@@ -39,7 +39,12 @@ export interface EditorialRevision { slug: string; thresholds: Thresholds }
 export interface RevisionApproval { slug: string; sha256: string; base_sha256: string; approved_on: string }
 
 /** ページに付ける改訂。revisedOn が null のものは承認前（確認用のビルドだけ）。 */
-export interface PageRevision { thresholds: Thresholds; sha256: string; revisedOn: string | null }
+export interface ThresholdPageRevision { thresholds: Thresholds; sha256: string; revisedOn: string | null }
+/** 初版の導入・判定の流れ・URLは維持し、本文段落単位で差し替える。 */
+export interface BodyPatch { index: number; paragraphs: EditorialArticle['paragraphs'] }
+export interface BodyRevision { slug: string; body: { patches: BodyPatch[]; sources: EditorialSource[] } }
+export interface BodyPageRevision { body: BodyRevision['body']; sha256: string; revisedOn: string | null }
+export type PageRevision = ThresholdPageRevision | BodyPageRevision;
 
 const slugRe = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const hashRe = /^[0-9a-f]{64}$/;
@@ -106,6 +111,72 @@ export function parseRevision(raw: unknown, sources: ReadonlyMap<string, Editori
   return raw as EditorialRevision;
 }
 
+/** 本文改訂は初版の本文段落（導入を除く）に紐づける。追加出典も改訂ファイルに含め、指紋で承認を照合する。 */
+export function parseBodyRevision(raw: unknown, sources: ReadonlyMap<string, EditorialSource>, article: EditorialArticle, where = 'content'): BodyRevision {
+  const r = exact(raw, ['slug', 'body'], where);
+  need(r.slug === article.slug, where, '初版の記事と slug が違います');
+  const b = exact(r.body, ['patches', 'sources'], where);
+  need(Array.isArray(b.sources), where, '追加出典は配列です');
+  const combined = new Map(sources);
+  const added = new Set<string>();
+  for (const rawSource of b.sources) {
+    assertSource(rawSource);
+    need(!combined.has(rawSource.source_id), where, '出典IDの重複・上書きはできません');
+    combined.set(rawSource.source_id, rawSource);
+    added.add(rawSource.source_id);
+  }
+  need(Array.isArray(b.patches) && b.patches.length > 0, where, '差し替える本文段落がありません');
+  const indices = new Set<number>();
+  const used = new Set<string>();
+  for (const rawPatch of b.patches) {
+    const patch = exact(rawPatch, ['index', 'paragraphs'], where);
+    need(typeof patch.index === 'number' && Number.isInteger(patch.index) && patch.index >= 1 && patch.index < article.paragraphs.length && !indices.has(patch.index), where, '本文段落の位置が不正か重複しています');
+    indices.add(patch.index);
+    need(Array.isArray(patch.paragraphs) && patch.paragraphs.length > 0, where, '差し替え段落がありません');
+    for (const rawParagraph of patch.paragraphs) {
+      const part = exact(rawParagraph, ['heading', 'text', 'citations'], where);
+      need(textOrNull(part.heading) && text(part.text), where, '本文の見出しまたは文章が不正です');
+      citations(part.citations, combined, where);
+      for (const c of part.citations as RevisionCitation[]) used.add(c.source_id);
+    }
+  }
+  for (const id of added) need(used.has(id), where, '本文に参照のない追加出典があります');
+  // 既存の図表は初版の出典IDに依存する。本文改訂でその出典の参照先を失わない。
+  const shown = new Set(used);
+  for (const [index, part] of article.paragraphs.entries()) {
+    if (!indices.has(index)) for (const c of part.citations) shown.add(c.source_id);
+  }
+  if (article.flow) {
+    for (const line of [...article.flow.items.flatMap((item) => item.lines), ...article.flow.results.map((result) => result.line)]) {
+      for (const c of line.citations) shown.add(c.source_id);
+    }
+  }
+  for (const part of article.paragraphs) for (const c of part.citations) {
+    need(shown.has(c.source_id), where, '初版の出典への導線が失われます');
+  }
+  return raw as BodyRevision;
+}
+
+function parsePageRevision(raw: unknown, sources: ReadonlyMap<string, EditorialSource>, article: EditorialArticle, where: string, sha256: string, revisedOn: string | null): PageRevision {
+  if (raw !== null && typeof raw === 'object' && Object.hasOwn(raw, 'body')) {
+    const revision = parseBodyRevision(raw, sources, article, where);
+    return { body: revision.body, sha256, revisedOn };
+  }
+  const revision = parseRevision(raw, sources, where);
+  need(revision.slug === article.slug, where, '内容ファイルの slug が違います');
+  return { thresholds: revision.thresholds, sha256, revisedOn };
+}
+
+/** 元の本文位置と挿入図表の位置を保った表示用の段落群。導入（index=0）は対象外。 */
+export function bodySegments(article: EditorialArticle, revision?: BodyPageRevision) {
+  const patches = new Map(revision?.body.patches.map((patch) => [patch.index, patch.paragraphs]) ?? []);
+  return article.paragraphs.slice(1).map((paragraph, index) => ({
+    index: index + 1,
+    paragraphs: patches.get(index + 1) ?? [paragraph],
+    revised: patches.has(index + 1),
+  }));
+}
+
 /** 改訂のもとになった初版の記事の指紋。初版が差し替わると変わり、古い承認は使えなくなる。 */
 export const revisionBase = (article: EditorialArticle): string => sha256(article);
 
@@ -153,13 +224,16 @@ export function loadEditorialRevisions(pages: readonly EditorialPage[], sources:
     need(existsSync(file), approval.slug, `内容ファイルがありません（${file}）`);
     const body = readFileSync(file, 'utf8');
     need(sha256(body) === approval.sha256, approval.slug, '内容ファイルの指紋が承認の記録と違います');
-    const revision = parseRevision(JSON.parse(body), sources, file);
-    need(revision.slug === approval.slug, approval.slug, '内容ファイルの slug が違います');
+    const raw: unknown = JSON.parse(body);
+    const isBody = raw !== null && typeof raw === 'object' && Object.hasOwn(raw, 'body');
+    // 基準値改訂の形は、初版の指紋が変わっていても従来どおり検査する。
+    const thresholdRevision = isBody ? null : parsePageRevision(raw, sources, page.article, file, approval.sha256, approval.approved_on);
+    // 本文改訂の段落位置は指紋が一致する初版に対してのみ検査する。
     if (approval.base_sha256 !== revisionBase(page.article)) {
       warn(`編集初版の改訂 ${approval.slug}：もとの初版が変わったため、承認を使いません（承認を取り直してください）`);
       continue;
     }
-    out.set(approval.slug, { thresholds: revision.thresholds, sha256: approval.sha256, revisedOn: approval.approved_on });
+    out.set(approval.slug, thresholdRevision ?? parsePageRevision(raw, sources, page.article, file, approval.sha256, approval.approved_on));
   }
   if (previewDir && existsSync(previewDir)) {
     for (const name of readdirSync(previewDir).filter((n) => n.endsWith('.json')).sort()) {
@@ -167,9 +241,9 @@ export function loadEditorialRevisions(pages: readonly EditorialPage[], sources:
       if (out.has(slug)) continue;
       const file = join(previewDir, name);
       const body = readFileSync(file, 'utf8');
-      const revision = parseRevision(JSON.parse(body), sources, file);
-      need(revision.slug === slug && bySlug.has(slug), slug, '内容ファイルの slug に当たる公開済みのページがありません');
-      out.set(slug, { thresholds: revision.thresholds, sha256: sha256(body), revisedOn: null });
+      const page = bySlug.get(slug);
+      need(page, slug, '内容ファイルの slug に当たる公開済みのページがありません');
+      out.set(slug, parsePageRevision(JSON.parse(body), sources, page.article, file, sha256(body), null));
     }
   }
   return out;

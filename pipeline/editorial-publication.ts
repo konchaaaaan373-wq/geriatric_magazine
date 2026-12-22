@@ -75,7 +75,7 @@ function line(v: Record<string, unknown>, sources: ReadonlyMap<string, Editorial
   }
 }
 
-function assertSource(raw: unknown): asserts raw is EditorialSource {
+export function assertSource(raw: unknown): asserts raw is EditorialSource {
   const s = record(raw, ['source_id', 'citation', 'url', 'checked_scope', 'doi', 'pmid', 'fulltext_locator_url']);
   requireThat(typeof s.source_id === 'string' && /^[A-Z][A-Z0-9]+$/.test(s.source_id), 'invalid source id');
   requireThat(title(s.citation) && title(s.checked_scope) && safeUrl(s.url), 'invalid source text or URL');
