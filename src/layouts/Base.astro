@@ -1,12 +1,13 @@
 ---
 import '../styles/global.css';
-import { isPreview, isDesignSpecimen, allowIndexing, snapshot, absoluteUrl, perspectiveList } from '../lib/data';
+import { isPreview, isDesignSpecimen, allowIndexing, snapshot, absoluteUrl, perspectiveList, articleList } from '../lib/data';
 import { serializeJsonLd, type JsonLd } from '../lib/seo';
 import Mark from '../components/Mark.astro';
 import { siteSearchable } from '../lib/site-data';
 import { loadOrganization } from '../lib/organization';
 import { issuesWithPages } from '../lib/issues';
 import { toolPages } from '../lib/tool-pages';
+import { professionalEditorialPages } from '../lib/editorial';
 
 interface Props {
   title: string;
@@ -39,10 +40,12 @@ const nav = [
   ...(hasToolsPage ? [{ href: '/tools/', label: 'ツール', short: 'ツール', key: 'tools', hint: '' }] : []),
   { href: '/evidence/', label: '最新研究', short: '最新研究', key: 'evidence', hint: '' },
   { href: '/perspectives/', label: '論説', short: '論説', key: 'perspectives', hint: '' },
-  { href: '/learn/', label: '読みもの', short: '読みもの', key: 'learn', hint: '一般向け' },
+  ...(professionalEditorialPages.length > 0 ? [{ href: '/articles/', label: '解説', short: '解説', key: 'articles', hint: '' }] : []),
+  ...(articleList().some((a) => a.audience === 'public') ? [{ href: '/learn/', label: '読みもの', short: '読みもの', key: 'learn', hint: '一般向け' }] : []),
   { href: '/topics/', label: 'テーマ', short: 'テーマ', key: 'topics', hint: '' },
   { href: '/about/', label: '理念と方法', short: '理念', key: 'about', hint: '' },
 ].filter((n) => n.key !== 'perspectives' || publicPerspectives); // 論説は事業化まで入口に出さない（公開版と同じ条件）
+const navCurrent = section === 'reference' && Astro.url.pathname.startsWith('/articles/') ? 'articles' : section;
 const previewLinks = isPreview ? [
   ...(publicPerspectives ? [] : [{ href: '/perspectives/', label: '論説', key: 'perspectives' }]),
   { href: '/internal/', label: '編集・レビュー', key: 'internal' },
@@ -116,7 +119,7 @@ const ICON_VERSION = '20261212';
           <ul class:list={['nav', { 'nav--wrap': navCount > 6 }]}>
             {nav.map((n) => (
               <li>
-                <a href={n.href} aria-label={n.label} aria-current={section === n.key ? 'page' : undefined}>
+                <a href={n.href} aria-label={n.label} aria-current={navCurrent === n.key ? 'page' : undefined}>
                   <span class:list={['nav__label', { 'nav__label--keep': n.short === n.label }]}>{n.label}</span>{n.short !== n.label && <span class="nav__short" aria-hidden="true">{n.short}</span>}{n.hint && <span class="nav__hint" aria-hidden="true">{n.hint}</span>}
                 </a>
               </li>
@@ -146,6 +149,9 @@ const ICON_VERSION = '20261212';
             <li><a href="/about/">理念と編集方針</a></li>
             <li><a href="/methods/">方法論・AIの使い方</a></li>
             <li><a href="/about/#operator">運営者・監修体制</a></li>
+            <li><a href="/about/#coi">利益相反・資金・広告</a></li>
+            <li><a href="/privacy/">プライバシーポリシー</a></li>
+            <li><a href="/terms/">利用規約・引用と転載</a></li>
             <li><a href="/about/#corrections">訂正の方針</a></li>
             <li><a href="/corrections/">誤りのご指摘</a></li>
             <li><a href="/feed.xml">更新情報（RSS）</a></li>
