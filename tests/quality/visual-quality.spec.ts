@@ -826,6 +826,7 @@ test('editorial categories and governance links stay consistent', async ({ page 
   if (count > 0) await expect(page.getByRole('link', { name: `解説一覧（${count}本）` })).toHaveAttribute('href', '/articles/');
   await page.goto('/about/#coi');
   await expect(page.locator('#coi')).toBeVisible();
+});
 
 // 計算ツール（ADR-0020 の threshold-compare/1）：AWGS 2025。公開の指示があるとき（または確認用のビルド）だけページがある。
 // 入力の値は、読み込んだ基準値の表から作る（基準値を書き写さない）。身長 200 cm（身長の二乗 4）にして補正した値を決めやすくする。
