@@ -20,16 +20,23 @@ const flowLines = article.flow
   ? [...article.flow.items.flatMap((item) => item.lines), ...article.flow.results.map((result) => result.line)]
   : [];
 const locators = new Map<string, Set<string>>();
+const initialLocators = new Map<string, Set<string>>();
+const revisionLocators = new Map<string, Set<string>>();
 // 改訂の基準値（ADR-0021）。出典の番号は、ページに出る順（導入・判定の流れ・基準値・本文）に振る
 const revisionLines = revision
   ? [...revision.thresholds.groups.map((group) => ({ citations: group.citations })), ...revision.thresholds.lines]
   : [];
-for (const line of [lead!, ...flowLines, ...revisionLines, ...body]) {
+function addLocators(line: { citations: { source_id: string; locator: string }[] }, edition: Map<string, Set<string>>) {
   for (const citation of line.citations) {
-    if (!locators.has(citation.source_id)) locators.set(citation.source_id, new Set());
-    locators.get(citation.source_id)!.add(citation.locator);
+    for (const map of [locators, edition]) {
+      if (!map.has(citation.source_id)) map.set(citation.source_id, new Set());
+      map.get(citation.source_id)!.add(citation.locator);
+    }
   }
 }
+for (const line of [lead!, ...flowLines]) addLocators(line, initialLocators);
+for (const line of revisionLines) addLocators(line, revisionLocators);
+for (const line of body) addLocators(line, initialLocators);
 const sources = [...locators.keys()].map((id) => editorialSource(id)!);
 const numbers = new Map(sources.map((source, index) => [source.source_id, index + 1]));
 const sourceNumber = (id: string) => numbers.get(id);
@@ -40,7 +47,8 @@ const quickCriteria = article.kind === '総論' ? related.find((p) => p.article.
 // この基準の計算ツール（公開の指示があるときだけ。ADR-0020）
 const tool = toolForReference(path);
 const crumbs = [
-  { label: 'ホーム', href: '/' }, { label: '解説一覧', href: '/articles/' },
+  { label: 'ホーム', href: '/' },
+  article.reference_id !== null ? { label: '基本概念・基準', href: '/reference/' } : { label: '解説一覧', href: '/articles/' },
   { label: article.title, href: path },
 ];
 ---
@@ -93,7 +101,13 @@ const crumbs = [
               {source.pmid && <> · <a href={`https://pubmed.ncbi.nlm.nih.gov/${source.pmid}/`} rel="noopener noreferrer">PMID {source.pmid}</a></>}
             </p>
             <p class="editorial-article__meta">
-              確認範囲は{source.checked_scope}。確認箇所は{[...(locators.get(source.source_id) ?? [])].join('、')}。
+              {revisionLocators.has(source.source_id) ? (
+                <>
+                  初版の出典台帳での確認範囲は{source.checked_scope}。
+                  {initialLocators.has(source.source_id) && <>初版の確認箇所は{[...initialLocators.get(source.source_id)!].join('、')}。</>}
+                  {revision?.revisedOn ? '改訂の確認箇所は' : '改訂案の参照箇所は'}{[...revisionLocators.get(source.source_id)!].join('、')}。
+                </>
+              ) : <>確認範囲は{source.checked_scope}。確認箇所は{[...(locators.get(source.source_id) ?? [])].join('、')}。</>}
             </p>
           </li>
         ))}
