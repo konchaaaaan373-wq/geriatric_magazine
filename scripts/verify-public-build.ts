@@ -297,6 +297,16 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
   return v;
 }
 
+/**
+ * 検査に渡す編集初版のページ。ビルドと同じく、承認済みの改訂（基準値の表）をページに付ける
+ * （基準値と比べる計算ツールの決まりのもと）。本番の検査と試験が同じ入力を使うよう、ここにまとめる。
+ */
+export function editorialForVerify(): EditorialPage[] {
+  const publication = loadEditorialPublication();
+  const revisions = loadEditorialRevisions(publication.pages, publication.sources);
+  return publication.pages.map((p) => { const revision = revisions.get(p.article.slug); return revision ? { ...p, revision } : p; });
+}
+
 const isMain = isMainModule(import.meta.url);
 if (isMain) {
   const dist = resolve(process.argv[2] ?? 'dist');
@@ -304,10 +314,7 @@ if (isMain) {
   const snapFile = resolve(process.argv[3] || process.env['SNAPSHOT_FILE'] || PUBLISHED_PUBLIC_SNAPSHOT);
   const snap = JSON.parse(readFileSync(snapFile, 'utf8')) as Snapshot;
   const allowIndexing = process.env['ALLOW_INDEXING'] === 'true';
-  // ビルドと同じく、承認済みの改訂（基準値の表）をページに付けて渡す（基準値と比べる計算ツールの決まりのもと）
-  const publication = loadEditorialPublication();
-  const revisions = loadEditorialRevisions(publication.pages, publication.sources);
-  const editorial = publication.pages.map((p) => { const revision = revisions.get(p.article.slug); return revision ? { ...p, revision } : p; });
+  const editorial = editorialForVerify();
   const violations = verifyPublicBuild(dist, snap, allowIndexing, undefined, undefined, editorial, loadToolRelease(), loadRevisionRecord());
   if (violations.length) {
     console.error(`public build leak check FAILED: ${violations.length} violation(s)`);
