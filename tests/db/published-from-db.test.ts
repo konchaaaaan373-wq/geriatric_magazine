@@ -11,12 +11,11 @@ import type { Db } from '../../pipeline/db.ts';
 import { publish, recordReview, submitForReview } from '../../pipeline/editorial.ts';
 import { importWorkClinical } from '../../pipeline/import/work-clinical.ts';
 import { verifyPublicSnapshot } from '../../pipeline/published-snapshot.ts';
-import { loadEditorialPublication } from '../../pipeline/editorial-publication.ts';
 import { loadToolRelease } from '../../pipeline/tools/publication.ts';
 import { loadRevisionRecord } from '../../pipeline/editorial-revision.ts';
 import { loadModel, selectForChannel } from '../../pipeline/snapshot.ts';
 import type { Snapshot } from '../../pipeline/snapshot-types.ts';
-import { verifyPublicBuild } from '../../scripts/verify-public-build.ts';
+import { editorialForVerify, verifyPublicBuild } from '../../scripts/verify-public-build.ts';
 import { addHumanReviewer, freshDb, TEST_URL } from './helpers.ts';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -102,7 +101,7 @@ describe('database-sourced public snapshot', () => {
       cwd: root, stdio: 'pipe',
       env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1', SNAPSHOT_CHANNEL: 'public', SNAPSHOT_FILE: file, ASTRO_OUT_DIR: out },
     });
-    expect(verifyPublicBuild(out, snap, false, undefined, undefined, loadEditorialPublication().pages, loadToolRelease(), loadRevisionRecord())).toEqual([]);
+    expect(verifyPublicBuild(out, snap, false, undefined, undefined, editorialForVerify(), loadToolRelease(), loadRevisionRecord())).toEqual([]);
     const id = snap.evidence[0]!.evidence_id;
     expect(readFileSync(join(out, 'evidence', id, 'index.html'), 'utf8')).toContain(id);
   }, 120_000);

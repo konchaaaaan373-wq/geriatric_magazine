@@ -92,7 +92,7 @@ const { tools } = Astro.props;
     .tool-card__preview { padding-top: 0; padding-left: var(--space-5); border-top: 0; border-left: 1px solid var(--rule); }
   }
   @media (min-width: 64rem) {
-    .tool-cards { grid-template-columns: repeat(max(3, var(--tool-cols, 3)), minmax(0, 1fr)); }
+    .tool-cards { grid-template-columns: repeat(clamp(3, var(--tool-cols, 3), 4), minmax(0, 1fr)); }
     /* 見出しの高さが違っても、プレビューの始まりの線を横にそろえる */
     .tool-card { grid-template-rows: auto 1fr; }
   }

@@ -7,6 +7,7 @@
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import CountTool from '../../components/CountTool.astro';
+import ThresholdTool from '../../components/ThresholdTool.astro';
 import ToolCards from '../../components/ToolCards.astro';
 import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import { editorialForPath, editorialForSlug } from '../../lib/editorial';
@@ -14,6 +15,8 @@ import { breadcrumbJsonLd } from '../../lib/seo';
 import { toolPages, toolsPreview, type ToolPage } from '../../lib/tool-pages';
 import { TOOL_CATALOG, calculatorEntry, orderTools, toolPreview } from '../../lib/tools';
 import { TOOL_LABEL } from '../../../pipeline/tools/publication';
+import { EDITORIAL_LABEL } from '../../../pipeline/editorial-publication';
+import { absoluteUrl } from '../../lib/data';
 
 export function getStaticPaths() {
   const pages = toolPages();
@@ -38,6 +41,13 @@ const related = page ? page.reference.article.related_slugs.map((slug) => editor
 const status = page ? (page.approvedOn ? `${TOOL_LABEL} · ${page.approvedOn}` : `${TOOL_LABEL} · 公開前の確認用`) : '';
 // 確認用のビルドは検索エンジンに載せない
 const noindex = toolsPreview && pages.some((p) => !p.approvedOn);
+// 転記用テキストの末尾：基準・基準値の版・ツールの段階・解説の URL
+const footer = page ? [
+  `基準：${page.sources[0]!.citation}`,
+  ...(page.rule.kind === 'threshold' && page.reference.revision?.revisedOn ? [`基準値の表：${page.reference.revision.revisedOn} 改訂（${EDITORIAL_LABEL}）`] : []),
+  `老年医学マガジン ${TOOL_LABEL}`,
+  ...(page.rule.kind === 'threshold' ? [`解説：${absoluteUrl(page.reference.path)}`] : []),
+] : [];
 ---
 {page ? (
   <Base title={page.name} section="tools" description={`${page.name}：${page.summary}。`} canonicalPath={page.path} jsonLd={[breadcrumbJsonLd(crumbs)]} noindex={noindex}>
@@ -46,13 +56,19 @@ const noindex = toolsPreview && pages.some((p) => !p.approvedOn);
       <header class="page-head">
         <p class="kicker kicker--evidence">{page.reference.article.theme_ja}・計算ツール</p>
         <h1>{page.name}</h1>
-        <p class="page-head__lead">{page.rule.items.length}項目の該当・非該当を選ぶと、該当数と区分が出ます。</p>
+        <p class="page-head__lead">{page.rule.kind === 'count'
+          ? `${page.rule.items.length}項目の該当・非該当を選ぶと、該当数と区分が出ます。`
+          : '測定値を入れると、年齢と性別に合う基準値と比べます。筋量は、身長の二乗とBMIで補正した値を計算します。'}</p>
         <p class="tool-page__status">{status}</p>
       </header>
 
-      <CountTool rule={page.rule} title={page.name} footer={[`基準：${page.sources[0]!.citation}`, `老年医学マガジン ${TOOL_LABEL}`]} sourceNumber={sourceNumber} />
+      {page.rule.kind === 'count'
+        ? <CountTool rule={page.rule} title={page.name} footer={footer} sourceNumber={sourceNumber} />
+        : <ThresholdTool rule={page.rule} title={page.name} footer={footer} tablePath={page.reference.path} sourceNumber={sourceNumber} />}
 
-      <p class="note note--info tool-page__note"><strong>使うときの注意</strong>基準の項目に当てはめた結果で、診断ではありません。測り方と聞き取り方は<a href={page.reference.path}>基準の解説</a>で確かめてください。未評価の項目は非該当として数えません。</p>
+      {page.rule.kind === 'count'
+        ? <p class="note note--info tool-page__note"><strong>使うときの注意</strong>基準の項目に当てはめた結果で、診断ではありません。測り方と聞き取り方は<a href={page.reference.path}>基準の解説</a>で確かめてください。未評価の項目は非該当として数えません。</p>
+        : <p class="note note--info tool-page__note"><strong>使うときの注意</strong>基準値と比べた結果で、診断ではありません。握力と筋量の測り方、基準値の表は<a href={page.reference.path}>基準の解説</a>で確かめてください。入力が足りない項目は未評価とし、非該当には数えません。補正の方法で結果が分かれたときは、どちらか一方を選びません。</p>}
 
       <section id="sources" class="tool-page__sources" aria-labelledby="sources-title">
         <h2 id="sources-title">出典</h2>
