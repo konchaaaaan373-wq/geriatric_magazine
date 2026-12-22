@@ -6,6 +6,18 @@
       "sha256": "e3eef9201c121025692b8293b9d9a62d4ffd76e5aed4988530e46fcbbfb64076",
       "base_sha256": "0c1cf135e71ac42a1a2ce138ea49eab63010e2cc0f925a90298ac03dd8a86c39",
       "approved_on": "2026-12-19"
+    },
+    {
+      "slug": "frailty-j-chs-2020",
+      "sha256": "93c847855d7094efe721ac0bf5bbe24f44a32c0516b4067d334cef6ec06359d4",
+      "base_sha256": "89bfdb605fa75c0fcdb6fe04b540d9dedfb0ad61890cf90d1b55007655c2f513",
+      "approved_on": "2026-12-22"
+    },
+    {
+      "slug": "low-bmi-and-malnutrition",
+      "sha256": "4b0d0b54f137bb883d122f9499a5e3cdac10d0ba22cfca89f469cff890215927",
+      "base_sha256": "754f5eacec5ef385b12875144c393c7bd9b5c6449ed241ce8dc67a21377eccd4",
+      "approved_on": "2026-12-22"
     }
   ]
 }
