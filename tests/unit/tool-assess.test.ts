@@ -89,6 +89,7 @@ describe('計算ツール：公開の記録（ADR-0020）', () => {
   });
 
   it('リポジトリの公開の記録は、いまの決まりと一致するものだけ（古い指紋を残さない）', () => {
-    for (const t of loadToolRelease()) expect(approvalFor([t], rule), t.id).toBeDefined();
+    // この試験は J-CHS の記録を見る。ほかのツールの記録は、それぞれの試験で自分の決まりと照合する
+    for (const t of loadToolRelease().filter((r) => r.id === JCHS_TOOL.id)) expect(approvalFor([t], rule), t.id).toBeDefined();
   });
 });

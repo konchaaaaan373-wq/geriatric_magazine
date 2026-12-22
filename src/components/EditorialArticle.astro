@@ -66,10 +66,11 @@ const crumbs = [
           <h2 id="flow-title">判定の流れ</h2>
           <JchsFlow flow={article.flow} sourceNumber={sourceNumber} />
           <p class="editorial-article__meta">各項目の評価条件は、出典に示した版の原典で確認してください。</p>
-          {tool && <p class="editorial-article__tool"><a class="arrow-link" href={tool.path}>計算ツールで判定する（{tool.name}）</a></p>}
+          {tool?.rule.kind === 'count' && <p class="editorial-article__tool"><a class="arrow-link" href={tool.path}>計算ツールで判定する（{tool.name}）</a></p>}
         </section>
       )}
       {revision && <EditorialThresholds revision={revision} sourceNumber={sourceNumber} />}
+      {revision && tool?.rule.kind === 'threshold' && <p class="editorial-article__tool"><a class="arrow-link" href={tool.path}>計算ツールで判定する（{tool.name}）</a></p>}
       {body.map((paragraph, index) => (
         <>
           {paragraph.heading && <h2>{paragraph.heading}</h2>}

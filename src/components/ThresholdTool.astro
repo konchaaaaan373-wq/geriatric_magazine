@@ -1,0 +1,275 @@
+---
+/**
+ * 値を入れて基準値と比べる計算ツールの画面（ADR-0020 の threshold-compare/1。最初は AWGS 2025）。
+ * 基準値・補正の求め方・出典は、公開済みの基準値の表（承認済みの改訂）から作った決まりで受け取る（基準値をここに書かない）。判定は src/lib/threshold-assess.ts。
+ * 入力はブラウザの中だけで扱う：保存しない・送信しない・URL に載せない。
+ * JavaScript がなくても入力欄と補正の求め方は読める。基準値の表は基準の解説で読める（結果の表示だけが動かない）。
+ * 見た目は J-CHS のツール（CountTool.astro）と同じ言葉づかい：角の丸い札、藍の印、狭い画面の下端の帯。
+ */
+import ReferenceCitations from './ReferenceCitations.astro';
+import type { ThresholdRule } from '../../pipeline/tools/threshold';
+import { ADJUSTMENTS } from '../lib/threshold-assess';
+
+interface Props {
+  rule: ThresholdRule;
+  /** 転記用テキストの題と末尾の行 */
+  title: string;
+  footer: string[];
+  /** 基準値の表のあるページ（JavaScript が動かないときの案内） */
+  tablePath: string;
+  sourceNumber: (key: string) => number | undefined;
+}
+const { rule, title, footer, tablePath, sourceNumber } = Astro.props;
+const data = { bands: rule.bands, grip: rule.grip, methods: rule.methods, mass: rule.mass, adjustmentLabels: rule.adjustmentLabels };
+const field = (name: string, label: string, unit: string, mode: 'numeric' | 'decimal' = 'decimal') => ({ name, label, unit, mode });
+const groups = [
+  { no: 1, title: '基本', fields: [field('age', '年齢', '歳', 'numeric')], sex: true, method: false },
+  { no: 2, title: '筋力', fields: [field('grip', '握力', 'kg')], sex: false, method: false },
+  { no: 3, title: '筋量', fields: [field('asm', '四肢骨格筋量', 'kg'), field('height', '身長', 'cm'), field('weight', '体重', 'kg')], sex: false, method: true },
+];
+const rows = [
+  { key: 'grip', name: '握力', sub: '低筋力' },
+  ...ADJUSTMENTS.map((adj) => ({ key: adj, name: '筋量', sub: `${rule.adjustmentLabels[adj]}で補正` })),
+];
+---
+<div class="ttool" data-threshold-tool data-rule={JSON.stringify(data)} data-title={title} data-footer={JSON.stringify(footer)}>
+  <form class="ttool__form" autocomplete="off" novalidate aria-label="測定値の入力">
+    {groups.map((g) => (
+      <fieldset class="ttool__group">
+        <legend class="ttool__legend"><span class="ttool__no num" aria-hidden="true">{g.no}</span><span>{g.title}</span></legend>
+        <div class="ttool__fields">
+          {g.method && (
+            <fieldset class="ttool__seg ttool__seg--wide">
+              <legend class="ttool__label">測定法</legend>
+              <div class="ttool__seg-options">
+                {rule.methods.map((m) => <label class="ttool__seg-option"><input type="radio" name="method" value={m} /><span>{m}</span></label>)}
+              </div>
+            </fieldset>
+          )}
+          {g.fields.map((f) => (
+            <div class="ttool__field">
+              <label class="ttool__label" for={`tt-${f.name}`}>{f.label}</label>
+              <span class="ttool__input">
+                <input id={`tt-${f.name}`} name={f.name} type="text" inputmode={f.mode} autocomplete="off" spellcheck="false" aria-describedby={`tt-${f.name}-error`} />
+                <span class="ttool__unit" aria-hidden="true">{f.unit}</span>
+              </span>
+              <p class="ttool__error" id={`tt-${f.name}-error`} data-error={f.name}></p>
+            </div>
+          ))}
+          {g.sex && (
+            <fieldset class="ttool__seg">
+              <legend class="ttool__label">性別</legend>
+              <div class="ttool__seg-options">
+                <label class="ttool__seg-option"><input type="radio" name="sex" value="male" /><span>男性</span></label>
+                <label class="ttool__seg-option"><input type="radio" name="sex" value="female" /><span>女性</span></label>
+              </div>
+            </fieldset>
+          )}
+        </div>
+        {g.method && <p class="ttool__formula">{rule.formula.text}<ReferenceCitations citations={rule.formula.citations} sourceNumber={sourceNumber} />BMI は体重（kg）を身長（m）の二乗で割った値です。</p>}
+      </fieldset>
+    ))}
+    <p class="ttool__actions"><button class="button button--ghost ttool__reset" type="reset">入力を消す</button></p>
+    {/* 狭い画面：結果は入力の下にあるので、入れているあいだは画面の下端に結果の一行を出す（結果の欄へ移れる） */}
+    <p class="ttool__bar" data-out="bar" hidden><span class="ttool__bar-text"><span class="ttool__bar-progress" data-out="bar-progress"></span><span data-out="bar-text"></span></span><a class="arrow-link ttool__bar-link" href="#ttool-result">結果を見る</a></p>
+  </form>
+
+  <section class="ttool__result" id="ttool-result" aria-labelledby="ttool-result-title" data-kind="idle">
+    <h2 id="ttool-result-title" class="ttool__result-title">結果</h2>
+    {/* 見た目は結果の一行を大きく、その下に補足。読み上げは一文にまとめて知らせる */}
+    <div class="ttool__verdict" aria-hidden="true">
+      <p class="ttool__verdict-label" data-out="verdict">結果の表示には JavaScript が必要です。</p>
+      <p class="ttool__verdict-sub" data-out="verdict-sub"></p>
+    </div>
+    <noscript><p class="ttool__nojs">基準値は<a href={`${tablePath}#thresholds`}>基準の解説の基準値の表</a>で読めます。</p></noscript>
+    <p class="ttool__applied" data-out="applied">年齢と性別を入れると、適用する基準値が決まります。</p>
+    <ol class="plain-list ttool__rows" aria-label="項目ごとの判定">
+      {rows.map((r) => (
+        <li class="ttool__row" data-row={r.key} data-state="unassessed">
+          <span class="ttool__row-name">{r.name}<span class="ttool__row-sub">{r.sub}</span></span>
+          <span class="ttool__row-value"><span class="ttool__row-num num" data-out={`${r.key}-value`}>–</span><span class="ttool__row-cut" data-out={`${r.key}-cut`}></span></span>
+          <span class="ttool__state" data-out={`${r.key}-state`}>未評価</span>
+          <span class="ttool__row-note" data-out={`${r.key}-note`}></span>
+        </li>
+      ))}
+    </ol>
+    <p class="ttool__bmi" data-out="bmi" hidden></p>
+    <p class="visually-hidden" role="status" data-out="summary"></p>
+    <div class="ttool__copy" data-out="copy" hidden>
+      <label class="ttool__copy-label" for="ttool-transcript">転記用テキスト</label>
+      <textarea id="ttool-transcript" class="ttool__transcript" data-out="transcript" readonly rows={14}></textarea>
+      <p class="ttool__copy-actions"><button class="button" type="button" data-copy>コピー</button><span class="ttool__copied" role="status" data-out="copied"></span></p>
+    </div>
+    <p class="ttool__privacy">入力した内容は保存も送信もされません。</p>
+  </section>
+</div>
+
+<script>
+  import { ADJUSTMENTS, FIELD_LABEL, STATE_LABEL, assessThresholds, summaryText, thresholdTranscript, type FieldName, type Judgement, type RawInput, type ThresholdRuleData } from '../lib/threshold-assess';
+
+  const NAMES: FieldName[] = ['age', 'sex', 'grip', 'method', 'asm', 'height', 'weight'];
+  const TEXT_FIELDS: FieldName[] = ['age', 'grip', 'asm', 'height', 'weight'];
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-threshold-tool]')) {
+    const rule = JSON.parse(root.dataset.rule!) as ThresholdRuleData;
+    const footer = JSON.parse(root.dataset.footer!) as string[];
+    const form = root.querySelector('form')!;
+    const result = root.querySelector<HTMLElement>('.ttool__result')!;
+    const out = (name: string) => root.querySelector<HTMLElement>(`[data-out="${name}"]`)!;
+    // 誤りの文は、欄を離れたとき（change）から出す。打っている途中の「1」などで身長の注意が点滅しないように
+    const touched = new Set<FieldName>();
+
+    const read = (): RawInput => {
+      const raw = {} as RawInput;
+      for (const n of NAMES) {
+        const el = form.elements.namedItem(n);
+        raw[n] = el instanceof RadioNodeList ? el.value : el instanceof HTMLInputElement ? el.value : '';
+      }
+      return raw;
+    };
+    const withUnit = (v: string, unit: string | null) => (unit ? `${v} ${unit}` : v);
+
+    const showRow = (key: string, j: Judgement, started: boolean) => {
+      const row = root.querySelector<HTMLElement>(`[data-row="${key}"]`)!;
+      row.dataset.state = j.state;
+      out(`${key}-value`).textContent = j.shown ? withUnit(j.shown, j.unit) : '–';
+      out(`${key}-cut`).textContent = j.cutoff ? `基準値 ${withUnit(j.cutoff.text, j.unit)} 未満` : '';
+      out(`${key}-state`).textContent = STATE_LABEL[j.state];
+      out(`${key}-note`).textContent = started && j.state === 'unassessed' && j.missing.length ? `足りない入力：${j.missing.map((n) => FIELD_LABEL[n]).join('、')}`
+        : j.unroundedNote ? '丸める前の値で判定しています' : '';
+    };
+
+    const update = () => {
+      const a = assessThresholds(rule, read());
+      for (const n of TEXT_FIELDS) {
+        const f = a.fields[n];
+        const input = form.elements.namedItem(n) as HTMLInputElement;
+        const show = f.state === 'error' && touched.has(n);
+        root.querySelector<HTMLElement>(`[data-error="${n}"]`)!.textContent = show && f.state === 'error' ? f.message : '';
+        if (show) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+      }
+      root.classList.toggle('is-started', a.started);
+      result.dataset.kind = a.overall.kind;
+      const sexText = a.sex === 'male' ? '男性' : a.sex === 'female' ? '女性' : null;
+      out('applied').textContent = a.outOfRange ? '年齢が基準値の表の年齢区分に当たりません。'
+        : a.band && sexText ? `適用する基準値：${a.band.label}・${sexText}${a.method ? `・${a.method}` : '（筋量は測定法を選ぶと決まります）'}`
+        : '年齢と性別を入れると、適用する基準値が決まります。';
+      showRow('grip', a.grip, a.started);
+      for (const adj of ADJUSTMENTS) showRow(adj, a.mass[adj], a.started);
+      out('bmi').hidden = a.bmiShown === null;
+      out('bmi').textContent = a.bmiShown ? `BMI ${a.bmiShown} kg/m²（補正には丸める前の値を使います）` : '';
+      out('verdict').textContent = a.overall.text;
+      out('verdict-sub').textContent = a.overall.sub;
+      out('summary').textContent = a.started ? summaryText(a) : '';
+      const filled = NAMES.filter((n) => a.fields[n].state === 'ok').length;
+      out('bar').hidden = !a.started;
+      out('bar-progress').textContent = a.started ? `入力済み ${filled} / ${NAMES.length}` : '';
+      out('bar-text').textContent = a.started ? a.overall.text : '';
+      out('copy').hidden = !a.started;
+      (out('transcript') as HTMLTextAreaElement).value = a.started ? thresholdTranscript(rule, a, { title: root.dataset.title!, footer }) : '';
+      out('copied').textContent = '';
+    };
+
+    form.addEventListener('input', update);
+    form.addEventListener('change', (e) => {
+      const name = (e.target as HTMLInputElement).name as FieldName;
+      if (TEXT_FIELDS.includes(name)) touched.add(name);
+      update();
+    });
+    // 入力を消す：ブラウザが入力を戻した後に、結果も戻す
+    form.addEventListener('reset', () => setTimeout(() => { touched.clear(); update(); }));
+    root.querySelector('[data-copy]')!.addEventListener('click', async () => {
+      const area = out('transcript') as HTMLTextAreaElement;
+      try { await navigator.clipboard.writeText(area.value); out('copied').textContent = 'コピーしました'; }
+      catch { area.focus(); area.select(); out('copied').textContent = '選択しました。コピーしてください'; }
+    });
+    // 再読み込みでブラウザが前の入力を戻すことがあるので、最初に一度そろえる（戻った値の誤りも見せる）
+    for (const n of TEXT_FIELDS) if ((form.elements.namedItem(n) as HTMLInputElement).value) touched.add(n);
+    update();
+  }
+</script>
+
+<style>
+  .ttool { --tool: var(--indigo); --tool-radius: 0.75rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+  @media (min-width: 64rem) {
+    .ttool { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--space-6); }
+    .ttool__result { position: sticky; top: var(--space-4); }
+  }
+  .ttool__form { display: grid; gap: var(--space-3); min-width: 0; }
+  .ttool__group { margin: 0; min-width: 0; padding: var(--space-4); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--tool-radius); }
+  .ttool__legend { display: flex; align-items: center; gap: var(--space-2); float: left; width: 100%; padding: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); line-height: 1.4; }
+  .ttool__no { flex: none; display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--tool); color: var(--paper-raised); font-family: var(--font-serif); font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+  /* 欄：広ければ2列、狭ければ1列（幅は欄の中身で決める） */
+  .ttool__fields { clear: both; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--space-3) var(--space-4); padding-top: var(--space-3); }
+  .ttool__field, .ttool__seg { min-width: 0; margin: 0; padding: 0; border: 0; }
+  .ttool__seg--wide { grid-column: 1 / -1; }
+  .ttool__label { display: block; padding: 0; margin-bottom: var(--space-1); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--ink); }
+  /* 数の欄：単位を欄の中の右に添える。押せる高さは48px */
+  .ttool__input { position: relative; display: flex; align-items: center; }
+  .ttool__input input { width: 100%; min-height: 48px; padding: var(--space-2) 3.2em var(--space-2) var(--space-3); border: 1px solid var(--rule-strong); border-radius: var(--space-2); background: var(--paper); color: var(--ink); font: inherit; font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+  .ttool__input input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .ttool__input input[aria-invalid='true'] { border-color: var(--terracotta); border-width: 2px; }
+  .ttool__unit { position: absolute; right: var(--space-3); color: var(--ink-2); font-size: var(--fs-sm); pointer-events: none; }
+  .ttool__error { margin: var(--space-1) 0 0; font-size: var(--fs-sm); color: var(--terracotta); line-height: 1.5; }
+  .ttool__error:empty { display: none; }
+  /* 選択肢（性別・測定法）：J-CHS の札と同じ丸い形を、つないだ一本の帯にする。選んだ状態は色だけでなく印（✓）と枠の太さでも示す */
+  .ttool__seg-options { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .ttool__seg-option { position: relative; display: flex; }
+  .ttool__seg-option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .ttool__seg-option span { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.3em; min-height: 48px; padding: var(--space-1) var(--space-2); border: 1px solid var(--rule-strong); border-radius: 999px; background: var(--paper); font-weight: var(--fw-medium); transition: background .12s ease; }
+  .ttool__seg-option input:hover + span { background: var(--paper-sunk); }
+  .ttool__seg-option input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .ttool__seg-option input:checked + span { border: 2px solid var(--tool); background: var(--tint-indigo); }
+  .ttool__seg-option input:checked + span::before { content: '✓'; content: '✓' / ''; color: var(--tool); }
+  @media (prefers-reduced-motion: reduce) { .ttool__seg-option span { transition: none; } }
+  .ttool__formula { margin: var(--space-3) 0 0; padding: var(--space-2) var(--space-3); background: var(--paper-sunk); border-radius: var(--space-2); font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.7; word-break: auto-phrase; }
+  .ttool__actions { margin: 0; }
+  .ttool__bar { position: sticky; bottom: var(--space-2); z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin: 0; padding: var(--space-1) var(--space-4); background: var(--tool); color: var(--paper-raised); border-radius: 999px; box-shadow: 0 2px 10px rgb(0 0 0 / 0.18); font-weight: var(--fw-medium); }
+  .ttool__bar[hidden] { display: none; }
+  .ttool__bar-link, .ttool__bar-link:visited, .ttool__bar-link:hover { color: inherit; flex: none; }
+  .ttool__bar-text { display: grid; line-height: 1.35; min-width: 0; word-break: auto-phrase; }
+  .ttool__bar-progress { font-size: var(--fs-xs); font-weight: var(--fw-regular); }
+  .ttool__group, .ttool__input input, .ttool__seg-option input, .ttool__reset { scroll-margin-bottom: 5rem; }
+  @media (min-width: 64rem) { .ttool__bar { display: none; } }
+
+  .ttool__result { min-width: 0; padding: var(--space-5); background: var(--paper-raised); border: 1px solid var(--rule); border-top: 4px solid var(--tool); border-radius: var(--tool-radius); scroll-margin-top: var(--space-4); }
+  @media (max-width: 39.99rem) { .ttool__result { padding: var(--space-4); } }
+  .ttool__result-title { margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-medium); letter-spacing: 0.08em; color: var(--tool); }
+  .ttool__applied { margin: var(--space-4) 0 0; font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.6; word-break: auto-phrase; }
+  /* 項目ごとの行：名前｜人の値と基準値｜状態の札。狭い画面では名前と札を上に、値をその下に */
+  .ttool__rows { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
+  .ttool__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'name state' 'value value' 'note note'; gap: var(--space-1) var(--space-3); align-items: center; padding: var(--space-3); background: var(--paper); border: 1px solid var(--rule); border-radius: var(--space-2); }
+  .ttool__row-name { grid-area: name; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5em; font-weight: var(--fw-semibold); }
+  .ttool__row-sub { font-size: var(--fs-sm); font-weight: var(--fw-regular); color: var(--ink-2); }
+  .ttool__row-value { grid-area: value; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); min-width: 0; }
+  .ttool__row-num { font-family: var(--font-serif); font-size: var(--fs-lg); font-weight: var(--fw-medium); line-height: 1.3; }
+  .ttool__row-cut { font-size: var(--fs-sm); color: var(--ink-2); }
+  .ttool__row-note { grid-area: note; font-size: var(--fs-xs); color: var(--ink-2); line-height: 1.5; word-break: auto-phrase; }
+  .ttool__row-note:empty { display: none; }
+  .ttool__state { grid-area: state; justify-self: end; display: inline-flex; align-items: center; min-height: 1.9rem; padding: 0 0.85em; border-radius: 999px; border: 1px dashed var(--ink-3); color: var(--ink-2); font-size: var(--fs-sm); font-weight: var(--fw-medium); white-space: nowrap; }
+  .ttool__row[data-state='met'] { border-color: var(--terracotta); }
+  .ttool__row[data-state='met'] .ttool__state { border: 2px solid var(--terracotta); background: var(--tint-terracotta); color: var(--ink); }
+  .ttool__row[data-state='not-met'] .ttool__state { border: 2px solid var(--sage); background: var(--tint-sage); color: var(--ink); }
+  .ttool__row[data-state='not-applicable'] { background: var(--paper-sunk); }
+  .ttool__bmi { margin: var(--space-2) 0 0; font-size: var(--fs-xs); color: var(--ink-2); line-height: 1.5; }
+  .ttool__bmi[hidden] { display: none; }
+  /* 結果の一行：満たす・満たさないは塗りと左の太い線、分かれる・保留は破線（色だけに頼らない） */
+  .ttool__verdict { display: grid; gap: var(--space-1); margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--space-2); border: 1px solid var(--rule); border-left: 6px solid var(--rule); }
+  .ttool__verdict-label { margin: 0; font-family: var(--font-serif); font-size: var(--fs-lg); font-weight: var(--fw-semibold); line-height: 1.45; word-break: auto-phrase; }
+  .ttool__verdict-sub { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.65; word-break: auto-phrase; }
+  .ttool__verdict-sub:empty { display: none; }
+  .ttool:not(.is-started) .ttool__verdict { border-left-width: 1px; border-style: dashed; }
+  .ttool:not(.is-started) .ttool__verdict-label { font-family: var(--font-sans); font-size: var(--fs-base); font-weight: var(--fw-regular); color: var(--ink-2); }
+  .ttool__result[data-kind='met'] .ttool__verdict { background: var(--tint-terracotta); border-color: var(--terracotta); }
+  .ttool__result[data-kind='not-met'] .ttool__verdict { background: var(--tint-sage); border-color: var(--sage); }
+  .ttool__result[data-kind='split'] .ttool__verdict, .ttool__result[data-kind='partial'] .ttool__verdict { border: 2px dashed var(--tool); border-left: 6px solid var(--tool); background: var(--tint-indigo); }
+  .ttool__result[data-kind='pending'] .ttool__verdict, .ttool__result[data-kind='not-applicable'] .ttool__verdict { border-style: dashed; border-left-style: solid; border-left-color: var(--ink-3); background: var(--paper-sunk); }
+    .ttool__copy { margin-top: var(--space-4); }
+  .ttool__copy[hidden] { display: none; }
+  .ttool__copy-label { display: block; margin-bottom: var(--space-1); font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+  .ttool__transcript { display: block; width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--rule); border-radius: var(--space-2); background: var(--paper); color: var(--ink); font: inherit; font-size: var(--fs-sm); line-height: 1.6; resize: vertical; }
+  .ttool__copy-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: var(--space-2) 0 0; }
+  .ttool__copied { font-size: var(--fs-sm); color: var(--ink-2); }
+  .ttool__nojs { margin: var(--space-2) 0 0; font-size: var(--fs-sm); }
+  .ttool__privacy { margin: var(--space-4) 0 0; font-size: var(--fs-xs); color: var(--ink-2); }
+</style>
