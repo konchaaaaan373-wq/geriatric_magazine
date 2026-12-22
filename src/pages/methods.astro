@@ -2,7 +2,9 @@
 import Base from '../layouts/Base.astro';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { snapshot } from '../lib/data';
+import { snapshot, isPreview, evidenceList } from '../lib/data';
+import { evidencePublished } from '../lib/sitemap';
+import { editorialPages } from '../lib/editorial';
 
 // 情報源の一覧は公開可能な台帳（名称・種類・地域）のみ。権利確認の詳細は内部画面に限る。
 const ledger = JSON.parse(readFileSync(resolve(process.cwd(), 'data/seed/sources.json'), 'utf8')) as { sources: { source_id: string; name: string; source_type: string; country_region: string | null }[] };
@@ -13,14 +15,26 @@ const TYPE_LABEL: Record<string, string> = {
 };
 const byType = Object.entries(ledger.sources.reduce<Record<string, number>>((m, s) => { m[s.source_type] = (m[s.source_type] ?? 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]);
 const meta = snapshot().meta;
+const publicResearchCount = isPreview ? 0 : evidenceList().filter(evidencePublished).length;
 ---
 <Base title="方法論" section="about" description="研究の収集、整理、AIの使い方、人による確認、訂正と撤回の扱い。">
   <div class="wrap">
     <header class="page-head">
       <h1>方法論</h1>
-      <p class="page-head__lead">研究をどこから集め、どう整理し、誰が確認して公開しているかを説明します。</p>
+      <p class="page-head__lead">研究を集め、整理し、確認して公開するまでの編集手順を説明します。</p>
     </header>
     <div class="prose methods">
+      <section id="operation-status">
+        <h2>現在の公開状況</h2>
+        {isPreview ? (
+          <p>確認用の版です。本番の公開件数は表示していません。</p>
+        ) : (
+          <>
+            {editorialPages.length > 0 && <p>基本概念・基準と医療・介護職向け解説を公開しています。医学監修の状態は各ページに記載しています。</p>}
+            <p>公開中の研究：<span class="num" data-research-count>{publicResearchCount}</span>件。{publicResearchCount === 0 ? '研究の公開は準備中です。以下に公開に向けた編集手順を示します。' : '公開された研究は研究一覧から確認できます。'}</p>
+          </>
+        )}
+      </section>
       <section>
         <h2>1. 研究の流れ</h2>
         <ol class="flow">
@@ -35,7 +49,7 @@ const meta = snapshot().meta;
       {/* 研究ページの構成（2026-12-18：トップの最新研究の節から移した。/evidence/[id] の節の順と同じ） */}
       <section id="evidence-page">
         <h2>研究ページの構成</h2>
-        <p>研究のページは、次の順に並んでいます。</p>
+        <p>研究レビューは、次の構成で掲載します。書誌カードのみの研究には、要約や結果の評価は掲載しません。</p>
         <ol class="flow">
           <li><span class="term">30秒サマリー</span>：現場への一言と関係する職種（用意できた研究だけ）</li>
           <li><span class="term">研究の骨格</span>：問い・研究デザイン・対象集団・比較対照・追跡期間</li>
