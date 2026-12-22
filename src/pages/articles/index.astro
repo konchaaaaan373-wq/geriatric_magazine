@@ -1,12 +1,12 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import { editorialFallbacks, editorialPages } from '../../lib/editorial';
+import { editorialFallbacks, professionalEditorialPages } from '../../lib/editorial';
 import { breadcrumbJsonLd } from '../../lib/seo';
 import { EDITORIAL_LABEL, type EditorialPage } from '../../../pipeline/editorial-publication';
 
 const groups = new Map<string, { title: string; pages: EditorialPage[] }>();
-for (const page of editorialPages) {
+for (const page of professionalEditorialPages) {
   const key = page.article.theme;
   const group = groups.get(key);
   if (group) group.pages.push(page);
@@ -20,8 +20,8 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: '解説一覧', href
     <Breadcrumbs items={crumbs} />
     <header class="page-head">
       <h1>解説一覧</h1>
-      <p class="page-head__lead">医療・介護職向け。基本概念から測定・ケアまで、一ページで一つの問いを扱います。</p>
-      {editorialPages.length > 0 && <p class="editorial-index__meta">{groups.size}領域 · {editorialPages.length}本</p>}
+      <p class="page-head__lead">医療・介護職向け。測定・評価・ケアなど、一ページで一つの問いを扱います。診断・評価基準は<a href="/reference/">基本概念・基準</a>から引けます。</p>
+      {professionalEditorialPages.length > 0 && <p class="editorial-index__meta">{groups.size}領域 · {professionalEditorialPages.length}本</p>}
     </header>
     {groups.size > 0 ? (
       <>
