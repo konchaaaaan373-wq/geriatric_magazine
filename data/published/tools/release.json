@@ -5,6 +5,11 @@
       "id": "j-chs-2020",
       "rule_sha256": "1a554b3dcc98ebdc5c37a207fa57245a7bb3290294606d9e95f67d971c3e2b3c",
       "approved_on": "2026-12-17"
+    },
+    {
+      "id": "awgs-2025",
+      "rule_sha256": "f659f6910f05f89a28d53947c682fd1711af1142dd89d307f04dc7f38d18ff16",
+      "approved_on": "2026-12-22"
     }
   ]
 }

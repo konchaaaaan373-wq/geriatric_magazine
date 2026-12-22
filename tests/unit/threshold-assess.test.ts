@@ -263,3 +263,12 @@ describe('極端な入力と測定値の比べ方（模式の表）', () => {
     expect(assessThresholds(rule, full({ asm: '24' })).mass.height.state).toBe('not-met');
   });
 });
+
+describe('公開の記録（AWGS 2025）', () => {
+  it('リポジトリの記録は、いまの決まりと一致するものだけ（古い指紋を残さない）', () => {
+    for (const t of loadToolRelease().filter((r) => r.id === AWGS_TOOL.id)) expect(approvalFor([t], real), t.id).toBeDefined();
+  });
+  it('記録にあるのは、定義のあるツールだけ', () => {
+    for (const t of loadToolRelease()) expect([JCHS_TOOL.id, AWGS_TOOL.id], t.id).toContain(t.id);
+  });
+});
