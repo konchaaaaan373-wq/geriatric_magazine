@@ -2,8 +2,9 @@
 import { correctionsAccepting, loadOrganization, profileRows } from '../lib/organization';
 const org = loadOrganization();
 const rows = profileRows(org);
-const decidedRows = rows.filter((r) => r.value != null);
-const pendingRows = rows.filter((r) => r.value == null);
+const coiRows = rows.filter((r) => ['coi', 'funding', 'advertising'].includes(r.key));
+const decidedRows = rows.filter((r) => !coiRows.includes(r) && r.value != null);
+const pendingRows = rows.filter((r) => !coiRows.includes(r) && r.value == null);
 const correctionsRow = rows.find((r) => r.key === 'corrections')!;
 import Base from '../layouts/Base.astro';
 import policyJson from '../../data/site/data-policy.json';
@@ -26,6 +27,7 @@ const showData = dataExportEnabled(isPreview, policy);
           <li><a href="#policy">編集方針</a></li>
           <li><a href="#status">表示する状態の意味</a></li>
           <li><a href="#operator">運営者と監修体制</a></li>
+          <li><a href="#coi">利益相反・資金・広告</a></li>
           <li><a href="#corrections">訂正と撤回の方針</a></li>
           {showData && <li><a href="#data">公開データ</a></li>}
         </ol>
@@ -39,11 +41,8 @@ const showData = dataExportEnabled(isPreview, policy);
         </section>
         <section id="readers">
           <h2>誰に向けて書くか</h2>
-          <p>読者を二つに分け、書き方を変えています。</p>
-          <ul>
-            <li><span class="term">医療・介護職向け（基本概念・基準、解説、最新研究）</span>：医師、看護師、介護職など。研究デザイン、対象集団、結果と信頼区間、限界、高齢者への適用可能性を、原文に沿って示します。</li>
-            <li><span class="term">一般向け（読みもの）</span>：高齢の家族がいる方、ご自身の健康が気になる方。専門用語を避け、研究で分かっていることと分かっていないことを区別して説明します。</li>
-          </ul>
+          <p>このサイトは医療・介護職向けです。医師、看護師、薬剤師、リハビリテーション職、介護職などの実務に役立つように、原典に沿って研究デザイン、対象集団、結果と信頼区間、限界、高齢者への適用可能性を示します。</p>
+          <p>ご本人・ご家族向けの情報は、別の媒体として検討しています。</p>
         </section>
         <section id="policy">
           <h2>編集方針</h2>
@@ -52,7 +51,7 @@ const showData = dataExportEnabled(isPreview, policy);
             <li>研究の書誌情報、研究内容の構造化データ、編集した記事を分けて管理し、どの記述がどの資料のどこに基づくかを追跡できるようにします。</li>
             <li>原文に記載がない項目は「原文に記載なし」、まだ確認していない項目は「未照合」と表示し、空欄を推測で埋めません。</li>
             <li>AIは収集、整理、翻訳と要約の下書きに使いますが、医学的内容の確認と公開の判断は人が行います。詳しくは<a href="/methods/">方法論</a>に記載しています。</li>
-            <li>広告・資金提供・利益相反の方針は、運営体制とあわせて決定し、このページに掲載します。</li>
+            <li>編集に関係する広告・資金提供・利益相反については、<a href="#coi">開示状況</a>をこのページで示します。</li>
           </ul>
         </section>
         <section id="status">
@@ -81,6 +80,13 @@ const showData = dataExportEnabled(isPreview, policy);
             <h3>未定の項目</h3>
             <p>{pendingRows.map((r) => r.label).join('、')}。決まり次第、このページに掲載します。</p>
           </div>}
+        </section>
+        <section id="coi">
+          <h2>利益相反・資金・広告</h2>
+          <dl class="org-profile">
+            {coiRows.map((r) => (<><dt>{r.label}</dt><dd>{r.value ?? "確認・開示準備中"}</dd></>))}
+          </dl>
+          {coiRows.some((r) => r.value == null) && <p class="note">未確認の項目について、関係がないとは表明していません。確認後にこの欄を更新します。</p>}
         </section>
         <section id="corrections">
           <h2>訂正と撤回の方針</h2>

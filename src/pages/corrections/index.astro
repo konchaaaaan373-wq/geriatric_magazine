@@ -32,14 +32,14 @@ const accepting = correctionsAccepting(loadOrganization());
       <ul class="corrections__notes">
         <li>個別の診療のご相談には応じられません。体調や治療のことは、かかりつけの医療者にご相談ください。</li>
         <li>患者さんを特定できる情報（氏名、生年月日、診療の記録など）は書かないでください。</li>
-        <li>送信した内容は、配信に使っている Netlify のフォーム機能に保存され、編集部が確認します。メールアドレスは返信のためだけに使います。</li>
+        <li>送信した内容は、配信に使っている Netlify のフォーム機能に保存され、編集部が確認します。メールアドレスは返信のためだけに使います。詳しくは<a href="/privacy/">プライバシーポリシー</a>をご覧ください。</li>
       </ul>
       <form class="corrections__form" name="corrections" method="POST" action="/corrections/thanks/" data-netlify="true" netlify-honeypot="bot-field">
         <input type="hidden" name="form-name" value="corrections" />
         <p class="visually-hidden"><label>この欄は空のままにしてください <input name="bot-field" tabindex="-1" autocomplete="off" /></label></p>
         <p>
           <label for="c-page">誤りのあるページのアドレス（任意）</label>
-          <input id="c-page" name="page" type="url" inputmode="url" placeholder="https://geriatrics-magazine.netlify.app/…" />
+          <input id="c-page" name="page" type="url" inputmode="url" placeholder="https://med.rounen.jp/…" />
         </p>
         <p>
           <label for="c-issue">どこが、どのように誤っているか（必須）</label>

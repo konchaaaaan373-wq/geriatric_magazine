@@ -6,12 +6,16 @@ import { loadRevisionRecord, revisionApprovalFor } from '../../pipeline/editoria
 const entry = process.env['QUALITY_BUILD'] === 'specimen' ? [] : loadEditorialPublication().pages;
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-test('the editorial index, sitemap and search link to each approved article once', async ({ page, request }) => {
+test('the separate editorial and reference indexes, sitemap and search link to each approved article once', async ({ page, request }) => {
   test.skip(entry.length === 0);
   await page.goto('/articles/');
   const links = await page.locator('.editorial-index__group li a').evaluateAll((items) => items.map((item) => item.getAttribute('href')));
   const all = entry.map((p) => p.path).sort();
-  expect(links.sort()).toEqual(all);
+  expect(links.sort()).toEqual(all.filter((path) => path.startsWith('/articles/')));
+  await page.goto('/reference/');
+  const referenceLinks = await page.locator('.ref-cluster__pages li a, .ref-other__pages li a').evaluateAll((items) => items.map((item) => item.getAttribute('href')));
+  const referencePaths = all.filter((path) => path.startsWith('/reference/'));
+  expect(referenceLinks.filter((href) => referencePaths.includes(href!)).sort()).toEqual(referencePaths);
   const sitemap = await (await request.get('/sitemap.xml')).text();
   const locs = [...sitemap.matchAll(/<loc>https?:\/\/[^/]+([^<]+)<\/loc>/g)].map((match) => match[1]);
   expect(locs.filter((loc) => all.includes(loc!)).sort()).toEqual(all);

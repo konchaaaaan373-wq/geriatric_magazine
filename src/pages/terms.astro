@@ -1,0 +1,40 @@
+---
+import Base from '../layouts/Base.astro';
+import policyJson from '../../data/site/data-policy.json';
+import { dataExportEnabled, type DataPolicy } from '../lib/data-export';
+import { isPreview } from '../lib/data';
+const policy = policyJson as unknown as DataPolicy;
+const showData = dataExportEnabled(isPreview, policy);
+---
+<Base title="利用規約・引用と転載" section="about" description="老年医学マガジンの利用上の注意、引用と転載、公開データの利用条件。">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>利用規約・引用と転載</h1>
+      <p class="page-head__lead">情報を利用する前に、内容の確認範囲と利用条件をご確認ください。</p>
+      <p>2026年12月22日制定</p>
+    </header>
+    <div class="prose">
+      <section>
+        <h2>医学情報の利用</h2>
+        <p>本サイトは医療・介護職の学習と実務の参照を目的とし、個別の診療判断を代替するものではありません。各ページの出典・版・医学監修の状態を確認し、判断に際しては原典や最新の基準を参照してください。治療の開始・変更・中止は担当の医療者に相談してください。</p>
+        <p>計算・評価ツールの結果は確認の補助です。対象集団・適用条件・除外条件と照らし合わせて利用してください。</p>
+      </section>
+      <section>
+        <h2>記事・図表の引用と転載</h2>
+        <p>記事を引用する場合は、ページ名、老年医学マガジン、URL、参照日を明記し、該当する原典も確認してください。原著の本文や図表など、第三者が権利を有する資料はその権利条件に従ってください。</p>
+        <p>公開データに明示された利用許諾は、サイト全体の記事・図表の転載許諾ではありません。院内研修などで再利用する場合にも、引用の要件、著作権等、資料ごとの利用条件を確認してください。</p>
+      </section>
+      <section>
+        <h2>公開データ</h2>
+        {showData && policy.license ? <>
+          <p><a href="/data/index.json">公開データの目録</a>に利用条件が明記されたデータセットは、<a href={policy.license.url} rel="license noopener">{policy.license.name}</a>で利用できます。表示名義は「{policy.attribution}」とし、データの版・取得日・出典を記録してください。原著の権利はそれぞれの権利者にあります。</p>
+          <p>詳しくは<a href="/about/#data">公開データの説明</a>をご覧ください。</p>
+        </> : <p>公開データの利用条件が確定した時点で、ここに記載します。</p>}
+      </section>
+      <section>
+        <h2>情報の訂正と更新</h2>
+        <p>誤りや根拠資料の訂正・撤回が判明した場合は、<a href="/about/#corrections">訂正と撤回の方針</a>に従って対応します。</p>
+      </section>
+    </div>
+  </div>
+</Base>

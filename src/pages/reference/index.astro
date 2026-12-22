@@ -9,7 +9,7 @@ import Status from '../../components/Status.astro';
 import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import { isPreview } from '../../lib/data';
 import { activeClusters, clusterPages, plannedClusters, resolvedPages } from '../../lib/reference';
-import { editorialForPath, editorialPages } from '../../lib/editorial';
+import { editorialForPath, editorialPages, editorialFallbacks, professionalEditorialPages } from '../../lib/editorial';
 import { EDITORIAL_LABEL } from '../../../pipeline/editorial-publication';
 import { breadcrumbJsonLd } from '../../lib/seo';
 import { findPage, pageTypeLabel } from '../../../pipeline/reference/catalog';
@@ -18,6 +18,10 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: '基本概念・基�
 const active = activeClusters().map((c) => ({
   cluster: c, pages: clusterPages(c).map((p) => ({ ...p, editorial: editorialForPath(p.path) })),
 }));
+// 公開済みの編集初版は、領域目録にまだ載っていなくてもリファレンスの入口から引けるようにする。
+const activePaths = new Set(active.flatMap(({ pages }) => pages.map((p) => p.path)));
+const otherReferencePages = editorialPages.filter((p) => p.article.reference_id !== null && !activePaths.has(p.path));
+const firstEditionPaths = new Set(editorialFallbacks().map((p) => p.path));
 const published = resolvedPages().filter((p) => p.asset.human_approved).length;
 // 目録にない概念ページ（登録漏れ）。試作版でだけ一覧に出して気づけるようにする
 const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset.slug)) : [];
@@ -32,8 +36,8 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
         定義、基準（診断基準・分類など）、評価方法を、一つの問いごとに一ページで扱います。基準は版ごとにページを分け、新しい版と旧版を行き来できるようにします。
         旧版は、過去の研究を読むときのために残します。値は原典の該当箇所とあわせて示し、図はページの表と同じデータから作ります。
       </p>
-      {editorialPages.length > 0
-        ? <p><a class="arrow-link" href="/articles/">解説一覧（{editorialPages.length}本）</a></p>
+      {professionalEditorialPages.length > 0
+        ? <p><a class="arrow-link" href="/articles/">解説一覧（{professionalEditorialPages.length}本）</a></p>
         : published === 0 && <p class="ref-index__state">医学的な内容は、監修者が項目ごとに原典と照合し、原典の利用条件を確認してから公開します。現在は公開に向けて監修中です。</p>}
     </header>
 
@@ -70,6 +74,17 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
       </section>
     ))}
 
+    {otherReferencePages.length > 0 && (
+      <section class="ref-planned" aria-labelledby="h-other-reference">
+        <h2 id="h-other-reference">そのほかの公開済み基準・概念</h2>
+        <ul class="plain-list title-list ref-other__pages">
+          {otherReferencePages.map((p) => (
+            <li><a href={p.path}>{p.article.title}</a><span class="ref-cluster__meta">{firstEditionPaths.has(p.path) ? EDITORIAL_LABEL : '医学監修済み'}</span></li>
+          ))}
+        </ul>
+      </section>
+    )}
+
     {/* 目次のない領域は、名前と状態だけを示す（制作の予定・構成の説明は書かない。site-definition.md §5）。トップの「基本概念・基準を引く」から #id で来る */}
     <section class="ref-planned" aria-labelledby="h-planned">
       <h2 id="h-planned">目次がまだない領域</h2>
@@ -90,6 +105,9 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
   </div>
 </Base>
 <style>
+  .ref-other__pages li { padding: var(--space-2) 0; overflow-wrap: anywhere; }
+  .ref-other__pages a { display: inline-flex; align-items: center; min-height: 44px; }
+  .ref-other__pages .ref-cluster__meta { display: block; }
   .ref-index__state { margin: var(--space-3) 0 0; color: var(--ink-2); font-size: var(--fs-sm); max-width: 46rem; }
   .ref-jump { margin-top: var(--space-5); }
   /* トップの「基本概念・基準を引く」と同じ格子（.index-grid）と挿絵リンク。移動のための目次なので名前だけを 14px で並べ、狭い画面でも2列にして縦に長くしない。

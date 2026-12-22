@@ -1,0 +1,36 @@
+---
+import Base from '../layouts/Base.astro';
+import { correctionsAccepting, loadOrganization } from '../lib/organization';
+const org = loadOrganization();
+const accepting = correctionsAccepting(org);
+---
+<Base title="プライバシーポリシー" section="about" description="老年医学マガジンの閲覧・訂正受付に関する情報の取り扱い。">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>プライバシーポリシー</h1>
+      <p class="page-head__lead">老年医学マガジン編集部による、当サイトでの情報の取り扱いについて案内します。</p>
+      <p>2026年12月22日制定</p>
+    </header>
+    <div class="prose">
+      <section>
+        <h2>閲覧時の情報</h2>
+        <p>当サイトは Netlify を利用して配信しています。ページの配信やセキュリティ確保のため、配信サービスが IP アドレス、アクセスしたページ、ブラウザなどの通信に伴う情報を取り扱う場合があります。サービスでの取り扱いについては<a href="https://www.netlify.com/privacy/" rel="noopener">Netlify のプライバシー情報</a>もご確認ください。</p>
+      </section>
+      <section>
+        <h2>誤りのご指摘</h2>
+        {accepting
+          ? <p>受付フォームに入力された内容と任意の返信先メールアドレスは Netlify のフォーム機能に保存され、編集部が内容の確認・訂正と返信のために利用します。</p>
+          : <p>訂正受付フォームは現在準備中であり、当サイトのフォームから情報を送信することはできません。受付開始時には、フォームに記入された情報の取り扱いを案内します。</p>}
+        <p>個別の診療相談は受け付けません。患者の氏名、診療記録など、個人を特定できる医療情報は記入しないでください。</p>
+      </section>
+      <section>
+        <h2>外部サイト</h2>
+        <p>当サイトには論文、ガイドライン、外部サービスへのリンクがあります。リンク先での情報の取り扱いは、各サイトの方針に従います。</p>
+      </section>
+      <section>
+        <h2>運営者・更新</h2>
+        <p>運営：{org.operator.name}。<a href="/about/#operator">運営者・監修体制</a>をご覧ください。受付窓口や利用する機能の変更に合わせ、このページを更新します。</p>
+      </section>
+    </div>
+  </div>
+</Base>

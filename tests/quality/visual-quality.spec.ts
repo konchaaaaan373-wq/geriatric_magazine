@@ -6,7 +6,7 @@ import { ruleFromThresholds } from '../../pipeline/tools/threshold';
 
 const specimen = process.env['QUALITY_BUILD'] === 'specimen';
 const editorial = specimen ? [] : loadEditorialPublication().pages;
-const pages = ['/', '/search/', '/reference/', '/perspectives/', '/evidence/', '/learn/', '/topics/', '/topics/cga/', ...(specimen ? [
+const pages = ['/', '/search/', '/reference/', '/perspectives/', '/evidence/', '/learn/', '/topics/', '/topics/cga/', '/privacy/', '/terms/', ...(specimen ? [
   '/search/?q=%E8%A1%A8%E7%A4%BA',
   '/evidence/SPECIMEN-001/', '/learn/layout-reading/',
   '/reference/specimen/', '/reference/specimen/criteria-2/', '/reference/specimen/criteria-1/', '/reference/specimen/comparison/', '/perspectives/specimen-review/',
@@ -511,9 +511,7 @@ test('home: audience entries move to their sections, concepts carry criteria nam
     expect(await a.evaluate((e) => { const cs = getComputedStyle(e); return [cs.backgroundColor, cs.borderLeftWidth, cs.borderBottomWidth]; })).toEqual(['rgba(0, 0, 0, 0)', '0px', '0px']);
   }
   // 一般向け：リンクも働かないボタンも置かず、「準備中」とだけ示す。読みもののページと URL は残す
-  const publicLine = page.locator('.audience__public');
-  await expect(publicLine).toHaveText(/^ご本人・ご家族の方へ\s*、?\s*準備中$/);
-  await expect(publicLine.locator('a, button')).toHaveCount(0);
+  await expect(page.locator('.audience__public')).toHaveCount(0);
   expect((await request.get('/learn/')).status()).toBe(200);
   // 辞書：領域名に代表的な基準・評価法の名前を添える。表記は「摂食嚥下」に統一
   const concepts = page.getByRole('navigation', { name: /^基本概念・基準を引く/ });
@@ -542,7 +540,7 @@ test('home: audience entries move to their sections, concepts carry criteria nam
   // 補足・短い名前は読み上げない（「最新研究最新研究」と重ならない）。日本語の名前をなぞる英語（Reference・Evidence）は添えない（2026-12-12）
   const nav = page.getByRole('navigation', { name: '主要' });
   for (const el of await nav.locator('.nav__hint, .nav__short').all()) await expect(el).toHaveAttribute('aria-hidden', 'true');
-  expect(await nav.locator('.nav__hint').allTextContents()).toEqual(['一般向け']);
+  expect(await nav.locator('.nav__hint').allTextContents()).toEqual(specimen ? ['一般向け'] : []);
   await expect(nav.getByRole('link', { name: '最新研究', exact: true })).toHaveCount(1);
   expect(await nav.getByRole('link', { name: '最新研究', exact: true }).evaluate((a) => a.querySelectorAll('.nav__short').length)).toBe(0);
 });
@@ -677,7 +675,7 @@ test('home: criteria shortcuts, articles and the empty research state stay short
     const themes = items.map((h) => published.get(h)!.article);
     expect(themes.every((a) => a && a.reference_id === null), 'reference pages are reached from the concepts').toBe(true);
     expect(new Set(themes.map((a) => a.theme)).size, '領域が重ならない').toBe(5);
-    await expect(reads.getByRole('link', { name: /^解説一覧・/ })).toHaveAttribute('href', '/articles/');
+    await expect(reads.getByRole('link', { name: `解説一覧・${editorial.filter((p) => p.article.reference_id === null).length.toLocaleString('ja-JP')}本` })).toHaveAttribute('href', '/articles/');
     const order = await page.evaluate(() => ['#tools', '#latest', '#articles', '.home-policy'].map((sel) => document.querySelector(sel)!.getBoundingClientRect().top));
     expect([...order].sort((a, b) => a - b), `${width}px：ツール → 研究 → 解説 → 編集方針`).toEqual(order);
     // 最新研究（公開0件）：研究ページの構成の一覧は置かず、研究の選び方（方法論）と RSS へのリンクだけ。帯は短く保つ
@@ -811,6 +809,25 @@ test.describe('tool without JavaScript', () => {
   });
 });
 
+
+test('editorial categories and governance links stay consistent', async ({ page }) => {
+  test.skip(specimen);
+  const count = editorial.filter((p) => p.article.reference_id === null).length;
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: '主要' });
+  await expect(nav.locator('a[href="/learn/"]')).toHaveCount(0);
+  await expect(nav.locator('a[href="/articles/"]')).toHaveCount(count > 0 ? 1 : 0);
+  const footer = page.getByRole('contentinfo');
+  for (const href of ['/privacy/', '/terms/', '/about/#coi']) await expect(footer.locator(`a[href="${href}"]`)).toHaveCount(1);
+  await page.goto('/articles/');
+  await expect(page.locator('.editorial-index__group li')).toHaveCount(count);
+  await expect(page.locator('.editorial-index__group a[href^="/reference/"]')).toHaveCount(0);
+  await page.goto('/reference/');
+  if (count > 0) await expect(page.getByRole('link', { name: `解説一覧（${count}本）` })).toHaveAttribute('href', '/articles/');
+  await page.goto('/about/#coi');
+  await expect(page.locator('#coi')).toBeVisible();
+});
+
 // 計算ツール（ADR-0020 の threshold-compare/1）：AWGS 2025。公開の指示があるとき（または確認用のビルド）だけページがある。
 // 入力の値は、読み込んだ基準値の表から作る（基準値を書き写さない）。身長 200 cm（身長の二乗 4）にして補正した値を決めやすくする。
 function awgsRule() {
@@ -911,3 +928,4 @@ test.describe('AWGS tool without JavaScript', () => {
     await expect(page.locator('#sources a[href^="https://"]').first()).toBeVisible();
   });
 });
+
