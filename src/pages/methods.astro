@@ -2,7 +2,9 @@
 import Base from '../layouts/Base.astro';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { snapshot } from '../lib/data';
+import { snapshot, isPreview, evidenceList } from '../lib/data';
+import { evidencePublished } from '../lib/sitemap';
+import { editorialPages } from '../lib/editorial';
 
 // 情報源の一覧は公開可能な台帳（名称・種類・地域）のみ。権利確認の詳細は内部画面に限る。
 const ledger = JSON.parse(readFileSync(resolve(process.cwd(), 'data/seed/sources.json'), 'utf8')) as { sources: { source_id: string; name: string; source_type: string; country_region: string | null }[] };
@@ -13,6 +15,7 @@ const TYPE_LABEL: Record<string, string> = {
 };
 const byType = Object.entries(ledger.sources.reduce<Record<string, number>>((m, s) => { m[s.source_type] = (m[s.source_type] ?? 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]);
 const meta = snapshot().meta;
+const publicResearchCount = evidenceList().filter(evidencePublished).length;
 ---
 <Base title="方法論" section="about" description="研究の収集、整理、AIの使い方、人による確認、訂正と撤回の扱い。">
   <div class="wrap">
@@ -21,6 +24,13 @@ const meta = snapshot().meta;
       <p class="page-head__lead">研究をどこから集め、どう整理し、誰が確認して公開しているかを説明します。</p>
     </header>
     <div class="prose methods">
+      <section id="operation-status">
+        <h2>現在の公開状況</h2>
+        {isPreview ? <p>この確認用の版の内容・件数は本番の公開状況を示すものではありません。</p> : <>
+          {editorialPages.length > 0 && <p>基本概念・基準および医療・介護職向け解説は公開中です。編集初版は出典と確認範囲を明示し、医学監修済みの版とは区別します。</p>}
+          <p>公開中の研究：{publicResearchCount}件。{publicResearchCount === 0 ? '定期的な自動収集は未開始で、研究レビューの初回公開に向け準備しています。以下の研究の流れとページ構成は、その公開工程の設計です。' : '掲載している研究に、公開時の確認範囲を表示します。'}</p>
+        </>}
+      </section>
       <section>
         <h2>1. 研究の流れ</h2>
         <ol class="flow">
@@ -63,12 +73,13 @@ const meta = snapshot().meta;
         <h2>3. 研究デザインの表示</h2>
         <p>研究デザインは、原文を確認した担当者が判断したものを表示します。原文照合の前は、PubMed の出版種別（Publication Type）から機械的に推定した暫定ラベルであることを明記します。</p>
       </section>
-      <section>
+      <section id="ai">
         <h2>4. AIの使い方</h2>
         <ul>
           <li>AIは、題名の翻訳、項目の抽出、要約と記事の執筆補助に使います。作業台ではAIが作った下書きにその旨を表示します。</li>
           <li>AIは承認者になれません。承認は人だけが行い、AIを承認者として登録できない仕組みにしています。</li>
           <li>AIに渡す資料は、情報源の利用条件がAI処理を認めている範囲に限ります。</li>
+          <li>公開する編集初版のデータには、現時点で記事単位のAI関与の有無・範囲を示す項目がありません。医学監修の状態とは区別し、今後は使用した工程と確認できた範囲を記事単位で開示できるよう整備します。</li>
         </ul>
       </section>
       <section>
