@@ -19,7 +19,7 @@ function htmlFiles(dir: string): string[] {
 export function verifyPreviewBuild(dist: string): string[] {
   const problems: string[] = [];
   const robots = existsSync(join(dist, 'robots.txt')) ? readFileSync(join(dist, 'robots.txt'), 'utf8') : '';
-  if (!/Disallow: \/\s*$/m.test(robots)) problems.push('robots.txt must disallow all');
+  if (!/Disallow: \/\s*$/m.test(robots) || /^Allow:\s*\/\S*/m.test(robots)) problems.push('robots.txt must disallow all');
   const sitemap = existsSync(join(dist, 'sitemap.xml')) ? readFileSync(join(dist, 'sitemap.xml'), 'utf8') : '';
   if (/<url>/.test(sitemap)) problems.push('preview sitemap must list no pages');
   const pages = existsSync(dist) ? htmlFiles(dist) : [];

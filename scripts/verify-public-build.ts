@@ -254,8 +254,11 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     }
   }
   const robots = existsSync(join(dist, 'robots.txt')) ? readFileSync(join(dist, 'robots.txt'), 'utf8') : '';
-  if (!allowIndexing && !/Disallow: \/\s*$/m.test(robots)) add('robots.txt', 'robots-open', 'robots.txt must disallow all before launch approval');
+  if (!allowIndexing && (!/Disallow: \/\s*$/m.test(robots) || /^Allow:\s*\/\S*/m.test(robots))) add('robots.txt', 'robots-open', 'robots.txt must disallow all before launch approval');
   if (allowIndexing && (/^Disallow: \/\s*$/m.test(robots) || !/^Allow: \/\s*$/m.test(robots))) add('robots.txt', 'robots-closed', 'robots.txt must allow crawling after launch approval');
+  if (allowIndexing && !/^User-agent: Google-Extended\r?\nAllow: \/\r?\nDisallow: \/internal\/\r?$/m.test(robots)) {
+    add('robots.txt', 'robots-google-extended', 'Google-Extended must explicitly allow public paths and disallow /internal/');
+  }
   const sitemap = existsSync(join(dist, 'sitemap.xml')) ? readFileSync(join(dist, 'sitemap.xml'), 'utf8') : '';
   const mappedEditorial = new Set<string>();
   for (const m of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)) {
