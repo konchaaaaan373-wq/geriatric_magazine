@@ -14,6 +14,8 @@ export const editorialPages: EditorialPage[] = (publication?.pages ?? []).map((p
   const revision = revisions.get(p.article.slug);
   return revision ? { ...p, revision } : p;
 });
+/** 基準・概念ページとは別に、医療・介護職向けの解説だけを集計する。 */
+export const professionalEditorialPages = editorialPages.filter(({ article }) => article.reference_id === null);
 const bySlug = new Map(editorialPages.map((p) => [p.article.slug, p]));
 const byPath = new Map(editorialPages.map((p) => [p.path, p]));
 
