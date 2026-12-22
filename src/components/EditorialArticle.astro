@@ -40,7 +40,8 @@ const quickCriteria = article.kind === '総論' ? related.find((p) => p.article.
 // この基準の計算ツール（公開の指示があるときだけ。ADR-0020）
 const tool = toolForReference(path);
 const crumbs = [
-  { label: 'ホーム', href: '/' }, { label: '解説一覧', href: '/articles/' },
+  { label: 'ホーム', href: '/' },
+  article.reference_id ? { label: '基本概念・基準', href: '/reference/' } : { label: '解説一覧', href: '/articles/' },
   { label: article.title, href: path },
 ];
 ---
@@ -55,6 +56,7 @@ const crumbs = [
         {revision?.revisedOn && <> · <span class="editorial-article__nowrap"><time datetime={revision.revisedOn}>{revision.revisedOn}</time> 改訂</span></>}
         {revision && revision.revisedOn === null && <> · <span class="editorial-article__nowrap">{REVISION_PREVIEW_LABEL}</span></>}
       </p>
+      <p class="editorial-article__meta"><a href="/methods/#ai">AI利用の方針・公開記録の範囲</a></p>
     </header>
 
     <div class="editorial-article__body">
