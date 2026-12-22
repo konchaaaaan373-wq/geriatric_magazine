@@ -19,6 +19,9 @@ describe('verifyPreviewBuild', () => {
   it('passes a noindex, banner-marked, robots-closed build', () => {
     expect(verifyPreviewBuild(site(ok))).toEqual([]);
   });
+  it('rejects a Google-Extended allow group even when the wildcard blocks all', () => {
+    expect(verifyPreviewBuild(site({ ...ok, 'robots.txt': 'User-agent: *\nDisallow: /\n\nUser-agent: Google-Extended\nAllow: /\nDisallow: /internal/\n' }))).toContain('robots.txt must disallow all');
+  });
   it('fails when a page lacks noindex or the unreviewed banner, robots is open, or a sitemap ships', () => {
     const p = verifyPreviewBuild(site({ ...ok, 'robots.txt': 'User-agent: *\nAllow: /\n', 'sitemap.xml': '<urlset><url><loc>/x/</loc></url></urlset>', 'a/index.html': '<html></html>' }));
     expect(p.join('\n')).toMatch(/robots.txt must disallow all/);
