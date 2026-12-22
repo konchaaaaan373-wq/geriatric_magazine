@@ -20,6 +20,10 @@ describe('organization profile (operator, editorial, medical review, corrections
     expect(o.corrections.form_url).toBe('/corrections/');
     // 実在の氏名・連絡先は本人の決定まで入れない（2026-12-01）。決まった項目は PR を経て入る
     expect(pendingKeys(o).length).toBeGreaterThan(0);
+    // 2026-12-22 本人確認に基づく現時点の開示。将来変更する際は運営記録と表示を合わせて更新する。
+    expect(o.conflicts_of_interest.policy).toContain('利益相反はありません');
+    expect(o.conflicts_of_interest.funding).toContain('外部からの資金提供はありません');
+    expect(o.conflicts_of_interest.advertising).toContain('広告掲載はありません');
   });
 
   it('shows decided values and links, and refuses non-https URLs', () => {
