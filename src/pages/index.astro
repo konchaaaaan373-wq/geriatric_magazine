@@ -24,7 +24,7 @@ import { CONCEPT_SHORTCUTS } from '../../pipeline/reference/catalog';
 import { buildTopicIndex, criteriaShortcuts, lastPublished, latestEvidence, phraseParts, pickFeaturedReference, pickHomeArticles } from '../lib/home';
 import { figureFor } from '../lib/editorial-figures';
 import { referenceEntries, searchCounts } from '../lib/site-data';
-import { editorialForPath, editorialPages } from '../lib/editorial';
+import { editorialForPath, professionalEditorialPages } from '../lib/editorial';
 import { isSearchable, KIND_LABEL } from '../lib/site-search';
 import { TOOL_CATALOG, calculatorEntry, calculatorsPending, homeTools, toolPreview } from '../lib/tools';
 import { toolPages } from '../lib/tool-pages';
@@ -91,8 +91,8 @@ const latestIssue = latestPublishedIssue(publishedIssues());
 const pagePublished = (path: string) => Boolean(editorialForPath(path)) || entries.some((e) => e.asset && e.path === path);
 const shortcuts = criteriaShortcuts(pagePublished);
 // 解説：基本概念・基準のページを除いた解説から、領域が重ならないように5本。先頭は特集の位置に置き、図表があればその題を添える
-const homeArticles = pickHomeArticles(editorialPages, 5);
-const articleCount = editorialPages.length;
+const homeArticles = pickHomeArticles(professionalEditorialPages, 5);
+const articleCount = professionalEditorialPages.length;
 const [leadArticle, ...moreArticles] = homeArticles;
 const leadFigure = leadArticle ? figureFor(leadArticle.article)?.title ?? null : null;
 // 検索できるものを種類ごとに示す（0件の種類は書かない）
@@ -125,7 +125,7 @@ const plannedPerspectives = isPreview ? PERSPECTIVE_PLANS.filter((x) => !perspec
         )}
         {/* 読者別の入口（2026-12-12 本人の要望で再設計）。主な読者は医療・介護職：二つの行き先（このページの節）を札や枠に入れず、柱の色の線と矢印で並べる。
             2026-12-17：行き先にツールの節を加え（引く・使う・読む）、横断検索を説明の直後に上げた（狭い画面でも最初の画面で検索できる）。
-            ヘッダーと同じ行き先（/reference/・/evidence/）は重ねない。一般向けは独立したサイトを検討中のため、リンクを置かず「準備中」とだけ示す（読みもののページ・URL は残す） */}
+            ヘッダーと同じ行き先（/reference/・/evidence/）は重ねない。一般向けの準備中表示は外す（読みもののページ・URL は残す。2026-12-22） */}
         <div class="audience">
           <nav aria-labelledby="audience-pro">
             <p class="kicker kicker--pro audience__who" id="audience-pro">医療・介護職の方へ</p>
@@ -135,7 +135,7 @@ const plannedPerspectives = isPreview ? PERSPECTIVE_PLANS.filter((x) => !perspec
               <li><a class="audience__route audience__route--evidence" href="#latest">最新研究を読む</a></li>
             </ul>
           </nav>
-          <p class="audience__public">ご本人・ご家族の方へ<span class="visually-hidden">、</span><span class="status audience__soon">準備中</span></p>
+
         </div>
       </div>
       <div class="hero__art"><HeroScene /></div>
@@ -282,7 +282,7 @@ const plannedPerspectives = isPreview ? PERSPECTIVE_PLANS.filter((x) => !perspec
     </section>
   )}
 
-  {/* 一般向けの読みもの：記事があるときだけ（ないあいだは、ヒーローの「ご本人・ご家族の方へ　準備中」の1行だけにし、空の節を重ねない。2026-12-17） */}
+  {/* 一般向けの読みもの：記事があるときだけ（ないあいだは節も準備中表示も出さない。2026-12-22） */}
   {feature && <section class="wrap home-learn" id="learn" aria-labelledby="h-learn">
     <div class="home-learn__head">
       <p class="kicker kicker--public">ご本人・ご家族・介護に関わる方へ</p>
@@ -368,9 +368,6 @@ const plannedPerspectives = isPreview ? PERSPECTIVE_PLANS.filter((x) => !perspec
   .audience__route--reference { --route: var(--sage); }
   .audience__route--evidence { --route: var(--indigo); }
   .audience__route--tools { --route: var(--sage); }
-  /* 一般向けは補助：医療・介護職の入口の直後に、リンクにせず小さな文字と「準備中」の札だけを置く（独立したサイトを検討中。docs/design/site-definition.md） */
-  .audience__public { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
-  .audience__soon { font-size: var(--fs-xs); font-weight: var(--fw-regular); }
   /* 横断検索は説明の直後（2026-12-17）。入口はその下 */
   .hero-search { max-width: 36rem; margin: 0 0 var(--space-5); }
   .hero-search__label { display: block; font-weight: var(--fw-medium); font-size: var(--fs-sm); margin-bottom: var(--space-2); }
@@ -454,7 +451,7 @@ const plannedPerspectives = isPreview ? PERSPECTIVE_PLANS.filter((x) => !perspec
   /* 入口から移る節：見出しが画面の上端に貼りつかないよう少し余白をとる */
   #concepts, #tools, #latest, #articles, #learn { scroll-margin-top: var(--space-4); }
 
-  /* 臨床で使えるツール：見出しは他の節と同じ形。カードは ToolCards.astro。計算ツールの「準備中」はヒーローの一般向けと同じ形（リンクにしない） */
+  /* 臨床で使えるツール：見出しは他の節と同じ形。カードは ToolCards.astro。計算ツールの「準備中」はリンクのない状態表示（リンクにしない） */
   .home-tools { margin-top: var(--space-7); }
   .home-tools__sub { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); letter-spacing: 0.02em; }
   .home-tools :global(.tool-cards) { margin-top: var(--space-3); }
