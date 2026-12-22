@@ -1,6 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
 import policyJson from '../../data/site/data-policy.json';
+import { dataExportEnabled, type DataPolicy } from '../lib/data-export';
+import { isPreview } from '../lib/data';
+const policy = policyJson as unknown as DataPolicy;
+const showData = dataExportEnabled(isPreview, policy);
 ---
 <Base title="利用規約・引用と転載" section="about" description="老年医学マガジンの利用上の注意、引用と転載、公開データの利用条件。">
   <div class="wrap">
@@ -22,8 +26,10 @@ import policyJson from '../../data/site/data-policy.json';
       </section>
       <section>
         <h2>公開データ</h2>
-        <p><a href="/data/index.json">公開データの目録</a>に利用条件が明記されたデータセットは、<a href={policyJson.license.url} rel="license noopener">{policyJson.license.name}</a>で利用できます。表示名義は「{policyJson.attribution}」とし、データの版・取得日・出典を記録してください。原著の権利はそれぞれの権利者にあります。</p>
-        <p>詳しくは<a href="/about/#data">公開データの説明</a>をご覧ください。</p>
+        {showData && policy.license ? <>
+          <p><a href="/data/index.json">公開データの目録</a>に利用条件が明記されたデータセットは、<a href={policy.license.url} rel="license noopener">{policy.license.name}</a>で利用できます。表示名義は「{policy.attribution}」とし、データの版・取得日・出典を記録してください。原著の権利はそれぞれの権利者にあります。</p>
+          <p>詳しくは<a href="/about/#data">公開データの説明</a>をご覧ください。</p>
+        </> : <p>公開データの利用条件が確定した時点で、ここに記載します。</p>}
       </section>
       <section>
         <h2>情報の訂正と更新</h2>
