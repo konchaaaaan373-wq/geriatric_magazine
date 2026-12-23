@@ -196,7 +196,7 @@ export function comparisonFigure(input: ComparisonInput): FigureTable {
       const text = (k: ReferenceCriterion) => entryText(k, varied);
       const texts = r.byCol.map((ks) => (ks === null ? null : ks.map(text).sort().join('\n')));
       const cells: TableCell[] = r.byCol.map((ks, ci) => {
-        if (ks === null) return { lines: ['この版は監修中のため表示していません'], state: 'unavailable' as const };
+        if (ks === null) return { lines: ['この版は準備中のため表示していません'], state: 'unavailable' as const };
         const older = texts[ci + 1];
         const cur = texts[ci]!;
         const sameFamily = input.columns[ci + 1]?.set.family === input.columns[ci]!.set.family;
@@ -258,7 +258,7 @@ export function comparisonFigure(input: ComparisonInput): FigureTable {
       '「追加」「変更」「削除」は、同じ系列の一つ前の版からの表記の違いを、新しい版の値に示す。系列が異なる基準の間には付けない。臨床的な意味の違いは本文と原典で確かめる。',
       ...(input.columns.some((c) => c.rows !== null && !c.complete) ? [`${input.columns.filter((c) => c.rows !== null && !c.complete).map((c) => c.set.label).join('・')}の基準ページは、その版の構成要素をすべて掲載しているとは確かめられていない。「未掲載」は、その版にその項目がないという意味ではない。`] : []),
       ...(unmatched ? [`表記が版ごとに異なるため横に並ばない行が${unmatched}行ある。「同じ表記の項目なし」は、その版にその項目がないという意味ではない（各版の基準ページで確かめる）。`] : []),
-      ...(unavailable.length ? [`${unavailable.join('・')}は監修中のため、この表には値を表示していない。`] : []),
+      ...(unavailable.length ? [`${unavailable.join('・')}は準備中のため、この表には値を表示していない。`] : []),
     ],
     sources: sourceKeys.map((key) => ({ key, label: input.sourceLabel(key) })),
     meta,
@@ -266,7 +266,7 @@ export function comparisonFigure(input: ComparisonInput): FigureTable {
 }
 
 export const STATE_LABEL: Record<CellState, string> = {
-  same: '変更なし', changed: '変更', added: '追加', removed: '削除', unavailable: '監修中', none: '',
+  same: '変更なし', changed: '変更', added: '追加', removed: '削除', unavailable: '準備中', none: '',
 };
 
 /** 表の全セルの文字列（HTML と SVG の一致を試験するため） */

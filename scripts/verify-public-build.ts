@@ -283,7 +283,7 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     if (pp && !approvedPerspectives.has(pp[1]!)) add('sitemap.xml', 'sitemap-unapproved', path);
   }
   for (const path of editorialPaths) if (!mappedEditorial.has(path)) add('sitemap.xml', 'editorial-release-sitemap-missing', path);
-  // 更新情報の RSS（2026-12-11）：サイトマップと同じく、人の承認を経たページだけを載せる
+  // 更新情報の RSS（2026-12-11）：サイトマップと同じく、人の承認を経たページと編集初版だけを載せる。編集初版は医学監修前であることを説明に書く
   const feed = existsSync(join(dist, 'feed.xml')) ? readFileSync(join(dist, 'feed.xml'), 'utf8') : '';
   for (const m of feed.matchAll(/<link>([^<]+)<\/link>/g)) {
     const path = m[1]!.replace(/^https?:\/\/[^/]+/, '');
@@ -292,7 +292,11 @@ export function verifyPublicBuild(dist: string, snap: Snapshot, allowIndexing: b
     const ar = path.match(/^\/learn\/([^/]+)\/$/);
     const ip = path.match(/^\/issues\/([^/]+)\/$/);
     const ok = ev ? approvedEvidence.has(ev[1]!) : ar ? approvedSlugs.has(ar[1]!) : ip ? publishedIssueIds.has(ip[1]!) : path.startsWith('/reference/') ? approvedReference.has(path) : false;
-    if (!ok) add('feed.xml', 'feed-unapproved', path);
+    if (!ok && !editorialPaths.has(path)) add('feed.xml', 'feed-unapproved', path);
+  }
+  for (const m of feed.matchAll(/<item>[\s\S]*?<\/item>/g)) {
+    const path = (m[0].match(/<link>([^<]+)<\/link>/)?.[1] ?? '').replace(/^https?:\/\/[^/]+/, '');
+    if (editorialPaths.has(path) && !m[0].includes(EDITORIAL_LABEL)) add('feed.xml', 'editorial-release-feed-status', path);
   }
   return v;
 }

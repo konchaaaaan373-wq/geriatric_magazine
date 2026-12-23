@@ -44,6 +44,12 @@ export const SYNONYM_GROUPS: readonly (readonly string[])[] = [
   ['筋肉量', '骨格筋量', 'muscle mass'],
   ['握力', 'grip strength', 'handgrip'],
   ['歩行速度', 'gait speed', 'walking speed'],
+  // 評価法の略語と正式名（2026-12-23：題が正式名だけのページを略語で引けるようにする）
+  ['CFS', 'Clinical Frailty Scale', '臨床虚弱尺度'],
+  ['Frailty Index', 'FI'],
+  ['TUG', 'Timed Up and Go', 'Timed Up & Go'],
+  ['VF', '嚥下造影検査'],
+  ['VE', '嚥下内視鏡検査'],
   ['転倒', 'falls', 'fall risk'],
   ['骨折', 'fracture'],
   ['骨粗鬆症', 'osteoporosis'],

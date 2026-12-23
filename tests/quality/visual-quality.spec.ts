@@ -84,8 +84,8 @@ test('home concept links say plainly when no text is published yet', async ({ pa
   test.skip(specimen || editorial.length > 0);
   await page.goto('/');
   const concepts = page.getByRole('navigation', { name: /^基本概念・基準を引く/ });
-  await expect(concepts.getByText('本文は監修中です。いまは各領域の目次をご覧いただけます。')).toBeVisible();
-  await expect(concepts.getByText('本文は監修中', { exact: true })).toHaveCount(0);
+  await expect(concepts.getByText('本文は準備中です。いまは各領域の目次をご覧いただけます。')).toBeVisible();
+  await expect(concepts.getByText('本文は準備中', { exact: true })).toHaveCount(0);
 });
 
 // P0（2026-12-03）：スマートフォンでヒーローが高くなりすぎない。題・説明・入口のあとに、次の節の見出しが最初の画面に入る
@@ -374,8 +374,15 @@ test('public screens follow the available articles and avoid empty research filt
   await expect(page.locator('#result-count')).toBeHidden();
   // 準備中の箱ではなく、いまの状態だけを示す（site-definition.md §5）
   await expect(page.getByText('公開中の研究は、まだありません', { exact: true })).toBeVisible();
+  // 編集初版があるテーマは、公開中のページへ直接進める（2026-12-23）。なければ目次への案内だけ
   await page.goto('/topics/cga/');
-  await expect(page.locator('.publication-empty')).toHaveCount(1);
+  if (editorial.length === 0) await expect(page.locator('.publication-empty')).toHaveCount(1);
+  else {
+    await expect(page.locator('.publication-empty')).toHaveCount(0);
+    await expect(page.locator('#reference a[href="/reference/cga/"]')).toBeVisible();
+    await expect(page.locator('#professional a[href="/articles/basic-adl/"]')).toBeVisible();
+    await expect(page.locator('main')).not.toContainText('監修中');
+  }
 });
 
 test('populated filters work by keyboard and URL, zero results can be reset', async ({ page }) => {

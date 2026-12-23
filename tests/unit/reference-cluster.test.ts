@@ -165,7 +165,7 @@ describe('comparison table', () => {
     const r = t.groups[0]!.rows[0]!;
     expect(r.cells[1]!.state).toBe('unavailable');
     expect(r.cells[1]!.lines.join('')).not.toMatch(/\d/);
-    expect(t.notes.join('')).toContain('模式 2は監修中');
+    expect(t.notes.join('')).toContain('模式 2は準備中');
   });
 
   it('keeps the population with each threshold and detects a population change', () => {

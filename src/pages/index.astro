@@ -62,10 +62,10 @@ const shortcutsOf = (c: (typeof active)[number]): ConceptEntry[] => CONCEPT_SHOR
   const p = clusterPages(c).find((x) => x.page.id === s.page);
   if (!p) return [];
   const available = p.asset || editorialForPath(p.path);
-  return [{ id: s.id, glyph: c.id, name: s.name, labels: [], href: available ? p.path : `/reference/#${c.id}`, state: anyConceptPublished && !available ? '本文は監修中' : null }];
+  return [{ id: s.id, glyph: c.id, name: s.name, labels: [], href: available ? p.path : `/reference/#${c.id}`, state: anyConceptPublished && !available ? '本文は準備中' : null }];
 });
 const concepts: ConceptEntry[] = active.flatMap((c) => [
-  { id: c.id, glyph: c.id, name: c.name, labels: c.index_labels ?? [], href: publishedIn(c) > 0 ? `/reference/${c.id}/` : `/reference/#${c.id}`, state: anyConceptPublished && publishedIn(c) === 0 ? '本文は監修中' : null },
+  { id: c.id, glyph: c.id, name: c.name, labels: c.index_labels ?? [], href: publishedIn(c) > 0 ? `/reference/${c.id}/` : `/reference/#${c.id}`, state: anyConceptPublished && publishedIn(c) === 0 ? '本文は準備中' : null },
   ...shortcutsOf(c),
 ]);
 // 目次のまだない領域は、引ける領域の札と分けて名前だけを控えめに並べる（リンクにしない：たどった先に読めるものがないため。
@@ -151,7 +151,7 @@ const plannedPerspectives = isPreview ? PERSPECTIVE_PLANS.filter((x) => !perspec
         <h2 id="h-concepts">基本概念・基準を引く</h2>
         <p class="home-concepts__sub">定義・診断基準・評価法のリファレンス</p>
       </div>
-      {!anyConceptPublished && <p class="home-concepts__note">本文は監修中です。いまは各領域の目次をご覧いただけます。</p>}
+      {!anyConceptPublished && <p class="home-concepts__note">本文は準備中です。いまは各領域の目次をご覧いただけます。</p>}
       {/* 主な基準・評価法（2026-12-17）：よく使う基準・評価法のページへ、領域のページを経ずに移る。領域の札の中にリンクを詰めず、見出しの直下に小さな挿絵リンクで1列に並べる */}
       {shortcuts.length > 0 && (
         <div class="home-concepts__shortcuts">

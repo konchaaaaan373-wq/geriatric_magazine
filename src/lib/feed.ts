@@ -1,11 +1,13 @@
 /**
- * 更新情報の RSS（/feed.xml、2026-12-11）。サイトマップと同じく、public チャンネルの人の承認を経たページだけを載せる。
+ * 更新情報の RSS（/feed.xml、2026-12-11）。サイトマップと同じく、public チャンネルの人の承認を経たページと、
+ * 運営者が公開を承認した編集初版（ADR-0019。説明に「医学監修前」を明示）だけを載せる。
  * 新しい版の公開（改訂）も追えるよう、guid に版の番号を含める（同じ URL でも改訂ごとに新しい項目になる）。
  * 画面（Astro）から切り離した純粋な関数にして、試験で入力を与えて確かめられるようにする。
  */
 import type { AssetView, EvidenceView } from '../../pipeline/snapshot-types';
 import { isPublished, type Issue } from '../../pipeline/issues';
 import { evidencePublished } from './sitemap';
+import { EDITORIAL_LABEL } from '../../pipeline/editorial-publication';
 
 export interface FeedItem { title: string; path: string; guid: string; date: string | null; category: string; description: string }
 export interface FeedInput {
@@ -14,10 +16,12 @@ export interface FeedInput {
   evidence: EvidenceView[];
   articles: AssetView[];
   issues: Issue[];
+  /** 編集初版（監修済みの版がある URL は呼出側で外す）。日付は公開を承認した日。revisedOn は承認済みの改訂の日 */
+  editorial?: { path: string; title: string; isReference: boolean; label: string; approvedOn: string; revisedOn: string | null }[];
 }
 
 /** 載せる件数の上限（新しい順） */
-export const FEED_LIMIT = 50;
+export const FEED_LIMIT = 150;
 const publishedAt = (a: AssetView) => a.revisions?.at(-1)?.published_at ?? a.updated_at;
 
 export function feedItems(i: FeedInput, limit = FEED_LIMIT): FeedItem[] {
@@ -45,6 +49,10 @@ export function feedItems(i: FeedInput, limit = FEED_LIMIT): FeedItem[] {
     ...i.issues.filter(isPublished).map((x) => ({
       title: x.title, path: `/issues/${x.issue_id}/`, guid: `/issues/${x.issue_id}/`, date: x.published_at, category: '月号', description: 'その月に公開・更新したページの目次',
     })),
+    ...(i.editorial ?? []).map((e) => {
+      const date = e.revisedOn ?? e.approvedOn;
+      return { title: e.title, path: e.path, guid: `${e.path}#e${date}`, date, category: e.isReference ? '基本概念・基準' : '解説', description: `${e.label}・${EDITORIAL_LABEL}` };
+    }),
   ];
   // 新しい順。日付のないものは後ろに、同じ日付は URL の順で並びを固定する
   return items.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || a.path.localeCompare(b.path)).slice(0, limit);

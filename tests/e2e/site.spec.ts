@@ -323,7 +323,7 @@ test('topics lead to the Reference catalog, the home counts the domains it lists
     for (const path of frailtyPages) await expect(ref.locator(`a[href="${path}"]`)).toBeVisible();
   } else {
     await expect(ref.getByRole('link', { name: 'フレイルの目次' })).toHaveAttribute('href', '/reference/#frailty');
-    await expect(ref).toContainText('本文は監修中');
+    await expect(ref).toContainText('本文は準備中');
   }
   const contents = page.getByRole('navigation', { name: 'このテーマにあるもの' });
   await expect(contents.getByRole('link', { name: /^基本概念・基準/ })).toHaveAttribute('href', '#reference');

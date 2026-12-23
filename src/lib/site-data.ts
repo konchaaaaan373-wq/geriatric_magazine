@@ -7,7 +7,7 @@ import { clusterPages } from './reference';
 import { buildSiteIndex, type RefPageEntry } from './home';
 import { countSiteItems, isSearchable } from './site-search';
 import { editorialFallbacks } from './editorial';
-import { EDITORIAL_LABEL } from '../../pipeline/editorial-publication';
+import { editorialSiteItem } from './editorial-text';
 
 /** 目録のすべてのページ（表示できる版があれば asset 付き） */
 export const referenceEntries = (): RefPageEntry[] =>
@@ -22,11 +22,5 @@ export const siteSearchable = (): boolean => isSearchable(searchCounts());
 
 export const siteIndex = () => [
   ...buildSiteIndex({ reference: referenceEntries(), articles: articleList(), topics: topicList(), clusters: REFERENCE_CLUSTERS, preview: isPreview }),
-  ...editorialFallbacks().map(({ article, path }) => ({
-    k: article.reference_id ? 'reference' as const : 'professional' as const,
-    h: path,
-    t: article.title,
-    m: `${article.theme_ja} · ${EDITORIAL_LABEL}`,
-    x: `${article.theme_ja} ${article.kind}`,
-  })),
+  ...editorialFallbacks().map(editorialSiteItem),
 ];
