@@ -45,10 +45,10 @@ describe('organization profile (operator, editorial, medical review, corrections
   // 2026-12-08 再評価 REV-02：受付フォームの画面は、実際の受付状態（Netlify のフォーム検出と保存の確認）と一致させる
   it('the corrections form shows as accepting only when form_status says so; anything else stays "preparing"', () => {
     const base = loadOrganization();
-    // 現在は Netlify のフォーム検出が未設定のため準備中
-    expect(correctionsAccepting(base)).toBe(false);
+    const preparing: OrganizationProfile = { ...base, corrections: { ...base.corrections, form_status: 'preparing' } };
+    expect(correctionsAccepting(preparing)).toBe(false);
     const row = (o: OrganizationProfile) => Object.fromEntries(profileRows(o).map((r) => [r.key, r]))['corrections'];
-    expect(row(base)).toMatchObject({ value: '受付フォーム（準備中）', href: '/corrections/' });
+    expect(row(preparing)).toMatchObject({ value: '受付フォーム（準備中）', href: '/corrections/' });
     const accepting: OrganizationProfile = { ...base, corrections: { ...base.corrections, form_status: 'accepting' } };
     expect(correctionsAccepting(accepting)).toBe(true);
     expect(row(accepting)).toMatchObject({ value: '受付フォーム', href: '/corrections/' });

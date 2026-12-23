@@ -132,6 +132,16 @@ describe('verifyPublicBuild', () => {
     expect(run([item('professional', published.path, { st: { label: '下書き' } })])).toEqual(['search-index-state']);
     expect(run([item('professional', published.path), item('professional', published.path)])).toEqual(['editorial-release-index-duplicate']);
   });
+  it('accepts first editions in the RSS feed only with their review state', async () => {
+    const { EDITORIAL_LABEL, loadEditorialPublication } = await import('../../pipeline/editorial-publication.ts');
+    const published = loadEditorialPublication().pages.find((p) => p.path.startsWith('/articles/'))!;
+    const run = (path: string, description: string) => verifyPublicBuild(
+      dist({ 'feed.xml': `<rss><channel><item><link>https://x${path}</link><description>${description}</description></item></channel></rss>` }), snap, false, undefined, undefined, [published],
+    ).filter((v) => v.file === 'feed.xml').map((v) => v.rule);
+    expect(run(published.path, EDITORIAL_LABEL)).toEqual([]);
+    expect(run(published.path, '解説')).toEqual(['editorial-release-feed-status']);
+    expect(run('/articles/not-approved/', EDITORIAL_LABEL)).toEqual(['feed-unapproved']);
+  });
   it('accepts only an approved snapshot article with the matching audience and exact URL', () => {
     const article = (slug: string, audience: 'public' | 'professional', human_approved = true): Snapshot['articles'][number] => ({
       asset_id: slug, asset_kind: 'article', slug, audience, topic_id: null, title: '模式', dek: null, sections: [], extra: {},

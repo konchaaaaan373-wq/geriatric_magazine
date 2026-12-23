@@ -22,6 +22,8 @@
   無料枠は月100件。送信内容は Netlify に保存される旨と、患者さんを特定できる情報を書かないことをフォームに明記している。
 - 2026-12-08 の再評価（REV-02）：配信中の Netlify は Forms の検出が未設定で、登録フォームは0件だった。画面と受付の実状態を一致させるため `corrections.form_status` を設け、現在は `preparing`。
 
+- 2026-12-23：本人が Netlify のフォーム検出を有効にした（管理画面の表示で確認）。`corrections.form_status` を `accepting` にする。通知先は未設定。合成の1件の保存はまだ確かめていない。マージの前に PR の確認用配信で確かめる。
+
 ## 誤りのご指摘の受付を始める手順
 1. Netlify の Site configuration → Forms で「Enable form detection」を有効にする（本人の操作。料金・無料枠はその時点の Netlify の表示で確かめる）。
 2. `data/site/organization.json` の `corrections.form_status` を `accepting` にして PR を出し、マージして配信する（検出の有効化の後の配信で、フォームが登録される）。

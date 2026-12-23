@@ -6,12 +6,13 @@
 import type { AssetView } from '../../pipeline/snapshot-types';
 import type { ConceptContent } from '../../pipeline/concept/content';
 import {
-  REFERENCE_CLUSTERS, findPage, pagePath, pageForSet, criteriaSet,
+  REFERENCE_CLUSTERS, clusterForTopic, findPage, pagePath, pageForSet, criteriaSet,
   type CatalogPage, type CriteriaSet, type PageRef, type ReferenceCluster,
 } from '../../pipeline/reference/catalog';
 import type { ReferenceCriterion } from '../../pipeline/reference/types';
 import { editionTimeline, type EditionTimeline } from '../../pipeline/reference/timeline';
 import { conceptList, conceptSources, perspectiveList } from './data';
+import { editorialForPath, topicEditorialPages } from './editorial';
 
 export const conceptOf = (a: AssetView) => a.extra['concept'] as ConceptContent;
 
@@ -35,9 +36,20 @@ export function clusterPages(cluster: ReferenceCluster): { page: CatalogPage; pa
   return cluster.pages.map((page) => ({ page, path: pagePath({ cluster, page }), asset: pageAsset(page.id) }));
 }
 
+/** このチャネルで読めるページか（版があるか、公開中の編集初版があるか） */
+export const pageAvailable = (cluster: ReferenceCluster, page: CatalogPage): boolean =>
+  !!pageAsset(page.id) || !!editorialForPath(pagePath({ cluster, page }));
+
 /** 表示できるページが1つでもあるクラスタ */
 export function clusterHasPages(cluster: ReferenceCluster): boolean {
   return cluster.pages.some((p) => pageAsset(p.id));
+}
+
+/** テーマで読める編集初版の数（基本概念・基準のページと、医療・介護職向けの解説） */
+export function topicEditorialCounts(topicId: string): { reference: number; professional: number; total: number } {
+  const reference = clusterForTopic(topicId).flatMap(clusterPages).filter((p) => !p.asset && editorialForPath(p.path)).length;
+  const professional = topicEditorialPages(topicId).length;
+  return { reference, professional, total: reference + professional };
 }
 
 export const activeClusters = () => REFERENCE_CLUSTERS.filter((c) => c.stage === 'active');
@@ -57,7 +69,7 @@ export function criteriaRowsForSet(cluster: ReferenceCluster, setKey: string): {
 export function setLink(cluster: ReferenceCluster, set: CriteriaSet | null): { label: string; href: string | null; year: number } | null {
   if (!set) return null;
   const page = pageForSet(cluster, set.key);
-  const available = page && pageAsset(page.id);
+  const available = page && pageAvailable(cluster, page);
   return { label: set.label, href: page && available ? pagePath({ cluster, page }) : null, year: set.year };
 }
 
@@ -83,7 +95,7 @@ export function perspectiveSubjects(p: AssetView): { label: string; href: string
   return (subject?.reference_pages ?? []).map((id) => {
     const ref = findPage(id);
     // cluster：挿絵リンクの図像（ThemeGlyph）を選ぶ領域ID。URL の形から推し量らない
-    return { label: ref?.page.title ?? id, href: ref && pageAsset(id) ? pagePath(ref) : null, cluster: ref?.cluster.id ?? null };
+    return { label: ref?.page.title ?? id, href: ref && pageAvailable(ref.cluster, ref.page) ? pagePath(ref) : null, cluster: ref?.cluster.id ?? null };
   });
 }
 

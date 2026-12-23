@@ -20,7 +20,7 @@ import { editorialFallbacks, editorialForPath } from '../../lib/editorial';
 import { EDITORIAL_LABEL, type EditorialPage } from '../../../pipeline/editorial-publication';
 import { conceptSources, evidenceList, topicList, isPreview } from '../../lib/data';
 import {
-  activeClusters, clusterHasPages, clusterPages, conceptOf, perspectivesForCluster, resolvedPages, setLink, timelineFor, type ResolvedPage,
+  activeClusters, clusterHasPages, clusterPages, conceptOf, pageAvailable, perspectivesForCluster, resolvedPages, setLink, timelineFor, type ResolvedPage,
 } from '../../lib/reference';
 import { figuresFor } from '../../lib/figures';
 import { jchsFlow } from '../../lib/jchs-flow';
@@ -97,7 +97,7 @@ const ed = cluster && set ? editionNeighbours(cluster, set.key) : null;
 const newer = cluster && ed ? setLink(cluster, ed.newer) : null;
 const older = cluster && ed ? setLink(cluster, ed.older) : null;
 const latest = cluster && ed && !ed.isLatest ? setLink(cluster, ed.latest) : null;
-const comparisons = cluster && set ? comparisonsFor(cluster, set.key).map((p) => ({ title: p.title, path: pagePath({ cluster, page: p }), available: clusterPages(cluster).find((x) => x.page.id === p.id)?.asset })) : [];
+const comparisons = cluster && set ? comparisonsFor(cluster, set.key).map((p) => ({ title: p.title, path: pagePath({ cluster, page: p }), available: pageAvailable(cluster, p) })) : [];
 const compared = cluster && page?.type === 'comparison' ? (page.compares ?? []).map((k) => setLink(cluster, criteriaSet(cluster, k) ?? null)).filter((x) => !!x) : [];
 
 const leadHeading = !page || page.type === 'overview' ? '定義' : page.type === 'criteria' ? 'この基準の要点' : page.type === 'comparison' ? '比較の要点' : '要点';
@@ -143,11 +143,11 @@ const jsonLd = [
         <header class="page-head">
           <p class="kicker kicker--pro">基本概念・基準</p>
           <h1>{hub.name}</h1>
-          <p class="page-head__lead">{hub.scope}。公開中のページから読めます。ほかのページは、監修者が原典と照合してから公開します。</p>
+          <p class="page-head__lead">{hub.scope}。公開中のページから読めます。ほかのページは準備中です。</p>
         </header>
         <ol class="plain-list ref-members title-list">
           {members.map((m) => (
-            <li><span class="ref-members__type">{pageTypeLabel(m.page)}</span>{m.asset || editorialForPath(m.path) ? <a href={m.path}>{m.page.title}</a> : <span>{m.page.title}<span class="sub">監修中</span></span>}{!m.asset && editorialForPath(m.path) && <span class="sub">{EDITORIAL_LABEL}</span>}</li>
+            <li><span class="ref-members__type">{pageTypeLabel(m.page)}</span>{m.asset || editorialForPath(m.path) ? <a href={m.path}>{m.page.title}</a> : <span>{m.page.title}<span class="sub">準備中</span></span>}{!m.asset && editorialForPath(m.path) && <span class="sub">{EDITORIAL_LABEL}</span>}</li>
           ))}
         </ol>
         {timeline && <EditionTimeline timeline={timeline} />}
@@ -171,7 +171,7 @@ const jsonLd = [
         {set && latest && (
           <p class="ref__edition-note text-links" role="note">
             これは旧版（{set.label}）です。現在の最新版は
-            {latest.href ? <a href={latest.href}>{latest.label}</a> : <span>{latest.label}（監修中）</span>}
+            {latest.href ? <a href={latest.href}>{latest.label}</a> : <span>{latest.label}（準備中）</span>}
             です。過去の研究で用いられた基準を確かめるために残しています。
           </p>
         )}
@@ -205,18 +205,18 @@ const jsonLd = [
             <div><dt>版</dt><dd>{ed?.isLatest ? '最新版' : '旧版'}</dd></div>
             {(newer || older) && (
               <div><dt>ほかの版</dt><dd>
-                {newer && <span class="ref__ed">新しい版：{newer.href ? <a class="arrow-link" href={newer.href}>{newer.label}</a> : <>{newer.label}（監修中）</>}</span>}
-                {older && <span class="ref__ed">旧版：{older.href ? <a class="arrow-link" href={older.href}>{older.label}</a> : <>{older.label}（監修中）</>}</span>}
+                {newer && <span class="ref__ed">新しい版：{newer.href ? <a class="arrow-link" href={newer.href}>{newer.label}</a> : <>{newer.label}（準備中）</>}</span>}
+                {older && <span class="ref__ed">旧版：{older.href ? <a class="arrow-link" href={older.href}>{older.label}</a> : <>{older.label}（準備中）</>}</span>}
               </dd></div>
             )}
             {comparisons.length > 0 && (
-              <div><dt>比較</dt><dd>{comparisons.map((p) => <span class="ref__ed">{p.available ? <a class="arrow-link" href={p.path}>{p.title}</a> : <>{p.title}（監修中）</>}</span>)}</dd></div>
+              <div><dt>比較</dt><dd>{comparisons.map((p) => <span class="ref__ed">{p.available ? <a class="arrow-link" href={p.path}>{p.title}</a> : <>{p.title}（準備中）</>}</span>)}</dd></div>
             )}
           </dl>
         )}
 
         {compared.length > 0 && (
-          <p class="ref__compared"><span>比較する基準</span>{compared.map((x) => x.href ? <a class="glyph-link glyph-link--sm" href={x.href}><ThemeGlyph name={cluster?.id ?? ''} /><span>{x.label}</span></a> : <span>{x.label}（監修中）</span>)}</p>
+          <p class="ref__compared"><span>比較する基準</span>{compared.map((x) => x.href ? <a class="glyph-link glyph-link--sm" href={x.href}><ThemeGlyph name={cluster?.id ?? ''} /><span>{x.label}</span></a> : <span>{x.label}（準備中）</span>)}</p>
         )}
 
         {figures.length > 0 && (
@@ -297,7 +297,8 @@ const jsonLd = [
             <li>
               <span class="ref-members__type">{pageTypeLabel(m.page)}</span>
               {m.page.id === c?.slug ? <span aria-current="page" class="ref-members__current">{m.page.title}<span class="sub">このページ</span></span>
-                : m.asset ? <a href={m.path}>{m.page.title}</a> : <span>{m.page.title}<span class="sub">監修中</span></span>}
+                : m.asset || editorialForPath(m.path) ? <a href={m.path}>{m.page.title}</a> : <span>{m.page.title}<span class="sub">準備中</span></span>}
+              {m.page.id !== c?.slug && !m.asset && editorialForPath(m.path) && <span class="sub">{EDITORIAL_LABEL}</span>}
             </li>
           ))}
         </ol>
@@ -359,6 +360,7 @@ const jsonLd = [
   .ref-members li { display: grid; grid-template-columns: 7rem 1fr; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
   .ref-members a, .ref-members span[aria-current] { display: inline-flex; min-height: 44px; align-items: center; }
   .ref-members__type { font-size: var(--fs-xs); color: var(--ink-2); }
+  .ref-members li > .sub { grid-column: 2; margin-top: calc(-1 * var(--space-3)); }
   /* 表示中のページ：リンク（太字・藍）と見分けるため、太字にせず、柱の色の縦線と面と「このページ」で示す */
   .ref-members span.ref-members__current { gap: var(--space-2); padding-left: var(--space-2); background: var(--paper-raised); box-shadow: inset 3px 0 var(--sage); }
   .ref-members__current .sub { font-size: var(--fs-xs); color: var(--ink-2); }

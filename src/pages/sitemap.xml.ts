@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { channel, evidenceList, topicList, articleList, perspectiveList, absoluteUrl } from '../lib/data';
-import { activeClusters, clusterHasPages, resolvedPages } from '../lib/reference';
+import { activeClusters, clusterHasPages, resolvedPages, topicEditorialCounts } from '../lib/reference';
 import { sitemapEntries, sitemapXml } from '../lib/sitemap';
 import { allIssues } from '../lib/issues';
 import { editorialFallbacks } from '../lib/editorial';
@@ -17,7 +17,9 @@ export const GET: APIRoute = () => {
   const occupied = new Set([...approved, ...editorial].map((p) => p.path));
   const hubs = activeClusters().filter((c) => clusterHasPages(c) && !occupied.has(`/reference/${c.id}/`)).map((c) => `/reference/${c.id}/`);
   const entries = channel !== 'public' ? [] : sitemapEntries({
-    reference, hubs, perspectives: perspectiveList(), evidence: evidenceList(), topics: topicList(), articles: articleList(), editorial, issues: allIssues(),
+    reference, hubs, perspectives: perspectiveList(), evidence: evidenceList(), topics: topicList(), articles: articleList(), editorial,
+    editorialTopics: new Set(topicList().map((t) => t.topic_id).filter((id) => topicEditorialCounts(id).total > 0)),
+    issues: allIssues(),
     // 確認用のビルドで出しているだけのツール（公開の指示なし）は載せない
     tools: toolPages().filter((t) => t.approvedOn).map((t) => ({ path: t.path, lastmod: t.approvedOn! })),
   });

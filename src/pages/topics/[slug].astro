@@ -17,6 +17,8 @@ import { latestEvidence } from '../../lib/home';
 import { compareRows } from '../../lib/evidence-compare';
 import { KIND_LABEL } from '../../lib/site-search';
 import { themeScene } from '../../lib/theme-scene';
+import { editorialForPath, topicEditorialPages } from '../../lib/editorial';
+import { EDITORIAL_LABEL } from '../../../pipeline/editorial-publication';
 
 export function getStaticPaths() {
   return topicList().map((t) => ({ params: { slug: t.topic_id }, props: { t } }));
@@ -26,6 +28,8 @@ const { t } = Astro.props;
 const topicNames = Object.fromEntries(topicList().map((x) => [x.topic_id, x.name_ja]));
 const evidence = t.evidence_ids.map(evidenceById).filter((e) => e !== undefined);
 const articles = t.article_ids.map(articleById).filter((a) => a !== undefined);
+// 編集初版の医療・介護職向け解説（公開版だけ）
+const professional = topicEditorialPages(t.topic_id);
 const page = t.page;
 // テーマから Reference へ（このチャネルに版があるページだけ。ADR-0013）
 // 本文がまだ公開されていない領域も、公開の目録（/reference/ の領域）へ戻れるようにする。未承認の本文の URL は出さない（UI-08）
@@ -33,13 +37,18 @@ const clusters = clusterForTopic(t.topic_id);
 const scene = themeScene(t.topic_id);
 const { pages: referenceLinks, catalog: referenceCatalog } = topicReferenceLinks(
   clusters,
-  (c) => clusterPages(c).filter((p) => p.asset).map((p) => ({ path: p.path, title: p.page.title })),
+  (c) => clusterPages(c).flatMap((p) => {
+    const title = p.asset ? p.page.title : editorialForPath(p.path)?.article.title;
+    return title ? [{ path: p.path, title }] : [];
+  }),
 );
+// 版がなく編集初版だけのページには、医学監修前であることを添える
+const firstEdition = new Set(clusters.flatMap((c) => clusterPages(c).filter((p) => !p.asset && editorialForPath(p.path)).map((p) => p.path)));
 const pageType = new Map(clusters.flatMap((c) => clusterPages(c).map((p) => [p.path, pageTypeLabel(p.page)] as const)));
 
 /*
  * テーマ＝基本概念・基準、研究、読みものを束ねる索引（docs/design/site-definition.md §3）。
- * 種類の名前と順は横断検索と同じ（KIND_LABEL）。あるものだけを節にし、ないものは書かない（§5。制作の予定は書かず、「監修中」などの状態だけを示す）。
+ * 種類の名前と順は横断検索と同じ（KIND_LABEL）。あるものだけを節にし、ないものは書かない（§5。制作の予定は書かず、「準備中」などの状態だけを示す）。
  */
 const EVIDENCE_SHOWN = 10;
 const latest = latestEvidence(evidence, EVIDENCE_SHOWN);
@@ -47,13 +56,14 @@ const compare = compareRows(latestEvidence(evidence, evidence.length).items);
 const nf = (n: number) => n.toLocaleString('ja-JP');
 const contents = [
   ...(referenceLinks.length ? [{ id: 'reference', label: KIND_LABEL.reference, count: `${nf(referenceLinks.length)}ページ` }]
-    : referenceCatalog.length ? [{ id: 'reference', label: KIND_LABEL.reference, count: '監修中' }] : []),
+    : referenceCatalog.length ? [{ id: 'reference', label: KIND_LABEL.reference, count: '準備中' }] : []),
   ...(evidence.length ? [{ id: 'evidence', label: KIND_LABEL.evidence, count: `${nf(evidence.length)}件` }] : []),
+  ...(professional.length ? [{ id: 'professional', label: KIND_LABEL.professional, count: `${nf(professional.length)}本` }] : []),
   ...(articles.length ? [{ id: 'learn', label: KIND_LABEL.learn, count: `${nf(articles.length)}本` }] : []),
 ];
 const nothing = !page && contents.length === 0;
-// 読めるページが一つもない（公開0件の公開版など）ときは、目次への導線を一行の状態表示にまとめ、「監修中」を重ねない
-const readable = !!page || referenceLinks.length > 0 || evidence.length > 0 || articles.length > 0;
+// 読めるページが一つもない（公開0件の公開版など）ときは、目次への導線を一行の状態表示にまとめ、「準備中」を重ねない
+const readable = !!page || referenceLinks.length > 0 || evidence.length > 0 || professional.length > 0 || articles.length > 0;
 const tocOnly = !readable && referenceCatalog.length > 0;
 // 領域ごとの目次へ一つずつ結ぶ（複数の領域をもつテーマでも、目次の先頭ではなく該当の領域へ）
 const tocLinks = referenceCatalog.map((x) => ({ href: x.href, label: `${x.name}の目次`, glyph: x.id }));
@@ -62,7 +72,7 @@ const evidenceListHref = `/evidence/?topic=${t.topic_id}${latest.by === 'listed'
 
 const path = `/topics/${t.topic_id}/`;
 // 説明文も、いま読める種類だけを挙げる（§5。目次だけの領域は数えない）
-const readableKinds = [referenceLinks.length && KIND_LABEL.reference, evidence.length && KIND_LABEL.evidence, articles.length && KIND_LABEL.learn].filter((x): x is string => !!x);
+const readableKinds = [referenceLinks.length && KIND_LABEL.reference, evidence.length && KIND_LABEL.evidence, professional.length && KIND_LABEL.professional, articles.length && KIND_LABEL.learn].filter((x): x is string => !!x);
 const description = page?.dek ?? (readableKinds.length ? `${t.name_ja}に関する老年医学の${readableKinds.join('、')}` : `老年医学のテーマ「${t.name_ja}」`);
 const crumbs = [{ label: 'ホーム', href: '/' }, { label: 'テーマ', href: '/topics/' }, { label: t.name_ja, href: path }];
 // 解説ページの Article は人の承認済みの版だけ（articleJsonLd が確かめる）
@@ -99,7 +109,7 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
       )}
     </header>
 
-    {tocOnly && <EmptyState compact title={`${t.name_ja}の基本概念・基準は、監修中です`} description="いまは目次をご覧いただけます。" link={tocLinks} />}
+    {tocOnly && <EmptyState compact title={`${t.name_ja}の基本概念・基準は、準備中です`} description="いまは目次をご覧いただけます。" link={tocLinks} />}
     {nothing && <EmptyState title="このテーマで読めるページは、まだありません" link={{ href: '/topics/', label: 'テーマの一覧へ' }} />}
 
     {page && (
@@ -115,9 +125,9 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
           <h2 id="h-reference">{KIND_LABEL.reference}</h2>
           <a class="section-head__more" href="/reference/">基本概念・基準の目次</a>
         </div>
-        {referenceCatalog.length > 0 && <p class="topic-ref__state">{referenceLinks.length ? '次の領域は、目次だけを公開しています（本文は監修中）。' : '本文は監修中です。領域ごとの目次からページの題を確かめられます。'}</p>}
+        {referenceCatalog.length > 0 && <p class="topic-ref__state">{referenceLinks.length ? '次の領域は、目次だけを公開しています（本文は準備中）。' : '本文は準備中です。領域ごとの目次からページの題を確かめられます。'}</p>}
         <ul class="plain-list topic-ref">
-          {referenceLinks.map((x) => <li><a href={x.path}>{x.title}</a>{pageType.get(x.path) && <span class="sub">{pageType.get(x.path)}</span>}</li>)}
+          {referenceLinks.map((x) => <li><a href={x.path}>{x.title}</a>{pageType.get(x.path) && <span class="sub">{pageType.get(x.path)}</span>}{firstEdition.has(x.path) && <span class="sub">{EDITORIAL_LABEL}</span>}</li>)}
           {referenceCatalog.map((x) => <li><a class="glyph-link" href={x.href}><ThemeGlyph name={x.id} /><span>{x.name}の目次</span></a></li>)}
         </ul>
       </section>
@@ -134,6 +144,19 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
         <h3 class="topic-sub">{latest.by === 'listed' ? '新しく掲載した研究' : '出版日の新しい研究'}{evidence.length > EVIDENCE_SHOWN && <span class="num">（{nf(evidence.length)}件のうち{EVIDENCE_SHOWN}件）</span>}</h3>
         <ol class="plain-list">{latest.items.map((e) => <EvidenceRow e={e} topicNames={topicNames} headingLevel="h3" listed={latest.by === 'listed'} />)}</ol>
         {evidence.length > EVIDENCE_SHOWN && <p class="topic-more"><a class="arrow-link" href={evidenceListHref}>このテーマの研究 {nf(evidence.length)}件をすべて見る</a></p>}
+      </section>
+    )}
+
+    {professional.length > 0 && (
+      <section id="professional" class="topic-section" aria-labelledby="h-professional">
+        <div class="section-head section-head--reference">
+          <p class="kicker kicker--pro">医療者向け</p>
+          <h2 id="h-professional">{KIND_LABEL.professional}</h2>
+          <a class="section-head__more" href="/articles/">解説一覧</a>
+        </div>
+        <ul class="plain-list topic-ref">
+          {professional.map((p) => <li><a href={p.path}>{p.article.title}</a><span class="sub">{p.article.kind}</span><span class="sub">{EDITORIAL_LABEL}</span></li>)}
+        </ul>
       </section>
     )}
 

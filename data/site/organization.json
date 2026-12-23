@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "_note": "運営・編集・医学監修・訂正窓口の公開情報。本人が決めた項目だけを書く（未決定は null）。実在の氏名・連絡先は本人の決定と同意の後に、PR を経て入れる。docs/operations/organization-profile.md 2026-12-02 本人の決定：運営者は編集部名だけを表示（個人名・住所は出さない。事業化したら法人名に差し替える）。誤りのご指摘はサイト内のフォーム（Netlify のフォーム機能）。corrections.form_status は、Netlify のフォーム検出を有効にして合成の1件の保存を確かめるまで preparing（2026-12-08 再評価 REV-02）。利益相反・資金・広告は未定のまま。 2026-12-22: 閲覧時の取扱いと利用条件のページを追加。本人確認により、現時点で外部資金・広告・記事に関係するCOIなしを明記。",
+  "_note": "運営・編集・医学監修・訂正窓口の公開情報。本人が決めた項目だけを書く（未決定は null）。実在の氏名・連絡先は本人の決定と同意の後に、PR を経て入れる。docs/operations/organization-profile.md 2026-12-02 本人の決定：運営者は編集部名だけを表示（個人名・住所は出さない。事業化したら法人名に差し替える）。誤りのご指摘はサイト内のフォーム（Netlify のフォーム機能）。corrections.form_status は、Netlify のフォーム検出を有効にして合成の1件の保存を確かめるまで preparing（2026-12-08 再評価 REV-02）。利益相反・資金・広告は未定のまま。 2026-12-22: 閲覧時の取扱いと利用条件のページを追加。本人確認により、現時点で外部資金・広告・記事に関係するCOIなしを明記。 2026-12-23: 本人が Netlify のフォーム検出を有効にしたため form_status を accepting に変更。合成の1件の保存は、マージ前に PR の確認用配信で確かめる。",
   "operator": {
     "name": "老年医学マガジン編集部",
     "kind": null,
@@ -23,7 +23,7 @@
     "contact": null,
     "form_url": "/corrections/",
     "response_target_days": null,
-    "form_status": "preparing"
+    "form_status": "accepting"
   },
   "privacy_policy_url": "https://med.rounen.jp/privacy/",
   "terms_url": "https://med.rounen.jp/terms/",

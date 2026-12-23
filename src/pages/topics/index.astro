@@ -6,8 +6,14 @@ import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import { topicList, isPreview } from '../../lib/data';
 import { breadcrumbJsonLd } from '../../lib/seo';
 import { topicCounts } from '../../lib/home';
+import { topicEditorialCounts } from '../../lib/reference';
+// 編集初版の件数。0 の種類は書かない
+const editorialCounts = (id: string) => {
+  const n = topicEditorialCounts(id);
+  return [n.reference && `基本概念・基準 ${n.reference}ページ`, n.professional && `解説 ${n.professional}本`].filter(Boolean).join('・');
+};
 const topics = topicList();
-const hasContent = topics.some((t) => t.page || t.evidence_ids.length || t.article_ids.length);
+const hasContent = topics.some((t) => t.page || t.evidence_ids.length || t.article_ids.length || topicEditorialCounts(t.topic_id).total);
 const crumbs = [{ label: 'ホーム', href: '/' }, { label: 'テーマ', href: '/topics/' }];
 ---
 <Base title="テーマ" section="topics" description="老年医学の主要テーマごとに、研究と読みものをまとめています。" jsonLd={[breadcrumbJsonLd(crumbs)]}>
@@ -16,7 +22,7 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: 'テーマ', href: '
     <header class="page-head">
       <p class="kicker">研究・読みもの・基準をテーマごとに</p>
       <h1>テーマ</h1>
-      <p class="page-head__lead">{hasContent ? '高齢者の診療とケアで繰り返し問われるテーマから、研究と読みものを探せます。' : '高齢者の診療とケアで繰り返し問われるテーマです。'}</p>
+      <p class="page-head__lead">{hasContent ? '高齢者の診療とケアで繰り返し問われるテーマから、基本概念・基準、研究、解説を探せます。' : '高齢者の診療とケアで繰り返し問われるテーマです。'}</p>
     </header>
     <ol class="plain-list topic-list">
       {topics.map((t) => (
@@ -27,6 +33,7 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: 'テーマ', href: '
           <p class="topic-item__meta">
             {/* 件数は 0 の種類を書かない（トップの索引と同じ topicCounts）。制作の予定は書かない */}
             {topicCounts(t) && <span class="num">{topicCounts(t)}</span>}
+            {editorialCounts(t.topic_id) && <span class="num">{editorialCounts(t.topic_id)}</span>}
             {isPreview && t.page && <Status status={t.page.editorial_status} />}
           </p>
         </li>

@@ -31,6 +31,12 @@ describe('RSS feed (/feed.xml)', () => {
     expect(items.find((x) => x.path.startsWith('/reference/'))!.guid).toBe('/reference/sarcopenia/awgs-2025/#v2');
     expect(items.find((x) => x.path.startsWith('/evidence/'))!.guid).toBe('/evidence/GME-000001/#card');
   });
+  it('lists owner-approved first editions with their review state, dated by the latest approved revision', () => {
+    const e = (path: string, revisedOn: string | null) => ({ path, title: path, isReference: path.startsWith('/reference/'), label: 'フレイル・基準', approvedOn: '2026-12-13', revisedOn });
+    const items = feedItems({ reference: [], evidence: [], articles: [], issues: [], editorial: [e('/articles/a/', null), e('/reference/b/', '2026-12-22')] });
+    expect(items.map((x) => [x.guid, x.date, x.category])).toEqual([['/reference/b/#e2026-12-22', '2026-12-22', '基本概念・基準'], ['/articles/a/#e2026-12-13', '2026-12-13', '解説']]);
+    for (const x of items) expect(x.description).toContain('医学監修前');
+  });
   it('dates a revised research summary by its latest publication, not by the first listing', () => {
     const items = feedItems({ reference: [], articles: [], issues: [], evidence: [ev('GME-000010', { summary: true, listed_at: '2026-11-01T00:00:00Z' }), ev('GME-000011', { card: true, listed_at: '2026-12-01T00:00:00Z' })] });
     expect(items.map((x) => [x.path, x.date, x.guid])).toEqual([
