@@ -383,6 +383,12 @@ input[type="search"], select {
 .section-head::before { content: ''; position: absolute; top: -2px; left: 0; width: 3rem; height: 3px; background: var(--section-color, var(--section)); }
 .section-head .kicker { width: 100%; margin: 0; }
 .section-head h2 { font-family: var(--font-serif); font-size: var(--fs-lg); }
+/* 出典の確認範囲・確認箇所：原典へのリンクは常に見せ、詳細だけを折り畳む */
+.source-check { font-size: var(--fs-sm); color: var(--ink-2); }
+.source-check > summary { display: inline-flex; align-items: center; gap: 0.35em; min-height: 44px; cursor: pointer; }
+.source-check > summary::before { content: '＋'; content: '＋' / ''; }
+.source-check[open] > summary::before { content: '−'; content: '−' / ''; }
+.source-check > p { margin: 0 0 var(--space-2); }
 .section-head__more { margin-left: auto; font-size: var(--fs-sm); display: inline-flex; align-items: center; gap: 0.3em; min-height: 44px; font-weight: var(--fw-medium); }
 .section-head__more::after { content: '→'; content: '→' / ''; flex: none; transition: transform .15s ease; }
 .section-head__more:hover::after { transform: translateX(2px); }

@@ -1,5 +1,5 @@
 /**
- * サイト内の横断検索（基本概念・基準／研究／医療・介護職向け解説／一般向け読みもの／テーマ）。依存ライブラリなし。
+ * サイト内の横断検索（基本概念・基準／研究／医療・介護職向け解説／一般向け読みもの）。依存ライブラリなし。
  * - 研究は既存の /evidence/index.json（IndexItem）と filterAndSort をそのまま使う（研究一覧と同じ結果になる）
  * - それ以外は /search/index.json（SiteItem）。公開版には公開承認を経たスナップショットと編集初版を載せる。
  * - 語の扱い（正規化・同義語・略語・AND）は src/lib/search.ts と同じ
@@ -8,10 +8,10 @@
 import { expandQuery, filterAndSort, matchesTerms, normalizeForSearch, textKeys, type IndexItem, type SearchKeys, type Term } from './search.ts';
 import { SYNONYM_GROUPS, type SynonymGroups } from './search-vocab.ts';
 
-export type SiteKind = 'reference' | 'evidence' | 'professional' | 'learn' | 'topic';
-/** 結果の並び順（医療者が最も引く基準を先に、テーマは束ねる入口なので最後） */
-export const KIND_ORDER: readonly SiteKind[] = ['reference', 'evidence', 'professional', 'learn', 'topic'];
-export const KIND_LABEL: Record<SiteKind, string> = { reference: '基本概念・基準', evidence: '研究', professional: '医療・介護職向け解説', learn: '一般向け読みもの', topic: 'テーマ' };
+export type SiteKind = 'reference' | 'evidence' | 'professional' | 'learn';
+/** 結果の並び順（医療者が最も引く基準を先に） */
+export const KIND_ORDER: readonly SiteKind[] = ['reference', 'evidence', 'professional', 'learn'];
+export const KIND_LABEL: Record<SiteKind, string> = { reference: '基本概念・基準', evidence: '研究', professional: '医療・介護職向け解説', learn: '一般向け読みもの' };
 
 /** 研究以外の索引の1件。リンク先は、このチャネルで表示できるページだけ */
 export interface SiteItem {
@@ -83,11 +83,11 @@ export const articleSearchKind = (audience: 'public' | 'professional'): 'learn' 
 export type SearchCounts = Record<SiteKind, number>;
 /** 表示件数は実際の索引と同じ集合から計算する。研究は別の索引を使う。 */
 export function countSiteItems(items: readonly SiteItem[], evidence: number): SearchCounts {
-  const counts: SearchCounts = { reference: 0, evidence, professional: 0, learn: 0, topic: 0 };
+  const counts: SearchCounts = { reference: 0, evidence, professional: 0, learn: 0 };
   for (const item of items) counts[item.k]++;
   return counts;
 }
 
-/** 検索できる公開ページがあるか（テーマだけでは検索欄を出さない：テーマ名は目録で足りる） */
+/** 検索できる公開ページがあるか */
 export const isSearchable = (c: Pick<SearchCounts, 'reference' | 'evidence' | 'professional' | 'learn'>): boolean =>
   c.reference + c.evidence + c.professional + c.learn > 0;

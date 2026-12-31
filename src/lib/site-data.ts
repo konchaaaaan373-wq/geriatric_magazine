@@ -21,7 +21,7 @@ export function searchCounts() {
 export const siteSearchable = (): boolean => isSearchable(searchCounts());
 
 export const siteIndex = () => [
-  ...buildSiteIndex({ reference: referenceEntries(), articles: articleList(), topics: topicList(), clusters: REFERENCE_CLUSTERS, preview: isPreview }),
+  ...buildSiteIndex({ reference: referenceEntries(), articles: articleList(), topics: topicList(), preview: isPreview }),
   ...editorialFallbacks().map(({ article, path }) => ({
     k: article.reference_id ? 'reference' as const : 'professional' as const,
     h: path,

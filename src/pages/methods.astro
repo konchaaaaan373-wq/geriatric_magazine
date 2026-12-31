@@ -17,21 +17,21 @@ const byType = Object.entries(ledger.sources.reduce<Record<string, number>>((m, 
 const meta = snapshot().meta;
 const publicResearchCount = isPreview ? 0 : evidenceList().filter(evidencePublished).length;
 ---
-<Base title="方法論" section="about" description="研究の収集、整理、AIの使い方、人による確認、訂正と撤回の扱い。">
+<Base title="方法論" section="about" description="研究の収集、整理、人による確認、訂正と撤回の扱い。">
   <div class="wrap">
     <header class="page-head">
       <h1>方法論</h1>
-      <p class="page-head__lead">研究を集め、整理し、確認して公開するまでの編集手順を説明します。</p>
+      <p class="page-head__lead">研究を集め、整理し、確認して公開するまでの編集手順です。AIの使い方と訂正の方針は<a href="/about/">理念と編集方針</a>に記載しています。</p>
     </header>
     <div class="prose methods">
       <section id="operation-status">
         <h2>現在の公開状況</h2>
         {isPreview ? (
-          <p>確認用の版です。本番の公開件数は表示していません。</p>
+          <p>確認用の版です。</p>
         ) : (
           <>
             {editorialPages.length > 0 && <p>基本概念・基準と医療・介護職向け解説を公開しています。医学監修の状態は各ページに記載しています。</p>}
-            <p>公開中の研究：<span class="num" data-research-count>{publicResearchCount}</span>件。{publicResearchCount === 0 ? '研究の公開は準備中です。以下に公開に向けた編集手順を示します。' : '公開された研究は研究一覧から確認できます。'}</p>
+            {publicResearchCount > 0 && <p>公開中の研究は<a href="/evidence/">研究一覧</a>から確認できます。</p>}
           </>
         )}
       </section>
@@ -78,19 +78,11 @@ const publicResearchCount = isPreview ? 0 : evidenceList().filter(evidencePublis
         <p>研究デザインは、原文を確認した担当者が判断したものを表示します。原文照合の前は、PubMed の出版種別（Publication Type）から機械的に推定した暫定ラベルであることを明記します。</p>
       </section>
       <section>
-        <h2>4. AIの使い方</h2>
-        <ul>
-          <li>AIは、題名の翻訳、項目の抽出、要約と記事の執筆補助に使います。作業台ではAIが作った下書きにその旨を表示します。</li>
-          <li>AIは承認者になれません。承認は人だけが行い、AIを承認者として登録できない仕組みにしています。</li>
-          <li>AIに渡す資料は、情報源の利用条件がAI処理を認めている範囲に限ります。</li>
-        </ul>
-      </section>
-      <section>
-        <h2>5. 訂正・撤回の追跡</h2>
+        <h2>4. 訂正・撤回の追跡</h2>
         <p>研究データベースでは、訂正や撤回を検出すると参照している版を「要再確認」にします。掲載中の解説も、出典への影響を編集部が確認します。詳しくは<a href="/about/#corrections">訂正と撤回の方針</a>をご覧ください。</p>
       </section>
       <section>
-        <h2>6. 更新</h2>
+        <h2>5. 更新</h2>
         <p>ページの内容を改めるときは、新しい版として人が確認してから公開し、過去の版も記録に残します。</p>
         <p class="meta">このページのデータ生成：<span class="num">{meta.generated_at.slice(0, 10)}</span></p>
       </section>

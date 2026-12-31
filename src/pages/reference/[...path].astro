@@ -97,7 +97,7 @@ const ed = cluster && set ? editionNeighbours(cluster, set.key) : null;
 const newer = cluster && ed ? setLink(cluster, ed.newer) : null;
 const older = cluster && ed ? setLink(cluster, ed.older) : null;
 const latest = cluster && ed && !ed.isLatest ? setLink(cluster, ed.latest) : null;
-const comparisons = cluster && set ? comparisonsFor(cluster, set.key).map((p) => ({ title: p.title, path: pagePath({ cluster, page: p }), available: clusterPages(cluster).find((x) => x.page.id === p.id)?.asset })) : [];
+const comparisons = cluster && set ? comparisonsFor(cluster, set.key).map((p) => ({ title: p.title, path: pagePath({ cluster, page: p }), available: clusterPages(cluster).find((x) => x.page.id === p.id)?.asset })).filter((p) => isPreview || p.available) : [];
 const compared = cluster && page?.type === 'comparison' ? (page.compares ?? []).map((k) => setLink(cluster, criteriaSet(cluster, k) ?? null)).filter((x) => !!x) : [];
 
 const leadHeading = !page || page.type === 'overview' ? '定義' : page.type === 'criteria' ? 'この基準の要点' : page.type === 'comparison' ? '比較の要点' : '要点';
@@ -112,7 +112,9 @@ const jump = concept ? [
   { id: 'updates', label: '監修・更新履歴' },
 ] : [];
 
-const members = cluster ? clusterPages(cluster) : [];
+// 公開版は公開中のページだけを並べ、未公開の版には状態の札を付けない（監修中の項目を導線に出さない）
+const members = (cluster ? clusterPages(cluster) : []).filter((m) => isPreview || m.asset || editorialForPath(m.path));
+const pendingNote = isPreview ? '（監修中）' : '';
 const quickCriteria = page?.type === 'overview' && !page.segment
   ? members.filter((member) => member.asset && member.page.type === 'criteria' && member.page.priority === 1)
   : [];
@@ -143,7 +145,7 @@ const jsonLd = [
         <header class="page-head">
           <p class="kicker kicker--pro">基本概念・基準</p>
           <h1>{hub.name}</h1>
-          <p class="page-head__lead">{hub.scope}。公開中のページから読めます。ほかのページは、監修者が原典と照合してから公開します。</p>
+          <p class="page-head__lead">{hub.scope}。</p>
         </header>
         <ol class="plain-list ref-members title-list">
           {members.map((m) => (
@@ -171,7 +173,7 @@ const jsonLd = [
         {set && latest && (
           <p class="ref__edition-note text-links" role="note">
             これは旧版（{set.label}）です。現在の最新版は
-            {latest.href ? <a href={latest.href}>{latest.label}</a> : <span>{latest.label}（監修中）</span>}
+            {latest.href ? <a href={latest.href}>{latest.label}</a> : <span>{latest.label}{pendingNote}</span>}
             です。過去の研究で用いられた基準を確かめるために残しています。
           </p>
         )}
@@ -205,18 +207,18 @@ const jsonLd = [
             <div><dt>版</dt><dd>{ed?.isLatest ? '最新版' : '旧版'}</dd></div>
             {(newer || older) && (
               <div><dt>ほかの版</dt><dd>
-                {newer && <span class="ref__ed">新しい版：{newer.href ? <a class="arrow-link" href={newer.href}>{newer.label}</a> : <>{newer.label}（監修中）</>}</span>}
-                {older && <span class="ref__ed">旧版：{older.href ? <a class="arrow-link" href={older.href}>{older.label}</a> : <>{older.label}（監修中）</>}</span>}
+                {newer && <span class="ref__ed">新しい版：{newer.href ? <a class="arrow-link" href={newer.href}>{newer.label}</a> : <>{newer.label}{pendingNote}</>}</span>}
+                {older && <span class="ref__ed">旧版：{older.href ? <a class="arrow-link" href={older.href}>{older.label}</a> : <>{older.label}{pendingNote}</>}</span>}
               </dd></div>
             )}
             {comparisons.length > 0 && (
-              <div><dt>比較</dt><dd>{comparisons.map((p) => <span class="ref__ed">{p.available ? <a class="arrow-link" href={p.path}>{p.title}</a> : <>{p.title}（監修中）</>}</span>)}</dd></div>
+              <div><dt>比較</dt><dd>{comparisons.map((p) => <span class="ref__ed">{p.available ? <a class="arrow-link" href={p.path}>{p.title}</a> : <>{p.title}{pendingNote}</>}</span>)}</dd></div>
             )}
           </dl>
         )}
 
         {compared.length > 0 && (
-          <p class="ref__compared"><span>比較する基準</span>{compared.map((x) => x.href ? <a class="glyph-link glyph-link--sm" href={x.href}><ThemeGlyph name={cluster?.id ?? ''} /><span>{x.label}</span></a> : <span>{x.label}（監修中）</span>)}</p>
+          <p class="ref__compared"><span>比較する基準</span>{compared.map((x) => x.href ? <a class="glyph-link glyph-link--sm" href={x.href}><ThemeGlyph name={cluster?.id ?? ''} /><span>{x.label}</span></a> : <span>{x.label}{pendingNote}</span>)}</p>
         )}
 
         {figures.length > 0 && (
@@ -284,7 +286,7 @@ const jsonLd = [
               <ol class="ref__revisions">{(c.revisions ?? []).map((v) => <li>第{v.version_no}版を公開：<time datetime={v.published_at}>{formatUpdated(v.published_at)}</time></li>)}</ol>
             </>
           ) : <p>この版はまだ監修を受けていません。</p>}
-          <p class="ref__note text-links">編集・確認の方法は<a href="/methods/">方法論</a>、誤りのご指摘は<a href="/about/#corrections">訂正の方針</a>をご覧ください。</p>
+          <p class="ref__note text-links">編集・確認の方法は<a href="/about/#policy">編集方針</a>、誤りのご指摘は<a href="/about/#corrections">訂正の方針</a>をご覧ください。</p>
         </section>
       </>
     )}
@@ -297,7 +299,7 @@ const jsonLd = [
             <li>
               <span class="ref-members__type">{pageTypeLabel(m.page)}</span>
               {m.page.id === c?.slug ? <span aria-current="page" class="ref-members__current">{m.page.title}<span class="sub">このページ</span></span>
-                : m.asset ? <a href={m.path}>{m.page.title}</a> : <span>{m.page.title}<span class="sub">監修中</span></span>}
+                : m.asset || editorialForPath(m.path) ? <a href={m.path}>{m.page.title}</a> : <span>{m.page.title}<span class="sub">監修中</span></span>}
             </li>
           ))}
         </ol>

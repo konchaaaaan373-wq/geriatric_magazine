@@ -26,27 +26,27 @@ test('the separate editorial and reference indexes, sitemap and search link to e
   expect(index.filter((item) => item.k === 'reference').map((item) => item.h).sort()).toEqual(all.filter((path) => path.startsWith('/reference/')));
 });
 
-test('public cross-search separates readership, counts and zero hits at desktop and phone widths', async ({ page }) => {
+test('public cross-search offers only published kinds, without counts, and says when nothing matches at desktop and phone widths', async ({ page }) => {
   test.skip(entry.length === 0);
-  const count = entry.filter((p) => p.path.startsWith('/articles/')).length;
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/search/?q=%E3%83%95%E3%83%AC%E3%82%A4%E3%83%AB&kind=professional');
     const professional = page.getByRole('radio', { name: /医療・介護職向け解説/ });
-    const general = page.getByRole('radio', { name: /一般向け読みもの/ });
-    await expect(professional).toHaveAccessibleName(new RegExp(String(count) + '$'));
-    await expect(general).toHaveAccessibleName(/0$/);
+    // 選べる種類は公開中のものだけ（研究・一般向け・テーマは出さない）。件数は書かない
+    expect(await page.getByRole('radio').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).labels![0]!.textContent!.trim()))).toEqual(['すべて', '基本概念・基準', '医療・介護職向け解説']);
     await expect(professional).toBeChecked();
     const result = page.getByRole('region', { name: '医療・介護職向け解説' });
     await expect(result.locator('.site-hit').first()).toBeVisible();
     const paths = await result.locator('.site-hit__title a').evaluateAll((els) => els.map((el) => el.getAttribute('href')));
     expect(paths.every((path) => path?.startsWith('/articles/'))).toBe(true);
     await expect(result.locator('.site-hit__meta').first()).toContainText(EDITORIAL_LABEL);
-    await general.check();
-    await expect(page).toHaveURL(/kind=learn/);
+    await page.fill('#s-q', 'zzzzqqq');
+    await page.keyboard.press('Enter');
     await expect(page.locator('#s-status')).toContainText('該当するものはありません');
     await expect(page.locator('.site-hit')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.fill('#s-q', 'フレイル');
+    await page.keyboard.press('Enter');
     await page.getByRole('radio', { name: /^基本概念・基準/ }).check();
     await expect(page.getByRole('region', { name: '基本概念・基準' }).locator('.site-hit').first()).toBeVisible();
     await expect(page.getByRole('region', { name: '医療・介護職向け解説' })).toHaveCount(0);

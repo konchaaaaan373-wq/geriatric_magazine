@@ -171,9 +171,11 @@ test('search from the home page searches every kind and hands studies over to th
 
 test('search narrows to one kind, keeps it in the URL, and says when nothing matches', async ({ page }) => {
   await page.goto('/search/?q=%E3%83%95%E3%83%AC%E3%82%A4%E3%83%AB');
-  await expect(page.getByRole('region', { name: 'テーマ' }).locator('.site-hit').first()).toBeVisible();
-  await page.getByRole('radio', { name: /^テーマ/ }).check();
-  await expect(page).toHaveURL(/kind=topic/);
+  await expect(page.getByRole('region', { name: '研究' }).locator('.site-hit').first()).toBeVisible();
+  // テーマのページは検索の種類にない（2026-12-31）
+  await expect(page.getByRole('radio', { name: /^テーマ/ })).toHaveCount(0);
+  await page.getByRole('radio', { name: /^一般向け読みもの/ }).check();
+  await expect(page).toHaveURL(/kind=learn/);
   await expect(page.getByRole('region', { name: '研究' })).toHaveCount(0);
   await page.fill('#s-q', 'zzzzqqq');
   await page.keyboard.press('Enter');
@@ -185,13 +187,13 @@ test('a search asked for before the search data arrives runs once it arrives, wi
   let release!: () => void;
   const held = new Promise<void>((r) => { release = r; });
   await page.route('**/search/index.json', async (route) => { await held; await route.continue(); });
-  await page.goto('/search/?q=zzzzqqq&kind=topic');
+  await page.goto('/search/?q=zzzzqqq&kind=learn');
   await expect(page.locator('#s-status')).toHaveText('検索データを読み込んでいます…');
   await page.getByRole('radio', { name: /^すべて/ }).check();
   await page.fill('#s-q', 'フレイル');
   await page.keyboard.press('Enter');
   release();
-  await expect(page.getByRole('region', { name: 'テーマ' }).locator('.site-hit').first()).toBeVisible();
+  await expect(page.getByRole('region', { name: '研究' }).locator('.site-hit').first()).toBeVisible();
   await expect(page.locator('#s-q')).toHaveValue('フレイル');
   await expect(page.getByRole('radio', { name: /^すべて/ })).toBeChecked();
   await expect(page).toHaveURL(/\?q=%E3%83%95%E3%83%AC%E3%82%A4%E3%83%AB$/);
@@ -248,14 +250,14 @@ test('a known original-source discrepancy remains visible beside draft results',
 test('home and navigation lead to the three pillars (Reference / Evidence / Perspective)', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'ひらかれた老年医学へ。' })).toBeVisible();
-  // 主な概念は題の下で一つずつ示す（テーマの下位に置かない）
-  const concepts = page.getByRole('navigation', { name: /^基本概念・基準を引く/ });
-  await expect(concepts.getByRole('link', { name: 'サルコペニア' })).toHaveAttribute('href', /^\/reference\/(#sarcopenia|sarcopenia\/)$/);
+  // 領域は本文のあるものだけ
+  await expect(page.locator('#areas a[href="/reference/sarcopenia/"]')).toHaveCount(CONCEPT_PAGES.some((p) => p.startsWith('/reference/sarcopenia/')) ? 1 : 0);
   await expect(page.getByRole('region', { name: '最新研究' })).toBeVisible();
-  await expect(page.getByRole('region', { name: '論説' })).toBeVisible();
-  // 標語は理念の節に1回だけ（題・フッターでは繰り返さない）
-  await expect(page.getByText('老年医学は、専門医だけでは完結しない。')).toHaveCount(1);
-  await expect(page.getByRole('heading', { name: '老年医学は、専門医だけでは完結しない。' })).toHaveCount(1);
+  // 論説の節は、公開できる論説があるときだけ
+  await expect(page.getByRole('region', { name: '論説' })).toHaveCount(PERSPECTIVE_PAGES.length > 0 ? 1 : 0);
+  // 理念は編集方針のページに集約し、トップ・フッターでは繰り返さない（2026-12-31）
+  await expect(page.getByText('老年医学は、専門医だけでは完結しない。')).toHaveCount(0);
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: '理念と編集方針' })).toHaveAttribute('href', '/about/');
   await page.getByRole('navigation', { name: '主要' }).getByRole('link', { name: '基本概念・基準' }).click();
   await expect(page).toHaveURL(/\/reference\/$/);
   await expect(page.getByRole('heading', { level: 1, name: '基本概念・基準' })).toBeVisible();
@@ -314,7 +316,7 @@ test('a draft concept page states it is unreviewed and keeps criteria tables key
 });
 
 // UI-08・UI-09・UI-07（2026-12-02）：テーマから公開の目録へ戻れること、領域の数が目録と一致すること、基準の用途を区別すること
-test('topics lead to the Reference catalog, the home counts the domains it lists, and criteria show their use', async ({ page }) => {
+test('topic pages keep leading to the Reference catalog, the home links to no topic, and criteria show their use', async ({ page }) => {
   await page.goto('/topics/frailty/');
   // テーマのページは種類ごとの節（横断検索と同じ種類名）。冒頭の「このテーマにあるもの」から各節へ移れる
   const ref = page.getByRole('region', { name: '基本概念・基準' });
@@ -327,13 +329,9 @@ test('topics lead to the Reference catalog, the home counts the domains it lists
   }
   const contents = page.getByRole('navigation', { name: 'このテーマにあるもの' });
   await expect(contents.getByRole('link', { name: /^基本概念・基準/ })).toHaveAttribute('href', '#reference');
-  // トップ：テーマの索引のリンクはテーマのページだけ。基準の領域は題の下の「基本概念・基準を引く」から、目次の該当箇所か領域のページへ。数の主張はしない
+  // トップ・主要ナビ・フッターからテーマのページへは案内しない（ページと URL は残す。2026-12-31）
   await page.goto('/');
-  const index = page.getByRole('region', { name: 'テーマから探す' });
-  await expect(index.getByRole('link', { name: 'フレイルと生活機能' })).toHaveAttribute('href', '/topics/frailty/');
-  for (const href of await index.getByRole('link').evaluateAll((els) => els.map((e) => e.getAttribute('href')))) expect(href).toMatch(/^\/topics\/([a-z-]+\/)?$/);
-  for (const href of await page.getByRole('navigation', { name: /^基本概念・基準を引く/ }).getByRole('link').evaluateAll((els) => els.map((e) => e.getAttribute('href')))) expect(href).toMatch(/^\/reference\/(#[a-z-]+|[a-z-]+\/)$/);
-  await expect(index.locator('.home-topics__lead')).not.toContainText('領域');
+  await expect(page.locator('a[href^="/topics/"]')).toHaveCount(0);
   await page.goto('/reference/');
   const row = (title: string) => page.locator('.ref-cluster__pages li').filter({ has: page.getByText(title, { exact: true }) }).locator('.ref-cluster__type');
   await expect(row('嚥下調整食分類2021（学会分類2021）')).toHaveText('食形態分類');

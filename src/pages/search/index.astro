@@ -1,6 +1,6 @@
 ---
 /**
- * サイト内の横断検索（src/lib/site-search.ts）。基本概念・基準／研究／医療・介護職向け解説／一般向け読みもの／テーマを、種類ごとに分けて示す。
+ * サイト内の横断検索（src/lib/site-search.ts）。基本概念・基準／研究／医療・介護職向け解説／一般向け読みものを、種類ごとに分けて示す。
  * 検索の対象は、このチャネルで表示できるページ。公開版には運営者が公開を承認した編集初版も含む。
  * 公開中のページが1件もないあいだは検索欄を出さず、目次への道を示す（機能しない検索欄を置かない）。
  * 検索結果のページは索引に載せない（noindex。サイトマップにも入れない）。
@@ -14,17 +14,15 @@ import { SYNONYM_GROUPS } from '../../lib/search-vocab';
 const counts = searchCounts();
 const searchable = isSearchable(counts);
 const topicNames = Object.fromEntries(topicList().map((t) => [t.topic_id, t.name_ja]));
-const countOf = counts;
-// 読者別の2種類は、片方がまだ0件でも区別を示す。その他の0件の種類は従来どおり省く。
-const kinds = KIND_ORDER.filter((k) => countOf[k] > 0 || k === 'learn' || k === 'professional');
+// 公開中のページがある種類だけを挙げる（0件の種類・件数は書かない）
+const kinds = KIND_ORDER.filter((k) => counts[k] > 0);
+const kindNames = kinds.map((k) => KIND_LABEL[k]).join('、');
 ---
-<Base title="サイト内検索" section="search" noindex description="基本概念・基準、研究、医療・介護職向け解説、一般向け読みもの、テーマを横断して探せます。">
+<Base title="サイト内検索" section="search" noindex description={searchable ? `${kindNames}を横断して探せます。` : '老年医学マガジンのサイト内検索。'}>
   <div class="wrap">
     <header class="page-head">
       <h1>サイト内検索</h1>
-      {searchable
-        ? <p class="page-head__lead">基本概念・基準、研究、医療・介護職向け解説、一般向け読みもの、テーマを、種類ごとに分けて示します。</p>
-        : <p class="page-head__lead">公開中のページができてから、ここで横断して探せるようになります。いまは<a href="/reference/">基本概念・基準の目次</a>と<a href="/topics/">テーマ</a>からたどれます。</p>}
+      {!searchable && <p class="page-head__lead">検索できるページは、まだありません。<a href="/reference/">基本概念・基準</a>をご覧ください。</p>}
       {isPreview && searchable && <p class="page-head__caution">{isDesignSpecimen ? '模式データを検索します。実在の研究ではありません。' : '試作版は、公開前の下書きも検索します。'}</p>}
     </header>
 
@@ -32,9 +30,9 @@ const kinds = KIND_ORDER.filter((k) => countOf[k] > 0 || k === 'learn' || k === 
       <>
         <form class="site-search" id="site-search" role="search" aria-label="サイト内検索" action="/search/" method="get">
           <div class="site-search__q">
-            <label for="s-q">キーワード・識別子</label>
+            <label for="s-q">キーワード</label>
             <div class="site-search__row">
-              <input id="s-q" name="q" type="search" placeholder="例：フレイル、AWGS、減処方、PMID" autocomplete="off" aria-describedby="s-q-hint" />
+              <input id="s-q" name="q" type="search" placeholder="例：フレイル、AWGS、減処方" autocomplete="off" aria-describedby="s-q-hint" />
               <button class="button" type="submit">検索</button>
             </div>
             <p class="site-search__hint" id="s-q-hint">空白で区切ると、すべての語を含むものに絞ります。「多剤併用」と「ポリファーマシー」のような言い換えも探します。</p>
@@ -42,12 +40,12 @@ const kinds = KIND_ORDER.filter((k) => countOf[k] > 0 || k === 'learn' || k === 
           <fieldset class="site-search__kinds">
             <legend>探す対象</legend>
             <label><input type="radio" name="kind" value="" checked />すべて</label>
-            {kinds.map((k) => <label><input type="radio" name="kind" value={k} />{KIND_LABEL[k]}<span class="site-search__n num">{countOf[k].toLocaleString('ja-JP')}</span></label>)}
+            {kinds.map((k) => <label><input type="radio" name="kind" value={k} />{KIND_LABEL[k]}</label>)}
           </fieldset>
         </form>
 
         <p class="site-search__status" id="s-status" role="status" aria-live="polite"></p>
-        <noscript><p class="note">検索には JavaScript が必要です。<a href="/reference/">基本概念・基準</a>・<a href="/evidence/">最新研究</a>・<a href="/articles/">医療・介護職向け解説</a>・<a href="/learn/">一般向け読みもの</a>・<a href="/topics/">テーマ</a>の一覧からたどれます。</p></noscript>
+        <noscript><p class="note">検索には JavaScript が必要です。<a href="/reference/">基本概念・基準</a>と<a href="/articles/">解説</a>の一覧からたどれます。</p></noscript>
         <p class="note" id="s-error" role="alert" hidden>検索データを読み込めませんでした。ページを再読み込みするか、各一覧からたどってください。</p>
         <div id="s-results" class="site-results"></div>
         <script type="application/json" id="s-config" set:html={JSON.stringify({ topicNames, synonyms: SYNONYM_GROUPS, evidence: counts.evidence > 0, labels: KIND_LABEL })} />
@@ -198,7 +196,6 @@ const kinds = KIND_ORDER.filter((k) => countOf[k] > 0 || k === 'learn' || k === 
   .site-search__kinds legend { font-weight: var(--fw-medium); font-size: var(--fs-sm); margin-bottom: var(--space-2); padding: 0; }
   .site-search__kinds label { display: inline-flex; align-items: center; gap: 0.4em; min-height: 44px; font-size: var(--fs-sm); }
   .site-search__kinds input { width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--rule-strong); }
-  .site-search__n { font-size: var(--fs-xs); color: var(--ink-2); }
   .site-search__status { margin: var(--space-5) 0 0; font-size: var(--fs-sm); color: var(--ink-2); min-height: 1.5em; }
   .site-results { display: grid; gap: var(--space-6); margin-top: var(--space-4); }
   .site-results :global(.site-group__head) { display: flex; align-items: baseline; gap: var(--space-3); border-top: 1px solid var(--rule); padding-top: var(--space-3); }

@@ -2,7 +2,7 @@
 /**
  * 計算・評価ツール（ADR-0020、Issue #106）。1ページに1ツール。/tools/ は一覧。
  * 公開版に出るのは、運営者の公開の指示があるツールだけ（なければ、このページも一覧も作らない）。
- * ページの下に、もとの基準の解説・関連する解説・ほかのツールへの導線を置く。
+ * ページの下に、もとの基準の解説・関連する解説・ほかの計算ツールへの導線を置く。
  */
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
@@ -10,10 +10,9 @@ import CountTool from '../../components/CountTool.astro';
 import ThresholdTool from '../../components/ThresholdTool.astro';
 import ToolCards from '../../components/ToolCards.astro';
 import ThemeGlyph from '../../components/ThemeGlyph.astro';
-import { editorialForPath, editorialForSlug } from '../../lib/editorial';
+import { editorialForSlug } from '../../lib/editorial';
 import { breadcrumbJsonLd } from '../../lib/seo';
 import { toolPages, toolsPreview, type ToolPage } from '../../lib/tool-pages';
-import { TOOL_CATALOG, calculatorEntry, orderTools, toolPreview } from '../../lib/tools';
 import { TOOL_LABEL } from '../../../pipeline/tools/publication';
 import { EDITORIAL_LABEL } from '../../../pipeline/editorial-publication';
 import { absoluteUrl } from '../../lib/data';
@@ -30,11 +29,8 @@ export function getStaticPaths() {
 interface Props { page: ToolPage | null }
 const { page } = Astro.props;
 const pages = toolPages();
-// ほかのツール：計算ツールと、公開中の図解・評価項目・比較表（自分は除く）
-const cards = orderTools([...pages.map(calculatorEntry), ...TOOL_CATALOG.filter((t) => editorialForPath(t.path))])
-  .filter((t) => t.path !== page?.path)
-  .map((tool) => { const ref = editorialForPath(tool.path); return { tool, preview: ref ? toolPreview(ref.article) : null }; });
-const crumbs = [{ label: 'ホーム', href: '/' }, { label: 'ツール', href: '/tools/' }, ...(page ? [{ label: page.name, href: page.path }] : [])];
+const others = pages.filter((t) => t.path !== page?.path);
+const crumbs = [{ label: 'ホーム', href: '/' }, { label: '計算ツール', href: '/tools/' }, ...(page ? [{ label: page.name, href: page.path }] : [])];
 const numbers = new Map((page?.sources ?? []).map((s, i) => [s.source_id, i + 1]));
 const sourceNumber = (id: string) => numbers.get(id);
 const related = page ? page.reference.article.related_slugs.map((slug) => editorialForSlug(slug)).filter((p) => p !== undefined) : [];
@@ -81,7 +77,7 @@ const footer = page ? [
                 {source.doi && <> · <a href={`https://doi.org/${source.doi}`} rel="noopener noreferrer">DOI {source.doi}</a></>}
                 {source.pmid && <> · <a href={`https://pubmed.ncbi.nlm.nih.gov/${source.pmid}/`} rel="noopener noreferrer">PMID {source.pmid}</a></>}
               </p>
-              <p class="tool-page__meta">確認範囲は{source.checked_scope}。</p>
+              <details class="source-check"><summary>確認箇所</summary><p>確認範囲は{source.checked_scope}。</p></details>
             </li>
           ))}
         </ol>
@@ -99,28 +95,25 @@ const footer = page ? [
         )}
       </section>
 
-      {cards.length > 0 && (
+      {others.length > 0 && (
         <section class="tool-page__next" aria-labelledby="next-tools">
           <div class="tool-page__next-head">
-            <h2 id="next-tools">ほかのツール</h2>
-            <a class="arrow-link" href="/tools/">ツールの一覧</a>
+            <h2 id="next-tools">ほかの計算ツール</h2>
           </div>
-          <ToolCards tools={cards} />
+          <ToolCards tools={others} />
         </section>
       )}
       <p class="tool-page__corrections"><a class="arrow-link" href="/corrections/">訂正窓口</a></p>
     </article>
   </Base>
 ) : (
-  <Base title="ツール" section="tools" description="診療・研究で繰り返し使う、計算ツールと診断基準の図解・早見表・比較。" canonicalPath="/tools/" jsonLd={[breadcrumbJsonLd(crumbs)]} noindex={noindex}>
+  <Base title="計算ツール" section="tools" description="診断基準の判定に使う計算ツール。" canonicalPath="/tools/" jsonLd={[breadcrumbJsonLd(crumbs)]} noindex={noindex}>
     <div class="wrap tool-page">
       <Breadcrumbs items={crumbs} />
       <header class="page-head">
-        <p class="kicker kicker--pro">臨床で使えるツール</p>
-        <h1>ツール</h1>
-        <p class="page-head__lead">計算ツールと、診断基準の図解・早見表・比較です。</p>
+        <h1>計算ツール</h1>
       </header>
-      <ToolCards tools={cards} />
+      <ToolCards tools={pages} />
     </div>
   </Base>
 )}

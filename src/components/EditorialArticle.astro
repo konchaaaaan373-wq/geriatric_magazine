@@ -110,7 +110,9 @@ const crumbs = [
               {source.doi && <> · <a href={`https://doi.org/${source.doi}`} rel="noopener noreferrer">DOI {source.doi}</a></>}
               {source.pmid && <> · <a href={`https://pubmed.ncbi.nlm.nih.gov/${source.pmid}/`} rel="noopener noreferrer">PMID {source.pmid}</a></>}
             </p>
-            <p class="editorial-article__meta">
+            <details class="source-check">
+              <summary>確認箇所</summary>
+              <p>
               {revisionLocators.has(source.source_id) ? (
                 <>
                   {addedSources.has(source.source_id) ? '追加出典の確認範囲は' : '初版の出典台帳での確認範囲は'}{source.checked_scope}。
@@ -118,7 +120,8 @@ const crumbs = [
                   {revision?.revisedOn ? '改訂の確認箇所は' : '改訂案の参照箇所は'}{[...revisionLocators.get(source.source_id)!].join('、')}。
                 </>
               ) : <>確認範囲は{source.checked_scope}。確認箇所は{[...(locators.get(source.source_id) ?? [])].join('、')}。</>}
-            </p>
+              </p>
+            </details>
           </li>
         ))}
       </ol>
