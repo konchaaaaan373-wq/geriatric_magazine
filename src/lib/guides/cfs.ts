@@ -77,7 +77,10 @@ export function cfsGuide(_: GuideInput): ReferenceGuide {
       blocks: [
         { label: '判断のばらつき', lines: [{ text: '臨床判断による尺度なので、評価者によって差が出ることがあります。迷うときは、経験のある同僚に相談します。', citations: [g('Final Hints About Scoring and Next Steps・Summary')] }] },
         { label: '方針を決めるとき', lines: [{ text: '点数は、本人に合わせたケア計画の代わりにはなりません。ほかの臨床情報と合わせて使います。', citations: [g('Summary')] }] },
-        { label: '利用条件', lines: [{ text: '開発者は、研究、教育、非営利のケアでの利用を無料とし、改変や課金をしないよう求めています。大学には利用許諾の申請窓口があります。使う前に、公式の利用条件を確かめてください。', citations: [g('Conflict of interest disclosures'), { source_id: 'CFSRIGHTS', locator: 'Permission for Use' }] }] },
+        { label: '利用条件', lines: [
+          { text: '使う前に、大学の窓口で利用許諾を申請します。通常無償とされているのは、申請した非商用の利用です。研究や教育が目的でも、無条件に使えるわけではありません。', citations: [{ source_id: 'CFSRIGHTS', locator: 'Permission for Use（非商用利用の申請と費用）' }] },
+          { text: '条件は変わることがあるため、公式の案内で最新の内容を確かめてください。開発者は、尺度を改変しないよう求めています。', citations: [g('Conflict of interest disclosures')] },
+        ] },
       ],
     }],
     headingIds: {},

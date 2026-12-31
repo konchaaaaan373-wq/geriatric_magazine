@@ -5,7 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 test.skip(process.env['QUALITY_BUILD'] === 'specimen');
 const PAGES = [
   { path: '/reference/frailty/j-chs-2020/', first: '2 kg以上', rows: [5, 3], anchors: ['assessment-flow', 'quick-items', 'quick-bands', 'grip', 'gait', 'limits', 'sources', 'src-JCHS'], tool: '/tools/j-chs-2020/', sheet: ['配布版230427ver', '1.0 m/s未満', '3〜5項目'] },
-  { path: '/reference/malnutrition/glim/', first: '5%超', rows: [4, 2, 5], anchors: ['quick-phenotype', 'quick-etiology', 'quick-severity', 'glim-flow', 'update-2025', 'severity-japan', 'limits', 'sources', 'src-GLIM', 'src-GLIM25'], sheet: ['10.1002/jcsm.12383', '10.1002/jpen.2756', '合意された値なし'] },
+  { path: '/reference/malnutrition/glim/', first: '5%超', rows: [4, 2, 5], anchors: ['quick-phenotype', 'quick-etiology', 'quick-severity', 'glim-flow', 'update-2025', 'severity-japan', 'limits', 'sources', 'src-GLIM', 'src-GLIM25'], sheet: ['10.1002/jcsm.12383', '10.1002/jpen.2756', '合意された値なし', 'ちょうど5%なら、体重減少による診断条件は満たしません'] },
   { path: '/reference/frailty/clinical-frailty-scale/', first: '2週間前', rows: [7, 8], anchors: ['quick-gather', 'quick-record', 'cfs-record', 'limits', 'sources', 'src-CFS', 'src-CFSRIGHTS'], official: 'https://www.dal.ca/sites/gmr/our-tools/clinical-frailty-scale.html', sheet: ['10.5770/cgj.23.463', '著作権'] },
 ];
 

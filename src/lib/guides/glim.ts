@@ -58,7 +58,8 @@ export function glimGuide(_: GuideInput): ReferenceGuide {
     ],
     notes: [
       { text: '「超」「未満」は同じ値を含まず、「以上」「以下」は含みます。BMIの単位は kg/m² です。' },
-      { text: '重症度は、重度の条件を1つでも満たせば重度です。', citations: [c19('Table 4')] },
+      { text: `重症度は、診断が成立した後に判定します。${V.months}か月以内の体重減少がちょうど${V.loss}%なら、体重減少による診断条件は満たしません。`, citations: [c19('Table 3・Table 4')] },
+      { text: '重度の条件を1つでも満たせば重度です。', citations: [c19('Table 4')] },
       { text: '測れない項目があっても、表現型と病因を1つずつ満たせば診断できます。低栄養ではないと判断するには、5項目すべての評価が必要です。', citations: [c25('Introduction・Conclusions and perspectives 2')] },
     ],
     caution: '成人の低栄養を診断する基準の表です。この表だけで個別の診断や治療を決めるものではありません。',

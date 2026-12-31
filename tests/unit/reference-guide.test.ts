@@ -53,6 +53,15 @@ describe('J-CHS・GLIM・CFS の早見表と補足', () => {
     expect(JSON.stringify([g.tables, g.notes, g.cases])).not.toMatch(/17\.[08]/);
     expect(lossPercent(60, 57)).toBeCloseTo(5, 10);
   });
+  it('GLIM は重症度を診断の後に判定することと、ちょうど5%の扱いを注記する', () => {
+    expect(guide('glim-diagnosis').notes.map((n) => n.text)).toContain('重症度は、診断が成立した後に判定します。6か月以内の体重減少がちょうど5%なら、体重減少による診断条件は満たしません。');
+  });
+  it('CFS の利用条件は、申請した非商用の利用に限って通常無償と書く', () => {
+    const text = JSON.stringify(guide('clinical-frailty-scale'));
+    expect(text).not.toContain('無料');
+    expect(text.match(/無償/g)).toHaveLength(1);
+    expect(text).toContain('通常無償とされているのは、申請した非商用の利用です');
+  });
   it('CFS は段階の名前・定義・点数の例を載せない', () => {
     const text = JSON.stringify(guide('clinical-frailty-scale'));
     expect(text).not.toMatch(/Very Fit|Managing Well|Vulnerable|Living with|Terminally|レベル ?\d|CFS ?[1-9](?!\d)|[1-9]点|段階[1-9]/);
