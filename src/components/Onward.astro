@@ -7,20 +7,21 @@
 import { styled } from '../lib/onward-style';
 import type { OnwardItem } from '../lib/reader-paths';
 
-interface Props { title?: string; id?: string; level?: 2 | 3; items?: readonly OnwardItem[]; exits?: readonly OnwardItem[]; label?: string }
+interface Props { title?: string; id?: string; level?: 2 | 3; items?: readonly OnwardItem[]; exits?: readonly OnwardItem[]; label?: string; wide?: boolean }
 // 1ページに何度置いても、スタイルは一度だけ
-const { title, id, level = 2, items = [], exits = [], label } = Astro.props;
+const { title, id, level = 2, items = [], exits = [], label, wide } = Astro.props;
 const first = items.length + exits.length > 0 && !styled.has(Astro.request);
 if (first) styled.add(Astro.request);
 const Heading = `h${level}` as 'h2' | 'h3';
 ---
 {items.length + exits.length > 0 && (
-  <nav class="onward no-print" aria-labelledby={title ? id : undefined} aria-label={title ? undefined : label}>
+  <nav class:list={["onward", { "onward--wide": wide }, "no-print"]} aria-labelledby={title ? id : undefined} aria-label={title ? undefined : label}>
     {first && <style is:inline>
       .onward :is(h2, h3) { margin: var(--space-5) 0 var(--space-3); font-family: var(--font-serif); font-size: var(--fs-lg); font-weight: var(--fw-medium); }
       .onward h3 { font-size: var(--fs-md); }
       .onward__list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--sage); max-width: 46rem; container-type: inline-size; }
       .onward:not(:has(h2, h3)) > .onward__list { margin-top: var(--space-4); }
+      .onward--wide .onward__list { max-width: none; }
       .onward__list > li { border-bottom: 1px solid var(--rule); }
       .onward__list a { display: grid; grid-template-columns: 13rem minmax(0, 1fr) auto; align-items: baseline; gap: 0 var(--space-4); min-height: 48px; padding: 0.7rem 0; color: var(--ink); text-decoration: none; line-height: 1.6; }
       .onward__list a:visited { color: var(--ink); }

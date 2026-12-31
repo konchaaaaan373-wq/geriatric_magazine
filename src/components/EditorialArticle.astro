@@ -233,7 +233,7 @@ const edition = `${label} ${approvedOn}${revision?.revisedOn ? `、${revision.re
 
     {onward.length > 0 ? (
       <section class="editorial-article__related" aria-labelledby="related-title">
-        <Onward title="次に確かめること" id="related-title" items={onward} exits={themeExits(article.theme, 'article')} />
+        <Onward title="次に確かめること" id="related-title" items={onward} exits={themeExits(article.theme, article.reference_id === null ? 'article' : 'criteria')} />
         {scale && <p class="editorial-article__scales"><a class="arrow-link arrow-link--back" href={`${scaleIndexPath}#${scale.id}`}>{SCALE_INDEX_NAME}へ戻る</a></p>}
       </section>
     ) : next.length > 0 && (

@@ -50,35 +50,35 @@ export const NEXT: Readonly<Record<string, readonly Step[]>> = {
   'cga-overview': [['短い評価の後に深める', 'cga-screening-depth'], ['生活の動作を確かめる', 'basic-adl'], ['暮らしの支えを聞く', 'cga-social-context'], ['本人の目標につなぐ', 'functional-goals'], ['研究の転帰を読む', 'alive-at-home-outcome'], ['WHOの枠組みと比べる', 'icope-overview'], ['9つの尺度を目的から引く', '#purposes']],
   'barthel-index': [['ADLの範囲を確かめる', 'basic-adl'], ['買い物や服薬もみる', 'instrumental-adl'], ['「できる」と「している」を分ける', 'capacity-vs-performance'], ['入院前の様子を聞く', 'functional-baseline'], ['評価全体に位置づける', 'cga-overview'], ['急な病気の前の状態を残す', 'clinical-frailty-scale']],
   'basic-adl': [['点で記録する', 'barthel-index'], ['買い物や服薬もみる', 'instrumental-adl'], ['「できる」と「している」を分ける', 'capacity-vs-performance'], ['Barthelの要点を引く', '#barthel']],
-  'instrumental-adl': [['基本の動作に戻る', 'basic-adl'], ['服薬のつまずきをみる', 'taking-medications-daily'], ['認知機能の変化を聞く', 'cognition-informant-history'], ['Barthelで見えない範囲', '#barthel']],
+  'instrumental-adl': [['基本の動作に戻る', 'basic-adl'], ['服薬のつまずきをみる', 'taking-medications-daily'], ['認知機能の変化を聞く', 'cognition-informant-history'], ['評価全体に位置づける', 'cga-overview'], ['Barthelで見えない範囲', '#barthel']],
   'capacity-vs-performance': [['点で記録する', 'barthel-index'], ['入院前の様子を聞く', 'functional-baseline'], ['本人の目標につなぐ', 'functional-goals'], ['CFSとBarthelを分ける', '#pairs']],
   'alive-at-home-outcome': [['評価の中身を知る', 'cga-overview'], ['短い評価の後に深める', 'cga-screening-depth'], ['退院後の連絡先をそろえる', 'home-transition-first-contact']],
   'cga-screening-depth': [['評価全体に位置づける', 'cga-overview'], ['暮らしの支えを聞く', 'cga-social-context'], ['時間をおいて見直す', 'cga-reassessment'], ['研究の転帰を読む', 'alive-at-home-outcome'], ['9つの尺度を目的から引く', '#purposes']],
-  'cga-social-context': [['家族の負担を確かめる', 'unpaid-carer-capacity'], ['在宅の支援先を整理する', 'community-support-map'], ['社会参加の目標につなぐ', 'social-participation-goals']],
+  'cga-social-context': [['家族の負担を確かめる', 'unpaid-carer-capacity'], ['在宅の支援先を整理する', 'community-support-map'], ['社会参加の目標につなぐ', 'social-participation-goals'], ['評価全体に位置づける', 'cga-overview']],
   'functional-baseline': [['普段の状態を残す', 'clinical-frailty-scale'], ['今の手助けを記録する', 'barthel-index'], ['「できる」と「している」を分ける', 'capacity-vs-performance'], ['入院の例で順に見る', '#case']],
-  'functional-goals': [['社会参加の目標を扱う', 'social-participation-goals'], ['選択肢を一緒に比べる', 'shared-decision-making'], ['時間をおいて見直す', 'cga-reassessment'], ['生活の動作を確かめる', 'basic-adl'], ['持っている力に目を向ける', 'intrinsic-capacity']],
-  'cga-reassessment': [['入院前の様子に戻る', 'functional-baseline'], ['本人の目標を見直す', 'functional-goals'], ['フレイルを続けてみる', 'prefrailty-over-time'], ['入院の例で時点を分ける', '#case']],
+  'functional-goals': [['社会参加の目標を扱う', 'social-participation-goals'], ['選択肢を一緒に比べる', 'shared-decision-making'], ['時間をおいて見直す', 'cga-reassessment'], ['生活の動作を確かめる', 'basic-adl'], ['持っている力に目を向ける', 'intrinsic-capacity'], ['評価全体に位置づける', 'cga-overview']],
+  'cga-reassessment': [['入院前の様子に戻る', 'functional-baseline'], ['本人の目標を見直す', 'functional-goals'], ['フレイルを続けてみる', 'prefrailty-over-time'], ['評価の全体像に戻る', 'cga-overview'], ['入院の例で時点を分ける', '#case']],
   // 転倒・骨折
   'falls-overview': [['転倒歴を聞く', 'falls-history'], ['リスクを分ける', 'falls-risk-stratification'], ['歩き方を測る', 'gait-speed-vs-tug'], ['薬を確認する', 'sedating-medication-and-falls'], ['家の中を確かめる', 'home-fall-hazards']],
   'falls-history': [['リスクを分ける', 'falls-risk-stratification'], ['立ち上がり時の症状を聞く', 'orthostatic-symptoms-and-falls'], ['転倒への不安を聞く', 'concerns-about-falling'], ['転んだ後に振り返る', 'post-fall-review']],
   'falls-risk-stratification': [['転倒歴を聞く', 'falls-history'], ['歩き方を測る', 'gait-speed-vs-tug'], ['骨折のリスクもみる', 'fall-risk-and-fracture-risk'], ['評価の全体像に戻る', 'falls-overview']],
   'gait-speed-vs-tug': [['リスク評価に使う', 'falls-risk-stratification'], ['フレイルの判定に使う', 'frailty-j-chs-2020'], ['サルコペニアでの位置づけ', 'sarcopenia-body-performance'], ['歩行速度を使う尺度を引く', '#j-chs']],
-  'orthostatic-symptoms-and-falls': [['薬を確認する', 'sedating-medication-and-falls'], ['転倒歴を聞く', 'falls-history'], ['副作用の時系列をとる', 'medication-adverse-event-timeline']],
-  'concerns-about-falling': [['外出や交流の目標につなぐ', 'social-participation-goals'], ['家の中を確かめる', 'home-fall-hazards'], ['歩き方を測る', 'gait-speed-vs-tug']],
-  'home-fall-hazards': [['見えにくさを確かめる', 'vision-and-mobility'], ['在宅の支援先を整理する', 'community-support-map'], ['転倒への不安を聞く', 'concerns-about-falling']],
+  'orthostatic-symptoms-and-falls': [['薬を確認する', 'sedating-medication-and-falls'], ['転倒歴を聞く', 'falls-history'], ['副作用の時系列をとる', 'medication-adverse-event-timeline'], ['転倒のリスクを分ける', 'falls-risk-stratification']],
+  'concerns-about-falling': [['外出や交流の目標につなぐ', 'social-participation-goals'], ['家の中を確かめる', 'home-fall-hazards'], ['歩き方を測る', 'gait-speed-vs-tug'], ['転倒のリスクを分ける', 'falls-risk-stratification']],
+  'home-fall-hazards': [['見えにくさを確かめる', 'vision-and-mobility'], ['在宅の支援先を整理する', 'community-support-map'], ['転倒への不安を聞く', 'concerns-about-falling'], ['評価の全体像に戻る', 'falls-overview']],
   'fall-risk-and-fracture-risk': [['骨折後の体制を知る', 'fracture-liaison-service'], ['転倒のリスクを分ける', 'falls-risk-stratification'], ['筋力と筋量をみる', 'sarcopenia']],
-  'fracture-liaison-service': [['骨折と転倒を両方みる', 'fall-risk-and-fracture-risk'], ['転んだ後に振り返る', 'post-fall-review'], ['退院後の連絡先をそろえる', 'home-transition-first-contact']],
-  'post-fall-review': [['転倒歴として残す', 'falls-history'], ['薬を確認する', 'sedating-medication-and-falls'], ['家の中を確かめる', 'home-fall-hazards'], ['再び骨折しないための体制', 'fracture-liaison-service']],
+  'fracture-liaison-service': [['骨折と転倒を両方みる', 'fall-risk-and-fracture-risk'], ['転んだ後に振り返る', 'post-fall-review'], ['退院後の連絡先をそろえる', 'home-transition-first-contact'], ['転倒のリスクを分ける', 'falls-risk-stratification']],
+  'post-fall-review': [['転倒歴として残す', 'falls-history'], ['薬を確認する', 'sedating-medication-and-falls'], ['家の中を確かめる', 'home-fall-hazards'], ['再び骨折しないための体制', 'fracture-liaison-service'], ['転倒のリスクを分ける', 'falls-risk-stratification']],
   // 認知・せん妄
   'delirium-overview': [['静かなせん妄に気付く', 'hypoactive-delirium'], ['4ATの使う場面', 'delirium-4at'], ['認知症と聞き分ける', 'delirium-and-dementia'], ['予防を組み立てる', 'delirium-multicomponent-care']],
   'hypoactive-delirium': [['4ATの使う場面', 'delirium-4at'], ['認知症と聞き分ける', 'delirium-and-dementia'], ['普段を知る人に聞く', 'cognition-informant-history']],
-  'delirium-and-dementia': [['普段を知る人に聞く', 'cognition-informant-history'], ['背景を確かめる', 'cognition-reversible-contributors'], ['静かなせん妄に気付く', 'hypoactive-delirium']],
+  'delirium-and-dementia': [['普段を知る人に聞く', 'cognition-informant-history'], ['背景を確かめる', 'cognition-reversible-contributors'], ['静かなせん妄に気付く', 'hypoactive-delirium'], ['せん妄の全体像に戻る', 'delirium-overview']],
   'delirium-4at': [['せん妄の全体像に戻る', 'delirium-overview'], ['静かなせん妄に気付く', 'hypoactive-delirium'], ['検査の点を読む条件', 'cognitive-screen-context'], ['予防を組み立てる', 'delirium-multicomponent-care']],
   'delirium-multicomponent-care': [['眼鏡と補聴器を確かめる', 'sensory-aids-in-acute-care'], ['夜の環境を整える', 'sleep-environment-in-care'], ['せん妄に気付く', 'delirium-overview'], ['薬の変更を確かめる', 'medication-reconciliation']],
   'mci-overview': [['検査の点を読む条件', 'cognitive-screen-context'], ['背景を確かめる', 'cognition-reversible-contributors'], ['暮らしの変化をみる', 'instrumental-adl'], ['普段を知る人に聞く', 'cognition-informant-history']],
-  'cognition-informant-history': [['検査の点を読む条件', 'cognitive-screen-context'], ['せん妄と聞き分ける', 'delirium-and-dementia'], ['暮らしの変化をみる', 'instrumental-adl'], ['介護する人の困りごとを聞く', 'dementia-carer-support']],
+  'cognition-informant-history': [['検査の点を読む条件', 'cognitive-screen-context'], ['せん妄と聞き分ける', 'delirium-and-dementia'], ['暮らしの変化をみる', 'instrumental-adl'], ['介護する人の困りごとを聞く', 'dementia-carer-support'], ['軽度認知障害を知る', 'mci-overview']],
   'cognitive-screen-context': [['背景を確かめる', 'cognition-reversible-contributors'], ['聞こえを確かめる', 'hearing-loss-consultation'], ['軽度認知障害を知る', 'mci-overview']],
-  'cognition-reversible-contributors': [['薬の影響を時系列でみる', 'medication-adverse-event-timeline'], ['眠りを聞く', 'sleep-restfulness'], ['せん妄と聞き分ける', 'delirium-and-dementia'], ['検査の点を読む条件', 'cognitive-screen-context']],
+  'cognition-reversible-contributors': [['薬の影響を時系列でみる', 'medication-adverse-event-timeline'], ['眠りを聞く', 'sleep-restfulness'], ['せん妄と聞き分ける', 'delirium-and-dementia'], ['検査の点を読む条件', 'cognitive-screen-context'], ['せん妄に気付く', 'delirium-overview']],
   'dementia-carer-support': [['介護を前提にする前に聞く', 'unpaid-carer-capacity'], ['在宅の支援先を整理する', 'community-support-map'], ['これからのことを話し合う', 'acp-overview'], ['軽度認知障害を知る', 'mci-overview']],
   // 口腔・嚥下
   'dysphagia-overview': [['スクリーニングから精査へ', 'swallowing-screening'], ['むせない誤嚥を知る', 'silent-aspiration'], ['検査の違いをみる', 'vfss-and-fees'], ['食卓で観察する', 'eating-observation']],
@@ -97,20 +97,20 @@ export const NEXT: Readonly<Record<string, readonly Step[]>> = {
   'stopp-start-v3': [['Beers基準と読み分ける', 'comparing-beers-stopp'], ['もう一つの基準を引く', 'pim-beers-2023'], ['減薬を相談する', 'deprescribing-conversation'], ['処方の連鎖をみる', 'medication-cascade']],
   'comparing-beers-stopp': [['Beers基準を引く', 'pim-beers-2023'], ['STOPP/STARTを引く', 'stopp-start-v3'], ['減薬を相談する', 'deprescribing-conversation'], ['多剤の問題に戻る', 'polypharmacy-overview']],
   'medication-reconciliation': [['退院時の一覧で伝える', 'medication-list-at-discharge'], ['飲めていない理由をみる', 'taking-medications-daily'], ['多剤の問題に戻る', 'polypharmacy-overview']],
-  'multimorbidity-treatment-burden': [['選択肢を一緒に比べる', 'shared-decision-making'], ['飲めていない理由をみる', 'taking-medications-daily'], ['減薬を相談する', 'deprescribing-conversation']],
-  'medication-adverse-event-timeline': [['処方の連鎖をみる', 'medication-cascade'], ['薬剤を突き合わせる', 'medication-reconciliation'], ['立ち上がり時の症状を聞く', 'orthostatic-symptoms-and-falls']],
+  'multimorbidity-treatment-burden': [['選択肢を一緒に比べる', 'shared-decision-making'], ['飲めていない理由をみる', 'taking-medications-daily'], ['減薬を相談する', 'deprescribing-conversation'], ['多剤の問題に戻る', 'polypharmacy-overview']],
+  'medication-adverse-event-timeline': [['処方の連鎖をみる', 'medication-cascade'], ['薬剤を突き合わせる', 'medication-reconciliation'], ['立ち上がり時の症状を聞く', 'orthostatic-symptoms-and-falls'], ['処方を見直す基準を引く', 'stopp-start-v3']],
   'medication-cascade': [['副作用の時系列をとる', 'medication-adverse-event-timeline'], ['処方を見直す基準を引く', 'stopp-start-v3'], ['減薬を相談する', 'deprescribing-conversation']],
-  'deprescribing-conversation': [['選択肢を一緒に比べる', 'shared-decision-making'], ['服薬の負担をみる', 'multimorbidity-treatment-burden'], ['変更の理由を伝える', 'medication-list-at-discharge']],
+  'deprescribing-conversation': [['選択肢を一緒に比べる', 'shared-decision-making'], ['服薬の負担をみる', 'multimorbidity-treatment-burden'], ['変更の理由を伝える', 'medication-list-at-discharge'], ['処方を見直す基準を読み分ける', 'comparing-beers-stopp']],
   'sedating-medication-and-falls': [['Beers基準を引く', 'pim-beers-2023'], ['転倒の評価に戻る', 'falls-overview'], ['眠りを聞く', 'sleep-restfulness'], ['減薬を相談する', 'deprescribing-conversation']],
-  'taking-medications-daily': [['服薬の負担をみる', 'multimorbidity-treatment-burden'], ['説明の渡し方を工夫する', 'sensory-communication-materials'], ['暮らしの変化をみる', 'instrumental-adl']],
-  'medication-list-at-discharge': [['薬剤を突き合わせる', 'medication-reconciliation'], ['退院後の連絡先をそろえる', 'home-transition-first-contact'], ['飲めていない理由をみる', 'taking-medications-daily']],
+  'taking-medications-daily': [['服薬の負担をみる', 'multimorbidity-treatment-burden'], ['説明の渡し方を工夫する', 'sensory-communication-materials'], ['暮らしの変化をみる', 'instrumental-adl'], ['多剤の問題に戻る', 'polypharmacy-overview']],
+  'medication-list-at-discharge': [['薬剤を突き合わせる', 'medication-reconciliation'], ['退院後の連絡先をそろえる', 'home-transition-first-contact'], ['飲めていない理由をみる', 'taking-medications-daily'], ['多剤の問題に戻る', 'polypharmacy-overview']],
   // 睡眠・感覚
   'sleep-restfulness': [['床にいる時間と分ける', 'sleep-time-in-bed'], ['昼寝も一緒にみる', 'napping-and-night-sleep'], ['入院や入所の環境をみる', 'sleep-environment-in-care']],
   'sleep-time-in-bed': [['休養感もみる', 'sleep-restfulness'], ['昼寝も一緒にみる', 'napping-and-night-sleep'], ['入院や入所の環境をみる', 'sleep-environment-in-care']],
   'napping-and-night-sleep': [['休養感もみる', 'sleep-restfulness'], ['床にいる時間と分ける', 'sleep-time-in-bed'], ['眠気を来しうる薬をみる', 'sedating-medication-and-falls']],
-  'sleep-environment-in-care': [['せん妄の予防とつなぐ', 'delirium-multicomponent-care'], ['床にいる時間と分ける', 'sleep-time-in-bed'], ['眼鏡と補聴器を確かめる', 'sensory-aids-in-acute-care']],
+  'sleep-environment-in-care': [['せん妄の予防とつなぐ', 'delirium-multicomponent-care'], ['床にいる時間と分ける', 'sleep-time-in-bed'], ['眼鏡と補聴器を確かめる', 'sensory-aids-in-acute-care'], ['せん妄に気付く', 'delirium-overview']],
   'hearing-loss-consultation': [['説明の渡し方を工夫する', 'sensory-communication-materials'], ['入院時に補聴器を確かめる', 'sensory-aids-in-acute-care'], ['認知機能の検査を読む条件', 'cognitive-screen-context']],
-  'sensory-aids-in-acute-care': [['せん妄の予防とつなぐ', 'delirium-multicomponent-care'], ['診察や面談を工夫する', 'hearing-loss-consultation'], ['移動の場面で確かめる', 'vision-and-mobility']],
+  'sensory-aids-in-acute-care': [['せん妄の予防とつなぐ', 'delirium-multicomponent-care'], ['診察や面談を工夫する', 'hearing-loss-consultation'], ['移動の場面で確かめる', 'vision-and-mobility'], ['せん妄に気付く', 'delirium-overview']],
   'vision-and-mobility': [['家の中を確かめる', 'home-fall-hazards'], ['説明の渡し方を工夫する', 'sensory-communication-materials'], ['転倒の評価につなぐ', 'falls-overview']],
   'sensory-communication-materials': [['診察や面談を工夫する', 'hearing-loss-consultation'], ['見えにくさと移動をみる', 'vision-and-mobility'], ['選択肢を一緒に比べる', 'shared-decision-making']],
   // 在宅・意思決定
@@ -118,11 +118,11 @@ export const NEXT: Readonly<Record<string, readonly Step[]>> = {
   'intrinsic-capacity': [['ICOPEの組み立てをみる', 'icope-overview'], ['フレイルと障害を分ける', 'frailty-and-disability'], ['「できる」と「している」を分ける', 'capacity-vs-performance']],
   'acp-overview': [['選択肢を一緒に比べる', 'shared-decision-making'], ['話し合いを記録する', 'acp-recording'], ['時間をおいて見直す', 'acp-revisiting'], ['支援全体の組み立てをみる', 'icope-overview']],
   'acp-revisiting': [['話し合いを記録する', 'acp-recording'], ['話し合う内容に戻る', 'acp-overview'], ['本人の目標を見直す', 'functional-goals']],
-  'acp-recording': [['時間をおいて見直す', 'acp-revisiting'], ['選択肢を一緒に比べる', 'shared-decision-making'], ['退院後の連絡先をそろえる', 'home-transition-first-contact']],
+  'acp-recording': [['時間をおいて見直す', 'acp-revisiting'], ['選択肢を一緒に比べる', 'shared-decision-making'], ['退院後の連絡先をそろえる', 'home-transition-first-contact'], ['話し合う内容に戻る', 'acp-overview']],
   'shared-decision-making': [['話し合う内容を知る', 'acp-overview'], ['本人の目標につなぐ', 'functional-goals'], ['減薬を相談する', 'deprescribing-conversation']],
-  'home-transition-first-contact': [['変更した薬を伝える', 'medication-list-at-discharge'], ['在宅の支援先を整理する', 'community-support-map'], ['家族の負担を確かめる', 'unpaid-carer-capacity']],
-  'community-support-map': [['家族の負担を確かめる', 'unpaid-carer-capacity'], ['社会参加の目標につなぐ', 'social-participation-goals'], ['暮らしの支えを聞く', 'cga-social-context']],
-  'unpaid-carer-capacity': [['認知症の人を支える家族に聞く', 'dementia-carer-support'], ['在宅の支援先を整理する', 'community-support-map'], ['暮らしの支えを聞く', 'cga-social-context']],
+  'home-transition-first-contact': [['変更した薬を伝える', 'medication-list-at-discharge'], ['在宅の支援先を整理する', 'community-support-map'], ['家族の負担を確かめる', 'unpaid-carer-capacity'], ['支援全体の組み立てをみる', 'icope-overview']],
+  'community-support-map': [['家族の負担を確かめる', 'unpaid-carer-capacity'], ['社会参加の目標につなぐ', 'social-participation-goals'], ['暮らしの支えを聞く', 'cga-social-context'], ['支援全体の組み立てをみる', 'icope-overview']],
+  'unpaid-carer-capacity': [['認知症の人を支える家族に聞く', 'dementia-carer-support'], ['在宅の支援先を整理する', 'community-support-map'], ['暮らしの支えを聞く', 'cga-social-context'], ['支援全体の組み立てをみる', 'icope-overview']],
   'social-participation-goals': [['本人の目標につなぐ', 'functional-goals'], ['転倒への不安を聞く', 'concerns-about-falling'], ['フレイルの社会面をみる', 'frailty-domains']],
 };
 
@@ -165,6 +165,12 @@ const CLUSTER_NAME: Readonly<Record<string, string>> = {
   frailty: 'フレイル', sarcopenia: 'サルコペニア', 'physical-function': '身体機能', cga: 'CGA', falls: '転倒', malnutrition: '低栄養',
   dysphagia: '摂食嚥下', 'oral-function': '口腔機能', medication: '薬剤', delirium: 'せん妄', dementia: '認知症・MCI', 'h-other-reference': 'ICOPE・ACP',
 };
+/** 一覧の各領域の終わりから直接進む、代表の解説を1件ずつ。キーは基準の領域か、尺度の一覧の目的。 */
+export const FEATURED: Readonly<Record<string, string>> = {
+  frailty: 'frailty-and-disability', nutrition: 'involuntary-weight-loss', malnutrition: 'involuntary-weight-loss', sarcopenia: 'sarcopenia-body-performance', adl: 'capacity-vs-performance',
+  'physical-function': 'gait-speed-vs-tug', cga: 'basic-adl', falls: 'falls-history', dysphagia: 'silent-aspiration', 'oral-function': 'eating-observation',
+  medication: 'deprescribing-conversation', delirium: 'hypoactive-delirium', dementia: 'cognitive-screen-context', 'h-other-reference': 'shared-decision-making',
+};
 export const themeForCluster = (cluster: string): string | undefined => Object.keys(THEMES).find((t) => THEMES[t]!.clusters.includes(cluster));
 
 const PARTS: Readonly<Record<string, string>> = { case: SCALE_CASE.title, purposes: '目的別', pairs: '取り違えやすい組合せ' };
@@ -187,6 +193,8 @@ const resolve = (steps: readonly Step[]): OnwardItem[] => !scaleIndexPath ? [] :
 export const articleOnward = (slug: string): OnwardItem[] => resolve(NEXT[slug] ?? []);
 export const hubOnward = (cluster: string): OnwardItem[] => resolve(HUB_NEXT[cluster] ?? []);
 
+export const featured = (id: string): OnwardItem[] => (FEATURED[id] ? resolve([['あわせて読む', FEATURED[id]!]]) : []);
+
 const referenceExits = (theme: string): OnwardItem[] => THEMES[theme]!.clusters.map((c) => ({ label: `${CLUSTER_NAME[c]!}の基準`, href: `/reference/#${c}` }));
 const readingExit = (theme: string): OnwardItem => ({ label: `${THEMES[theme]!.name}の解説`, href: `/articles/#${theme}` });
 const scaleExit = (theme: string): OnwardItem[] => {
@@ -195,12 +203,14 @@ const scaleExit = (theme: string): OnwardItem[] => {
 };
 const toolExit = (theme: string): OnwardItem[] => (THEMES[theme]!.tool ? toolItem(THEMES[theme]!.tool!) : []);
 /** 領域の出口。from は今いる場所で、同じ一覧へは戻さない。 */
-export function themeExits(theme: string | undefined, from: 'article' | 'articles' | 'reference' | 'scales'): OnwardItem[] {
+export function themeExits(theme: string | undefined, from: 'article' | 'criteria' | 'articles' | 'reference' | 'scales'): OnwardItem[] {
   if (!scaleIndexPath || !theme || !THEMES[theme]) return [];
-  if (from === 'article') return [...referenceExits(theme), readingExit(theme)];
+  // 解説の末尾では、基準へは領域の見出しではなく NEXT の個別の記事で送る。基準の記事からは、同じ領域のほかの基準も引ける
+  if (from === 'article') return [readingExit(theme)];
+  if (from === 'criteria') return [...referenceExits(theme), readingExit(theme)];
   // 一覧の中では、すぐ上に領域の名前があるので短くする
   const short = (items: OnwardItem[], label: string): OnwardItem[] => items.map((x) => ({ context: `${x.label}：`, label, href: x.href }));
-  const reading = short([readingExit(theme)], '解説');
+  const reading = short([readingExit(theme)], '解説一覧');
   const scales = short(scaleExit(theme), '尺度を比べる');
   const tool = short(toolExit(theme), '計算ツール');
   if (from === 'articles') return [...referenceExits(theme), ...scales, ...tool];

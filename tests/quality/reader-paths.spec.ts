@@ -41,7 +41,7 @@ if (build === 'held') {
     for (const u of reading) {
       expect(depth.get(u) ?? 99, u).toBeLessThanOrEqual(2);
       expect([...main].filter(([from, links]) => from !== u && links.some((l) => l.split(/[?#]/)[0] === u)).length, u).toBeGreaterThanOrEqual(2);
-      expect(html.get(u), u).toContain('class="onward no-print"');
+      expect(html.get(u), u).toMatch(/class="onward[^"]* no-print"/);
       // 入力や患者の情報を URL に載せる道はない
       expect(main.get(u)!.filter((l) => l.startsWith('/') && l.includes('?')), u).toEqual([]);
     }
@@ -53,6 +53,19 @@ if (build === 'held') {
       await page.locator('main .onward').getByRole('link', { name }).first().click();
       await expect(page).toHaveURL((u) => u.pathname + u.hash === url);
     };
+    test('each area of the scale index and the reference index ends with one reading', async ({ page }) => {
+      for (const [path, areas] of [[HUB, '.scales__group'], ['/reference/', '.ref-cluster']] as const) {
+        await page.goto(path);
+        const n = await page.locator(areas).count();
+        expect(n).toBeGreaterThanOrEqual(4);
+        for (let i = 0; i < n; i++) {
+          const area = page.locator(areas).nth(i);
+          await expect(area.locator('.onward__list a')).toHaveCount(1);
+          await expect(area.locator('.onward__list a')).toHaveAttribute('href', /^\/articles\/[^/#]+\/$/);
+          await expect(area.locator(':scope > :last-child .onward')).toHaveCount(1);
+        }
+      }
+    });
     test('reading → criteria → tool → reading → scale index → reading', async ({ page }) => {
       await page.goto('/articles/prefrailty-over-time/');
       await follow(page, '5項目の測り方をそろえる', '/reference/frailty/j-chs-2020/');
@@ -115,12 +128,13 @@ if (build === 'held') {
     await expect(page.locator('[data-out="grip-state"]')).toHaveText('未評価');
   });
 
-  test('search: each abbreviation finds its article, and an empty result still has a way on', async ({ page }) => {
+  test('search: each abbreviation finds its article and the index, and an empty result still has a way on', async ({ page }) => {
     await page.goto('/search/');
     await expect(page.locator('.onward').getByRole('link', { name: '尺度・基準の一覧' })).toBeVisible();
     for (const [q, path] of [['CFS', '/reference/frailty/clinical-frailty-scale/'], ['J-CHS', '/reference/frailty/j-chs-2020/'], ['Fried', '/reference/frailty/fried-phenotype/'], ['KCL', '/reference/frailty/kihon-checklist/'], ['MNA-SF', '/reference/malnutrition/mna-sf/'], ['GLIM', '/reference/malnutrition/glim/'], ['AWGS', '/reference/sarcopenia/awgs-2025/'], ['EWGSOP2', '/reference/sarcopenia/ewgsop2/'], ['Barthel', '/reference/cga/barthel-index/'], ['計算 フレイル', '/tools/j-chs-2020/']]) {
       await page.goto(`/search/?q=${encodeURIComponent(q!)}`);
       await expect(page.locator(`#s-results a[href="${path}"]`), q).toBeVisible();
+      if (!q!.includes(' ')) await expect(page.locator(`#s-results a[href="${HUB}"]`), q).toBeVisible();
     }
     await page.goto('/search/?q=zzzz');
     await expect(page.locator('#s-status')).toContainText('該当するものはありません');

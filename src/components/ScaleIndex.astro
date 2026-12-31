@@ -13,7 +13,7 @@ import { REVISION_PREVIEW_LABEL } from '../../pipeline/editorial-revision';
 import { absoluteUrl } from '../lib/data';
 import { editorialForSlug } from '../lib/editorial';
 import { DRAFT_LABEL, HELD_DRAFTED } from '../lib/held-pages';
-import { THEMES, themeExits } from '../lib/reader-paths';
+import { THEMES, featured, themeExits } from '../lib/reader-paths';
 import { breadcrumbJsonLd } from '../lib/seo';
 import { SCALES, SCALE_CASE, SCALE_GROUPS, SCALE_INDEX_DESCRIPTION, SCALE_INDEX_NAME, SCALE_INDEX_PATH, SCALE_INDEX_TITLE, SCALE_PAIRS, scaleIndexJsonLd } from '../lib/scale-index';
 
@@ -70,7 +70,6 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: '基本概念・基�
           <div class="scales__side">
             <h3 id={`${g.id}-title`}>{g.name}</h3>
             <p>{g.purpose}</p>
-            <Onward label={`${g.name}の解説と計算`} exits={themeExits(themeOf(g.id), 'scales')} />
           </div>
           <ul>
             {g.scales.map((s) => (
@@ -83,6 +82,7 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: '基本概念・基�
               </li>
             ))}
           </ul>
+          <div class="no-print" style="grid-column: -2 / -1"><Onward wide label={`${g.name}の解説と計算`} items={featured(g.id)} exits={themeExits(themeOf(g.id), 'scales')} /></div>
         </section>
       ))}
     </section>

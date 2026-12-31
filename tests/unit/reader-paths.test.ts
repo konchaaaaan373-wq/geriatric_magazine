@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { editorialForVerify } from '../../scripts/verify-public-build';
 import { HELD_PAGES } from '../../src/lib/held-pages';
-import { HUB_NEXT, NEXT, THEMES, TOOL_NEXT, TOPIC_THEMES, articleOnward, scalePart, startItems, themeExits, toolsOnward, topicExits } from '../../src/lib/reader-paths';
+import { FEATURED, HUB_NEXT, NEXT, THEMES, TOOL_NEXT, TOPIC_THEMES, articleOnward, scalePart, startItems, themeExits, toolsOnward, topicExits } from '../../src/lib/reader-paths';
 import { SCALES } from '../../src/lib/scale-index';
 import { TOOL_DEFS } from '../../pipeline/tools/publication';
 import { REFERENCE_CLUSTERS } from '../../pipeline/reference/catalog';
@@ -25,6 +25,14 @@ describe('次に進む道', () => {
   });
   it('どの解説にも、ほかの2つ以上の解説から届く', () => {
     for (const slug of slugs) expect(Object.entries(NEXT).filter(([, steps]) => steps.some((s) => s[1] === slug)).length, slug).toBeGreaterThanOrEqual(2);
+  });
+  it('解説は、合う個別の基準がない5本を除いて、領域の見出しではなく個別の基準へ直接つなぐ', () => {
+    const page = (slug: string) => pages.find((p) => p.article.slug === slug);
+    const without = pages.filter((p) => p.article.reference_id === null && !NEXT[p.article.slug]!.some((s) => page(s[1])?.article.reference_id)).map((p) => p.article.slug);
+    expect(without.sort()).toEqual(['hearing-loss-consultation', 'napping-and-night-sleep', 'sensory-communication-materials', 'sleep-restfulness', 'sleep-time-in-bed']);
+  });
+  it('代表の解説は、一覧のどの領域にも1件ずつあり、解説のページに当たる', () => {
+    for (const id of [...Object.values(THEMES).flatMap((t) => [...t.clusters, ...(t.group ? [t.group] : [])])]) expect(pages.find((p) => p.article.slug === FEATURED[id])?.path, id).toMatch(/^\/articles\//);
   });
   it('計算ツールへ直接つなぐのは、そのツールの基準を扱う解説だけ', () => {
     const linked = (id: string) => Object.entries(NEXT).filter(([, steps]) => steps.some((s) => s[1] === `tool:${id}`)).map(([slug]) => slug);
