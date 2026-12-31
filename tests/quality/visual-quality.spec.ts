@@ -84,7 +84,14 @@ for (const width of [320, 390]) {
     await page.goto('/');
     // 題・説明・検索欄・監修状態の1行だけ（2026-12-31：読者別の入口は置かない）
     const hero = await page.locator('.hero').boundingBox();
-    expect(hero!.height).toBeLessThanOrEqual(480);
+    // 扉絵を幅いっぱいの横長に置く分（390px で約220px）を含む。小さな端末の高さ（568px）でも検索欄が最初の画面に収まる
+    expect(hero!.height).toBeLessThanOrEqual(540);
+    const search = await page.locator('.hero-search').boundingBox();
+    const header = await page.locator('.site-header').boundingBox(); // 試作版だけの帯の高さは除いて測る
+    expect(search!.y + search!.height - header!.y, 'search on the first screen').toBeLessThanOrEqual(568);
+    const art = await page.locator('.hero__art').boundingBox();
+    expect(art!.width, 'frontispiece spans the screen, not a small icon').toBeGreaterThanOrEqual(width - 1);
+    expect(art!.height).toBeGreaterThanOrEqual(width / 2);
     const next = await page.locator('main h2').first().boundingBox();
     expect(next!.y + next!.height, 'first section heading').toBeLessThanOrEqual(844);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('ひらかれた老年医学へ。');
@@ -502,8 +509,8 @@ test('reading article prints as a handout: site chrome hidden, source line shown
 });
 
 // 挿絵の夜の色と描き方は画面だけ（docs/design/direction.md §4）。夜は陽の年輪の最外周だけが明るい外形の線になり、
-// 暗い配色の端末から刷っても、白い紙に暗い空の面を刷らない（昼の色・昼の線幅で刷る）。トップの図像とテーマの挿絵は規則を別々に持つので両方を見る
-for (const [path, sel, edgeWidth, innerWidth, dayWidth] of [['/', 'svg.scene', '1.8px', '1.2px', '1.4px'], ['/topics/frailty/', 'svg.tscene', '1.5px', '1px', '1.2px']] as const) {
+// 暗い配色の端末から刷っても、白い紙に暗い空の面を刷らない（昼の色・昼の線幅で刷る）。トップの扉絵は色を別に持つので、次の試験で見る
+for (const [path, sel, edgeWidth, innerWidth, dayWidth] of [['/topics/frailty/', 'svg.tscene', '1.5px', '1px', '1.2px']] as const) {
   test(`scene night palette applies on screen only, print uses the day palette (${path})`, async ({ page }) => {
     await page.goto(path);
     const look = () => page.locator(sel).first().evaluate((svg) => {
@@ -520,6 +527,18 @@ for (const [path, sel, edgeWidth, innerWidth, dayWidth] of [['/', 'svg.scene', '
     expect(await look()).toEqual(day);
   });
 }
+
+test('home frontispiece: night palette on screen only, print uses the day palette', async ({ page }) => {
+  await page.goto('/');
+  const look = () => page.locator('svg.scene').evaluate((svg) => Object.fromEntries(['.sky', '.sun', '.land--field', '.road', '.trunk'].map((s) => [s, getComputedStyle(svg.querySelector(s)!).fill])));
+  const day = { '.sky': 'rgb(243, 233, 217)', '.sun': 'rgb(237, 189, 138)', '.land--field': 'rgb(127, 148, 115)', '.road': 'rgb(240, 226, 202)', '.trunk': 'rgb(47, 58, 46)' };
+  await page.emulateMedia({ media: 'screen', colorScheme: 'dark' });
+  expect(await look()).toEqual({ '.sky': 'rgb(42, 35, 29)', '.sun': 'rgb(201, 141, 85)', '.land--field': 'rgb(43, 50, 39)', '.road': 'rgb(90, 74, 57)', '.trunk': 'rgb(18, 16, 13)' });
+  await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
+  expect(await look()).toEqual(day);
+  await page.emulateMedia({ media: 'screen', colorScheme: 'light' });
+  expect(await look()).toEqual(day);
+});
 
 // 2026-12-31 本人の指示：トップは、検索 → よく使う基準 → 計算ツール（2件）→ 領域 → 新着解説（6件）。リンク先は公開中のページだけ
 test('home: criteria, the two calculators, areas and six new articles follow in order and link only to published pages', async ({ page }) => {

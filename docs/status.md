@@ -1,5 +1,6 @@
 # 状態・担当・未実装の一覧（共有ファイル）
 
+最終更新：2026-12-31（Claude、トップの紙面：版画風の扉絵「年輪の道」、領域を罫線の索引に、余白と題の調整。`docs/design/direction.md` §4・§5）
 最終更新：2026-12-31（Claude、サイトの簡素化：主要ナビを四つ・トップを五つの節に、公開していない項目を導線から除く、理念とAIの使い方を編集方針に集約、rounen.jp からの転送。`docs/design/direction.md` §5 冒頭）
 最終更新：2026-12-22（Claude、計算ツール2つ目「AWGS 2025 サルコペニア判定」を運営者の指示で公開。ADR-0020）
 最終更新：2026-12-19（Claude、AWGS 2025 の基準値の訂正：原著の Table 2 と突き合わせて1か所を改め、「未満」と補正の計算式を追記。運営者の指示で公開。ADR-0021）
@@ -17,7 +18,7 @@
 
 | 範囲 | 担当 | 状態 | 備考 |
 |---|---|---|---|
-| サイトの簡素化と rounen.jp の転送（`src/pages/{index,about,methods,404}.astro`・`src/pages/{search,reference,articles,tools}/`・`src/layouts/Base.astro`・`src/lib/{home,tools,site-search,site-data,site-origin}.ts`・`src/components/{ToolCards,EditorialArticle}.astro`・`scripts/{netlify-build,verify-production-origin}.ts`・CI の転送の検査・関連試験・`docs/design/direction.md` §5） | Claude（ブランチ `claude/beautiful-hypatia-rnn2ba`） | 2026-12-31 実装。Draft PR まで（公開・統合は本人の指示待ち） | 医学本文・計算の決まり・承認記録・既存の URL は変えない。`TopicIndex.astro` は削除。`review-only/home.txt` は独立監査用の一時ファイルで、main への統合前に必ず除く。PR #126 と同じファイルを触るため、後から入るほうで衝突の解消が要る |
+| サイトの簡素化と rounen.jp の転送（`src/pages/{index,about,methods,404}.astro`・`src/pages/{search,reference,articles,tools}/`・`src/layouts/Base.astro`・`src/lib/{home,tools,site-search,site-data,site-origin}.ts`・`src/components/{HeroScene,ToolCards,EditorialArticle}.astro`・`scripts/{netlify-build,verify-production-origin}.ts`・CI の転送の検査・関連試験・`docs/design/direction.md` §5） | Claude（ブランチ `claude/beautiful-hypatia-rnn2ba`） | 2026-12-31 実装。Draft PR まで（公開・統合は本人の指示待ち） | 医学本文・計算の決まり・承認記録・既存の URL は変えない。`TopicIndex.astro` は削除。`review-only/home.txt` は独立監査用の一時ファイルで、main への統合前に必ず除く。PR #126 と同じファイルを触るため、後から入るほうで衝突の解消が要る |
 | 本文改訂の版管理（ADR-0021・段落差替え・追加出典・既存承認ゲート・試験） | Work（`feat/editorial-body-revisions-20261222`） | 2026-12-22 実装・CI確認待ち | 運営者が2026-12-22に今回のJ-CHS・GLIM改訂原稿を公開承認。本文と出典・指紋を改訂ファイルと既存の承認記録に追加。初版・基準値・計算ツールの決まり、医学監修状態は変えない。 |
 | 第二次監査：方法論の公開状況、編集記事のパンくず、初版と改訂の出典箇所の分離、品質試験 | Work（`fix/second-audit-operations-20261222`） | 2026-12-22 実装・CI確認待ち | 公開初版・医学的数値・承認記録には変更なし。既存の表示方針を維持。ローカル clone 不可のため main・関連PR・CI・対象ファイルを GitHub 上で確認、ローカル検査未実施。J-CHS の医学的改訂は別途原典照合・版承認が必要。 |
 | 計算ツール2つ目：AWGS 2025 サルコペニア判定（`pipeline/tools/`・`src/lib/tool-pages.ts`・`src/lib/threshold-assess.ts`・`src/components/ThresholdTool.astro`・`src/pages/tools/[...tool].astro`・`src/components/EditorialArticle.astro` のツールへの導線・`scripts/verify-public-build.ts` のツールの検査・関連試験・ADR-0020・`docs/design/direction.md` のツールの部分） | Claude（ブランチ `claude/beautiful-bardeen-2dmcxn`） | 2026-12-19 実装。確認用のビルド（`npm run build:tools-preview`）だけに出る。決まりは承認済みの基準値の表から作り（threshold-compare/1）、2つの補正は組み合わせず、分かれたら分かれたと示す | 公開の記録（`data/published/tools/release.json`）には加えていない。公開は運営者の指示を受けてから。J-CHS の品質試験の選択肢を強制せずに押すよう直した（狭い画面の帯を押して、ときどき失敗していた） |

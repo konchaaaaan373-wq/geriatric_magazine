@@ -1,139 +1,202 @@
 ---
 /**
- * トップの図像「窓辺から見える暮らし」（描き方の方針は docs/design/direction.md §4）。
- * 室内の窓辺（本・湯呑み・鉢植え）から、丘の家、道を連れ立って出かける三人（先頭の一人は自分で車椅子をこぐ）、木陰で本を読む人を望む。
- * 肌・髪の色と体格を人ごとに変える（--m-skin / -2 / -3、--m-hair / -2 / -3）。狭い画面では人物の周りだけを切り出して見せる（index.astro）。
- * 高齢者を「守られる人」ではなく、歩き、話し、読む生活者として描く。身体機能や障害の有無にかかわらず、自分で選んで出かける人として描く。顔・手指は描かない（不自然さと画一的な笑顔を避ける）。
- * 背後の輪は年輪と灯り。色はトークン（--m-*）で、夜の配色では夕暮れの灯りになる。夜は最外周だけ明るい線（外形）、内側は暖色の輪（年輪）に分けて、的に見えないようにする（direction.md §4）。装飾なので読み上げない。
+ * トップの扉絵「年輪の道」（描き方の方針は docs/design/direction.md §4）。版画のように、平らな色の面と彫り残した線だけで描く。
+ * 道の先の陽を中心に、不揃いの年輪が空に広がり、同じ線が丘と野の彫り目になって手前まで続く。両脇の木が額縁になり、木漏れ日が道に落ちる。
+ * 手前に祖父母ほどの人と子どもと母親ほどの人、その先に自分で車椅子をこぐ人と連れ、遠くに二人。みな同じ道を行く後ろ姿で、顔・手指は描かない。
+ * 人は自分で選んで歩く生活者として描く（押される人・守られる人の構図にしない。杖や車椅子を高齢者の記号にしない）。
+ * 線と葉はビルド時に決まった種から計算する（毎回同じ絵になる）。外側の形と切り出し（幅ごとの見せる範囲）は index.astro。装飾なので読み上げない。
  */
 interface Props { class?: string; [attr: string]: unknown }
 const { class: cls, ...rest } = Astro.props;
+
+const n = (v: number) => String(Math.round(v * 10) / 10);
+function seeded(seed: number) { let a = seed; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// 年輪：中心（陽）をわずかにずらしながら広がる、間隔もゆがみも不揃いの輪
+const SUN = { x: 384, y: 236 };
+const gaps = [34, 9, 13, 8, 17, 11, 21, 12, 15, 26, 14, 19, 31, 17, 24, 38, 20, 29, 44, 27, 36, 52];
+let r = 0;
+const rings = gaps.map((g, i) => {
+  r += g;
+  const pts = Array.from({ length: 30 }, (_, k) => {
+    const a = (k / 30) * Math.PI * 2;
+    const k2 = Math.min(1, 0.25 + i * 0.16); // 陽に近い輪ほど整った形にする
+    const w = 1 + k2 * (0.045 * Math.sin(2 * a + 0.7 + i * 0.05) + 0.028 * Math.sin(3 * a + 2 + i * 0.13) + 0.011 * Math.sin(7 * a + i * 0.9));
+    return [SUN.x - i * 1.6 + Math.cos(a) * r * w * 1.05, SUN.y + i * 1.1 + Math.sin(a) * r * w * 0.97] as const;
+  });
+  const mid = (p: readonly [number, number], q: readonly [number, number]) => `${n((p[0] + q[0]) / 2)} ${n((p[1] + q[1]) / 2)}`;
+  return { d: `M${mid(pts[29]!, pts[0]!)}${pts.map((p, k) => `Q${n(p[0])} ${n(p[1])} ${mid(p, pts[(k + 1) % 30]!)}`).join('')}Z`, w: [1.1, 0.7, 1.7, 0.9, 1.3][i % 5]! };
+});
+const ringLines = rings.slice(1).map((x) => x.d).join('');
+
+// 葉：先のとがった小さな葉を、枝先のまとまりごとに散らす。[中心x, 中心y, 横の広がり, 縦の広がり, 枚数]
+const leaf = (x: number, y: number, s: number, a: number) => {
+  const c = Math.cos(a), q = Math.sin(a);
+  const at = (u: number, v: number) => `${n(x + (u * c - v * q) * s)} ${n(y + (u * q + v * c) * s)}`;
+  return `M${at(-1, 0)}Q${at(-0.1, -0.62)} ${at(1, 0)}Q${at(-0.1, 0.62)} ${at(-1, 0)}`;
+};
+const scatter = (seed: number, clumps: number[][], size: [number, number]) => {
+  const rnd = seeded(seed);
+  return clumps.map(([cx, cy, rx, ry, count]) => Array.from({ length: count! }, () => {
+    const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd());
+    return leaf(cx! + Math.cos(a) * d * rx!, cy! + Math.sin(a) * d * ry!, size[0] + rnd() * (size[1] - size[0]), 0.5 + (rnd() - 0.5) * 2.2);
+  }).join('')).join('');
+};
+const leavesBack = scatter(11, [[60, 60, 120, 62, 60], [190, 34, 84, 36, 34], [586, 74, 84, 70, 44], [500, 30, 70, 30, 22]], [8, 14]);
+const leavesFront = scatter(29, [[24, 34, 96, 62, 62], [128, 22, 74, 34, 34], [226, 14, 60, 18, 16], [96, 104, 58, 24, 18], [616, 40, 62, 52, 38], [552, 16, 56, 20, 14]], [8, 15]);
+// 木漏れ日：枝葉のすき間の形をした、丸みのある不揃いの光。遠いほど小さく平たい
+const dapples = (() => {
+  const rnd = seeded(7);
+  return Array.from({ length: 74 }, () => {
+    const t = rnd(), y = 424 + t * 130, x = 130 + rnd() * 360, s = (0.45 + t * 0.75) * (3 + rnd() * 7);
+    const p = Array.from({ length: 7 }, (_, k) => { const a = (k / 7) * Math.PI * 2, q = s * (0.75 + rnd() * 0.5); return [x + Math.cos(a) * q * 1.7, y + Math.sin(a) * q * 0.55]; });
+    return `M${p.map((c, k) => { const d = p[(k + 1) % 7]!; return `${k ? '' : `${n((p[6]![0]! + c[0]!) / 2)} ${n((p[6]![1]! + c[1]!) / 2)}`}Q${n(c[0]!)} ${n(c[1]!)} ${n((c[0]! + d[0]!) / 2)} ${n((c[1]! + d[1]!) / 2)}`; }).join('')}Z`;
+  }).join('');
+})();
+// 並木の樹冠：葉のまとまりで輪郭を不揃いにする
+const crowns = scatter(17, [[254, 260, 38, 33, 84], [491, 243, 43, 41, 104]], [6, 10]);
+const crownCuts = scatter(41, [[250, 256, 26, 22, 13], [488, 238, 30, 27, 16]], [3.5, 5.5]);
+
+const hillFar = 'M-5 262C60 236 128 232 196 244S318 262 384 250S520 222 645 240V565H-5Z';
+const hillMid = 'M-5 300C70 276 150 278 232 290S350 296 420 288S560 268 645 282V565H-5Z';
+const field = 'M-5 352C80 330 180 334 268 338S480 336 645 322V565H-5Z';
+const road = 'M120 565C196 498 300 452 348 410C388 374 330 352 346 326C354 312 374 300 380 288L389 288C390 302 378 316 382 332C390 358 470 378 462 424C456 464 446 512 470 565Z';
 ---
-<svg {...rest} class:list={['scene', cls]} viewBox="0 0 480 400" aria-hidden="true" focusable="false">
+<svg {...rest} class:list={['scene', cls]} viewBox="0 0 640 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
   <defs>
-    <clipPath id="scene-window"><path d="M28 372V176A212 152 0 0 1 452 176V372Z" /></clipPath>
+    <clipPath id="scene-land"><path d={hillFar} /></clipPath>
+    <clipPath id="scene-road"><path d={road} /></clipPath>
   </defs>
-  <g clip-path="url(#scene-window)">
-    <rect class="sky" x="0" y="0" width="480" height="400" />
-    <circle class="ring ring--edge" cx="330" cy="132" r="104" />
-    <circle class="ring ring--inner" cx="327" cy="134" r="80" />
-    <circle class="sun" cx="324" cy="136" r="54" />
-    <path class="hill-far" d="M0 238C80 208 170 214 250 226S410 214 480 202V400H0Z" />
-    <g class="house">
-      <rect class="wall" x="98" y="198" width="48" height="34" />
-      <path class="roof" d="M90 200L122 172L154 200Z" />
-      <rect class="window" x="106" y="207" width="12" height="12" />
-      <rect class="door" x="127" y="212" width="10" height="20" />
-    </g>
-    <path class="hill-near" d="M0 292C90 266 190 272 270 282S420 278 480 264V400H0Z" />
-    <path class="path" d="M146 400C190 344 246 326 258 298C268 274 290 250 305 230C301 252 291 276 287 298C280 332 270 356 304 400Z" />
-    <g class="tree">
-      <path class="trunk" d="M388 312L391 252H397L400 312Z" />
-      <circle class="leaf" cx="394" cy="226" r="40" />
-      <circle class="leaf-ring" cx="392" cy="228" r="27" />
-      <circle class="leaf-ring" cx="391" cy="230" r="14" />
-    </g>
-    <g class="bench">
-      <path d="M338 300H418M344 300V316M412 300V316" />
-    </g>
-    <!-- 木陰で本を読む人 -->
-    <g transform="translate(362 300)">
-      <path class="leg leg--seated" d="M2 -2H15V15" />
-      <path class="coat-2" d="M-6 -26Q2 -30 8 -25L9 -2Q0 1 -7 -2Z" />
-      <circle class="skin" cx="1" cy="-34" r="6.5" />
-      <path class="hair-2" d="M-5.5 -35A6.5 6.5 0 0 1 7.5 -35Q1 -32 -5.5 -35Z" />
-      <rect class="book" x="9" y="-21" width="11" height="8" transform="rotate(-18 14 -17)" />
-      <path class="arm-2" d="M5 -20L12 -16" />
-    </g>
-    <!-- 道を連れ立って出かける三人。先頭の人は自分で車輪を回す（押し手を描かず、後ろの人とも触れさせない。
-         補助具は生活の道具として描き、「支えられる人」「押される人」の構図にしない。direction.md §4） -->
-    <g transform="translate(204 354)">
-      <path class="leg" d="M-4 -22L-9 0M4 -22L8 0" />
-      <path class="coat-1" d="M-12 -44Q0 -49 12 -44L14 -18Q0 -14 -14 -18Z" />
-      <circle class="skin-2" cx="0" cy="-52" r="7" />
-      <path class="hair-2" d="M-7 -53A7 7 0 0 1 7 -53Q0 -49 -7 -53Z" />
-      <path class="arm-1" d="M11 -40L15 -28" />
-    </g>
-    <g transform="translate(230 349) scale(.92)">
-      <path class="leg" d="M-3 -22L-7 0M3 -22L8 0" />
-      <path class="coat-2" d="M-8 -44Q0 -48 8 -44L9 -18Q0 -15 -9 -18Z" />
-      <circle class="skin-3" cx="0" cy="-52" r="7" />
-      <path class="hair-3" d="M-7 -52A7 7 0 0 1 7 -52Q2 -55 -7 -52Z" />
-      <path class="arm-2" d="M9 -40L13 -27" />
-      <rect class="bag" x="9" y="-28" width="10" height="11" rx="1" />
-    </g>
-    <g transform="translate(261 353)">
-      <path class="chair" d="M-5 -13H9M8 -13L12 -4M-5 -13L-7 -31M10 -4H16" />
-      <path class="coat-3" d="M-7 -37Q1 -41 7 -37L8 -14H-6Z" />
-      <circle class="skin" cx="0" cy="-45" r="6.5" />
-      <path class="hair" d="M-6.2 -46A6.5 6.5 0 0 1 6.5 -46.5Q1 -43.5 -6.2 -46Z" />
-      <path class="leg leg--seated" d="M0 -13H10L12 -4" />
-      <circle class="wheel" cx="-2" cy="-9" r="9" />
-      <circle class="wheel wheel--small" cx="13" cy="-2" r="2.4" />
-      <path class="arm-3" d="M3 -33L-1 -18" />
-    </g>
+  <rect class="sky" width="640" height="560" />
+  {rings.slice(1).map((x, i) => <path class:list={['ring', i === 0 ? 'ring--edge' : 'ring--inner']} d={x.d} stroke-width={x.w} />)}
+  <path class="sun" d={rings[0]!.d} />
+  <path class="land land--far" d={hillFar} />
+  <path class="land land--mid" d={hillMid} />
+  <path class="land land--field" d={field} />
+  <path class="land-ring" d={ringLines} clip-path="url(#scene-land)" />
+  <path class="road" d={road} />
+  <g clip-path="url(#scene-road)">
+    <path class="shade" d="M60 498C150 470 214 488 262 474C300 463 330 486 372 474C420 460 470 480 560 468V565H440C420 548 372 556 340 546C300 534 250 556 60 552ZM250 446C300 424 350 436 380 426C420 416 450 430 480 422V446C440 456 420 444 384 452C340 462 300 448 230 466Z" />
+    <path class="dapple" d={dapples} />
+    <path transform="translate(262 520)" class="cast" d="M-22 0C-40 8 -70 16 -96 26C-60 26 -20 16 12 6L40 0Z" />
+    <path transform="translate(306 523)" class="cast" d="M-10 0C-20 5 -34 10 -46 14C-30 15 -8 10 8 5L16 0Z" />
+    <path transform="translate(206 512)" class="cast" d="M-18 0C-38 8 -60 14 -84 24C-50 24 -16 14 12 5L18 0Z" />
+    <path class="rut" d="M196 565C262 506 352 462 382 416C402 384 356 356 362 330M392 565C396 500 440 456 428 414C416 382 366 360 370 330" />
   </g>
-  <path class="frame" d="M28 372V176A212 152 0 0 1 452 176V372" />
-  <!-- 窓辺：鉢植え・本・湯呑み -->
-  <rect class="sill" x="12" y="370" width="456" height="12" rx="2" />
-  <g class="plant">
-    <path class="leaf" d="M66 334C50 318 50 300 58 290C70 302 72 318 66 334Z" />
-    <path class="leaf-2" d="M70 334C76 312 92 302 104 304C100 320 86 332 70 334Z" />
-    <path class="leaf" d="M68 334C62 314 68 296 78 288C84 304 80 320 68 334Z" />
-    <path class="pot" d="M50 336H92L87 370H55Z" />
+  <!-- 並木：遠くほど小さく淡く -->
+  <g class="grove grove--far">
+    <path d="M330 292V268M318 270C314 256 322 246 331 247C341 246 348 257 343 269C336 276 324 276 318 270ZM422 288V262M408 264C404 248 412 236 423 237C435 236 441 249 437 263C430 271 414 271 408 264ZM300 296V274M291 276C288 264 294 256 301 257C309 256 314 266 310 275C305 280 296 280 291 276Z" />
   </g>
-  <rect class="book-a" x="372" y="352" width="70" height="9" rx="1" />
-  <rect class="book-b" x="378" y="361" width="62" height="9" rx="1" />
-  <path class="cup" d="M390 336H410L408 352H392Z" />
+  <g class="grove">
+    <path d="M250 340C253 322 252 306 251 288H257C257 306 258 324 262 340ZM224 286C214 262 228 232 254 230C282 230 294 262 284 286C272 300 238 300 224 286Z" />
+    <path d="M486 334C490 312 489 294 487 272H495C495 294 497 314 502 334ZM454 270C442 238 460 204 491 202C524 204 538 240 526 270C510 286 470 286 454 270Z" />
+    <path d={crowns} />
+    <path class="crown-cut" d={crownCuts} />
+    <path class="cut" d="M254 292C254 274 253 258 254 244M254 276L240 262M254 266L268 254M491 276C491 254 490 236 491 218M491 256L472 238M491 244L510 228M491 266L512 254" />
+  </g>
+  <!-- 遠くの二人 -->
+  <g class="far-people"><path d="M364 330L365 318L363 308Q368 304 372 308L371 318L372 330H369L368 320L367 330ZM376 331L376 319L375 310Q379 306 383 310L383 319L384 331H381L380 321L379 331Z" /><circle cx="368" cy="302" r="2.7" /><circle cx="379.5" cy="304.5" r="2.6" /></g>
+  <!-- 自分で車輪を回す人と、並んで行く連れ（車椅子には触れない） -->
+  <g transform="translate(424 414)">
+    <path class="ink" d="M-8 -1C-8 -10 -7 -18 -7 -27H0L-3 -1ZM2 -27H8C9 -18 11 -10 13 -2L8 -1L2 -16Z" />
+    <path class="coat-1" d="M-3 -54C-8 -53 -10 -50 -11 -44C-12 -36 -11 -28 -10 -21Q0 -18 10 -21C11 -30 11 -38 10 -45C9 -50 7 -53 3 -54Z" />
+    <path class="line-1" d="M9 -48C13 -42 14 -34 13 -27M-10 -47C-14 -41 -15 -34 -13 -28" />
+    <path class="hair-3" d="M-4.5 -56C-7 -64 -4 -69 0.5 -69C5 -69 7 -63 4.5 -56Q0 -53 -4.5 -56Z" />
+  </g>
+  <g transform="translate(386 420)">
+    <path class="coat-3" d="M-3 -40C-8 -39 -10 -35 -10 -29L-9 -12H9L10 -29C10 -35 8 -39 3 -40Z" />
+    <path class="hair-2" d="M-4.5 -42C-7 -49 -4 -54 0 -54C5 -54 7 -49 4.5 -42Q0 -39 -4.5 -42Z" />
+    <path class="line-3" d="M-9 -34C-15 -29 -15 -24 -12 -19M9 -34C15 -29 15 -24 12 -19" />
+    <path class="chair" d="M-9 -25V-9H9V-25M-9 -20H9" />
+    <ellipse class="wheel" cx="-12" cy="-11" rx="3.2" ry="11" /><ellipse class="wheel" cx="12" cy="-11" rx="3.2" ry="11" />
+  </g>
+  <!-- 手前の三人：髪の白い人と手をつなぐ子ども、隣を行く人 -->
+  <g transform="translate(262 520)">
+    <path class="ink" d="M-14 -52L-13 -6L-17 0H-4L-2 -44ZM1 -46C5 -32 7 -20 9 -8L6 -2C11 0 16 -1 19 -4L16 -28L14 -52Z" />
+    <path class="coat-2" d="M-5 -110C-14 -107 -19 -103 -20 -94C-22 -78 -20 -58 -19 -42Q-2 -36 17 -41C19 -60 20 -78 19 -94C18 -103 14 -107 6 -110Z" />
+    <path class="coat-2" d="M-18 -100C-26 -88 -28 -72 -25 -54L-19 -55C-20 -70 -18 -82 -13 -92ZM16 -101C24 -90 28 -76 34 -62L29 -58C21 -68 15 -80 13 -90Z" />
+    <path class="cut" d="M0 -106C-1 -84 -1 -62 0 -41M-14 -88C-15 -74 -14 -62 -13 -46M12 -88C13 -74 12 -62 11 -46M-16 -92C-20 -82 -22 -72 -21 -60" />
+    <path class="skin" d="M-5 -116H5V-108Q0 -105 -5 -108Z" />
+    <path class="hair" d="M-8 -114C-11 -124 -8 -133 0.5 -133C9 -133 11 -124 8 -114Q0 -109 -8 -114Z" />
+    <path class="cut-ink" d="M-4 -129C-6 -124 -6 -119 -5 -114M1 -130V-113M5 -128C7 -124 7 -119 5 -114" />
+  </g>
+  <g transform="translate(306 523)">
+    <path class="ink" d="M-8 -26L-9 -4L-12 0H-3L-1 -20ZM1 -20L4 -8L2 -2C6 0 9 -1 11 -3L9 -26Z" />
+    <path class="coat-3" d="M-4 -56C-10 -54 -11 -49 -12 -42L-14 -22Q0 -17 14 -22L11 -43C10 -50 9 -54 4 -56Z" />
+    <path class="line-3" d="M-9 -50L-13 -63M10 -50C15 -45 17 -39 16 -31" />
+    <path class="bag" d="M-7 -50Q0 -54 7 -50L7.5 -34Q0 -31 -7.5 -34Z" /><path class="cut" d="M-7 -43Q0 -40 7 -43" />
+    <path class="hair-3" d="M-7 -58C-10 -67 -6 -74 0.5 -74C7 -74 10 -67 7 -58Q0 -53 -7 -58Z" />
+  </g>
+  <g transform="translate(206 512)">
+    <path class="ink" d="M-9 -34L-6 -8L-11 0H1L2 -34ZM5 -34C7 -24 9 -14 12 -7L10 -2C14 0 18 -2 20 -5L13 -34Z" />
+    <path class="coat-1" d="M-4 -106C-12 -104 -16 -100 -17 -91C-17 -80 -13 -74 -14 -66C-15 -52 -19 -40 -20 -28Q-1 -21 20 -28C18 -42 14 -54 13 -66C13 -74 17 -82 16 -91C15 -100 12 -104 5 -106Z" />
+    <path class="coat-1" d="M-15 -97C-23 -86 -27 -72 -26 -56L-20 -56C-19 -68 -16 -78 -11 -86ZM14 -97C21 -87 25 -74 24 -58L18 -58C18 -70 15 -80 11 -88Z" />
+    <path class="cut" d="M-13 -67Q0 -63 13 -67M0 -62C-1 -50 -1 -38 -1 -25M-9 -58C-11 -48 -13 -38 -14 -29M8 -58C10 -48 12 -38 13 -29" />
+    <path class="skin-2" d="M-4 -112H4V-104Q0 -101 -4 -104Z" />
+    <path class="hair-2" d="M-8 -109C-11 -120 -7 -128 0.5 -128C8 -128 11 -119 8 -109Q0 -104 -8 -109Z" /><circle class="hair-2" cx="0.5" cy="-129" r="4.6" />
+  </g>
+  <!-- 手前の木：額縁になる幹と枝葉 -->
+  <path class="leaves leaves--back" d={leavesBack} />
+  <path class="trunk" d="M10 565C34 520 40 470 38 400C36 320 26 230 34 150C38 104 30 60 20 -5H72C70 40 74 66 82 92C104 74 132 62 168 50L172 58C136 74 108 92 90 122C80 160 82 230 84 300C86 390 86 480 124 565Z" />
+  <path class="trunk" d="M572 565C592 530 598 480 596 420C594 340 602 240 590 160C584 130 566 104 540 84L545 77C572 92 588 106 598 126C602 90 602 50 600 -5H645V565Z" />
+  <path class="cut cut--bark" d="M50 556C62 500 62 440 58 372C54 300 48 220 54 140M70 556C76 490 74 430 72 360C70 290 64 220 70 150M34 552C48 510 50 470 48 430M62 120C58 90 50 50 46 10M94 556C86 520 84 490 82 460M610 556C616 490 612 430 614 360C616 280 620 210 612 130M628 556C632 480 626 400 630 320C632 250 632 190 626 110M598 552C604 526 606 500 606 470M612 100C616 70 618 40 616 10" />
+  <path class="leaves" d={leavesFront} />
 </svg>
 <style>
-  .scene { display: block; width: 100%; height: auto; }
-  .sky { fill: var(--m-sky); }
-  .ring { fill: none; stroke: var(--m-sun-ring); stroke-width: 1.4; opacity: .55; }
-  .ring--edge { stroke: var(--m-ring-edge, var(--m-sun-ring)); } /* 昼は --m-ring-edge がなく、この要素の --m-sun-ring に従う（内側の輪と同じ色） */
-  .sun { fill: var(--m-sun); }
-  /* 夜：最外周は少し太く、内側の輪は少し細く、陽と木の葉の輪は少し控えめに（同心円が的に見えないように）。画面だけに当て、印刷は昼の描き方（global.css の --m-* と同じ） */
-  @media screen and (prefers-color-scheme: dark) {
-    :global(:root:not([data-theme="light"])) .ring--edge { stroke-width: 1.8; opacity: .75; }
-    :global(:root:not([data-theme="light"])) .ring--inner { stroke-width: 1.2; }
-    :global(:root:not([data-theme="light"])) .sun { opacity: .88; }
-    :global(:root:not([data-theme="light"])) .leaf-ring { opacity: .55; }
+  /* 絵の色はこの部品だけで使う。昼は紙と墨に木の緑と灯りの色を足した版の色、夜は灯りのある夕暮れ。夜の色は画面だけに当て、印刷は昼の色で刷る */
+  .scene {
+    display: block; width: 100%; height: 100%;
+    --p-sky: #f3e9d9; --p-ring: #d9a273; --p-sun: #edbd8a;
+    --p-far: #cfd3b8; --p-mid: #acb797; --p-field: #7f9473; --p-carve: #f3e9d9;
+    --p-road: #f0e2ca; --p-shade: #d0bd9b; --p-light: #fbf3e2;
+    --p-tree: #2f3a2e; --p-grove: #526a50; --p-ink: #2a241e;
+    --p-coat-1: #324b66; --p-coat-2: #a3512f; --p-coat-3: #b07f35;
+    --p-hair: #ece4d6; --p-hair-2: #6f655b; --p-hair-3: #2a241e; --p-skin: #d2a07a; --p-skin-2: #a06c4c;
   }
-  .hill-far { fill: var(--m-hill-far); }
-  .hill-near { fill: var(--m-hill-near); }
-  .path { fill: var(--m-path); }
-  .wall { fill: var(--m-wall); stroke: var(--m-line); stroke-width: 1.4; }
-  .roof { fill: var(--m-roof); }
-  .window { fill: var(--m-window); stroke: var(--m-line); stroke-width: 1.2; }
-  .door, .trunk { fill: var(--m-wood); }
-  .leaf { fill: var(--m-leaf); }
-  .leaf-2 { fill: var(--m-leaf-2); }
-  .leaf-ring { fill: none; stroke: var(--m-leaf-2); stroke-width: 1.4; }
-  .bench path, .bench { fill: none; stroke: var(--m-wood); stroke-width: 3.2; stroke-linecap: round; }
-  .leg.leg--seated { stroke-width: 3.6; }
-  .leg { fill: none; stroke: var(--m-leg); stroke-width: 4.2; stroke-linecap: round; stroke-linejoin: round; }
-  .coat-1 { fill: var(--m-coat-1); }
-  .coat-3 { fill: var(--m-coat-3); }
-  .arm-3 { fill: none; stroke: var(--m-coat-3); stroke-width: 4; stroke-linecap: round; }
-  .chair { fill: none; stroke: var(--m-line); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .wheel { fill: none; stroke: var(--m-line); stroke-width: 2; }
-  .wheel--small { stroke-width: 1.6; }
-  .coat-2 { fill: var(--m-coat-2); }
-  .arm-1, .arm-2 { fill: none; stroke-width: 4; stroke-linecap: round; }
-  .arm-1 { stroke: var(--m-coat-1); }
-  .arm-2 { stroke: var(--m-coat-2); }
-  .skin { fill: var(--m-skin); }
-  .skin-2 { fill: var(--m-skin-2); }
-  .skin-3 { fill: var(--m-skin-3); }
-  .hair { fill: var(--m-hair); }
-  .hair-2 { fill: var(--m-hair-2); }
-  .hair-3 { fill: var(--m-hair-3); }
-  .book { fill: var(--m-wall); stroke: var(--m-line); stroke-width: 1.2; }
-  .bag { fill: var(--m-wall); stroke: var(--m-line); stroke-width: 1.2; }
-  .frame { fill: none; stroke: var(--m-line); stroke-width: 2; }
-  .sill { fill: var(--m-wood); }
-  .pot { fill: var(--m-roof); }
-  .book-a { fill: var(--m-coat-1); }
-  .book-b { fill: var(--m-leaf); }
-  .cup { fill: var(--m-wall); stroke: var(--m-line); stroke-width: 1.4; stroke-linejoin: round; }
+  .sky { fill: var(--p-sky); }
+  .sun { fill: var(--p-sun); }
+  .ring { fill: none; stroke: var(--p-ring); opacity: .8; }
+  .land--far { fill: var(--p-far); }
+  .land--mid { fill: var(--p-mid); }
+  .land--field { fill: var(--p-field); }
+  .land-ring { fill: none; stroke: var(--p-carve); stroke-width: 1.2; opacity: .5; }
+  .road { fill: var(--p-road); }
+  .shade { fill: var(--p-shade); }
+  .cast { fill: var(--p-shade); }
+  .dapple { fill: var(--p-light); }
+  .rut { fill: none; stroke: var(--p-shade); stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 26 9 7 11; }
+  .grove { fill: var(--p-grove); }
+  .crown-cut { fill: var(--p-mid); opacity: .75; }
+  .grove--far { fill: var(--p-grove); stroke: var(--p-grove); stroke-width: 2.4; opacity: .75; }
+  .trunk, .leaves { fill: var(--p-tree); }
+  .leaves--back { fill: var(--p-grove); }
+  .far-people, .ink { fill: var(--p-ink); }
+  .cut, .cut-ink { fill: none; stroke: var(--p-carve); stroke-width: 1.1; stroke-linecap: round; opacity: .6; }
+  .cut--bark { stroke-width: 1.5; opacity: .42; stroke-dasharray: 60 6 24 9 90 5; }
+  .cut-ink { stroke: var(--p-hair-2); }
+  .coat-1 { fill: var(--p-coat-1); }
+  .coat-2 { fill: var(--p-coat-2); }
+  .coat-3 { fill: var(--p-coat-3); }
+  .line-1, .line-3 { fill: none; stroke-width: 4; stroke-linecap: round; }
+  .line-1 { stroke: var(--p-coat-1); }
+  .line-3 { stroke: var(--p-coat-3); }
+  .chair, .wheel { fill: none; stroke: var(--p-ink); stroke-width: 1.8; }
+  .bag { fill: var(--p-coat-2); }
+  .hair { fill: var(--p-hair); }
+  .hair-2 { fill: var(--p-hair-2); }
+  .hair-3 { fill: var(--p-hair-3); }
+  .skin { fill: var(--p-skin); }
+  .skin-2 { fill: var(--p-skin-2); }
+  @media screen and (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .scene {
+      --p-sky: #2a231d; --p-ring: #b98350; --p-sun: #c98d55;
+      --p-far: #3a4034; --p-mid: #333a2e; --p-field: #2b3227; --p-carve: #d8c7a8;
+      --p-road: #5a4a39; --p-shade: #44382c; --p-light: #846a4b;
+      --p-tree: #12100d; --p-grove: #1f261d; --p-ink: #12100d;
+      --p-coat-1: #7d9cc4; --p-coat-2: #cf7f55; --p-coat-3: #d2a95e;
+      --p-hair: #ece4d6; --p-hair-2: #aaa196; --p-hair-3: #1a1512; --p-skin: #c99670; --p-skin-2: #9a6849;
+    }
+    :global(:root:not([data-theme="light"])) .ring { opacity: .6; }
+    :global(:root:not([data-theme="light"])) .land-ring { opacity: .2; }
+  }
 </style>
