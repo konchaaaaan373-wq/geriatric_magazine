@@ -16,5 +16,5 @@ const { sections } = Astro.props;
 <style>
   .questions { list-style: none; padding: 0; counter-reset: q; }
   .questions li { counter-increment: q; padding: var(--space-2) 0 var(--space-2) 2.2em; border-top: 1px solid var(--rule); position: relative; }
-  .questions li::before { content: 'Q' counter(q); position: absolute; left: 0; font-weight: 700; color: var(--pro); font-variant-numeric: tabular-nums; }
+  .questions li::before { content: 'Q' counter(q); position: absolute; left: 0; font-weight: var(--fw-medium); color: var(--pro); font-variant-numeric: tabular-nums; }
 </style>

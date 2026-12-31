@@ -1,0 +1,19 @@
+{
+  "schema": "owner-editorial-publication/1",
+  "approved_on": "2026-12-13",
+  "source_zip_sha256": "5f2e52c7ffe54330a11e7dd7a3393994803a492cdbce3890efc568729d19f175",
+  "article_count": 100,
+  "files": {
+    "sources.json": "b04a574f81525b4dcc2013ba67db7c72b7a8071d5ea60441e993ab64f6e2f9d3",
+    "frailty.json": "735fe2b3bbe175cfb6edb40c8638472af0ba3ce2b56585af5b2ee97b6d3ee609",
+    "sarcopenia.json": "59085e1ee59d0e960b8bfb83698cdee3e3907140b7138e3185f0b0a1ec2f6809",
+    "function.json": "659bb3e77d5df48b3b3ce8798f350bab1052eccee41c866078e4e148822dae6c",
+    "falls.json": "f386229afe92dd2b3082a7a94cc5557dca16c7e4de00119a86dbe74130379bed",
+    "nutrition.json": "72028de6e9e3734d88503e0c69e504dfacde343dacabc16f691ee0f32ce70158",
+    "oral-swallowing.json": "5b71cca8876cd4a5d759e936bc0cba3a2e1091b203e1076ead93d3e92118d3f3",
+    "medication.json": "168dadbd951a20a5fc24d5d5c0f2616cc48ef835e939d10ed46c97186a19a52e",
+    "cognition.json": "de567953450eba023a767268e5c5c57e9884aa3412de1b427d3260b01341accf",
+    "sleep-senses.json": "093e521aaab0b581d09c1a167c5278bc67938f094ccb2fdf946753683ff1728d",
+    "community-care.json": "071cceea8987e8faf9897f26bd0d502a86c37681765922bd93d1be539ae580ee"
+  }
+}

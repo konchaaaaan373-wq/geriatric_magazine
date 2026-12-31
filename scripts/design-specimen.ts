@@ -31,7 +31,9 @@ export function designSpecimen(): Snapshot {
     journal: '表示確認用（実在の学術誌ではありません）', journal_abbr: '模式書誌', volume: null, issue: null, pages: null,
     authors: [], author_count: null, pub_date: { iso: `2026-${String((i % 9) + 1).padStart(2, '0')}`, precision: 'month' }, epub_date: null,
     languages: i % 3 ? ['en'] : ['ja'], publication_types: [], identifiers: [], topics: [topics[i % 3]!.topic_id],
-    fields: {}, outcomes: [], assessments: [], summary: i === 0 ? { ...asset, asset_id: 'SPECIMEN-SUMMARY', asset_kind: 'evidence_summary', audience: 'professional', title: '表示確認用の要約', evidence_ids: ['SPECIMEN-001'] } : null,
+    fields: {}, outcomes: [], assessments: [], summary: i === 0 ? { ...asset, asset_id: 'SPECIMEN-SUMMARY', asset_kind: 'evidence_summary', audience: 'professional', title: '表示確認用の要約', evidence_ids: ['SPECIMEN-001'],
+      // 30秒サマリーの表示見本（模式の文。実在する研究の結論ではない）
+      extra: { bottom_line: ['表示確認用の一言です。実在する研究の結論ではありません。', '2〜3行の枠に収まるか、行間と折り返しを確かめます。'], professions: ['care', 'physician', 'nursing', 'pharmacy', 'rehabilitation'] } } : null,
     related_articles: i === 0 ? [asset.asset_id] : [], integrity: [], retracted: false, notice_open: false,
     // 掲載日の表示見本（模式の日時）。出版日の順と食い違うように置き、「新しく掲載した研究」の並びを確かめる。後半は掲載の履歴なし
     listed_at: i < 8 ? `2026-11-${String(20 + ((i * 5) % 8)).padStart(2, '0')}T0${i}:30:00.000Z` : null,

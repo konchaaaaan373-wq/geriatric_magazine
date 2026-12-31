@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { AssetView, Channel, EvidenceView, Snapshot, TopicView } from '../../pipeline/snapshot-types.ts';
 import { PUBLISHED_PUBLIC_SNAPSHOT } from '../../pipeline/published-snapshot.ts';
+import { PUBLIC_SITE_ORIGIN } from './site-origin';
 
 export const channel: Channel = process.env['SNAPSHOT_CHANNEL'] === 'preview' ? 'preview' : 'public';
 export const isPreview = channel === 'preview';
@@ -52,8 +53,8 @@ export const conceptBySlug = (slug: string) => conceptList().find((c) => c.slug 
 /** 論説（ADR-0013）。古い公開用スナップショット（perspectives なし）も読めるようにする */
 export const perspectiveList = (): AssetView[] => snapshot().perspectives ?? [];
 export const perspectiveBySlug = (slug: string) => perspectiveList().find((p) => p.slug === slug);
-/** 恒久URLの基点（canonical・構造化データ・サイトマップ）。公開ドメインが決まったら SITE_URL で切り替える */
-export const siteOrigin = (process.env['SITE_URL'] ?? 'https://geriatrics-magazine.netlify.app').replace(/\/$/, '');
+/** 恒久URLの基点（canonical・構造化データ・サイトマップ）。本番以外の確認用にのみ SITE_URL で切り替えられる。 */
+export const siteOrigin = (process.env['SITE_URL'] ?? PUBLIC_SITE_ORIGIN).replace(/\/$/, '');
 export const absoluteUrl = (path: string) => `${siteOrigin}${path}`;
 
 /**

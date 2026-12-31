@@ -1,0 +1,527 @@
+[
+  {
+    "slug": "sarcopenia",
+    "title": "サルコペニアとは",
+    "kind": "総論",
+    "theme": "sarcopenia",
+    "theme_ja": "サルコペニア",
+    "reference_id": "sarcopenia",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "サルコペニアは、骨格筋の量や筋力の低下を特徴とする病態です。アジアの診断基準AWGS 2025では、筋力と筋量の両方の低下を確認します。",
+        "citations": [
+          {
+            "source_id": "GLIS",
+            "locator": "Abstract / Results、筋量・筋力の構成要素"
+          },
+          {
+            "source_id": "AWGS25",
+            "locator": "Abstract、診断アルゴリズムの変更"
+          }
+        ]
+      },
+      {
+        "heading": "AWGS 2025で診断に使う項目",
+        "text": "AWGS 2025では、握力で筋力を評価し、四肢骨格筋量を測定します。50〜64歳にも年齢別の基準が設けられています。",
+        "citations": [
+          {
+            "source_id": "AWGS25",
+            "locator": "Abstract、50〜64歳への拡張と診断条件"
+          },
+          {
+            "source_id": "JASSO",
+            "locator": "pp.1–2、握力と四肢骨格筋量の測定"
+          }
+        ]
+      },
+      {
+        "heading": "筋力・筋量・歩行を別々に見る",
+        "text": "握力は筋力、四肢骨格筋量は筋の量をみる指標です。歩行などの身体機能を一緒に記録すると、筋の状態が日常の動作にどう関わるかを考える材料になります。診断の判定と生活機能の評価を、同じ記録の中で分けて確認できます。",
+        "citations": [
+          {
+            "source_id": "AWGS25",
+            "locator": "抄録の診断条件と身体機能アウトカム"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "sarcopenia-awgs-2025",
+      "awgs-2019-to-2025"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "sarcopenia-awgs-2025",
+    "title": "サルコペニアの診断基準（AWGS 2025）",
+    "kind": "基準",
+    "theme": "sarcopenia",
+    "theme_ja": "サルコペニア",
+    "reference_id": "sarcopenia-awgs-2025",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "AWGS 2025では、低筋力と低筋量の両方を満たす場合にサルコペニアと診断します。身体機能は転帰の評価に用います。",
+        "citations": [
+          {
+            "source_id": "AWGS25",
+            "locator": "Abstract、診断アルゴリズムと身体機能の位置づけ"
+          }
+        ]
+      },
+      {
+        "heading": "筋力と筋量の測り方",
+        "text": "筋力は握力で評価します。高齢者の区分に加えて50〜64歳の区分があるため、年齢と性別に対応する基準を確認します。",
+        "citations": [
+          {
+            "source_id": "AWGS25",
+            "locator": "Abstract、50〜64歳の診断閾値"
+          },
+          {
+            "source_id": "JASSO",
+            "locator": "p.1、握力の測定と年齢・性別ごとの基準"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "筋量は、腕と脚の骨格筋量をDXA（二重エネルギーX線吸収測定法）またはBIA（生体電気インピーダンス法）で測定します。測定法と、身長の二乗またはBMIを使う補正方法に対応した基準を確認します。",
+        "citations": [
+          {
+            "source_id": "JASSO",
+            "locator": "pp.1–2、四肢骨格筋量の測定・補正"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "sarcopenia",
+      "awgs-2019-to-2025"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "awgs-2019-to-2025",
+    "title": "AWGSのサルコペニア診断は2014・2019・2025年版でどう変わったか",
+    "kind": "比較",
+    "theme": "sarcopenia",
+    "theme_ja": "サルコペニア",
+    "reference_id": "sarcopenia-awgs-comparison",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "AWGSの2014年版と2019年版では、低筋量に加えて、低筋力または身体機能低下のいずれかを確認する診断の枠組みでした。2025年版では、低筋力と低筋量の両方で診断する構成に更新されました。",
+        "citations": [
+          {
+            "source_id": "AWGS14",
+            "locator": "抄録・診断の記述"
+          },
+          {
+            "source_id": "AWGS19",
+            "locator": "抄録・診断の記述"
+          },
+          {
+            "source_id": "AWGS25",
+            "locator": "抄録"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "2025年版では、歩行速度などの身体機能は別に評価するアウトカムとして位置付けられます。旧版の論文で検討した有病率の意味を読むには、当時の基準でどの項目を使ったかが必要です。",
+        "citations": [
+          {
+            "source_id": "AWGS25",
+            "locator": "抄録"
+          },
+          {
+            "source_id": "JASSO",
+            "locator": "pp.1–2 AWGS 2025での主な改訂"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "同じ集団を再分類する場合は、用いた筋量・筋力測定法と年齢区分も記録します。誰が旧版・新版で該当したかを示すと、割合の差を単なる年次変化と見間違えにくくなります。",
+        "citations": [
+          {
+            "source_id": "AWGS19",
+            "locator": "抄録"
+          },
+          {
+            "source_id": "AWGS25",
+            "locator": "抄録"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "sarcopenia",
+      "sarcopenia-awgs-2025"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "sarcopenia-possible",
+    "title": "AWGS 2019のpossible sarcopeniaはどの段階か",
+    "kind": "測定",
+    "theme": "sarcopenia",
+    "theme_ja": "サルコペニア",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "AWGS 2019は、地域やプライマリケアで筋量をすぐ測れない場面への対応として、possible sarcopeniaという区分を提案しました。低筋力または身体機能低下を手がかりに、早い段階で対象を捉える考え方です。",
+        "citations": [
+          {
+            "source_id": "AWGS19",
+            "locator": "抄録・地域とプライマリケアのアルゴリズム"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "AWGS 2019の診断や、2025年版の低筋力・低筋量による診断とは、評価に使う情報が異なります。「possible」の該当者を数えた研究では、筋量まで計測した集団と読み分けます。",
+        "citations": [
+          {
+            "source_id": "AWGS19",
+            "locator": "抄録"
+          },
+          {
+            "source_id": "AWGS25",
+            "locator": "抄録"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "記録に区分名だけを書くと、どの検査が済んだのかが伝わりません。使った版、測れた指標、測っていない項目を一緒に記録すると次の評価に渡せます。",
+        "citations": [
+          {
+            "source_id": "AWGS19",
+            "locator": "抄録"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "sarcopenia",
+      "sarcopenia-awgs-2025",
+      "awgs-2019-to-2025"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "sarcopenia-grip",
+    "title": "サルコペニア評価の握力値に添える測定情報",
+    "kind": "測定",
+    "theme": "sarcopenia",
+    "theme_ja": "サルコペニア",
+    "reference_id": "physical-function-grip",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "握力は、サルコペニアの評価で筋力を捉える実用的な指標です。握力計の値は測定条件ごとに記録すると、前回値との違いが筋力の変化か測り方の違いかを考えやすくなります。",
+        "citations": [
+          {
+            "source_id": "EWGS",
+            "locator": "Muscle strength の Grip strength"
+          },
+          {
+            "source_id": "AWGS25",
+            "locator": "抄録"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "同じ人の経過を追うときは、使用機器、左右、姿勢、測定回数、採用した値の取り方を残します。手の痛みや動かしにくさがあるときは、その状態も数値と一緒に伝えます。",
+        "citations": [
+          {
+            "source_id": "EWGS",
+            "locator": "Muscle strength の Grip strength"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "診断基準の数値と比べる場合は、評価した年齢区分と基準の版を併記します。握力の結果は、筋量の測定結果と組み合わせて読みます。",
+        "citations": [
+          {
+            "source_id": "AWGS25",
+            "locator": "抄録"
+          },
+          {
+            "source_id": "JASSO",
+            "locator": "p.1 診断に用いる指標"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "sarcopenia",
+      "sarcopenia-awgs-2025",
+      "awgs-2019-to-2025"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "sarcopenia-dxa",
+    "title": "DXAで測る四肢の除脂肪量とは",
+    "kind": "測定",
+    "theme": "sarcopenia",
+    "theme_ja": "サルコペニア",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "DXAはX線の吸収の違いを利用して、身体の組成を推定する方法です。サルコペニアの文脈では四肢の除脂肪量を、筋量を評価するための指標として扱います。",
+        "citations": [
+          {
+            "source_id": "EWGS",
+            "locator": "Muscle quantity and quality の DXA"
+          },
+          {
+            "source_id": "JASSO",
+            "locator": "p.1 筋量の測定法"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "検査票に書かれる全身値と四肢の値は指し示す範囲が異なります。研究の表を読むときは、四肢の値をそのまま使ったのか、身長や体格の指標で補正したのかまで確認します。",
+        "citations": [
+          {
+            "source_id": "EWGS",
+            "locator": "Muscle quantity and quality の DXA"
+          },
+          {
+            "source_id": "JASSO",
+            "locator": "pp.1–2 体格による補正"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "縦断比較の記録には、測定装置、指標名、単位、補正法を残しておくと便利です。検査名が同じでも、報告される指標が同じとは限りません。",
+        "citations": [
+          {
+            "source_id": "EWGS",
+            "locator": "Muscle quantity and quality の DXA"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "sarcopenia",
+      "sarcopenia-awgs-2025",
+      "awgs-2019-to-2025"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "sarcopenia-bia",
+    "title": "BIAで測った筋量を比較するときの注意点",
+    "kind": "測定",
+    "theme": "sarcopenia",
+    "theme_ja": "サルコペニア",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "BIAは身体の電気特性を測り、装置や推定式を用いて体組成を見積もる方法です。サルコペニアの評価では、測定値の名称と採用した機器を確認します。",
+        "citations": [
+          {
+            "source_id": "EWGS",
+            "locator": "Muscle quantity and quality の BIA"
+          },
+          {
+            "source_id": "JASSO",
+            "locator": "p.1 筋量の測定法"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "推定式の対象集団や水分状態は測定値の解釈に関わります。入院時と退院後を比べるなど条件が変わる場面では、同じ装置だったか、体液状態に大きな変化がなかったかを記録しておくと理由を検討できます。",
+        "citations": [
+          {
+            "source_id": "EWGS",
+            "locator": "Muscle quantity and quality の BIA"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "DXAとBIAの記録が混在するときは、測定法の表示を残したまま比較します。別の方法で得られた差を、筋量の変化としてそのまま扱うと解釈がずれます。",
+        "citations": [
+          {
+            "source_id": "EWGS",
+            "locator": "Muscle quantity and quality の DXA・BIA"
+          },
+          {
+            "source_id": "JASSO",
+            "locator": "p.1 診断に用いる測定法"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "sarcopenia",
+      "sarcopenia-awgs-2025",
+      "awgs-2019-to-2025"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "sarcopenia-body-performance",
+    "title": "歩行速度はAWGS 2025で何を示すか",
+    "kind": "測定",
+    "theme": "sarcopenia",
+    "theme_ja": "サルコペニア",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "AWGS 2025は、診断を低筋力と低筋量で組み立て、身体機能をアウトカムとして扱います。歩行を測ると、移動という日常に近い動作の状態を筋量と別に把握できます。",
+        "citations": [
+          {
+            "source_id": "AWGS25",
+            "locator": "抄録"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "過去のAWGS 2019研究を読む際には、歩行速度を判定にも用いていた点に注意します。研究で歩行速度が「組み入れ条件」「診断項目」「介入のアウトカム」のどれかを区別すると理解しやすくなります。",
+        "citations": [
+          {
+            "source_id": "AWGS19",
+            "locator": "抄録"
+          },
+          {
+            "source_id": "AWGS25",
+            "locator": "抄録"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "記録には歩行距離、通常速度か最大速度か、補助具の使用を残します。条件を添えると、短い距離の歩行検査を施設間で引き継ぐ際にも比較できます。",
+        "citations": [
+          {
+            "source_id": "EWGS",
+            "locator": "Physical performance の Gait speed"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "sarcopenia",
+      "sarcopenia-awgs-2025",
+      "awgs-2019-to-2025"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "sarcopenia-midlife",
+    "title": "AWGS 2025が50〜64歳を扱う理由",
+    "kind": "総論",
+    "theme": "sarcopenia",
+    "theme_ja": "サルコペニア",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "AWGS 2025は、65歳以上に加えて、50〜64歳の集団に対応する診断閾値を示しました。筋の健康を高齢期より前から捉えるという提案の一部です。",
+        "citations": [
+          {
+            "source_id": "AWGS25",
+            "locator": "抄録"
+          },
+          {
+            "source_id": "JASSO",
+            "locator": "p.1 AWGS 2025の対象年齢"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "年齢層を広げたため、対象集団を読むときには年齢区分の記録が要ります。50〜64歳を含む調査と65歳以上の調査を比較する場合は、年齢構成と採用基準から確認します。",
+        "citations": [
+          {
+            "source_id": "AWGS25",
+            "locator": "抄録"
+          },
+          {
+            "source_id": "JASSO",
+            "locator": "pp.1–2 年齢別の扱い"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "研究計画では、年齢区分を決めてから、筋力と筋量をどの方法で測るかを揃えると、結果を版別・集団別に整理しやすくなります。",
+        "citations": [
+          {
+            "source_id": "AWGS25",
+            "locator": "抄録"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "sarcopenia",
+      "sarcopenia-awgs-2025",
+      "awgs-2019-to-2025"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "sarcopenic-obesity",
+    "title": "サルコペニア肥満は筋力と体組成をどう評価するか",
+    "kind": "総論",
+    "theme": "sarcopenia",
+    "theme_ja": "サルコペニア",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "ESPENとEASOの合意文書は、サルコペニア肥満を、過剰な脂肪と筋量・筋機能の低下が共存する状態として扱います。体重が多い人でも、筋力と筋量には別々の評価が必要です。",
+        "citations": [
+          {
+            "source_id": "SO",
+            "locator": "Abstract・Definition"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "同文書では、可能性のある人を拾い上げた後、骨格筋の機能と身体組成を調べる流れを示しています。肥満と筋の状態を何で測ったかが明記されている資料を選ぶと研究間の違いを読み解けます。",
+        "citations": [
+          {
+            "source_id": "SO",
+            "locator": "Diagnostic procedure の Screening・Diagnosis"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "同じ四肢筋量でも、体格に対する筋量の読み方は用いた補正法で変わります。結果を比較するときは脂肪の指標、筋機能の指標、筋量の補正法をまとめて確認します。",
+        "citations": [
+          {
+            "source_id": "SO",
+            "locator": "Diagnostic procedure の Body composition"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "sarcopenia",
+      "sarcopenia-awgs-2025",
+      "awgs-2019-to-2025"
+    ],
+    "flow": null
+  }
+]

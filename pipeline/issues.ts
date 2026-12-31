@@ -138,6 +138,9 @@ export function loadIssues(dir: string): Issue[] {
 }
 
 export const isPublished = (i: Issue) => i.status === 'published';
+/** 公開済みの号のうち最新（issue_id の最も新しい号）。並び順に頼らない。なければ undefined */
+export const latestPublishedIssue = (issues: Issue[]): Issue | undefined =>
+  issues.filter(isPublished).reduce<Issue | undefined>((a, b) => (!a || b.issue_id.localeCompare(a.issue_id) > 0 ? b : a), undefined);
 export const issueEntries = (i: Issue) => CORNERS.flatMap((c) => i.corners[c].map((entry) => ({ corner: c, entry })));
 /** 号の最終更新日（履歴の最後） */
 export const issueUpdated = (i: Issue) => i.history.at(-1)!.date;

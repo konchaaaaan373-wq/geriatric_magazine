@@ -318,8 +318,13 @@ test('topics lead to the Reference catalog, the home counts the domains it lists
   await page.goto('/topics/frailty/');
   // テーマのページは種類ごとの節（横断検索と同じ種類名）。冒頭の「このテーマにあるもの」から各節へ移れる
   const ref = page.getByRole('region', { name: '基本概念・基準' });
-  await expect(ref.getByRole('link', { name: 'フレイルの目次' })).toHaveAttribute('href', '/reference/#frailty');
-  await expect(ref).toContainText('本文は監修中');
+  const frailtyPages = CONCEPT_PAGES.filter((path) => path.startsWith('/reference/frailty/'));
+  if (frailtyPages.length) {
+    for (const path of frailtyPages) await expect(ref.locator(`a[href="${path}"]`)).toBeVisible();
+  } else {
+    await expect(ref.getByRole('link', { name: 'フレイルの目次' })).toHaveAttribute('href', '/reference/#frailty');
+    await expect(ref).toContainText('本文は監修中');
+  }
   const contents = page.getByRole('navigation', { name: 'このテーマにあるもの' });
   await expect(contents.getByRole('link', { name: /^基本概念・基準/ })).toHaveAttribute('href', '#reference');
   // トップ：テーマの索引のリンクはテーマのページだけ。基準の領域は題の下の「基本概念・基準を引く」から、目次の該当箇所か領域のページへ。数の主張はしない
@@ -352,10 +357,30 @@ test('the public data carries its version and license, and the about page explai
 });
 
 // 2026-12-02：誤りのご指摘はサイト内のフォーム（Netlify のフォーム機能）。運営者は編集部名
-test('readers can report an error through the site form, reached from the about page and the footer', async ({ page }) => {
+// 2026-12-08 再評価 REV-02：画面は data/site/organization.json の受付状態と一致させる。準備中は送信できる外観を出さない
+const ORG = JSON.parse(readFileSync(new URL('../../data/site/organization.json', import.meta.url), 'utf8')) as { corrections: { form_status?: string } };
+test('the corrections page matches the form status: no form while preparing', async ({ page }) => {
+  test.skip(ORG.corrections.form_status === 'accepting');
   await page.goto('/about/');
   await expect(page.locator('#operator')).toContainText('老年医学マガジン編集部');
-  await page.locator('#operator').getByRole('link', { name: '受付フォーム' }).click();
+  await expect(page.locator('#corrections')).toContainText('受付フォームは、準備中です。');
+  await page.locator('#operator').getByRole('link', { name: '受付フォーム（準備中）' }).click();
+  await expect(page).toHaveURL(/\/corrections\/$/);
+  await expect(page.getByText('フォームでの受付は、準備中です。')).toBeVisible();
+  await expect(page.locator('form')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '送信する' })).toHaveCount(0);
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: '誤りのご指摘' })).toHaveAttribute('href', '/corrections/');
+  await page.goto('/corrections/thanks/');
+  await expect(page.getByRole('heading', { level: 1, name: 'フォームでの受付は、準備中です' })).toBeVisible();
+  await expect(page.getByText('受け付けました')).toHaveCount(0);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+});
+
+test('readers can report an error through the site form, reached from the about page and the footer', async ({ page }) => {
+  test.skip(ORG.corrections.form_status !== 'accepting');
+  await page.goto('/about/');
+  await expect(page.locator('#operator')).toContainText('老年医学マガジン編集部');
+  await page.locator('#operator').getByRole('link', { name: '受付フォーム', exact: true }).click();
   await expect(page).toHaveURL(/\/corrections\/$/);
   const form = page.locator('form[name="corrections"]');
   await expect(form).toHaveAttribute('data-netlify', 'true');
@@ -371,7 +396,10 @@ test('readers can report an error through the site form, reached from the about 
 
 // 月号（ADR-0017）：試作版では準備中の号のページも作り、未公開と明示する。収録がなければコーナーごとに「まだありません」
 test('issues: the December 2026 issue follows its committed state (preparation label, empty corners)', async ({ page }) => {
-  await page.goto('/issues/');
+  // 試作版では準備中の号もフッターからたどれる（監修前の号を確かめる入口。公開版は公開済みの号があるときだけ）
+  await page.goto('/');
+  await page.getByRole('contentinfo').getByRole('link', { name: '月号（目次）' }).click();
+  await expect(page).toHaveURL(/\/issues\/$/);
   await expect(page.locator('.issues-preparing')).toContainText('2026年12月号');
   await page.goto('/issues/2026-12/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('2026年12月号');

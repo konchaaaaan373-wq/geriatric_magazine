@@ -1,0 +1,71 @@
+---
+import FigureLine from './FigureLine.astro';
+import type { TableFigure } from '../../lib/editorial-figures';
+import type { EditorialArticle } from '../../../pipeline/editorial-publication';
+
+// 早見表。行の見出しで場面や項目を示し、必要なら行をまとまり（食事・飲料など）に分ける。
+interface Props {
+  figure: TableFigure;
+  labelledby: string;
+  article: EditorialArticle;
+  sourceNumber: (key: string) => number | undefined;
+}
+const { figure, labelledby, article, sourceNumber } = Astro.props;
+// 行の見出しがない表は、観点ごとの見出し行の下に値を並べて比べる（列を等分する）。
+const compare = figure.groups.every((group) => group.rows.every((row) => row.header === undefined));
+---
+<table class:list={["quick-table", { "quick-table--wide-head": figure.headerWidth === 'wide', "quick-table--narrow-head": figure.headerWidth === 'narrow', "quick-table--compare": compare }]} aria-labelledby={labelledby}>
+  <thead><tr>{figure.columns.map((column) => <th scope="col">{column}</th>)}</tr></thead>
+  {figure.groups.map((group) => (
+    <tbody>
+      {group.label && <tr class="quick-table__group"><th scope="rowgroup" colspan={figure.columns.length}>{group.label}</th></tr>}
+      {group.rows.map((row) => (
+        <tr>
+          {row.header !== undefined && <th scope="row">{row.header}</th>}
+          {row.cells.map((cell) => <td><FigureLine line={cell} article={article} sourceNumber={sourceNumber} tail="cell" /></td>)}
+        </tr>
+      ))}
+    </tbody>
+  ))}
+</table>
+<style>
+  .quick-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    line-height: 1.6;
+  }
+  th, td {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--rule);
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+  th { font-weight: var(--fw-medium); }
+  /* 列幅が固定なので、「または」などの強調も、文字を拡大して列に収まらないときだけは折り返す */
+  td :global(strong) { white-space: normal; word-break: keep-all; }
+  thead th {
+    background: var(--section-tint);
+    border-top-color: var(--section-line);
+  }
+  .quick-table:not(.quick-table--compare):not(.quick-table--wide-head):not(.quick-table--narrow-head) thead th:first-child { width: 40%; }
+  .quick-table--wide-head thead th:first-child { width: 52%; }
+  .quick-table--narrow-head thead th:first-child { width: 28%; }
+  .quick-table--compare thead th { width: 50%; }
+  tbody { background: var(--paper-raised); }
+  .quick-table__group th {
+    color: var(--section);
+    font-weight: var(--fw-semibold);
+    background: var(--paper);
+  }
+  @supports (word-break: auto-phrase) {
+    th, td { word-break: auto-phrase; }
+  }
+  /* 印刷では、行の途中とまとまり（食事・飲料など）の途中で切らない。1ページに収まる表の図は、
+     EditorialFigure.astro のまとまりで見出しから丸ごと送る。ページをまたぐときは列の見出し（thead）が次のページにも出る */
+  @media print {
+    tr, .quick-table tbody:not(:only-of-type) { break-inside: avoid; }
+    .quick-table__group { break-after: avoid; }
+  }
+</style>

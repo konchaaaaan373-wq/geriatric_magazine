@@ -8,6 +8,11 @@
 #     → 配信後、未認証のアクセスが拒否されることを確認する（noindex や URL の秘匿は制限とみなさない）。
 #
 # 出力は netlify-dist/（公開版は dist、試作版は dist-preview をビルド後にコピーしたもの）。
+#
+# 検索エンジン・AI クローラーへの公開（2026-12-11 本人が承認）：
+#   公開版の本番（production）だけ ALLOW_INDEXING=true で索引を許可する。
+#   PR の確認用配信・ブランチ配信・試作版・手元のビルドは、scripts/netlify-build.ts が
+#   noindex（meta・robots.txt の全拒否・X-Robots-Tag を書いた _headers）にする。
 [build]
   command = "npm run netlify:build"
   publish = "netlify-dist"
@@ -16,10 +21,12 @@
   NODE_VERSION = "24"
   ASTRO_TELEMETRY_DISABLED = "1"
 
+[context.production.environment]
+  ALLOW_INDEXING = "true"
+
 [[headers]]
   for = "/*"
   [headers.values]
-    X-Robots-Tag = "noindex, nofollow, noarchive"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"

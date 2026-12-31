@@ -72,6 +72,12 @@ describe('verifyPublicSnapshot', () => {
     );
   });
 
+  it('rejects a 30-second summary longer than three lines instead of cutting it on screen', () => {
+    const withBrief = (lines: string[]) => ({ ...evidence, summary: { human_approved: true, extra: { bottom_line: lines } } }) as unknown as Snapshot['evidence'][number];
+    expect(verifyPublicSnapshot(rehash({ ...committed, evidence: [withBrief(['一', '二', '三'])] }))).toEqual([]);
+    expect(verifyPublicSnapshot(rehash({ ...committed, evidence: [withBrief(['一', '二', '三', '四'])] })).map((p) => p.rule)).toEqual(['snapshot-brief-too-long']);
+  });
+
   it('rejects a file edited by hand', () => {
     const edited = { ...committed, evidence: [evidence] };
     expect(verifyPublicSnapshot(edited).map((p) => p.rule)).toContain('content-hash');

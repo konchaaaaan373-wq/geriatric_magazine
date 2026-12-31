@@ -1,7 +1,7 @@
 ---
 /**
  * Reference の入口（ADR-0013）。目録（医学的主張を含まない見出し）は常に出し、
- * ページへのリンクはスナップショットにある版（public は人の承認済みだけ）があるときだけ付ける。
+ * 公開版の本文へのリンクは、医学監修済み版か運営者が公開を承認した編集初版から作る。
  */
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
@@ -9,11 +9,19 @@ import Status from '../../components/Status.astro';
 import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import { isPreview } from '../../lib/data';
 import { activeClusters, clusterPages, plannedClusters, resolvedPages } from '../../lib/reference';
+import { editorialForPath, editorialPages, editorialFallbacks, professionalEditorialPages } from '../../lib/editorial';
+import { EDITORIAL_LABEL } from '../../../pipeline/editorial-publication';
 import { breadcrumbJsonLd } from '../../lib/seo';
 import { findPage, pageTypeLabel } from '../../../pipeline/reference/catalog';
 
 const crumbs = [{ label: 'ホーム', href: '/' }, { label: '基本概念・基準', href: '/reference/' }];
-const active = activeClusters().map((c) => ({ cluster: c, pages: clusterPages(c) }));
+const active = activeClusters().map((c) => ({
+  cluster: c, pages: clusterPages(c).map((p) => ({ ...p, editorial: editorialForPath(p.path) })),
+}));
+// 公開済みの編集初版は、領域目録にまだ載っていなくてもリファレンスの入口から引けるようにする。
+const activePaths = new Set(active.flatMap(({ pages }) => pages.map((p) => p.path)));
+const otherReferencePages = editorialPages.filter((p) => p.article.reference_id !== null && !activePaths.has(p.path));
+const firstEditionPaths = new Set(editorialFallbacks().map((p) => p.path));
 const published = resolvedPages().filter((p) => p.asset.human_approved).length;
 // 目録にない概念ページ（登録漏れ）。試作版でだけ一覧に出して気づけるようにする
 const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset.slug)) : [];
@@ -22,18 +30,20 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
   <div class="wrap">
     <Breadcrumbs items={crumbs} />
     <header class="page-head">
-      <p class="kicker kicker--pro">定義・基準・評価方法<span class="kicker__en" lang="en">Reference</span></p>
+      <p class="kicker kicker--pro">定義・基準・評価方法</p>
       <h1>基本概念・基準</h1>
       <p class="page-head__lead">
         定義、基準（診断基準・分類など）、評価方法を、一つの問いごとに一ページで扱います。基準は版ごとにページを分け、新しい版と旧版を行き来できるようにします。
         旧版は、過去の研究を読むときのために残します。値は原典の該当箇所とあわせて示し、図はページの表と同じデータから作ります。
       </p>
-      {published === 0 && <p class="ref-index__state">医学的な内容は、監修者が項目ごとに原典と照合し、原典の利用条件を確認してから公開します。現在は公開に向けて監修中です。</p>}
+      {professionalEditorialPages.length > 0
+        ? <p><a class="arrow-link" href="/articles/">解説一覧（{professionalEditorialPages.length}本）</a></p>
+        : published === 0 && <p class="ref-index__state">医学的な内容は、監修者が項目ごとに原典と照合し、原典の利用条件を確認してから公開します。現在は公開に向けて監修中です。</p>}
     </header>
 
     <nav class="ref-jump" aria-label="領域へ移動">
-      <ul class="plain-list">
-        {active.map(({ cluster }) => <li><a href={`#${cluster.id}`}><ThemeGlyph name={cluster.id} /><span class="ref-jump__name">{cluster.name}</span></a></li>)}
+      <ul class="plain-list index-grid ref-jump__list">
+        {active.map(({ cluster }) => <li><a class="glyph-link" href={`#${cluster.id}`}><ThemeGlyph name={cluster.id} /><span class="ref-jump__name">{cluster.name}</span></a></li>)}
       </ul>
     </nav>
 
@@ -41,21 +51,21 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
       <section class="ref-cluster" id={cluster.id} aria-labelledby={`h-${cluster.id}`}>
         <div class="ref-cluster__head">
           <ThemeGlyph name={cluster.id} class="ref-cluster__glyph" />
-          <h2 id={`h-${cluster.id}`}>{pages.some((p) => p.asset) ? <a class="arrow-link" href={`/reference/${cluster.id}/`}>{cluster.name}</a> : cluster.name}</h2>
+          <h2 id={`h-${cluster.id}`}>{pages.some((p) => p.asset || p.editorial) ? <a class="arrow-link" href={`/reference/${cluster.id}/`}>{cluster.name}</a> : cluster.name}</h2>
           <p lang="en" class="ref-cluster__en">{cluster.name_en}</p>
           <p class="ref-cluster__scope">{cluster.scope}</p>
-          {!pages.some((p) => p.asset) && <p class="ref-cluster__all">すべてのページを監修中</p>}
+          {!pages.some((p) => p.asset || p.editorial) && <p class="ref-cluster__all">すべてのページを監修中</p>}
         </div>
         <ol class="plain-list ref-cluster__pages">
           {pages.map((p) => (
             <li>
               <span class="ref-cluster__type">{pageTypeLabel(p.page)}</span>
-              {p.asset ? <a href={p.path}>{p.page.title}</a> : <span class="ref-cluster__pending">{p.page.title}</span>}
-              {pages.some((x) => x.asset) && (
+              {p.asset || p.editorial ? <a href={p.path}>{p.asset?.title ?? p.editorial?.article.title ?? p.page.title}</a> : <span class="ref-cluster__pending">{p.page.title}</span>}
+              {pages.some((x) => x.asset || x.editorial) && (
                 <span class="ref-cluster__meta">
                   {p.asset?.human_approved ? `監修済み・第${p.asset.version_no}版`
                     : p.asset && isPreview ? <><Status status={p.asset.editorial_status} /> {p.asset.created_by_kind === 'ai' ? 'AIによる下書き' : '人が編集'}</>
-                    : '監修中'}
+                    : p.editorial ? EDITORIAL_LABEL : '監修中'}
                 </span>
               )}
             </li>
@@ -64,12 +74,23 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
       </section>
     ))}
 
+    {otherReferencePages.length > 0 && (
+      <section class="ref-planned" aria-labelledby="h-other-reference">
+        <h2 id="h-other-reference">そのほかの公開済み基準・概念</h2>
+        <ul class="plain-list title-list ref-other__pages">
+          {otherReferencePages.map((p) => (
+            <li><a href={p.path}>{p.article.title}</a><span class="ref-cluster__meta">{firstEditionPaths.has(p.path) ? EDITORIAL_LABEL : '医学監修済み'}</span></li>
+          ))}
+        </ul>
+      </section>
+    )}
+
     {/* 目次のない領域は、名前と状態だけを示す（制作の予定・構成の説明は書かない。site-definition.md §5）。トップの「基本概念・基準を引く」から #id で来る */}
     <section class="ref-planned" aria-labelledby="h-planned">
       <h2 id="h-planned">目次がまだない領域</h2>
       <ul class="plain-list ref-planned__list">
         {plannedClusters().map((c) => (
-          <li id={c.id}><strong>{c.name}</strong><span lang="en">{c.name_en}</span></li>
+          <li id={c.id}><span class="ref-planned__name">{c.name}</span><span lang="en">{c.name_en}</span></li>
         ))}
       </ul>
     </section>
@@ -84,15 +105,17 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
   </div>
 </Base>
 <style>
+  .ref-other__pages li { padding: var(--space-2) 0; overflow-wrap: anywhere; }
+  .ref-other__pages a { display: inline-flex; align-items: center; min-height: 44px; }
+  .ref-other__pages .ref-cluster__meta { display: block; }
   .ref-index__state { margin: var(--space-3) 0 0; color: var(--ink-2); font-size: var(--fs-sm); max-width: 46rem; }
   .ref-jump { margin-top: var(--space-5); }
-  .ref-jump ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
-  @media (min-width: 48rem) { .ref-jump ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  /* 6列では「高齢者総合機能評価」が一つの欄に収まらず語の途中で切れるため、広い画面でも4列まで */
-  @media (min-width: 72rem) { .ref-jump ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-  .ref-jump a { display: flex; align-items: center; gap: var(--space-2); min-height: 52px; padding: var(--space-2) var(--space-3); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--radius); color: var(--ink); text-decoration: none; font-weight: 700; font-size: var(--fs-sm); line-height: 1.4; }
-  .ref-jump a:hover { border-color: var(--sage); }
-  .ref-jump .glyph { flex: none; width: 1.75rem; height: 1.75rem; }
+  /* トップの「基本概念・基準を引く」と同じ格子（.index-grid）と挿絵リンク。移動のための目次なので名前だけを 14px で並べ、狭い画面でも2列にして縦に長くしない。
+     列の上限は画面幅で 2→3→4（6列では「高齢者総合機能評価」が一つの欄に収まらない）。文字を拡大して1列が 8.75rem より狭くなるときは列を減らす */
+  .ref-jump__list { --index-min: 8.75rem; --index-cols: 2; }
+  @media (min-width: 48rem) { .ref-jump__list { --index-cols: 3; } }
+  @media (min-width: 72rem) { .ref-jump__list { --index-cols: 4; } }
+  .ref-jump .glyph-link { font-size: var(--fs-sm); }
   /* 名前が2行になるとき、語の途中で切らない */
   .ref-jump__name { text-wrap: balance; }
   @supports (word-break: auto-phrase) { .ref-jump__name { word-break: auto-phrase; } }
@@ -115,9 +138,9 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
     .ref-cluster__pages li { grid-template-columns: minmax(0, 1fr); }
     .ref-cluster__type { grid-row: auto; }
   }
-  .ref-cluster__all { margin: var(--space-2) 0 0; font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); }
-  .ref-cluster__pages a, .ref-cluster__pending { font-weight: 700; display: inline-flex; min-height: 44px; align-items: center; }
-  .ref-cluster__pending { color: var(--ink-2); font-weight: 400; }
+  .ref-cluster__all { margin: var(--space-2) 0 0; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--ink-2); }
+  .ref-cluster__pages a, .ref-cluster__pending { font-weight: var(--fw-medium); display: inline-flex; min-height: 44px; align-items: center; }
+  .ref-cluster__pending { color: var(--ink-2); font-weight: var(--fw-regular); }
   .ref-cluster__meta { font-size: var(--fs-xs); color: var(--ink-2); display: flex; gap: var(--space-2); align-items: center; }
   .ref-planned { margin-top: var(--space-7); }
   .ref-planned h2 { font-family: var(--font-serif); font-size: var(--fs-lg); border-top: 1px solid var(--rule); padding-top: var(--space-4); }
@@ -126,6 +149,7 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
   .ref-planned__list li { padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-1); scroll-margin-top: var(--space-4); }
   /* トップから #id で来た領域：下線ではなく、柱の色の縦線と面で示す（下線はリンクと紛れる） */
   .ref-planned__list li:target { background: var(--paper-raised); box-shadow: inset 3px 0 var(--sage); padding-left: var(--space-3); }
-  .ref-planned__list span { font-size: var(--fs-sm); color: var(--ink-2); }
+  .ref-planned__name { font-weight: var(--fw-medium); }
+  .ref-planned__list span[lang] { font-size: var(--fs-sm); color: var(--ink-2); }
   .ref-index__note { font-size: var(--fs-sm); color: var(--ink-2); margin-top: var(--space-5); }
 </style>

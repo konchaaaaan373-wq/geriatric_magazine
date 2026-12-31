@@ -53,7 +53,7 @@ const KIND = { concept: '基本概念・基準', evidence: '研究', article: '�
                 <li class="issue-item">
                   {r.corner !== 'concepts' && <p class="issue-item__kind">{KIND[r.entry.ref.kind]}</p>}
                   <h3 class="issue-item__title"><a href={r.href}>{r.title}</a></h3>
-                  {r.state === 'retracted' && <p class="issue-item__alert">この論文は撤回が確認されています。根拠として扱わず、履歴のために掲載しています。</p>}
+                  {r.state === 'retracted' && <p class="issue-item__alert"><strong>撤回の確認：</strong>この論文は撤回が確認されています。根拠として扱わず、履歴のために掲載しています。</p>}
                   <p class="issue-item__reason">選定理由：{r.entry.reason}</p>
                   {r.entry.latest_basis && <p class="issue-item__reason">最新に置く理由：{r.entry.latest_basis}</p>}
                   <p class="issue-item__version">
@@ -87,7 +87,7 @@ const KIND = { concept: '基本概念・基準', evidence: '研究', article: '�
 </Base>
 <style>
   .issue-meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; color: var(--ink-2); font-size: var(--fs-sm); }
-  .issue-meta__prep { font-weight: 700; color: var(--ink); }
+  .issue-meta__prep { font-weight: var(--fw-medium); color: var(--ink); }
   .issue-corner { max-width: 46rem; margin-bottom: var(--space-6); }
   .issue-corner h2, .issue-history h2 { font-family: var(--font-serif); font-size: var(--fs-xl); margin: var(--space-5) 0 var(--space-2); }
   .issue-corner__lead { color: var(--ink-2); margin: 0 0 var(--space-3); }
@@ -95,15 +95,16 @@ const KIND = { concept: '基本概念・基準', evidence: '研究', article: '�
   .issue-list { border-top: 2px solid var(--section-line); }
   .issue-item { padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); }
   .issue-item p { margin: 0 0 var(--space-2); }
-  .issue-item__kind { font-size: var(--fs-xs); font-weight: 700; color: var(--ink-2); }
-  .issue-item__title { font-family: var(--font-serif); font-size: var(--fs-lg); line-height: 1.5; margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
+  .issue-item__kind { font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--ink-2); }
+  .issue-item__title { font-family: var(--font-serif); font-size: var(--fs-lg); font-weight: var(--fw-medium); line-height: 1.5; margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
   .issue-item__title a { display: inline; }
-  .issue-item--gone .issue-item__title { font-family: inherit; font-size: var(--fs-md, 1rem); font-weight: 700; }
-  .issue-item__alert { font-weight: 700; }
+  .issue-item--gone .issue-item__title { font-family: inherit; font-size: var(--fs-md, 1rem); font-weight: var(--fw-medium); }
+  /* 撤回の警告：研究詳細の .alert と同じ注意の面と見出し語で示す。太さ（中字の字形がない環境では普通の太さで描かれる）だけに頼らない */
+  .issue-item__alert { margin: var(--space-2) 0; padding: var(--space-2) var(--space-3); background: var(--status-warn-bg); color: var(--status-warn-ink); line-height: 1.7; }
   .issue-item__reason, .issue-item__version, .issue-item__note { color: var(--ink-2); font-size: var(--fs-sm); }
   .issue-dates { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
   .issue-dates div { display: flex; gap: var(--space-1); }
-  .issue-dates dt { font-weight: 700; }
+  .issue-dates dt { font-weight: var(--fw-medium); }
   .issue-dates dd { margin: 0; }
   .issue-history { max-width: 46rem; }
   .issue-history li { padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); }

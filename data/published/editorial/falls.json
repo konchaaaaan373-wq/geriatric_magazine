@@ -1,0 +1,527 @@
+[
+  {
+    "slug": "falls-overview",
+    "title": "高齢者の転倒リスク評価では何を調べるか",
+    "kind": "総論",
+    "theme": "falls",
+    "theme_ja": "転倒・骨折",
+    "reference_id": "falls",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "転倒リスクの評価では、転倒歴を入口に、歩行・バランス、薬剤、立ち上がったときの症状、視覚、生活環境などを把握します。世界転倒ガイドラインは、本人のリスクに応じて詳しい評価へ進む枠組みを示しています。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Key recommendations・Multifactorial falls risk assessment"
+          },
+          {
+            "source_id": "NICEFALL",
+            "locator": "§1.1・§1.2"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "転倒が起きた場所や動作を聞くと、評価で優先する項目が変わります。たとえば夜間にトイレへ向かう途中だった場合は、動作と環境の両方を確かめる理由になります。",
+        "citations": [
+          {
+            "source_id": "NICEFALL",
+            "locator": "§1.1・§1.2"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "評価結果は、変えられる要因と実際に調整できる手段を結びつけて使います。職種ごとの観察を同じ出来事に結びつけることで、重複や抜けを見つけやすくなります。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Multifactorial falls risk assessment"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "falls-history",
+      "falls-risk-stratification"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "falls-history",
+    "title": "転倒歴を聞くときに回数以外に記録すること",
+    "kind": "実務",
+    "theme": "falls",
+    "theme_ja": "転倒・骨折",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "転倒歴は、回数とともに、直前の動作、けが、意識を失った可能性、自力で起き上がれたかを確認すると評価につながります。本人への問いかけに加え、目撃者の説明が得られる場合は併記します。",
+        "citations": [
+          {
+            "source_id": "NICEFALL",
+            "locator": "§1.1 Identifying people at risk"
+          },
+          {
+            "source_id": "FALLS",
+            "locator": "Risk stratification"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "立ち上がった直後だったのか、足元の物につまずいたのか、気付いたときには倒れていたのかでは、考えるべき背景が違います。推測で原因を付けず、確認できた事実から記録します。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Falls related cardiovascular assessment"
+          },
+          {
+            "source_id": "NICEFALL",
+            "locator": "§1.1"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "情報を伝えるときは、発生時期、場所、けがや受診の有無、発生前後の様子の順にまとめると、次に調べる項目を選びやすくなります。",
+        "citations": [
+          {
+            "source_id": "NICEFALL",
+            "locator": "§1.1・§1.2"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "falls-overview",
+      "falls-risk-stratification"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "falls-risk-stratification",
+    "title": "世界転倒ガイドライン2022はどの情報でリスクを分けるか",
+    "kind": "基準",
+    "theme": "falls",
+    "theme_ja": "転倒・骨折",
+    "reference_id": "falls-risk-stratification",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "地域で暮らす高齢者の評価経路では、過去の転倒と歩行・バランスの問題などから、詳しい評価が必要な人を見つけます。けがを伴った転倒、繰り返した転倒、起き上がれなかった状況なども判定の手がかりです。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Risk stratification・Fig. 1"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "リスク区分には、どの場面で使う評価経路かを添えます。地域向けの枠組みを病院や入所施設の運用に転用する場合は、施設ごとの評価の考え方を先に確認します。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Risk stratification・Table 4"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "このページの役割は評価経路の理解です。厳密な境界値や測定条件を記録票に載せる場面では、採用するガイドラインの表と対象者の範囲に戻ります。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Risk stratification"
+          },
+          {
+            "source_id": "NICEFALL",
+            "locator": "§1.1"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "falls-overview",
+      "falls-history"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "gait-speed-vs-tug",
+    "title": "歩行速度とTimed Up and Goはどの動きを捉えるか",
+    "kind": "測定",
+    "theme": "falls",
+    "theme_ja": "転倒・骨折",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "歩行速度は定めた区間を歩く速さを測ります。Timed Up and Go（TUG）では、椅子から立ち上がり、歩いて方向を変え、座るまでの一連の動作も評価に入ります。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Gait and balance assessment"
+          },
+          {
+            "source_id": "EWGS",
+            "locator": "Physical performance の TUG"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "同じ歩行時間の記録でも、測っている動作が違います。TUGでは方向転換や立ち上がりで困る場面を観察でき、歩行速度では一定の条件で経過を記録しやすいという使い方があります。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Gait and balance assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "報告書には検査名に加えて歩行距離、補助具、介助の有無を記録します。結果を比べる相手と測り方をそろえやすくなります。",
+        "citations": [
+          {
+            "source_id": "EWGS",
+            "locator": "Physical performance"
+          },
+          {
+            "source_id": "FALLS",
+            "locator": "Gait and balance assessment"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "falls-overview",
+      "falls-history",
+      "falls-risk-stratification"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "orthostatic-symptoms-and-falls",
+    "title": "立ち上がり時の症状を転倒評価にどう含めるか",
+    "kind": "実務",
+    "theme": "falls",
+    "theme_ja": "転倒・骨折",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "立位になった直後のめまいやふらつきは、転倒の事情を理解する手がかりです。転倒評価には、起立に伴う血圧の変化や失神の可能性を確かめる項目もあります。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Cardiovascular assessment"
+          },
+          {
+            "source_id": "NICEFALL",
+            "locator": "§1.2 Comprehensive falls assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "確認したいのは、立ち上がり直後なのか、しばらく立ってからなのかです。症状を感じた姿勢と測定時の姿勢を一緒に記録すると、測定結果を読み解きやすくなります。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Cardiovascular assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "転倒前に意識を失った可能性があるときは、その情報を後の評価担当者へ伝えます。単に「ふらつきがあった」と要約すると、きっかけの違いが失われます。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Cardiovascular assessment"
+          },
+          {
+            "source_id": "NICEFALL",
+            "locator": "§1.2"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "falls-overview",
+      "falls-history",
+      "falls-risk-stratification"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "concerns-about-falling",
+    "title": "転倒への不安を評価する意味",
+    "kind": "実務",
+    "theme": "falls",
+    "theme_ja": "転倒・骨折",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "転倒への不安は、転倒した回数だけでは把握しにくい情報です。外出、入浴、階段などのうち、どの活動を避けるようになったかを尋ねると、生活への影響が分かります。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Concerns about falling"
+          },
+          {
+            "source_id": "NICEFALL",
+            "locator": "§1.2 Comprehensive falls assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "不安の評価尺度を使う場合は、評価した活動と尺度名を記録します。その人がもともとしなかった活動については、現在避けている活動と区別して聞くと変化が見えます。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Concerns about falling"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "転倒を防ぎながら続けたい活動を確かめると、「危ないから中止」という一方向の話し合いを避け、練習や環境調整を検討できます。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Concerns about falling"
+          },
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の説明"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "falls-overview",
+      "falls-history",
+      "falls-risk-stratification"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "home-fall-hazards",
+    "title": "自宅の転倒リスクを動線から確認する",
+    "kind": "実務",
+    "theme": "falls",
+    "theme_ja": "転倒・骨折",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "自宅の転倒リスクを調べるには、本人が実際に歩く動線を確認します。玄関、寝室からトイレ、浴室などで、足元を照らせるか、通り道に物があるか、つかまれる場所があるかを見ます。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Environmental assessment"
+          },
+          {
+            "source_id": "NICEFALL",
+            "locator": "§1.3 の Home hazard assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "同じ段差も、使う履物や手荷物、その時間帯の明るさで状況が変わります。本人と場所を確認できる場合は、実際に困る場面と、普段どのように対処しているかを聞きます。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Environmental assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "写真や評価票を共有するときは、位置と時間帯、困っている動作を添えると対応を検討しやすくなります。環境への働きかけを本人の生活の継続に結びつけるためです。",
+        "citations": [
+          {
+            "source_id": "NICEFALL",
+            "locator": "§1.3 の Home hazard assessment"
+          },
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の Capacity と Performance"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "falls-overview",
+      "falls-history",
+      "falls-risk-stratification"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "fall-risk-and-fracture-risk",
+    "title": "転倒リスクと骨折リスクを両方見る理由",
+    "kind": "総論",
+    "theme": "falls",
+    "theme_ja": "転倒・骨折",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "転倒リスクは転びやすさ、骨折リスクは骨の弱さや転倒などを背景とする骨折の起きやすさに注目します。転倒の包括的評価には、骨粗鬆症や骨折リスクを確認する視点も含まれます。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Osteoporosis and fracture risk"
+          },
+          {
+            "source_id": "NICEFALL",
+            "locator": "§1.2 Comprehensive falls assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "既に脆弱性骨折を経験した人では、再び転倒する背景と再骨折への支援を並べて検討します。運動場面だけを見ても、骨の評価やその後のフォローの課題は見えません。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Osteoporosis and fracture risk"
+          },
+          {
+            "source_id": "FLS",
+            "locator": "Capture the Fracture の目的"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "チームの記録を「転倒の背景」と「骨折後または骨について確認する事項」に分けておくと、必要な担当と次の確認が明瞭になります。",
+        "citations": [
+          {
+            "source_id": "NICEFALL",
+            "locator": "§1.2"
+          },
+          {
+            "source_id": "FLS",
+            "locator": "Capture the Fracture の目的"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "falls-overview",
+      "falls-history",
+      "falls-risk-stratification"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "fracture-liaison-service",
+    "title": "骨折リエゾンサービス（FLS）は何をつなぐか",
+    "kind": "実務",
+    "theme": "falls",
+    "theme_ja": "転倒・骨折",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "FLSは、脆弱性骨折があった人を把握し、次の骨折を防ぐ評価・支援につなぐ取り組みです。国際骨粗鬆症財団のCapture the Fractureは、連携の仕組みに関する基準を提示しています。",
+        "citations": [
+          {
+            "source_id": "FLS",
+            "locator": "Capture the Fracture の目的"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "骨折の治療担当と骨粗鬆症・転倒予防を扱う担当が異なるときには、初回骨折の情報、評価まで進んだか、誰が経過を確認するかを明確にすると、次の対応が途切れにくくなります。",
+        "citations": [
+          {
+            "source_id": "FLS",
+            "locator": "Post-Fracture Care Coordination Programs"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "入院から地域へ引き継ぐ場面では、骨折の治療と生活の移行に、再骨折予防の受診先や連絡先を加えます。継続した評価を支えるための連携です。",
+        "citations": [
+          {
+            "source_id": "FLS",
+            "locator": "Capture the Fracture の目的"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "falls-overview",
+      "falls-history",
+      "falls-risk-stratification"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "post-fall-review",
+    "title": "転倒後の振り返りをケア計画につなげる",
+    "kind": "実務",
+    "theme": "falls",
+    "theme_ja": "転倒・骨折",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "転倒後に本人とスタッフが集めた情報から、対応できる要因と、まだ分からない点を区別します。出来事の記録に加えて、歩行、薬剤、視覚、環境などのうち何を見直したかを残します。",
+        "citations": [
+          {
+            "source_id": "NICEFALL",
+            "locator": "§1.2・§1.3"
+          },
+          {
+            "source_id": "FALLS",
+            "locator": "Multidomain interventions"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "例として夜間の移動で転倒した場合には、本人の動線、必要な支え、夜間の明かり、体調を一緒に考えます。対策を決めた後は、それが本人の暮らしの中で使えるかも確認します。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Multidomain interventions"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "再評価の際には転倒の有無だけでなく、本人が続けられた活動や、選んだ対策が役立ったかを尋ねます。経過が次の判断に使える記録になります。",
+        "citations": [
+          {
+            "source_id": "NICEFALL",
+            "locator": "§1.3 Interventions"
+          },
+          {
+            "source_id": "FALLS",
+            "locator": "Multidomain interventions"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "falls-overview",
+      "falls-history",
+      "falls-risk-stratification"
+    ],
+    "flow": null
+  }
+]

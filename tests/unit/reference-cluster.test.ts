@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  PAGE_TYPE_LABEL, REFERENCE_CLUSTERS, SPECIMEN_CLUSTER, pageTypeLabel, topicReferenceLinks, breadcrumbs, catalogProblems, clusterById, comparisonsFor, editionNeighbours, findPage, pagePath, pageForSet, setForEdition,
+  PAGE_TYPE_LABEL, REFERENCE_CLUSTERS, CONCEPT_SHORTCUTS, SPECIMEN_CLUSTER, pageTypeLabel, topicReferenceLinks, breadcrumbs, catalogProblems, clusterById, comparisonsFor, editionNeighbours, findPage, pagePath, pageForSet, setForEdition,
   type ReferenceCluster,
 } from '../../pipeline/reference/catalog.ts';
 import { alignKey, comparisonFigure, criteriaFigure, figureTexts } from '../../pipeline/reference/figure-table.ts';
@@ -230,6 +230,31 @@ describe('topic links to Reference', () => {
     const one = topicReferenceLinks(clusters, (c) => (c.id === 'sarcopenia' ? [{ path: '/reference/sarcopenia/awgs-2025/', title: 'AWGS 2025診断基準' }] : []));
     expect(one.pages.map((p) => p.path)).toEqual(['/reference/sarcopenia/awgs-2025/']);
     expect(one.catalog.map((c) => c.href)).toEqual(['/reference/#frailty', '/reference/#physical-function']);
+  });
+  it('labels each domain only with criteria and tools named in its own catalog (no invented names)', () => {
+    for (const c of REFERENCE_CLUSTERS) {
+      const text = [...c.pages.flatMap((p) => [p.title, p.intent]), ...c.criteria_sets.map((x) => x.label)].join(' ');
+      expect(c.index_labels?.length ?? 0).toBeLessThanOrEqual(3);
+      for (const l of c.index_labels ?? []) expect(text, `${c.id}: ${l}`).toContain(l);
+      // 「・」で並べるため、名前の中に「・」を含めない
+      for (const l of c.index_labels ?? []) expect(l).not.toContain('・');
+      // 準備中の領域には付けない（公開版は名前と状態だけ。制作の予定・構成を書かない）
+      if (c.stage === 'planned') expect(c.index_labels, c.id).toBeUndefined();
+    }
+    // 2026-12-11：トップから引く重要領域（準備中を含む）と、摂食嚥下の表記の統一
+    const names = REFERENCE_CLUSTERS.map((c) => c.name);
+    for (const n of ['診療の枠組み（5Ms・ICOPE）', 'アドバンス・ケア・プランニング', '排泄障害（尿失禁・便秘）', '感覚器（難聴・視力低下）', '摂食嚥下']) expect(names).toContain(n);
+    // 「嚥下障害」単独の表記は使わない（「摂食嚥下障害」は可）
+    for (const t of REFERENCE_CLUSTERS.flatMap((c) => [c.name, ...c.pages.map((p) => p.title)])) expect(t).not.toMatch(/(^|[^食])嚥下障害/);
+  });
+  it('points concept shortcuts at an existing page of an active domain (no duplicate page)', () => {
+    for (const s of CONCEPT_SHORTCUTS) {
+      const cluster = REFERENCE_CLUSTERS.find((c) => c.id === s.cluster);
+      expect(cluster?.stage, s.id).toBe('active');
+      expect(cluster!.pages.some((p) => p.id === s.page), s.id).toBe(true);
+      expect(REFERENCE_CLUSTERS.some((c) => c.id === s.id), s.id).toBe(false);
+    }
+    expect(CONCEPT_SHORTCUTS.map((s) => s.name)).toContain('社会的フレイル');
   });
   it('never sends readers to the catalog of a domain that is only planned (no anchor on /reference/)', () => {
     const planned = REFERENCE_CLUSTERS.find((c) => c.stage === 'planned')!;

@@ -1,0 +1,145 @@
+{
+  "slug": "frailty-j-chs-2020",
+  "body": {
+    "patches": [
+      {
+        "index": 1,
+        "paragraphs": [
+          {
+            "heading": "測定と聞き取り",
+            "text": "握力と通常歩行速度は実測し、体重減少、疲労感、身体活動は聞き取ります。体重減少は、過去6か月に本人が意図せず2 kg以上減ったかを確認します。基本チェックリスト11番は体重が2〜3 kg以上減ったかを尋ねる項目で、減量の意図は問いません。基本チェックリストの回答を利用する場合も、減少量とその意図を確認してください。疲労感の質問は25番に対応します。",
+            "citations": [
+              {
+                "source_id": "JCHS",
+                "locator": "p.1 表・判定基準、体重減少と疲労感"
+              },
+              {
+                "source_id": "MHLWKCL",
+                "locator": "基本チェックリスト・質問11、25"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "paragraphs": [
+          {
+            "heading": "握力の測り方",
+            "text": "国立長寿医療研究センターの『介護予防ガイド』では、ジャマー型握力計が推奨されています。椅子に座り、上腕を体側に保ち、肘を90度曲げて前腕を水平にして測定します。スメドレー型を使う場合は、立位で腕を自然に下ろし、握力計が体や衣服に触れないようにします。いずれも左右2回ずつ測り、4回のうち最大の値を採用します。",
+            "citations": [
+              {
+                "source_id": "NCGGGUIDE",
+                "locator": "p.224 付録 評価・握力（ジャマー型とスメドレー型）"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "paragraphs": [
+          {
+            "heading": "通常歩行速度の測り方",
+            "text": "同ガイドの測定例では、計測する5 mの前後に加速・減速用の区間を各3 m設け、全長11 mの歩行路を使います。普段の速さで歩いてもらい、体幹が5 m区間の開始線を通過してから終了線を通過するまでを計時します。歩行速度（m/s）は5 ÷ 所要時間（秒）で求めます。5秒を超えた場合に1.0 m/s未満となり、ちょうど5秒は該当しません。転倒を防げるよう、測定者は対象者のそばで見守ります。",
+            "citations": [
+              {
+                "source_id": "JCHS",
+                "locator": "p.1 表・通常歩行速度のカットオフ値"
+              },
+              {
+                "source_id": "NCGGGUIDE",
+                "locator": "p.220 付録 評価・歩行速度"
+              }
+            ]
+          },
+          {
+            "heading": null,
+            "text": "これらは同ガイドによる測定方法の例であり、J-CHS 2020の配布表自体が器具・測定距離・回数を指定しているわけではありません。使用した握力計、姿勢、測定条件を記録し、経時的な評価では条件を揃えます。",
+            "citations": [
+              {
+                "source_id": "JCHS",
+                "locator": "p.1 表・判定基準"
+              },
+              {
+                "source_id": "NCGGGUIDE",
+                "locator": "pp.220、224 測定例"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "index": 4,
+        "paragraphs": [
+          {
+            "heading": "2020年改訂の主な変更点",
+            "text": "男性の握力のカットオフ値は、従来の26 kg未満から28 kg未満に変更されました。AWGS 2019の握力基準との整合を図った改訂です。体重減少の表現も、過去6か月に意図せず2〜3 kg以上減少した場合から、2 kg以上に統一されました。",
+            "citations": [
+              {
+                "source_id": "JASF2020",
+                "locator": "p.5 改訂版J-CHS基準の解説・表"
+              }
+            ]
+          },
+          {
+            "heading": "対象と原典",
+            "text": "J-CHSは高齢者の身体的フレイルを評価する方法です。旧基準を用いた2017年の報告では、日本の地域在住者と外来患者を対象にフレイルの頻度を検討しています。 2020年の改訂はSatakeとAraiが報告しました。 ここで示した判定の5項目と区分は、国立長寿医療研究センターの改訂日本語配布資料に基づきます。",
+            "citations": [
+              {
+                "source_id": "JCHS2017",
+                "locator": "書誌・標題の対象説明"
+              },
+              {
+                "source_id": "JCHSEN",
+                "locator": "書誌（本文未取得）"
+              },
+              {
+                "source_id": "JCHS",
+                "locator": "p.1 表・判定基準"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "source_id": "MHLWKCL",
+        "citation": "厚生労働省. 介護予防活動普及展開事業 市町村向け手引き（Ver.2）.",
+        "url": "https://www.mhlw.go.jp/content/000545093.pdf",
+        "checked_scope": "基本チェックリストの質問11・25",
+        "doi": null,
+        "pmid": null,
+        "fulltext_locator_url": null
+      },
+      {
+        "source_id": "NCGGGUIDE",
+        "citation": "国立長寿医療研究センター. 介護予防ガイド 実践・エビデンス編.",
+        "url": "https://www.ncgg.go.jp/ri/pamph/documents/cgss2.pdf",
+        "checked_scope": "付録 評価 pp.220、224（歩行速度、握力）",
+        "doi": null,
+        "pmid": null,
+        "fulltext_locator_url": null
+      },
+      {
+        "source_id": "JASF2020",
+        "citation": "日本サルコペニア・フレイル学会. NewsLetter 第13号（2020年12月）.",
+        "url": "https://www.jasf.jp/pdf/newsletter/vol13.pdf#page=5",
+        "checked_scope": "p.5 改訂版J-CHS基準の解説・表",
+        "doi": null,
+        "pmid": null,
+        "fulltext_locator_url": null
+      },
+      {
+        "source_id": "JCHS2017",
+        "citation": "Satake S, et al. Prevalence of frailty among community-dwellers and outpatients in Japan as defined by the Japanese version of the Cardiovascular Health Study criteria. Geriatr Gerontol Int. 2017;17:2629–2634.",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/29265757/",
+        "checked_scope": "書誌・標題（本文未取得）",
+        "doi": "10.1111/ggi.13129",
+        "pmid": "29265757",
+        "fulltext_locator_url": null
+      }
+    ]
+  }
+}

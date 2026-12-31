@@ -1,0 +1,11 @@
+---
+import EditorialArticle from '../../components/EditorialArticle.astro';
+import { editorialPages } from '../../lib/editorial';
+
+export function getStaticPaths() {
+  return editorialPages.filter(({ article }) => article.reference_id === null)
+    .map((page) => ({ params: { slug: page.article.slug }, props: { page } }));
+}
+const { page } = Astro.props;
+---
+<EditorialArticle page={page} />

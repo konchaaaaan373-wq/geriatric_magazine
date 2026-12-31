@@ -1,0 +1,495 @@
+[
+  {
+    "slug": "delirium-overview",
+    "title": "せん妄はどのような変化で気付くか",
+    "kind": "総論",
+    "theme": "cognition",
+    "theme_ja": "認知・せん妄",
+    "reference_id": "delirium",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "せん妄では、数時間から数日で、注意、考え方、行動や活動性などが普段と変わり、その程度が揺れ動くことがあります。本人と普段を知る人から、いつ変化が始まったかを確かめることが大切です。",
+        "citations": [
+          {
+            "source_id": "DELIR",
+            "locator": "§1.3 Indicators of delirium"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "一度の面会で落ち着いて見えても、時間帯によって様子が違う場合があります。短い期間で新しく見られた変化を、時刻とともに記録します。",
+        "citations": [
+          {
+            "source_id": "DELIR",
+            "locator": "§1.3・§1.5 Observing for delirium"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "気付いた兆候は、対応を担う医療職に早めに共有する情報です。報告には元の認知状態、変わった時期、具体的な様子を添えます。",
+        "citations": [
+          {
+            "source_id": "DELIR",
+            "locator": "§1.6 Assessment and diagnosis"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "hypoactive-delirium",
+      "delirium-and-dementia"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "hypoactive-delirium",
+    "title": "低活動型せん妄はどんな様子で見逃されやすいか",
+    "kind": "総論",
+    "theme": "cognition",
+    "theme_ja": "認知・せん妄",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "低活動型せん妄では、反応がゆっくりになる、動きが減る、会話から引いていくなど、静かな変化が表れることがあります。周囲とのやり取りが減るため、普段の様子を知る人の情報が手掛かりになります。",
+        "citations": [
+          {
+            "source_id": "DELIR",
+            "locator": "§1.3.2"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "前日まで自分から話していた人が急に話さなくなった場合など、活動性の低さに加えて変化の時間経過を見ます。眠気、食事量、注意の向き方に変化があれば一緒に記録します。",
+        "citations": [
+          {
+            "source_id": "DELIR",
+            "locator": "§1.3.1–1.3.2"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "申し送りでは「静かだった」のような印象を、呼びかけへの反応や動作の変化に置き換えます。評価担当者が、他の時間帯の観察と比べやすくなります。",
+        "citations": [
+          {
+            "source_id": "DELIR",
+            "locator": "§1.5・§1.6"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "delirium-overview",
+      "delirium-and-dementia"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "delirium-and-dementia",
+    "title": "せん妄と認知症の評価で経過をどう聞き分けるか",
+    "kind": "比較",
+    "theme": "cognition",
+    "theme_ja": "認知・せん妄",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "急な変化や一日の中での揺れがあれば、せん妄を考える手掛かりになります。認知症の評価では、以前と比べた認知・生活機能の変化がどのように続いてきたかを聞き取ります。",
+        "citations": [
+          {
+            "source_id": "DELIR",
+            "locator": "§1.3・§1.6"
+          },
+          {
+            "source_id": "DEMENTIA",
+            "locator": "§1.2 Diagnosis"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "認知症がある人でも、せん妄が重なることがあります。普段から難しいことと、今日になって難しくなったことを分け、家族や介護者の情報と照合します。",
+        "citations": [
+          {
+            "source_id": "DELIR",
+            "locator": "§1.6 Assessment and diagnosis"
+          },
+          {
+            "source_id": "DEMENTIA",
+            "locator": "§1.2 Diagnosis"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "区別が難しい場面では、直近の急な変化を先にチームへ伝えます。それが分かると、基礎の認知機能と新たな問題を分けて評価しやすくなります。",
+        "citations": [
+          {
+            "source_id": "DELIR",
+            "locator": "§1.6 Assessment and diagnosis"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "delirium-overview",
+      "hypoactive-delirium"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "delirium-4at",
+    "title": "4ATの位置づけと使う場面",
+    "kind": "測定",
+    "theme": "cognition",
+    "theme_ja": "認知・せん妄",
+    "reference_id": "delirium-4at",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "NICEのせん妄ガイドラインは、兆候が認められた人を評価する方法として4ATを挙げています。集中治療や術後回復室では、CAM-ICUやICDSCというその場に応じた方法を取り上げています。",
+        "citations": [
+          {
+            "source_id": "DELIR",
+            "locator": "§1.6.1–1.6.2"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "スコアを引き継ぐときは、どの方法で、どの時点の状態を評価したかを残します。情報が不足していた場合には、普段の状態を知る人から確認できたかも記録します。",
+        "citations": [
+          {
+            "source_id": "DELIR",
+            "locator": "§1.6 Assessment and diagnosis"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "検査結果は、観察された経過や臨床評価とともに解釈します。新たな認知・注意の変化を見つける工程と、その原因を調べる工程は区別して伝えます。",
+        "citations": [
+          {
+            "source_id": "DELIR",
+            "locator": "§1.3・§1.6"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "delirium-overview",
+      "hypoactive-delirium",
+      "delirium-and-dementia"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "delirium-multicomponent-care",
+    "title": "せん妄予防で複数の要素を見る理由",
+    "kind": "実務",
+    "theme": "cognition",
+    "theme_ja": "認知・せん妄",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "NICEのガイドラインは、せん妄予防に向けて本人ごとに複数の要素を評価・調整する方法を示しています。見当識、移動、睡眠に加え、聞こえや見え方に配慮することも含まれます。",
+        "citations": [
+          {
+            "source_id": "DELIR",
+            "locator": "§1.4 Preventing delirium"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "たとえば普段使っている眼鏡や補聴器が手元にあるか、時計や日付を本人が確認できるかを見ます。こうした情報を入院時に共有すると、各職種が同じ環境で観察できます。",
+        "citations": [
+          {
+            "source_id": "DELIR",
+            "locator": "§1.4 Preventing delirium"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "調整した内容を日々のケア計画と一緒に残し、変化があれば申し送ります。環境を整えたことと、症状がどう変化したかを分けて書くと振り返りができます。",
+        "citations": [
+          {
+            "source_id": "DELIR",
+            "locator": "§1.4–1.5"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "delirium-overview",
+      "hypoactive-delirium",
+      "delirium-and-dementia"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "mci-overview",
+    "title": "軽度認知障害（MCI）と暮らしの関係",
+    "kind": "総論",
+    "theme": "cognition",
+    "theme_ja": "認知・せん妄",
+    "reference_id": "dementia-mci",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "MCIは、年齢に伴ってみられる範囲を超える記憶や思考の変化がありながら、日常の多くの活動を自分で行える状態です。経過には幅があり、定期的に変化を確認します。",
+        "citations": [
+          {
+            "source_id": "MCI",
+            "locator": "What Is Mild Cognitive Impairment?"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "簡単な面談では、何を忘れるかに加えて、金銭や服薬の管理などの生活上の変化を本人の話から確かめます。もともとの暮らし方や支えが変わった時期も合わせて聞きます。",
+        "citations": [
+          {
+            "source_id": "MCI",
+            "locator": "Symptoms・Diagnosis"
+          },
+          {
+            "source_id": "DEMENTIA",
+            "locator": "§1.2 Diagnosis"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "次回の評価で何を尋ねるかを、具体的な活動や困り事で記録しておくと経過を追いやすくなります。本人が負担を感じる支援がある場合は、その理由も確認します。",
+        "citations": [
+          {
+            "source_id": "MCI",
+            "locator": "Management"
+          },
+          {
+            "source_id": "DEMENTIA",
+            "locator": "§1.2 Diagnosis"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "delirium-overview",
+      "hypoactive-delirium",
+      "delirium-and-dementia"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "cognition-informant-history",
+    "title": "認知機能の評価で家族などから聞く情報",
+    "kind": "実務",
+    "theme": "cognition",
+    "theme_ja": "認知・せん妄",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "認知機能の評価では、本人から見た困り事と、普段の暮らしを知る人が見た変化を合わせて確認します。何がいつから変わり、生活のどの場面に影響したかを聞きます。",
+        "citations": [
+          {
+            "source_id": "DEMENTIA",
+            "locator": "§1.2 Diagnosis"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "たとえば「最近忘れっぽい」という説明は、請求書の支払いや通院の予定など、以前は本人が管理していた活動の例を聞くと具体的になります。本人が元々担当していなかった活動は別に扱います。",
+        "citations": [
+          {
+            "source_id": "DEMENTIA",
+            "locator": "§1.2 Diagnosis"
+          },
+          {
+            "source_id": "LAWTON",
+            "locator": "評価領域"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "一致しない説明があれば、そのまま両方を記録します。観察した期間や場面が違う可能性があり、次の評価で確かめる点を見つける材料になります。",
+        "citations": [
+          {
+            "source_id": "DEMENTIA",
+            "locator": "§1.2 Diagnosis"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "delirium-overview",
+      "hypoactive-delirium",
+      "delirium-and-dementia"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "cognitive-screen-context",
+    "title": "認知機能検査の点数を読む前に確認する条件",
+    "kind": "測定",
+    "theme": "cognition",
+    "theme_ja": "認知・せん妄",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "短い認知機能検査は評価の一部です。本人の経過や生活機能、診察での情報と合わせて結果を読みます。点数が同じでも、検査を行った時の体調や聞こえ方は異なり得ます。",
+        "citations": [
+          {
+            "source_id": "DEMENTIA",
+            "locator": "§1.2 Diagnosis"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "眼鏡や補聴器を普段使っている場合は、評価時に使えたか、指示が聞き取れたかを確かめます。検査の途中で聞き取りや読字が難しかった場面があれば記録します。",
+        "citations": [
+          {
+            "source_id": "DEMENTIA",
+            "locator": "§1.2 Diagnosis"
+          },
+          {
+            "source_id": "WHOHEAR",
+            "locator": "Rehabilitation"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "次回の検査に備えて、検査名と版、評価日、測定条件を残します。生活の変化と検査値の変化を一緒に確認しやすくなります。",
+        "citations": [
+          {
+            "source_id": "DEMENTIA",
+            "locator": "§1.2 Diagnosis"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "delirium-overview",
+      "hypoactive-delirium",
+      "delirium-and-dementia"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "cognition-reversible-contributors",
+    "title": "認知機能の変化を評価するときに確かめる背景",
+    "kind": "実務",
+    "theme": "cognition",
+    "theme_ja": "認知・せん妄",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "認知機能に変化が見られたときは、せん妄、気分の低下、聞こえや見え方、薬剤など、結果に影響しうる背景も評価します。変化の経過に沿って、何が確認済みかを記録します。",
+        "citations": [
+          {
+            "source_id": "DEMENTIA",
+            "locator": "§1.2 Diagnosis"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "急な変化があった時期、新しく始まった薬、普段の聞こえ方など、はい・いいえで済まない点を聞きます。家族が目撃した変化は本人の訴えと分けて書くと、評価につなぎやすくなります。",
+        "citations": [
+          {
+            "source_id": "DEMENTIA",
+            "locator": "§1.2 Diagnosis"
+          },
+          {
+            "source_id": "DELIR",
+            "locator": "§1.3"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "評価チームに渡す際には、原因を推測した欄と、既に観察・検査で分かったことを別にします。変化が複数の背景に関わる場合にも整理できます。",
+        "citations": [
+          {
+            "source_id": "DEMENTIA",
+            "locator": "§1.2 Diagnosis"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "delirium-overview",
+      "hypoactive-delirium",
+      "delirium-and-dementia"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "dementia-carer-support",
+    "title": "認知症の支援で家族介護者の困り事も評価する",
+    "kind": "実務",
+    "theme": "cognition",
+    "theme_ja": "認知・せん妄",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "認知症のある人を支える家族などには、状況の説明、ケアの工夫、利用できる支援についての情報が必要になることがあります。本人の希望と家族の負担を、別々に聞く場面を設けます。",
+        "citations": [
+          {
+            "source_id": "DEMENTIA",
+            "locator": "§1.11 Supporting carers"
+          },
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "困り事は家事や身体介助だけでなく、外出の調整、夜間の見守り、相談先が分からないことにも表れます。人数や同居の有無と、実際に頼れる支援を一緒に確認します。",
+        "citations": [
+          {
+            "source_id": "DEMENTIA",
+            "locator": "§1.11 Supporting carers"
+          },
+          {
+            "source_id": "ICOPE",
+            "locator": "§3 Basic assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "本人と介護者へ、どの困り事を誰が扱い、どこへ相談するかを伝えます。確認の際には、支援によって続けられた活動や負担の変化を聞き取ります。",
+        "citations": [
+          {
+            "source_id": "DEMENTIA",
+            "locator": "§1.11 Supporting carers"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "delirium-overview",
+      "hypoactive-delirium",
+      "delirium-and-dementia"
+    ],
+    "flow": null
+  }
+]

@@ -1,0 +1,635 @@
+[
+  {
+    "slug": "polypharmacy-overview",
+    "title": "ポリファーマシーとは何が問題になっている状態か",
+    "kind": "総論",
+    "theme": "medication",
+    "theme_ja": "薬剤",
+    "reference_id": "medication",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "ポリファーマシーは、複数の薬を使う状況のうち、薬物有害事象や服薬管理の難しさなどの問題が生じやすくなる状態として扱います。厚生労働省の指針は、処方の中身と患者の状態を確かめることを重視します。",
+        "citations": [
+          {
+            "source_id": "POLY",
+            "locator": "ポリファーマシーの概念"
+          },
+          {
+            "source_id": "WHOPOLY",
+            "locator": "Overview"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "同じ数の薬を飲んでいても、それぞれの目的や利益、困り事は異なります。評価では処方薬・市販薬などを把握したうえで、担当が変わった時期や症状の経過を確認します。",
+        "citations": [
+          {
+            "source_id": "POLY",
+            "locator": "ポリファーマシーの概念・薬剤見直しの基本的な考え方"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "薬を見直す場面では、本人が困っていること、薬の目的、今後どのように効果や症状を見ていくかを共有します。薬の数は、その話し合いへの入口の一つです。",
+        "citations": [
+          {
+            "source_id": "POLY",
+            "locator": "薬剤見直しの基本的な考え方"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "pim-beers-2023",
+      "stopp-start-v3"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "pim-beers-2023",
+    "title": "AGS Beers基準2023を使うときの前提",
+    "kind": "基準",
+    "theme": "medication",
+    "theme_ja": "薬剤",
+    "reference_id": "medication-beers-2023",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "Beers基準2023は、米国老年医学会（AGS）が高齢者の潜在的に不適切な薬物使用を検討するために更新した基準です。米国の外来、急性期、施設などの65歳以上を想定し、ホスピスと終末期ケアは適用外としています。",
+        "citations": [
+          {
+            "source_id": "BEERS",
+            "locator": "抄録"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "一般に注意が要る薬と、特定の疾患・状況で注意が要る薬が含まれます。薬名に該当したときは、どの条件に該当するのかと、本人の治療目的を揃えて確認します。",
+        "citations": [
+          {
+            "source_id": "BEERS",
+            "locator": "抄録"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "国内で使われる薬と原著の想定に違いがある場合は、国内の指針や添付文書も参照します。症例の検討では、基準の版、該当した条件、本人にとっての利益と負担を記録します。",
+        "citations": [
+          {
+            "source_id": "BEERS",
+            "locator": "抄録"
+          },
+          {
+            "source_id": "POLY",
+            "locator": "薬剤見直しの基本的な考え方"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "polypharmacy-overview",
+      "stopp-start-v3"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "stopp-start-v3",
+    "title": "STOPPとSTARTは処方のどこを見直すか",
+    "kind": "基準",
+    "theme": "medication",
+    "theme_ja": "薬剤",
+    "reference_id": "medication-stopp-start-v3",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "STOPP/START第3版は、高齢者の処方を見直す明示的基準です。STOPPは不適切となり得る処方を、STARTは適応があるのに処方されていない可能性を検討する視点を提供します。",
+        "citations": [
+          {
+            "source_id": "STOPP",
+            "locator": "抄録・Methods"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "処方の見直しでは、薬を減らす余地と、まだ十分に扱えていない治療の必要性の両方を確かめます。本人が使っている薬の一覧に、アレルギー歴、併存疾患、今の治療目標を添えると検討しやすくなります。",
+        "citations": [
+          {
+            "source_id": "STOPP",
+            "locator": "抄録"
+          },
+          {
+            "source_id": "POLY",
+            "locator": "薬剤見直しの基本的な考え方"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "原著には訂正があるため、第3版の基準項目を引用する際は訂正を合わせて確認します。記録にはどちらの視点で評価したかと版を残します。",
+        "citations": [
+          {
+            "source_id": "STOPP",
+            "locator": "書誌・Erratum"
+          },
+          {
+            "source_id": "STOPPCOR",
+            "locator": "訂正"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "polypharmacy-overview",
+      "pim-beers-2023"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "comparing-beers-stopp",
+    "title": "Beers基準とSTOPP/STARTの読み分け",
+    "kind": "比較",
+    "theme": "medication",
+    "theme_ja": "薬剤",
+    "reference_id": "medication-pim-criteria",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "Beers基準は主に米国の高齢者で注意が要る薬物使用の検討に使われます。STOPP/STARTは処方中の問題に加え、治療の候補が抜けていないかも別の視点で検討します。",
+        "citations": [
+          {
+            "source_id": "BEERS",
+            "locator": "抄録"
+          },
+          {
+            "source_id": "STOPP",
+            "locator": "抄録"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "研究によっては、両者が拾うものをそれぞれ「不適切処方」として集計します。結果を比較するときは、使用した版、対象者、処方漏れを集計に含めたかの三点を確かめます。",
+        "citations": [
+          {
+            "source_id": "BEERS",
+            "locator": "抄録"
+          },
+          {
+            "source_id": "STOPP",
+            "locator": "抄録"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "現場の検討では、どの基準に該当したかと、その人に見直しが必要な理由を分けて記録します。次の担当者が処方の目的と経過をたどれるようになります。",
+        "citations": [
+          {
+            "source_id": "POLY",
+            "locator": "薬剤見直しの基本的な考え方"
+          },
+          {
+            "source_id": "BEERS",
+            "locator": "抄録"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "polypharmacy-overview",
+      "pim-beers-2023",
+      "stopp-start-v3"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "medication-reconciliation",
+    "title": "薬剤照合で何を突き合わせるか",
+    "kind": "実務",
+    "theme": "medication",
+    "theme_ja": "薬剤",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "薬剤照合では、本人が実際に使っている薬と、新しい処方や診療録との間に違いがないかを確かめます。入院、転院、退院などの移行期では、意図した処方変更と情報の欠落を区別する必要があります。",
+        "citations": [
+          {
+            "source_id": "WHOTRANS",
+            "locator": "Overview・Medication reconciliation"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "診療録に加え、本人や家族の話、お薬手帳、薬局の記録など、使える情報源を突き合わせます。処方薬、市販薬、頓用、最近中止した薬は分けて確認すると状況が見えます。",
+        "citations": [
+          {
+            "source_id": "POLY",
+            "locator": "薬剤見直しの基本的な考え方"
+          },
+          {
+            "source_id": "WHOTRANS",
+            "locator": "Medication reconciliation"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "不一致を見つけたら、誰に確認したかと、次に引き継ぐ処方を記録します。中止の意図が伝わらず以前の処方が再開されるような混乱を防ぐためです。",
+        "citations": [
+          {
+            "source_id": "WHOTRANS",
+            "locator": "Overview"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "polypharmacy-overview",
+      "pim-beers-2023",
+      "stopp-start-v3"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "multimorbidity-treatment-burden",
+    "title": "併存疾患が多い人の服薬負担をどう把握するか",
+    "kind": "実務",
+    "theme": "medication",
+    "theme_ja": "薬剤",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "複数の病気を治療する人では、それぞれの処方が適切でも、服薬や通院に必要な手間が重なることがあります。治療に割く時間や、毎日の生活で調整しづらいことを尋ねます。",
+        "citations": [
+          {
+            "source_id": "POLY",
+            "locator": "ポリファーマシーの概念・薬剤見直しの基本的な考え方"
+          },
+          {
+            "source_id": "WHOPOLY",
+            "locator": "Overview"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "たとえば、診療科ごとに処方日が違うと、受診と薬の受け取りを何度も調整することがあります。薬剤の整理と、本人が薬を使い続けるための工夫を一緒に検討します。",
+        "citations": [
+          {
+            "source_id": "POLY",
+            "locator": "薬剤見直しの基本的な考え方"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "複数の処方者が関わる場合は、誰が処方全体を把握し、本人の負担を確認するかを共有します。生活上どこに無理が生じているかを、治療目標と並べて伝えます。",
+        "citations": [
+          {
+            "source_id": "WHOPOLY",
+            "locator": "Overview"
+          },
+          {
+            "source_id": "SDM",
+            "locator": "§1.2 Putting shared decision making into practice"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "polypharmacy-overview",
+      "pim-beers-2023",
+      "stopp-start-v3"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "medication-adverse-event-timeline",
+    "title": "薬の副作用が疑われたときの時系列の取り方",
+    "kind": "実務",
+    "theme": "medication",
+    "theme_ja": "薬剤",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "新しい眠気やふらつき、食欲の変化などがあったとき、症状と薬の開始・変更時期を同じ時系列に置きます。症状が先に始まっていたかどうかも評価に関わります。",
+        "citations": [
+          {
+            "source_id": "POLY",
+            "locator": "薬物有害事象とポリファーマシー・薬剤見直しの基本的な考え方"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "病状の変化や脱水、食事量の低下など、薬剤以外の事情が重なっている場合もあります。同時に起きた出来事を並べて記録すると、どの情報を追加で確かめるべきかが分かります。",
+        "citations": [
+          {
+            "source_id": "POLY",
+            "locator": "薬剤見直しの基本的な考え方"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "記録するなら、症状が出た日、服薬の変更日、担当者へ確認した内容を区別します。受診先が異なる場合も同じ経過を参照できます。",
+        "citations": [
+          {
+            "source_id": "POLY",
+            "locator": "薬剤見直しの基本的な考え方"
+          },
+          {
+            "source_id": "WHOTRANS",
+            "locator": "Medication reconciliation"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "polypharmacy-overview",
+      "pim-beers-2023",
+      "stopp-start-v3"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "medication-cascade",
+    "title": "処方カスケードを疑うきっかけ",
+    "kind": "総論",
+    "theme": "medication",
+    "theme_ja": "薬剤",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "処方カスケードは、薬物有害事象による症状が新しい病気などと解釈され、さらに別の薬が追加される連鎖を指します。薬の開始後に生じた症状を検討する際の考え方です。",
+        "citations": [
+          {
+            "source_id": "POLY",
+            "locator": "薬物有害事象とポリファーマシー"
+          },
+          {
+            "source_id": "WHOPOLY",
+            "locator": "Overview"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "新しい薬の理由を把握できないと、元になった症状の経過が忘れられます。診療録の変更履歴と本人が覚えている変化を合わせると、何を前の処方者に確認するかが見えてきます。",
+        "citations": [
+          {
+            "source_id": "POLY",
+            "locator": "薬剤見直しの基本的な考え方"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "薬が追加されたことだけでカスケードかどうかは判断できません。症状と処方の関係を検討する材料として、開始日、用量変更、症状の経過を整理します。",
+        "citations": [
+          {
+            "source_id": "POLY",
+            "locator": "薬剤見直しの基本的な考え方"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "polypharmacy-overview",
+      "pim-beers-2023",
+      "stopp-start-v3"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "deprescribing-conversation",
+    "title": "減薬の相談で本人と共有すること",
+    "kind": "実務",
+    "theme": "medication",
+    "theme_ja": "薬剤",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "減薬を検討する場面では、いまの薬に期待する利益、本人の負担、見直しによって気をつける事柄を話し合います。最初に患者が減らしたい薬や不安に思う症状を聞くと、議論の焦点が定まります。",
+        "citations": [
+          {
+            "source_id": "POLY",
+            "locator": "薬剤見直しの基本的な考え方"
+          },
+          {
+            "source_id": "WHOPOLY",
+            "locator": "Overview"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "変更を選んだ場合は、誰がどの症状を確認し、いつ見直すかまで共有します。本人が現状の処方を続けたいと考えるときも、希望と理由を記録しておくと次の相談に使えます。",
+        "citations": [
+          {
+            "source_id": "POLY",
+            "locator": "薬剤見直しの基本的な考え方"
+          },
+          {
+            "source_id": "SDM",
+            "locator": "§1.2 Putting shared decision making into practice"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "薬ごとに中止や調整の考え方は異なります。ケアの記録は、処方者と相談した内容、本人に伝えたこと、その後の経過に分けて残します。",
+        "citations": [
+          {
+            "source_id": "POLY",
+            "locator": "薬剤見直しの基本的な考え方"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "polypharmacy-overview",
+      "pim-beers-2023",
+      "stopp-start-v3"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "sedating-medication-and-falls",
+    "title": "転倒評価で眠気を来しうる薬をどう確認するか",
+    "kind": "実務",
+    "theme": "medication",
+    "theme_ja": "薬剤",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "転倒を評価するときは、眠気やバランスに関わる薬の使用状況も調べます。同じ薬でも、使用時刻や使用した日の体調によって、本人が経験した症状は異なります。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Medication assessment"
+          },
+          {
+            "source_id": "POLY",
+            "locator": "薬剤見直しの基本的な考え方"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "特に頓用薬を使っていた場合、処方箋の用法だけでは、転倒があった前後に本当に使ったかを把握できません。本人、家族、介護スタッフの分かる範囲で経過を確認します。",
+        "citations": [
+          {
+            "source_id": "NICEFALL",
+            "locator": "§1.3 Medication review"
+          },
+          {
+            "source_id": "FALLS",
+            "locator": "Medication assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "リスクの可能性を見つけたら、薬の効果や本人の希望と併せて処方者へ伝えます。転倒歴だけで薬の扱いを決めず、全体の評価に組み込むためです。",
+        "citations": [
+          {
+            "source_id": "FALLS",
+            "locator": "Medication assessment"
+          },
+          {
+            "source_id": "POLY",
+            "locator": "薬剤見直しの基本的な考え方"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "polypharmacy-overview",
+      "pim-beers-2023",
+      "stopp-start-v3"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "taking-medications-daily",
+    "title": "服薬につまずく理由を生活場面から把握する",
+    "kind": "実務",
+    "theme": "medication",
+    "theme_ja": "薬剤",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "薬を予定どおりに使いづらい背景には、覚えにくさ、包装を開けにくいこと、飲み込みづらさ、生活時間とのずれなどがあります。普段どの場面で困るかを聞くと、支援を具体化できます。",
+        "citations": [
+          {
+            "source_id": "POLY",
+            "locator": "薬剤見直しの基本的な考え方"
+          },
+          {
+            "source_id": "WHOPOLY",
+            "locator": "Overview"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "本人が薬の管理を希望する場合も、準備、確認、服用のうち困っている部分だけを支える方法があります。現在誰がどの作業を担っているかを明らかにします。",
+        "citations": [
+          {
+            "source_id": "POLY",
+            "locator": "薬剤見直しの基本的な考え方"
+          },
+          {
+            "source_id": "LAWTON",
+            "locator": "評価領域"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "処方内容と実際の利用状況が異なるときは、本人が続けられそうな方法を一緒に検討します。初めて訪問する職種にも分かるよう、うまくいっている支援を残します。",
+        "citations": [
+          {
+            "source_id": "WHOPOLY",
+            "locator": "Overview"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "polypharmacy-overview",
+      "pim-beers-2023",
+      "stopp-start-v3"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "medication-list-at-discharge",
+    "title": "退院時の薬剤一覧で変更理由をつなぐ",
+    "kind": "実務",
+    "theme": "medication",
+    "theme_ja": "薬剤",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "退院時には、現在の処方一覧に入院前からの変更とその理由を添えます。新規、再開、変更、中止を区別すると、次の処方担当が照合に使えます。",
+        "citations": [
+          {
+            "source_id": "WHOTRANS",
+            "locator": "Overview・Medication reconciliation"
+          },
+          {
+            "source_id": "NICETRANS",
+            "locator": "§1.5 Discharge planning"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "一時的な処方は、想定した期限や、その後に確認する人を共有します。本人に伝えた飲み方と、薬局や訪問支援者へ渡す情報にずれがないかも点検します。",
+        "citations": [
+          {
+            "source_id": "WHOTRANS",
+            "locator": "Medication reconciliation"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "退院後に困ったことが起きたときに連絡できるよう、薬の相談先を明記します。患者が持つ情報と医療職が参照する記録をつなぐためです。",
+        "citations": [
+          {
+            "source_id": "NICETRANS",
+            "locator": "§1.5 Discharge planning"
+          },
+          {
+            "source_id": "WHOTRANS",
+            "locator": "Overview"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "polypharmacy-overview",
+      "pim-beers-2023",
+      "stopp-start-v3"
+    ],
+    "flow": null
+  }
+]

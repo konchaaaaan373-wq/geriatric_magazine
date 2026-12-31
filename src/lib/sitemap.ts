@@ -1,5 +1,5 @@
 /**
- * サイトマップに載せるページ（ADR-0013）。public チャンネルの、人の承認を経たページだけ。
+ * サイトマップに載せるページ（ADR-0013・0019）。public チャンネルの公開承認を経たページ。
  * 画面（Astro）から切り離した純粋な関数にして、試験で入力を与えて確かめられるようにする。
  */
 import type { AssetView, EvidenceView, TopicView } from '../../pipeline/snapshot-types';
@@ -15,11 +15,15 @@ export interface SitemapInput {
   evidence: EvidenceView[];
   topics: TopicView[];
   articles: AssetView[];
+  /** 公開承認を受けた編集初版のURL。監修済み版がある同一URLは呼出側で外す。 */
+  editorial?: SitemapEntry[];
+  /** 公開の指示がある計算ツール（ADR-0020）。 */
+  tools?: SitemapEntry[];
   /** 月号（ADR-0017）。公開済みの号だけ載せる。準備中の号と、公開済みの号がないときの一覧は載せない */
   issues?: Issue[];
 }
 
-const STATIC_PATHS = ['/', '/reference/', '/evidence/', '/topics/', '/learn/', '/about/', '/methods/'];
+const STATIC_PATHS = ['/', '/reference/', '/evidence/', '/topics/', '/about/', '/methods/', '/privacy/', '/terms/'];
 const lastmodOf = (a: AssetView) => a.revisions?.at(-1)?.published_at ?? a.updated_at;
 
 /** 研究の公開条件：承認済みの要約か、承認済みの書誌カード（ADR-0015）のどちらか。撤回は載せない */
@@ -36,7 +40,11 @@ export function sitemapEntries(i: SitemapInput): SitemapEntry[] {
     ...i.evidence.filter(evidencePublished).map((e) => ({ path: `/evidence/${e.evidence_id}/` })),
     // テーマは、承認済みの解説・研究・記事のどれかがあるときだけ（本文のない入口を量産しない）
     ...i.topics.filter((t) => t.page?.human_approved || t.evidence_ids.length > 0 || t.article_ids.length > 0).map((t) => ({ path: `/topics/${t.topic_id}/` })),
+    ...(i.articles.some((a) => a.human_approved) ? [{ path: '/learn/' }] : []),
     ...i.articles.filter((a) => a.human_approved).map((a) => ({ path: `/learn/${a.slug}/`, lastmod: lastmodOf(a) })),
+    ...(i.editorial?.length ? [{ path: '/articles/' }, ...i.editorial] : []),
+    // 計算ツール（ADR-0020）：公開の指示があるツールと、その一覧
+    ...(i.tools?.length ? [{ path: '/tools/' }, ...i.tools] : []),
     ...((i.issues ?? []).some(isPublished) ? [{ path: '/issues/' }] : []),
     ...(i.issues ?? []).filter(isPublished).map((x) => ({ path: `/issues/${x.issue_id}/`, lastmod: issueUpdated(x) })),
   ];

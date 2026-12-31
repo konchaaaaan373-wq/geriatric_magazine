@@ -1,0 +1,838 @@
+[
+  {
+    "slug": "frailty",
+    "title": "フレイルとは",
+    "kind": "総論",
+    "theme": "frailty",
+    "theme_ja": "フレイル",
+    "reference_id": "frailty",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "フレイルは、加齢に伴って体の予備力が低下し、病気などの負担を受けたときに健康や生活機能を損ないやすくなった状態です。日本老年医学会の声明では、身体面、心理・認知面、社会面を含む概念として説明しています。",
+        "citations": [
+          {
+            "source_id": "FRAIL",
+            "locator": "p.1 第1段落（予備能、脆弱性、身体・心理・社会の側面）"
+          }
+        ]
+      },
+      {
+        "heading": "フレイルに含まれる側面",
+        "text": "日本老年医学会の2014年声明は、身体面に加えて精神・心理面、社会面を含む概念として説明しています。この包括的な捉え方と、身体的な特徴から判定するモデルを、同じ定義として扱わないことが大切です。",
+        "citations": [
+          {
+            "source_id": "FRAIL",
+            "locator": "公式声明 p.1、第1段落（予備能・脆弱性）、第2段落（可逆性・用語）"
+          },
+          {
+            "source_id": "FRIED",
+            "locator": "PubMed PMID 11253156, Abstract: Methods / Results / Conclusions（本文・測定の詳細表は未確認）"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "Friedらの研究では、フレイルと併存疾患、生活機能障害は重なり合う一方、同一ではありませんでした。年齢が高いこと、病気が複数あること、介助を要することだけで、フレイルと判断する根拠にはなりません。",
+        "citations": [
+          {
+            "source_id": "FRIED",
+            "locator": "PubMed PMID 11253156, Abstract: Methods / Results / Conclusions（本文・測定の詳細表は未確認）"
+          }
+        ]
+      },
+      {
+        "heading": "評価法の使い分け",
+        "text": "身体的な特徴をみる表現型、健康上の問題の蓄積をみるFrailty Index、臨床判断をまとめるCFS、質問票による評価は、測っている内容と必要な情報が異なります。点数だけを見比べず、目的と対象集団を先に確かめます。",
+        "citations": [
+          {
+            "source_id": "FRIED",
+            "locator": "PubMed PMID 11253156, Abstract: Methods / Results / Conclusions（本文・測定の詳細表は未確認）"
+          },
+          {
+            "source_id": "FI",
+            "locator": "PMC2573877, Background / Methods: Deficit selection（本文の当該節）"
+          },
+          {
+            "source_id": "CFS",
+            "locator": "公式ページ冒頭：judgement-based clinical tool / not a questionnaire、History / Version 2.0"
+          },
+          {
+            "source_id": "KCL",
+            "locator": "公式研究部ページ：「J-CHS基準（2020年改訂）」と「基本チェックリストによるフレイル評価」"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "Friedらの表現型モデルは、体重減少、疲労感、活動量の低下、歩行の遅さ、筋力の低下を組み合わせた操作的な定義です。原著は地域在住の高齢者を対象としています。日本で用いるJ-CHSの測定条件を、Fried原著の条件と混ぜないようにします。",
+        "citations": [
+          {
+            "source_id": "FRIED",
+            "locator": "PubMed PMID 11253156, Abstract: Methods / Results / Conclusions（本文・測定の詳細表は未確認）"
+          },
+          {
+            "source_id": "KCL",
+            "locator": "公式研究部ページ：「J-CHS基準（2020年改訂）」と「基本チェックリストによるフレイル評価」"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "Frailty Indexは、複数の健康上の問題（欠損）をまとめて評価する指標です。Searleらの方法では、各項目の欠損を0〜1で評価し、点数の合計を評価に用いた項目数で割ります。使う項目や項目数は研究によって異なるため、値を読むときは、どの項目から算出したかを確認します。",
+        "citations": [
+          {
+            "source_id": "FI",
+            "locator": "Background 第1–2段落、Methods / Selecting candidate deficits for the Frailty Index、Coding of individual variables"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "Clinical Frailty Scale（CFS）は、情報を集めたうえで臨床判断をまとめる尺度です。開発者は、質問票ではないと明記しています。2005年の原版、2007年に拡張された版、2020年のVersion 2.0を区別し、使う版を記録します。",
+        "citations": [
+          {
+            "source_id": "CFS",
+            "locator": "公式ページ冒頭：judgement-based clinical tool / not a questionnaire、History / Version 2.0"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "J-CHSは、身体的フレイルの表現型を日本の高齢者に合わせた基準です。基本チェックリストは、介護予防の文脈で用いられる質問票で、フレイル評価への研究利用もあります。両者を同じ検査とみなさず、判定基準と使用目的を分けて確認します。",
+        "citations": [
+          {
+            "source_id": "KCL",
+            "locator": "公式研究部ページ：「J-CHS基準（2020年改訂）」と「基本チェックリストによるフレイル評価」"
+          }
+        ]
+      },
+      {
+        "heading": "評価結果を読むときの確認",
+        "text": "地域住民を対象とした研究の判定法、複数項目から構成する指標、臨床判断による尺度では、評価の前提が異なります。本ページは用途を整理した概説です。個々の測定条件、対象集団での妥当性、数値の閾値は、各評価法の原典と版別ページで別に確認します。",
+        "citations": [
+          {
+            "source_id": "FRIED",
+            "locator": "PubMed PMID 11253156, Abstract: Methods / Results / Conclusions（本文・測定の詳細表は未確認）"
+          },
+          {
+            "source_id": "FI",
+            "locator": "PMC2573877, Background / Methods: Deficit selection（本文の当該節）"
+          },
+          {
+            "source_id": "CFS",
+            "locator": "公式ページ冒頭：judgement-based clinical tool / not a questionnaire、History / Version 2.0"
+          }
+        ]
+      },
+      {
+        "heading": "評価を支援につなげる",
+        "text": "日本老年医学会の声明は、状態を捉え、適切な介入につなぐことを重視しています。包括的なケアの組み立てにはWHOのICOPEも参照できますが、ICOPEはフレイルの単一の判定基準ではありません。",
+        "citations": [
+          {
+            "source_id": "FRAIL",
+            "locator": "公式声明 p.1、第1段落（予備能・脆弱性）、第2段落（可逆性・用語）"
+          },
+          {
+            "source_id": "ICOPE",
+            "locator": "公式書誌ページ Overview（2026-11-30の既存確認を継承。冊子本文は未確認）"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "声明は、適切な介入によって生活機能の維持・向上が期待できることを説明しています。これを、すべての人が元の状態に戻るという保証や、特定の介入の効果量を示す根拠として読むことはできません。",
+        "citations": [
+          {
+            "source_id": "FRAIL",
+            "locator": "公式声明 p.1、第1段落（予備能・脆弱性）、第2段落（可逆性・用語）"
+          }
+        ]
+      },
+      {
+        "heading": "定義と評価基準",
+        "text": "概念の定義、評価法の項目、判定の閾値、重症度の区分は、別々に確かめる必要があります。本ページの説明だけで尺度を実施せず、原典の目的・版・測定法に戻って確認してください。",
+        "citations": [
+          {
+            "source_id": "FRIED",
+            "locator": "PubMed PMID 11253156, Abstract: Methods / Results / Conclusions（本文・測定の詳細表は未確認）"
+          },
+          {
+            "source_id": "FI",
+            "locator": "PMC2573877, Background / Methods: Deficit selection（本文の当該節）"
+          },
+          {
+            "source_id": "CFS",
+            "locator": "公式ページ冒頭：judgement-based clinical tool / not a questionnaire、History / Version 2.0"
+          },
+          {
+            "source_id": "KCL",
+            "locator": "公式研究部ページ：「J-CHS基準（2020年改訂）」と「基本チェックリストによるフレイル評価」"
+          }
+        ]
+      },
+      {
+        "heading": "概念と基準の変遷",
+        "text": "2001年。Friedらの表現型モデルと、欠損蓄積によるFIがそれぞれ報告された。",
+        "citations": [
+          {
+            "source_id": "FRIED",
+            "locator": "Abstract"
+          },
+          {
+            "source_id": "FIFIRST",
+            "locator": "Abstract"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "2005年。CFSの原著。現行9段階版と当初の7段階版を区別する。",
+        "citations": [
+          {
+            "source_id": "CFS",
+            "locator": "History"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "2008年。FI作成の標準的な手順を整理。",
+        "citations": [
+          {
+            "source_id": "FI",
+            "locator": "Methods"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "2014年。日本老年医学会が「フレイル」の使用を提唱。",
+        "citations": [
+          {
+            "source_id": "FRAIL",
+            "locator": "用語の検討・合意"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "2020年。J-CHS改訂、CFS Version 2.0。別の尺度の改訂として追跡する。",
+        "citations": [
+          {
+            "source_id": "JCHSEN",
+            "locator": "書誌"
+          },
+          {
+            "source_id": "CFS",
+            "locator": "History"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "frailty-j-chs-2020",
+      "fried-phenotype"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "frailty-j-chs-2020",
+    "title": "フレイルの5項目と判定（J-CHS 2020）",
+    "kind": "基準",
+    "theme": "frailty",
+    "theme_ja": "フレイル",
+    "reference_id": "frailty-j-chs-2020",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "改訂日本版CHS基準（J-CHS 2020）は、高齢者の身体的フレイルを評価するための基準です。体重減少、筋力低下、疲労感、歩行速度、身体活動の5項目を確認し、該当した項目数で判定します。",
+        "citations": [
+          {
+            "source_id": "JCHS",
+            "locator": "p.1 表・判定基準"
+          },
+          {
+            "source_id": "KCL",
+            "locator": "日本版CHS基準（J-CHS基準）の説明"
+          }
+        ]
+      },
+      {
+        "heading": "測定と聞き取り",
+        "text": "この2週間に、理由のはっきりしない疲れを感じたかを確認します。",
+        "citations": [
+          {
+            "source_id": "JCHS",
+            "locator": "p.1 表・疲労感（基本チェックリスト25番）"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "握力と通常歩行速度は測定し、体重の変化、疲労感、身体活動は聞き取ります。体重減少と疲労感は基本チェックリストの11番、25番に対応します。",
+        "citations": [
+          {
+            "source_id": "JCHS",
+            "locator": "p.1 表・各評価項目"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "握力の測定姿勢・試行回数と、通常歩行速度の測定距離は、この配布表の確認範囲では未記載です。実測に使う手順を別途確認します。",
+        "citations": [
+          {
+            "source_id": "JCHS",
+            "locator": "p.1 表・筋力低下、歩行速度"
+          }
+        ]
+      },
+      {
+        "heading": "原典と日本語版",
+        "text": "2020年の改訂はSatakeとAraiが報告しました。ここで示した判定の流れは、国立長寿医療研究センターの日本語配布資料に基づいています。",
+        "citations": [
+          {
+            "source_id": "JCHSEN",
+            "locator": "書誌（著者・刊行年・巻号・ページ）"
+          },
+          {
+            "source_id": "JCHS",
+            "locator": "p.1 表・判定基準・参考文献"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "frailty",
+      "fried-phenotype"
+    ],
+    "flow": {
+      "items": [
+        {
+          "label": "体重減少",
+          "lines": [
+            {
+              "text": "過去6か月の意図しない減少が2 kg以上",
+              "citations": [
+                {
+                  "source_id": "JCHS",
+                  "locator": "p.1 表・判定欄"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "筋力",
+          "lines": [
+            {
+              "text": "握力が男性28 kg未満、女性18 kg未満",
+              "citations": [
+                {
+                  "source_id": "JCHS",
+                  "locator": "p.1 表・判定欄"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "疲労感",
+          "lines": [
+            {
+              "text": "この2週間に理由のはっきりしない疲れを感じた",
+              "citations": [
+                {
+                  "source_id": "JCHS",
+                  "locator": "p.1 表・判定欄"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "歩行速度",
+          "lines": [
+            {
+              "text": "通常歩行速度が1.0 m/s未満",
+              "citations": [
+                {
+                  "source_id": "JCHS",
+                  "locator": "p.1 表・判定欄"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "身体活動",
+          "lines": [
+            {
+              "text": "軽い運動・体操と定期的な運動・スポーツのどちらも週に1回未満",
+              "citations": [
+                {
+                  "source_id": "JCHS",
+                  "locator": "p.1 表・判定欄"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "results": [
+        {
+          "label": "ロバスト（健常）",
+          "line": {
+            "text": "0項目",
+            "citations": [
+              {
+                "source_id": "JCHS",
+                "locator": "p.1 表・判定欄"
+              }
+            ]
+          }
+        },
+        {
+          "label": "プレフレイル",
+          "line": {
+            "text": "1〜2項目",
+            "citations": [
+              {
+                "source_id": "JCHS",
+                "locator": "p.1 表・判定欄"
+              }
+            ]
+          }
+        },
+        {
+          "label": "フレイル",
+          "line": {
+            "text": "3〜5項目",
+            "citations": [
+              {
+                "source_id": "JCHS",
+                "locator": "p.1 表・判定欄"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "slug": "fried-phenotype",
+    "title": "Friedのフレイル表現型は何を判定するか",
+    "kind": "基準",
+    "theme": "frailty",
+    "theme_ja": "フレイル",
+    "reference_id": "frailty-fried-phenotype",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "地域在住高齢者を対象としたFriedらの原著は、体重減少、疲労感、握力低下、歩行の遅さ、身体活動の低下を組み合わせて身体的フレイルを捉えました。原著では5項目のうち3項目以上をフレイル、1〜2項目を中間の状態として扱います。",
+        "citations": [
+          {
+            "source_id": "FRIED",
+            "locator": "抄録 Results"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "研究でいう「Fried基準」が、原著どおりか、対象集団に合わせた修正版かは方法欄で区別します。J-CHSは同じ表現型の考え方を用いますが、日本の高齢者向けに測定条件を調整した版です。",
+        "citations": [
+          {
+            "source_id": "FRIED",
+            "locator": "抄録 Methods・Results"
+          },
+          {
+            "source_id": "KCL",
+            "locator": "日本版CHS基準"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "評価結果を共有するときは「表現型で評価」とまとめるより、使った版と該当した項目を書いておくと、別の研究や次の評価に引き継げます。",
+        "citations": [
+          {
+            "source_id": "FRIED",
+            "locator": "抄録 Results"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "frailty",
+      "frailty-j-chs-2020"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "frailty-index",
+    "title": "Frailty Indexはどう計算し、どう読むか",
+    "kind": "測定",
+    "theme": "frailty",
+    "theme_ja": "フレイル",
+    "reference_id": "frailty-frailty-index",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "Frailty Index（FI）は、評価した健康上の問題に対して、欠損がどの程度蓄積しているかを表す割合です。Searleらの手順では、各項目を0〜1で表し、点数の合計を評価に使った項目数で割ります。",
+        "citations": [
+          {
+            "source_id": "FI",
+            "locator": "Background・Methods の Coding of individual variables"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "項目には疾患、症状、生活機能などが入り得ます。研究ごとに項目の構成が異なるので、同じFIという名称でも、項目セットとデータの出所を確認してから比較します。",
+        "citations": [
+          {
+            "source_id": "FI",
+            "locator": "Background・Methods の Selecting candidate deficits"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "報告を読むときは、項目数、回答できなかった項目の扱い、各項目の符号化が方法に書かれているかを確かめます。FIの数値だけでは、どの困り事が積み上がったかまでは分かりません。",
+        "citations": [
+          {
+            "source_id": "FI",
+            "locator": "Methods の Selecting candidate deficits・Coding of individual variables"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "frailty",
+      "frailty-j-chs-2020",
+      "fried-phenotype"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "clinical-frailty-scale",
+    "title": "Clinical Frailty Scaleを記録するときに残す情報",
+    "kind": "測定",
+    "theme": "frailty",
+    "theme_ja": "フレイル",
+    "reference_id": "frailty-clinical-frailty-scale",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "Clinical Frailty Scale（CFS）は、臨床で得た情報をもとに、高齢者の健常さやフレイルの程度をまとめる尺度です。評価者が生活機能などの情報を合わせて判断します。",
+        "citations": [
+          {
+            "source_id": "CFS",
+            "locator": "Introduction・History"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "初期の7段階版は2007年に9段階へ拡張され、2020年にはVersion 2.0で説明やラベルが更新されました。論文や院内記録に「CFS」としかない場合は、使った版を確認すると比較しやすくなります。",
+        "citations": [
+          {
+            "source_id": "CFS",
+            "locator": "History"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "記録には点数とあわせて評価日、参照した生活状況、判断の根拠を添えます。尺度の原本や翻訳が必要なときは、開発元が案内する版と利用手続きを確認します。",
+        "citations": [
+          {
+            "source_id": "CFS",
+            "locator": "Introduction・Version 2.0"
+          },
+          {
+            "source_id": "CFSRIGHTS",
+            "locator": "Permission for Use"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "frailty",
+      "frailty-j-chs-2020",
+      "fried-phenotype"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "kihon-checklist",
+    "title": "基本チェックリストは何のための質問票か",
+    "kind": "測定",
+    "theme": "frailty",
+    "theme_ja": "フレイル",
+    "reference_id": "frailty-kihon-checklist",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "基本チェックリストは、介護予防のために厚生労働省が作成した質問票です。自治体の介護予防事業で対象を把握する用途があり、研究ではフレイルの把握にも利用されています。",
+        "citations": [
+          {
+            "source_id": "KCL",
+            "locator": "基本チェックリストによるフレイル評価"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "体力の測定を含むJ-CHSと比べると、基本チェックリストは生活上の情報を質問から集める方法です。施設の記録や研究で使う際は、どの目的で、どの採点法を使ったかを明示します。",
+        "citations": [
+          {
+            "source_id": "KCL",
+            "locator": "基本チェックリストによるフレイル評価・日本版CHS基準"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "実務では、合計だけで面談を終えず、本人が困っている領域を聞き取る入口にできます。たとえば外出の減少があれば、移動能力、移動手段、本人の希望を別々に確認します。",
+        "citations": [
+          {
+            "source_id": "KCL",
+            "locator": "基本チェックリストによるフレイル評価"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "frailty",
+      "frailty-j-chs-2020",
+      "fried-phenotype"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "frailty-domains",
+    "title": "身体・心理・社会の側面をフレイル評価でどう捉えるか",
+    "kind": "総論",
+    "theme": "frailty",
+    "theme_ja": "フレイル",
+    "reference_id": "frailty-domains",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "日本老年医学会の声明は、加齢に伴う予備能の低下と負担への弱さをフレイルの背景とし、身体、心理・認知、社会の側面を含む概念として説明しています。独居などの生活環境にも言及しています。",
+        "citations": [
+          {
+            "source_id": "FRAIL",
+            "locator": "p.1 第1段落"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "どこまでを構成要素にするかは、文書や研究モデルで異なります。Friedらは身体的な表現型を測り、CIBERFESの文書は心理・社会的な要因を発生や進行に関わる要素としても論じています。",
+        "citations": [
+          {
+            "source_id": "FRAIL26",
+            "locator": "pp.2–3 §2・§5"
+          },
+          {
+            "source_id": "FRIED",
+            "locator": "抄録 Results"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "身体面の評価と、本人が参加できなくなった活動や受けられる支援を、一つの記録に併記すると多職種で共有しやすくなります。一つの測定値から生活の全体像を推し量る必要がなくなります。",
+        "citations": [
+          {
+            "source_id": "FRAIL",
+            "locator": "p.1 第1段落"
+          },
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "frailty",
+      "frailty-j-chs-2020",
+      "fried-phenotype"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "prefrailty-over-time",
+    "title": "プレフレイルの判定を続けて見るときの注意点",
+    "kind": "実務",
+    "theme": "frailty",
+    "theme_ja": "フレイル",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "J-CHS 2020のプレフレイルは、5項目のうち1〜2項目が該当したときの区分です。どの項目が該当したかを記録すると、同じ区分にとどまったときにも中身の変化を読めます。",
+        "citations": [
+          {
+            "source_id": "JCHS",
+            "locator": "p.1 判定欄"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "研究ごとにプレフレイルの定義には幅があります。別の尺度による前回の判定と比べるときは、まず基準名、版、対象にした期間をそろえて確認します。",
+        "citations": [
+          {
+            "source_id": "FRAIL26",
+            "locator": "p.3 §2 のプレフレイルの位置づけ"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "たとえば前回は身体活動、今回は歩行速度に該当して、どちらも1項目となることがあります。経過の申し送りでは区分と該当項目を一緒に伝えると、次に確かめたい変化が具体的になります。",
+        "citations": [
+          {
+            "source_id": "JCHS",
+            "locator": "p.1 体重減少・身体活動・歩行速度の項目"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "frailty",
+      "frailty-j-chs-2020",
+      "fried-phenotype"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "frailty-and-disability",
+    "title": "フレイルと生活上の障害はどう関係するか",
+    "kind": "総論",
+    "theme": "frailty",
+    "theme_ja": "フレイル",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "フレイルでは、病気などの負担が加わった際に生活機能が低下しやすい状態に着目します。障害の評価では、いま実際にどの活動が難しいかを把握します。二つは同じ人に重なり得ます。",
+        "citations": [
+          {
+            "source_id": "FRAIL",
+            "locator": "p.1 第1–2段落"
+          },
+          {
+            "source_id": "FRAIL26",
+            "locator": "pp.2–3 §2・§5"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "Frailty Indexのように生活機能の項目を含める評価もあります。研究で障害をフレイルの指標に含めたのか、後で起きるアウトカムとして追ったのかを読むと、結果の意味を整理できます。",
+        "citations": [
+          {
+            "source_id": "FI",
+            "locator": "Methods の Selecting candidate deficits"
+          },
+          {
+            "source_id": "FRAIL26",
+            "locator": "p.3 §5"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "記録を分けるなら「負担に対する脆弱性が気になる点」と「現在支援が必要な活動」の二つにすると、評価とケアの話を接続できます。",
+        "citations": [
+          {
+            "source_id": "FRAIL",
+            "locator": "p.1 第1–2段落"
+          },
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の Capacity と Performance"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "frailty",
+      "frailty-j-chs-2020",
+      "fried-phenotype"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "frailty-assessment-choice",
+    "title": "フレイル評価法を目的から選ぶ",
+    "kind": "実務",
+    "theme": "frailty",
+    "theme_ja": "フレイル",
+    "reference_id": "frailty-assessment-comparison",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "身体的な表現型を分類する、健康上の欠損を数える、臨床判断を要約する、質問から生活上の問題を拾う。フレイルと呼ばれる評価には、それぞれこのような目的の違いがあります。",
+        "citations": [
+          {
+            "source_id": "FRIED",
+            "locator": "抄録 Methods・Results"
+          },
+          {
+            "source_id": "FI",
+            "locator": "Background"
+          },
+          {
+            "source_id": "CFS",
+            "locator": "Introduction"
+          },
+          {
+            "source_id": "KCL",
+            "locator": "基本チェックリストによるフレイル評価"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "転倒や低活動の背景を探る場面では項目別の情報が役に立ちます。複数の生活領域の状態を共有したい場面では、必要な情報源と評価者の役割が変わります。",
+        "citations": [
+          {
+            "source_id": "KCL",
+            "locator": "日本版CHS基準"
+          },
+          {
+            "source_id": "CFS",
+            "locator": "Introduction"
+          },
+          {
+            "source_id": "FI",
+            "locator": "Background"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "チームで新しい尺度を採用する際は、対象、評価目的、測定できる情報を先に書き出すと、異なる尺度の点数を同じ指標として扱う混乱を避けやすくなります。",
+        "citations": [
+          {
+            "source_id": "FRAIL26",
+            "locator": "pp.2–3 §2・§5"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "frailty",
+      "frailty-j-chs-2020",
+      "fried-phenotype"
+    ],
+    "flow": null
+  }
+]

@@ -54,9 +54,10 @@ if (!specimen) {
         expect(res.status(), i.issue_id).toBe(404);
       }
     }
-    // フッターから入れる
+    // フッターの入口は、公開済みの号があるときだけ（号のないあいだは、トップに説明のない入口を置かない。2026-12-11）
     await page.goto('/');
-    await expect(page.locator('footer a[href="/issues/"]')).toHaveText('月号（目次）');
+    if (committed.some(isPublished)) await expect(page.locator('footer a[href="/issues/"]')).toHaveText('月号（目次）');
+    else await expect(page.locator('footer a[href="/issues/"]')).toHaveCount(0);
   });
 } else {
   test('synthetic: a published issue lists items by corner with included vs current version, separate dates and withdrawn items without titles', async ({ page }) => {

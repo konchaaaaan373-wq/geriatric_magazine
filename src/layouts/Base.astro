@@ -1,15 +1,18 @@
 ---
 import '../styles/global.css';
-import { isPreview, isDesignSpecimen, allowIndexing, snapshot, absoluteUrl, perspectivesVisible } from '../lib/data';
+import { isPreview, isDesignSpecimen, allowIndexing, snapshot, absoluteUrl, perspectiveList, articleList } from '../lib/data';
 import { serializeJsonLd, type JsonLd } from '../lib/seo';
 import Mark from '../components/Mark.astro';
 import { siteSearchable } from '../lib/site-data';
 import { loadOrganization } from '../lib/organization';
+import { issuesWithPages } from '../lib/issues';
+import { toolPages } from '../lib/tool-pages';
+import { professionalEditorialPages } from '../lib/editorial';
 
 interface Props {
   title: string;
   description?: string;
-  section?: 'home' | 'reference' | 'evidence' | 'perspectives' | 'topics' | 'learn' | 'about' | 'internal' | 'search' | 'issues';
+  section?: 'home' | 'reference' | 'tools' | 'evidence' | 'perspectives' | 'topics' | 'learn' | 'about' | 'internal' | 'search' | 'issues';
   /** canonical に使うパス（既定は現在のパス） */
   canonicalPath?: string;
   /** 構造化データ（公開中の版だけを渡す） */
@@ -18,26 +21,46 @@ interface Props {
   /** 検索結果のように、索引に載せないページ（公開の承認後も noindex） */
   noindex?: boolean;
 }
-const showPerspectives = perspectivesVisible();
-const { title, description = '基本概念や診断・評価基準、世界の最新研究を、原典とともに。専門や職種を越えて、老年医学の知識を届けます。', section, canonicalPath, jsonLd = [], ogType = 'website', noindex = false } = Astro.props;
+// ヘッダーの入口は公開版と同じにする（論説は承認済みの論説があるときだけ）。試作版だけの入口は試作の帯に置き、
+// 模式・試作の画面でも公開後のヘッダーをそのまま確かめられるようにする（2026-12-08 再評価 AUD-03）
+const publicPerspectives = perspectiveList().some((p) => p.human_approved);
+const { title, description = '基本概念や診断・評価基準から、世界の最新研究まで。専門や職種を越えて、老年医学の知識を届けます。', section, canonicalPath, jsonLd = [], ogType = 'website', noindex = false } = Astro.props;
 const meta = snapshot().meta;
 const fullTitle = section === 'home' ? '老年医学マガジン' : `${title}｜老年医学マガジン`;
 const canonical = absoluteUrl(canonicalPath ?? Astro.url.pathname);
-// 三本柱（Reference / Evidence / Perspective）を先頭に置く。狭い画面では短い名前にし、5項目までは1段、6項目以上は3列で折り返す
+// 三本柱（Reference / Evidence / Perspective）を先頭に置く。狭い画面では短い名前にし、6項目までは1段（語の途中で折り返さず、足りなければ項目ごとに折り返す）、7項目以上は4列
+// 読み上げは項目の名前（label）だけ。短い名前と補足は装飾として aria-hidden にし、二重に読まれないようにする（2026-12-11）。
+// 補足は読者を示すもの（読みもの＝一般向け）だけ。日本語の名前をなぞる英語（Reference・Evidence）は添えない（2026-12-12 本人の要望：無意味な英語表記を除く）
+// 短い名前が名前と同じ項目は短い名前の要素を作らない（文字列として「最新研究最新研究」と重ならないように）
+// ツール（2026-12-18 本人の指示）：計算ツールと図解・早見表の一覧 /tools/ を、基本概念・基準の次に主要な入口として置く。
+// 一覧のページは公開中の計算ツールがあるときだけ作られるので、入口もそのときだけ出す（行き先のない入口を置かない）
+const hasToolsPage = toolPages().length > 0;
 const nav = [
-  { href: '/reference/', label: '基本概念・基準', short: '基準', key: 'reference', hint: 'Reference' },
-  { href: '/evidence/', label: '最新研究', short: '最新研究', key: 'evidence', hint: 'Evidence' },
-  { href: '/perspectives/', label: '論説', short: '論説', key: 'perspectives', hint: 'Perspective' },
-  { href: '/learn/', label: '読みもの', short: '読みもの', key: 'learn', hint: '一般向け' },
+  { href: '/reference/', label: '基本概念・基準', short: '基準', key: 'reference', hint: '' },
+  ...(hasToolsPage ? [{ href: '/tools/', label: 'ツール', short: 'ツール', key: 'tools', hint: '' }] : []),
+  { href: '/evidence/', label: '最新研究', short: '最新研究', key: 'evidence', hint: '' },
+  { href: '/perspectives/', label: '論説', short: '論説', key: 'perspectives', hint: '' },
+  ...(professionalEditorialPages.length > 0 ? [{ href: '/articles/', label: '解説', short: '解説', key: 'articles', hint: '' }] : []),
+  ...(articleList().some((a) => a.audience === 'public') ? [{ href: '/learn/', label: '読みもの', short: '読みもの', key: 'learn', hint: '一般向け' }] : []),
   { href: '/topics/', label: 'テーマ', short: 'テーマ', key: 'topics', hint: '' },
   { href: '/about/', label: '理念と方法', short: '理念', key: 'about', hint: '' },
-].filter((n) => n.key !== 'perspectives' || showPerspectives); // 論説は事業化まで入口に出さない（perspectivesVisible）
+].filter((n) => n.key !== 'perspectives' || publicPerspectives); // 論説は事業化まで入口に出さない（公開版と同じ条件）
+const navCurrent = section === 'reference' && Astro.url.pathname.startsWith('/articles/') ? 'articles' : section;
+const previewLinks = isPreview ? [
+  ...(publicPerspectives ? [] : [{ href: '/perspectives/', label: '論説', key: 'perspectives' }]),
+  { href: '/internal/', label: '編集・レビュー', key: 'internal' },
+] : [];
 const ld = jsonLd.filter((x): x is JsonLd => !!x);
 // 公開中のページが1件もないあいだは検索への導線を出さない（機能しない検索欄を置かない）
 // トップはヒーローに検索欄があるため、ヘッダーの「検索」は出さない（同じ入口を二つ並べない）
 const searchable = siteSearchable() && section !== 'home';
-const navCount = nav.length + (isPreview ? 1 : 0);
+const navCount = nav.length;
 const operator = loadOrganization().operator.name;
+// 月号の入口は、号のページがあるときだけ出す（号のないあいだは、トップに説明のない入口を置かない。2026-12-11）。
+// 公開版は公開済みの号だけ、試作版は準備中の号も（監修前の号を確かめる入口を残す）。ページを作る条件（issuesWithPages）と同じ
+const showIssues = issuesWithPages().length > 0;
+// タブとホーム画面のアイコンの版。絵を変えたら日付を上げる（ブラウザが別に保存する旧版を取り直させる）
+const ICON_VERSION = '20261212';
 ---
 <!doctype html>
 <html lang="ja">
@@ -46,12 +69,17 @@ const operator = loadOrganization().operator.name;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    {allowIndexing && <meta name="google-site-verification" content="AjEQ_56TfZbZ48PHXOlte1yujMz5pO4H0-PybLMhYPU" />}
+    {allowIndexing && section === 'home' && <meta name="google-site-verification" content="69aG38Pr8iwKAe7qZVGiOWVVxaPjHuryNRNvFHVIdk4" />}
     {!allowIndexing ? <meta name="robots" content="noindex, nofollow, noarchive" /> : noindex && <meta name="robots" content="noindex, follow" />}
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f8f3ea" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1d1915" media="(prefers-color-scheme: dark)" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {/* ブラウザのタブは透明背景のSVG。/favicon.ico は SVG を読まない取得元向けで、リンクしない。ホーム画面のアイコンは背景つきの別画像（docs/design/direction.md §1） */}
+    <link rel="icon" href={`/favicon.svg?v=${ICON_VERSION}`} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={`/apple-touch-icon.png?v=${ICON_VERSION}`} />
     <link rel="canonical" href={canonical} />
+    <link rel="alternate" type="application/rss+xml" title="老年医学マガジン 更新情報" href="/feed.xml" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content={ogType} />
@@ -63,11 +91,18 @@ const operator = loadOrganization().operator.name;
   <body data-section={section}>
     <a class="skip-link" href="#main">本文へ移動</a>
     {isPreview && (
-      <div class="preview-bar" role="note">
-        <div class="wrap">
-          <strong>{isDesignSpecimen ? '表示確認用の模式データ' : '非公開試作（プレビュー）'}</strong>
-          {isDesignSpecimen ? '実在の研究・研究結果ではありません。' : '人の監修を受けていない下書き・未照合データを含みます。公開版には含まれません。'}
-          {!isDesignSpecimen && <span class="preview-bar__meta">スナップショット {meta.generated_at.slice(0, 16).replace('T', ' ')} UTC</span>}
+      <div class="preview-bar">
+        <div class="wrap preview-bar__inner">
+          <p class="preview-bar__text" role="note">
+            <strong>{isDesignSpecimen ? '表示確認用の模式データ' : '非公開試作（プレビュー）'}</strong>
+            {isDesignSpecimen ? '実在の研究・研究結果ではありません。' : '人の監修を受けていない下書き・未照合データを含みます。公開版には含まれません。'}
+            {!isDesignSpecimen && <span class="preview-bar__meta">スナップショット {meta.generated_at.slice(0, 16).replace('T', ' ')} UTC</span>}
+          </p>
+          <nav class="preview-bar__nav" aria-label="試作版だけの入口">
+            <ul>
+              {previewLinks.map((l) => <li><a href={l.href} aria-current={section === l.key ? 'page' : undefined}>{l.label}</a></li>)}
+            </ul>
+          </nav>
         </div>
       </div>
     )}
@@ -77,19 +112,18 @@ const operator = loadOrganization().operator.name;
           <Mark size={30} class="masthead__mark" />
           <span class="masthead__text">
             <span class="masthead__name">老年医学マガジン</span>
-            <span class="masthead__tag" lang="en">Geriatrics Magazine</span>
+            <span class="masthead__tag" lang="en" aria-hidden="true">Geriatrics Magazine</span>
           </span>
         </a>
         <nav aria-label="主要" class="site-nav">
-          <ul class:list={['nav', { 'nav--wrap': navCount > 5 }]} style={`--nav-n: ${Math.min(navCount, 5)}`}>
+          <ul class:list={['nav', { 'nav--wrap': navCount > 6 }]}>
             {nav.map((n) => (
               <li>
-                <a href={n.href} aria-label={n.label} aria-current={section === n.key ? 'page' : undefined}>
-                  <span class="nav__label">{n.label}</span><span class="nav__short">{n.short}</span>{n.hint && <span class="nav__hint" lang={/^[A-Za-z]/.test(n.hint) ? 'en' : undefined}>{n.hint}</span>}
+                <a href={n.href} aria-label={n.label} aria-current={navCurrent === n.key ? 'page' : undefined}>
+                  <span class:list={['nav__label', { 'nav__label--keep': n.short === n.label }]}>{n.label}</span>{n.short !== n.label && <span class="nav__short" aria-hidden="true">{n.short}</span>}{n.hint && <span class="nav__hint" aria-hidden="true">{n.hint}</span>}
                 </a>
               </li>
             ))}
-            {isPreview && <li><a href="/internal/" aria-current={section === 'internal' ? 'page' : undefined}>編集・レビュー<span class="nav__hint">内部</span></a></li>}
           </ul>
         </nav>
         {searchable && (
@@ -106,17 +140,21 @@ const operator = loadOrganization().operator.name;
     <footer class="site-footer">
       <div class="wrap site-footer__inner">
         <div class="site-footer__about">
-          <p class="site-footer__name"><Mark size={26} /><span>老年医学マガジン</span><span class="site-footer__en" lang="en">Geriatrics Magazine</span></p>
+          <p class="site-footer__name"><Mark size={26} /><span>老年医学マガジン</span><span class="site-footer__en" lang="en" aria-hidden="true">Geriatrics Magazine</span></p>
           {operator && <p>運営：{operator}</p>}
         </div>
         <nav class="site-footer__nav" aria-label="編集と運営">
           <ul class="site-footer__links">
-            <li><a href="/issues/">月号（目次）</a></li>
+            {showIssues && <li><a href="/issues/">月号（目次）</a></li>}
             <li><a href="/about/">理念と編集方針</a></li>
             <li><a href="/methods/">方法論・AIの使い方</a></li>
             <li><a href="/about/#operator">運営者・監修体制</a></li>
+            <li><a href="/about/#coi">利益相反・資金・広告</a></li>
+            <li><a href="/privacy/">プライバシーポリシー</a></li>
+            <li><a href="/terms/">利用規約・引用と転載</a></li>
             <li><a href="/about/#corrections">訂正の方針</a></li>
             <li><a href="/corrections/">誤りのご指摘</a></li>
+            <li><a href="/feed.xml">更新情報（RSS）</a></li>
           </ul>
         </nav>
         <p class="site-footer__note">
@@ -129,26 +167,41 @@ const operator = loadOrganization().operator.name;
 
 <style>
   .preview-bar { background: var(--status-draft-bg); color: var(--status-draft-ink); font-size: var(--fs-sm); padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); }
+  .preview-bar__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-4); }
+  .preview-bar__text { margin: 0; }
   .preview-bar strong { margin-right: var(--space-2); }
   .preview-bar__meta { display: inline-block; margin-left: var(--space-2); font-variant-numeric: tabular-nums; }
+  .preview-bar__nav ul { display: flex; flex-wrap: wrap; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
+  .preview-bar__nav a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--space-3); color: inherit; font-weight: var(--fw-medium); text-decoration: none; border: 1px solid currentColor; border-radius: 999px; }
+  .preview-bar__nav a:visited { color: inherit; }
+  .preview-bar__nav a:hover { background: var(--paper-raised); }
+  /* 現在地は面に加えて枠を太くし、触れたときの見た目と区別する */
+  .preview-bar__nav a[aria-current='page'] { background: var(--paper-raised); box-shadow: inset 0 0 0 1px currentColor; }
   .site-header { border-bottom: 1px solid var(--rule); background: var(--paper); }
   .site-header__inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); padding-top: var(--space-4); padding-bottom: var(--space-3); }
   .masthead { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--ink); text-decoration: none; min-height: 44px; margin-right: auto; }
   .masthead:visited { color: var(--ink); }
   .masthead__text { display: grid; line-height: 1.25; }
-  .masthead__name { font-family: var(--font-serif); font-weight: 700; font-size: var(--fs-xl); letter-spacing: 0.08em; font-feature-settings: "palt" 1; }
+  /* 誌名は太さを据え置く（700）。太い字形のない環境でも従来どおりの見え方にする（擬似ボールドを許す） */
+  .masthead__name { font-family: var(--font-serif); font-weight: var(--fw-bold); font-synthesis-weight: auto; font-size: var(--fs-xl); letter-spacing: 0.08em; font-feature-settings: "palt" 1; }
   /* 英語名は誌名の補助（同じ内容の日本語の副題は置かない。標語はトップの題が担う） */
   .masthead__tag { font-family: var(--font-serif); font-size: 0.75rem; color: var(--ink-2); letter-spacing: 0.14em; margin-top: 0.15em; }
   .nav { display: flex; flex-wrap: wrap; gap: var(--space-1) 2px; list-style: none; margin: 0; padding: 0; }
   /* 触れたときと現在地は、下線ではなく面と枠で示す（2026-12-06 本人決定：下線つきの文字リンクは UI に使わない）。
      現在地は柱の色の枠。色だけに頼らないよう、面（淡い色）と枠の有無でも見分けられる */
-  .nav a { display: inline-flex; gap: 0.45em; min-height: 44px; align-items: center; padding: 0 var(--space-2); color: var(--ink); text-decoration: none; font-weight: 700; font-size: var(--fs-sm); letter-spacing: 0.06em; border: 1px solid transparent; border-radius: 999px; }
+  .nav a { display: inline-flex; gap: 0.45em; min-height: 44px; align-items: center; padding: 0 var(--space-2); color: var(--ink); text-decoration: none; font-weight: var(--fw-medium); font-size: var(--fs-sm); letter-spacing: 0.06em; border: 1px solid transparent; border-radius: 999px; }
   .nav a:visited { color: var(--ink); }
   .nav a:hover { background: var(--paper-sunk); }
   .nav a[aria-current='page'] { background: var(--paper-raised); border-color: var(--section); }
-  .nav__hint { font-weight: 400; font-size: 0.6875rem; color: var(--ink-3); letter-spacing: 0.08em; }
+  /* 行き先の補足（英語名・一般向け）。名前より小さく細く、ただし 13px と十分なコントラストを保つ */
+  .nav__hint { font-weight: var(--fw-regular); font-size: var(--fs-xs); color: var(--ink-2); letter-spacing: 0.04em; }
   .nav__short { display: none; }
-  .header-search { display: inline-flex; align-items: center; gap: 0.35em; min-height: 44px; padding: 0 var(--space-3); color: var(--ink); text-decoration: none; font-weight: 700; font-size: var(--fs-sm); border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-raised); }
+  /* 中間の幅（1024px 前後）：6項目と検索が誌名と同じ1段に収まるよう、項目と塊の間隔を少し詰める（2026-12-18 ツールを加えたとき） */
+  @media (min-width: 48rem) and (max-width: 79.99rem) {
+    .site-header__inner { column-gap: var(--space-4); }
+    .nav a { padding: 0 0.375rem; }
+  }
+  .header-search { display: inline-flex; align-items: center; gap: 0.35em; min-height: 44px; padding: 0 var(--space-3); color: var(--ink); text-decoration: none; font-weight: var(--fw-medium); font-size: var(--fs-sm); border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-raised); }
   .header-search:visited { color: var(--ink); }
   .header-search:hover, .header-search[aria-current='page'] { border-color: var(--rule-strong); }
   .header-search svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
@@ -159,21 +212,28 @@ const operator = loadOrganization().operator.name;
     .masthead__tag { font-size: 0.6875rem; }
     .header-search { order: 1; padding: 0 var(--space-3); }
     .site-nav { order: 2; width: 100%; }
-    /* 5項目までは1段（幅320でも収まる短い名前）。6項目以上（試作版）は3列で折り返す */
-    .nav { display: grid; grid-template-columns: repeat(var(--nav-n, 5), minmax(0, 1fr)); column-gap: var(--space-1); row-gap: 0; }
-    .nav--wrap { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    /* 3列で最後の1項目だけが残るとき（試作版の「編集・レビュー」）は、その行を1項目で使う（語の途中で折り返さない） */
-    .nav--wrap > li:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
-    .nav a { width: 100%; justify-content: center; padding: 0 var(--space-1); border-radius: var(--radius); letter-spacing: 0.02em; font-size: clamp(0.8125rem, 3.6vw, 0.875rem); }
-    .nav__label, .nav__hint { display: none; }
+    /* 6項目までは1段。幅は等分を基本にし、名前の長い項目（最新研究・読みもの）は名前の幅を下回らない。
+       名前は語の途中で折り返さず、文字の拡大などで入りきらないときは項目ごとに次の行へ送る（2026-12-08 再評価 REV-06：320px で「最新研／究」になっていた）。
+       2026-12-18：「ツール」を加えて6項目。短い名前（基準・ツール・理念）で1段に収める（ヘッダーを2段にしない）。
+       7項目以上（承認済みの論説が加わったとき）は1行4項目を基本に、同じく項目ごとに折り返す（余った行は残りの項目で幅を分ける） */
+    .nav { display: flex; flex-wrap: wrap; column-gap: var(--space-1); row-gap: 0; }
+    .nav > li { flex: 1 1 0; }
+    .nav--wrap > li { flex-basis: calc((100% - 3 * var(--space-1)) / 4 - 1px); }
+    .nav a { width: 100%; justify-content: center; padding: 0 var(--space-1); border-radius: var(--radius); letter-spacing: 0.02em; font-size: clamp(0.8125rem, 3.6vw, 0.875rem); white-space: nowrap; }
+    .nav__label:not(.nav__label--keep), .nav__hint { display: none; }
     .nav__short { display: inline; }
+  }
+  /* 360px 未満：6項目を1段に収めるため、項目の間と内側の余白を詰める（1項目だけが次の段に残る並びにしない） */
+  @media (max-width: 22.49rem) {
+    .nav { column-gap: 2px; }
+    .nav a { padding: 0 2px; }
   }
   main:focus { outline: none; }
   .site-footer { margin-top: var(--space-9); border-top: 1px solid var(--rule); background: var(--paper-sunk); font-size: var(--fs-sm); }
   .site-footer__inner { display: grid; gap: var(--space-5); padding-top: var(--space-6); padding-bottom: var(--space-6); }
   @media (min-width: 48rem) { .site-footer__inner { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); column-gap: var(--space-8); } }
-  .site-footer__name { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); font-family: var(--font-serif); font-weight: 700; font-size: var(--fs-md); letter-spacing: 0.08em; margin: 0 0 var(--space-3); }
-  .site-footer__en { font-size: var(--fs-xs); font-weight: 400; color: var(--ink-2); letter-spacing: 0.14em; }
+  .site-footer__name { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); font-family: var(--font-serif); font-weight: var(--fw-bold); font-synthesis-weight: auto; font-size: var(--fs-md); letter-spacing: 0.08em; margin: 0 0 var(--space-3); }
+  .site-footer__en { font-size: var(--fs-xs); font-weight: var(--fw-regular); color: var(--ink-2); letter-spacing: 0.14em; }
   .site-footer p { margin: 0 0 var(--space-2); max-width: 34rem; }
   .site-footer__links { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 var(--space-5); align-content: start; }
   @media (min-width: 30rem) and (max-width: 47.99rem) { .site-footer__links { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

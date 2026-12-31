@@ -1,0 +1,487 @@
+[
+  {
+    "slug": "dysphagia-overview",
+    "title": "摂食嚥下障害は食べる過程のどこに関わるか",
+    "kind": "総論",
+    "theme": "oral-swallowing",
+    "theme_ja": "口腔・嚥下",
+    "reference_id": "dysphagia",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "摂食嚥下障害を評価するときは、食べ物を口に入れ、噛んでまとめ、飲み込む過程のどこで困っているかをみます。食事の所要時間や本人の訴えも、食べる機能を知る手がかりです。",
+        "citations": [
+          {
+            "source_id": "ASHA",
+            "locator": "Overview・Signs and Symptoms"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "食事中のせき以外にも、口に食べ物が残る、食べるのに時間がかかる、特定の食形態で困るといった変化があります。観察はその日の食事と姿勢を添えて記録すると評価につながります。",
+        "citations": [
+          {
+            "source_id": "ASHA",
+            "locator": "Signs and Symptoms・Assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "観察だけで原因がはっきりしない場合、専門職は必要に応じて機器を使った評価を選びます。最初に把握した困り事を検査の目的に結びつけます。",
+        "citations": [
+          {
+            "source_id": "ASHA",
+            "locator": "Assessment"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "oral-frailty",
+      "oral-hypofunction"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "oral-frailty",
+    "title": "オーラルフレイルとはどの段階を捉える言葉か",
+    "kind": "総論",
+    "theme": "oral-swallowing",
+    "theme_ja": "口腔・嚥下",
+    "reference_id": "oral-frailty",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "オーラルフレイルは、口の機能が健やかな状態と機能低下の間にある段階を捉える概念です。関係する3学会は、口の変化に早く気付き、多職種で支援につなげるための枠組みを示しています。",
+        "citations": [
+          {
+            "source_id": "ORALF",
+            "locator": "合同ステートメントの概念・定義"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "チェックの結果は、本人の口の困り事を確かめる入口です。例えば以前より食べにくい品が増えたときには、どの食品が、どのような場面で難しいかを具体的に聞くと支援に結びつきます。",
+        "citations": [
+          {
+            "source_id": "ORALF",
+            "locator": "合同ステートメントのOF-5の位置づけ"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "口腔機能低下症の評価や歯科での検査につなぐ際は、本人の訴え、見た変化、歯科で測る項目を分けて伝えると整理しやすくなります。",
+        "citations": [
+          {
+            "source_id": "ORALF",
+            "locator": "合同ステートメントの概念・定義"
+          },
+          {
+            "source_id": "ORALHY",
+            "locator": "抄録"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "dysphagia-overview",
+      "oral-hypofunction"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "oral-hypofunction",
+    "title": "口腔機能低下症の評価で何を測っているか",
+    "kind": "基準",
+    "theme": "oral-swallowing",
+    "theme_ja": "口腔・嚥下",
+    "reference_id": "oral-hypofunction",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "日本老年歯科医学会のポジションペーパーでは、口腔機能低下症に関して、口腔の清潔さ、乾燥、咬合、唇や舌の運動、舌の力、咀嚼、嚥下などを評価する枠組みが示されています。",
+        "citations": [
+          {
+            "source_id": "ORALHY",
+            "locator": "抄録"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "口の困り事を早めに拾うオーラルフレイルのチェックと、複数の機能を検査して判断する口腔機能低下症の評価は、得られる情報の種類が違います。",
+        "citations": [
+          {
+            "source_id": "ORALHY",
+            "locator": "抄録"
+          },
+          {
+            "source_id": "ORALF",
+            "locator": "合同ステートメントの概念・定義"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "受診時に本人が食べにくいと感じる食品や、口の乾きが困る場面を伝えると、測定値と暮らしでの困り事を結びつけて考えられます。版ごとの個々の検査条件は学会文書で確認します。",
+        "citations": [
+          {
+            "source_id": "ORALHY",
+            "locator": "抄録"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "dysphagia-overview",
+      "oral-frailty"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "swallowing-screening",
+    "title": "嚥下スクリーニングの結果は精査にどうつなぐか",
+    "kind": "測定",
+    "theme": "oral-swallowing",
+    "theme_ja": "口腔・嚥下",
+    "reference_id": "dysphagia-screening",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "嚥下スクリーニングは、嚥下に問題がありそうな人を見つけるための入口です。食事中のせきなど、観察可能な兆候を把握し、詳しい評価が必要かどうかを判断する材料にします。",
+        "citations": [
+          {
+            "source_id": "ASHASCR",
+            "locator": "Overview"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "スクリーニングの結果を引き継ぐ際は、どの方法を使い、どんな条件で、何を観察したかを伝えます。方法を変更した場合や実施できなかった場合は、その経緯も記録します。",
+        "citations": [
+          {
+            "source_id": "ASHASCR",
+            "locator": "Overview"
+          },
+          {
+            "source_id": "ASHA",
+            "locator": "Assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "問いに応じて、病歴や食事場面を詳しく見る評価と、画像や内視鏡で調べる評価があります。スクリーニングで見つけた兆候を次の評価の目的に結びつけます。",
+        "citations": [
+          {
+            "source_id": "ASHA",
+            "locator": "Non-instrumental Assessment・Instrumental Assessment"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "dysphagia-overview",
+      "oral-frailty",
+      "oral-hypofunction"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "vfss-and-fees",
+    "title": "嚥下造影検査（VF）と嚥下内視鏡検査（VE）の違い",
+    "kind": "測定",
+    "theme": "oral-swallowing",
+    "theme_ja": "口腔・嚥下",
+    "reference_id": "dysphagia-instrumental",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "VFはX線透視を使って、食べ物の通過や嚥下の動きを観察する検査です。VEは鼻から入れた内視鏡で咽頭・喉頭を観察し、唾液や食べ物が残る様子などの評価に使います。",
+        "citations": [
+          {
+            "source_id": "ASHA",
+            "locator": "Instrumental Assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "検査方法を選ぶときは、知りたいことと観察できる範囲を照らし合わせます。口の中の動きも含めた通過を見たい場合と、咽頭の状態や分泌物を観察したい場合では、役立つ情報が異なります。",
+        "citations": [
+          {
+            "source_id": "ASHA",
+            "locator": "Instrumental Assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "検査結果の申し送りでは、試した食形態、姿勢、観察されたことに加え、本人がその日にどの程度食べられたかを記録すると日常の支援を検討しやすくなります。",
+        "citations": [
+          {
+            "source_id": "ASHA",
+            "locator": "Instrumental Assessment"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "dysphagia-overview",
+      "oral-frailty",
+      "oral-hypofunction"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "silent-aspiration",
+    "title": "むせの観察だけで分からない誤嚥とは",
+    "kind": "総論",
+    "theme": "oral-swallowing",
+    "theme_ja": "口腔・嚥下",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "食べ物や液体が気道に入っても、せきなどの反応が表に出ない場合があります。このような誤嚥を不顕性誤嚥と呼びます。むせが見られたかどうかは、精査の要否を考える情報の一つです。",
+        "citations": [
+          {
+            "source_id": "ASHA",
+            "locator": "Signs and Symptoms・Silent aspiration"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "食事場面の観察では、むせに加えて、飲み込みに時間を要する、口に残る、途中で疲れるといった情報を記録します。誤嚥を確認する必要がある場合は、検査で把握できる内容と照らし合わせます。",
+        "citations": [
+          {
+            "source_id": "ASHA",
+            "locator": "Non-instrumental Assessment・Instrumental Assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "申し送りでは「むせなし」に続けて、何をどの程度観察したかを書きます。一回の観察で得た情報と、その後に確認が要る事項を区別できます。",
+        "citations": [
+          {
+            "source_id": "ASHA",
+            "locator": "Assessment"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "dysphagia-overview",
+      "oral-frailty",
+      "oral-hypofunction"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "jsdr-texture-2021",
+    "title": "学会分類2021は嚥下調整食の何を示すか",
+    "kind": "基準",
+    "theme": "oral-swallowing",
+    "theme_ja": "口腔・嚥下",
+    "reference_id": "dysphagia-diet-2021",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "日本摂食嚥下リハビリテーション学会の分類2021は、嚥下調整食やとろみの状態を共有するための枠組みです。同じ「やわらかい食事」という呼び方でも施設間で内容が違う場合に、食形態を伝える共通の手掛かりになります。",
+        "citations": [
+          {
+            "source_id": "JSDR",
+            "locator": "学会分類2021 本文の概要"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "食事と飲料のとろみは別に記録します。食形態のコードには、実際に提供した食品の調理条件や、その人が食べたときに困った点も添えると受け手が確認しやすくなります。",
+        "citations": [
+          {
+            "source_id": "JSDR",
+            "locator": "学会分類2021 食事ととろみの分類"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "分類からは食物の性状に関する情報を共有できます。個々の人の食事を決めるときは、その人の嚥下評価と食べる場面も照らし合わせます。",
+        "citations": [
+          {
+            "source_id": "JSDR",
+            "locator": "学会分類2021 本文の概要"
+          },
+          {
+            "source_id": "ASHA",
+            "locator": "Diet Texture Modifications"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "dysphagia-overview",
+      "oral-frailty",
+      "oral-hypofunction"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "iddsi-texture",
+    "title": "IDDSIは食品の形態や液体の流れをどう表すか",
+    "kind": "基準",
+    "theme": "oral-swallowing",
+    "theme_ja": "口腔・嚥下",
+    "reference_id": "dysphagia-iddsi",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "IDDSIは、嚥下に配慮する食品と飲料の性状を共通のレベルで記述する国際的な枠組みです。公式資料では、2026年12月の確認時点で枠組みが2.2版、検査方法が2.0版と案内されています。",
+        "citations": [
+          {
+            "source_id": "IDDSI",
+            "locator": "Framework and Detailed Level Definitions"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "別の施設から食形態の指定を受け取る際は、どの分類名で表したかをまず確認します。分類の名称や番号だけから別方式に読み替えると、実際に意図した性状を取り違えるおそれがあります。",
+        "citations": [
+          {
+            "source_id": "IDDSI",
+            "locator": "Testing Methods"
+          },
+          {
+            "source_id": "JSDR",
+            "locator": "学会分類2021の概要"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "伝達ではレベル名とともに、提供時に何を確認したかを残すと、同じ食品を作る場面や他施設への移行に役立ちます。",
+        "citations": [
+          {
+            "source_id": "IDDSI",
+            "locator": "Testing Methods"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "dysphagia-overview",
+      "oral-frailty",
+      "oral-hypofunction"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "eating-observation",
+    "title": "食卓での観察を嚥下の申し送りに使う",
+    "kind": "実務",
+    "theme": "oral-swallowing",
+    "theme_ja": "口腔・嚥下",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "日常の食事を観察すると、検査室での単回の評価では見えにくい、姿勢や疲労、食べるペース、環境による違いが見つかります。まず、本人がどの場面で困っているかを具体化します。",
+        "citations": [
+          {
+            "source_id": "ASHA",
+            "locator": "Non-instrumental Assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "たとえば食事の後半に時間がかかる場合は、何を食べていたかと、食事のどの段階で変化したかを合わせて記録します。本人の「食べにくい」という訴えも、場面を添えると共有しやすくなります。",
+        "citations": [
+          {
+            "source_id": "ASHA",
+            "locator": "Signs and Symptoms・Non-instrumental Assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "引き継ぎは、食形態、座り方、必要な介助、観察された変化の順に整理できます。食事を続けるために有効だった支援も交えて伝えます。",
+        "citations": [
+          {
+            "source_id": "ASHA",
+            "locator": "Assessment"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "dysphagia-overview",
+      "oral-frailty",
+      "oral-hypofunction"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "oral-hygiene-and-function",
+    "title": "口腔衛生と口腔機能をまとめて見る",
+    "kind": "総論",
+    "theme": "oral-swallowing",
+    "theme_ja": "口腔・嚥下",
+    "reference_id": "oral-function",
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "口の清潔さ、乾き、噛む機能、飲み込む機能は、口の状態を捉える異なる側面です。口腔機能の評価では、観察しやすい口の中の状態と、食事中に本人が感じる困り事を合わせて扱います。",
+        "citations": [
+          {
+            "source_id": "ORALHY",
+            "locator": "抄録"
+          },
+          {
+            "source_id": "ORALF",
+            "locator": "合同ステートメントの概念・定義"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "食事量や選ぶ食品が変わったときに、入れ歯の具合や口の違和感が関連することがあります。症状がいつ起きるかを聞き、見えている所見と本人の感覚を別々に確認します。",
+        "citations": [
+          {
+            "source_id": "ORALHY",
+            "locator": "抄録"
+          },
+          {
+            "source_id": "ASHA",
+            "locator": "Non-instrumental Assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "チームで共有するなら、口のケアの状況と、噛む・飲み込む困り事を別の欄にします。どの職種への相談が必要かを考えるための情報になります。",
+        "citations": [
+          {
+            "source_id": "ORALF",
+            "locator": "合同ステートメントの多職種連携"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "dysphagia-overview",
+      "oral-frailty",
+      "oral-hypofunction"
+    ],
+    "flow": null
+  }
+]

@@ -1,0 +1,30 @@
+---
+import type { ConceptCitation } from '../../pipeline/concept/content';
+
+interface Props {
+  citations: ConceptCitation[];
+  sourceNumber: (key: string) => number | undefined;
+}
+
+const { citations, sourceNumber } = Astro.props;
+const links = new Map<string, { number: number; locators: Set<string> }>();
+for (const { source_id, locator } of citations) {
+  const number = sourceNumber(source_id);
+  if (number === undefined) continue;
+  const link = links.get(source_id);
+  if (link) link.locators.add(locator);
+  else links.set(source_id, { number, locators: new Set([locator]) });
+}
+---
+{[...links].map(([key, { locators, number }]) => (
+  <a class="cite" href={`#src-${key}`} title={[...locators].join('／')} aria-label={`出典${number}（${[...locators].join('／')}）`}>[{number}]</a>
+))}
+<style>
+  .cite {
+    font-size: 0.8em;
+    margin-inline-start: 0.2em;
+    vertical-align: super;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+</style>

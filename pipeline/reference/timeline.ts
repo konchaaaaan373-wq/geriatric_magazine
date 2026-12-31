@@ -3,7 +3,7 @@
  * HTML（src/components/EditionTimeline.astro）と SVG（/figures/{cluster}-editions.svg）は同じモデルから描く。
  */
 import type { ReferenceCluster } from './catalog.ts';
-import { escapeXml, textWidth, wrap } from './svg.ts';
+import { escapeXml, FW, textWidth, wrap } from './svg.ts';
 
 /** 系列名：「AWGS 2014」「EWGSOP（2010）」のように末尾が年だけのときは年を除く。それ以外は版の表記のまま */
 function familyLabel(label: string): string {
@@ -46,7 +46,7 @@ export function timelineSvg(t: EditionTimeline, url: string): string {
     const left = Math.min(Math.max(cx - w / 2, x0 - 20), W - PAD - w);
     return text(left, yy, s, size, attrs);
   };
-  parts.push(text(PAD, PAD + 26, t.title, 26, ' font-weight="700"'));
+  parts.push(text(PAD, PAD + 26, t.title, 26, ` font-weight="${FW.semibold}"`));
   parts.push(text(PAD, PAD + 52, '基準名と年は各原典の書誌情報による。年は基準の名称上の年（原著の刊行年と異なる場合がある）。', 14, ' fill="#4d4d4d"'));
   // 年の目盛り
   const axisY = TOP + t.families.length * ROW_H + 10;
@@ -65,12 +65,12 @@ export function timelineSvg(t: EditionTimeline, url: string): string {
   t.families.forEach((f, i) => {
     const cy = TOP + i * ROW_H + ROW_H / 2;
     const nameLines = wrap(f.label, LABEL_W, 16).slice(0, 2);
-    nameLines.forEach((l, n) => parts.push(text(PAD, cy - 10 + n * 20 - (nameLines.length - 1) * 10, l, 16, ' font-weight="700"')));
+    nameLines.forEach((l, n) => parts.push(text(PAD, cy - 10 + n * 20 - (nameLines.length - 1) * 10, l, 16, ` font-weight="${FW.medium}"`)));
     parts.push(text(PAD, cy + 16 + (nameLines.length - 1) * 10, wrap(f.issuer, LABEL_W, 12)[0]!, 12, ' fill="#4d4d4d"'));
     if (f.editions.length > 1) parts.push(`<line x1="${x(f.editions[0]!.year).toFixed(1)}" y1="${cy}" x2="${x(f.editions.at(-1)!.year).toFixed(1)}" y2="${cy}" stroke="#1b1b1b" stroke-width="2"/>`);
     for (const e of f.editions) {
       parts.push(`<circle cx="${x(e.year).toFixed(1)}" cy="${cy}" r="9" fill="${e.latest ? '#1f4d43' : '#ffffff'}" stroke="#1f4d43" stroke-width="3"/>`);
-      parts.push(centered(x(e.year), cy - 18, e.label, 14, ' font-weight="700"'));
+      parts.push(centered(x(e.year), cy - 18, e.label, 14, ` font-weight="${FW.medium}"`));
       parts.push(centered(x(e.year), cy + 30, `${e.year}年${mark(e)}${e.latest ? '・最新' : ''}`, 12, ' fill="#4d4d4d"'));
     }
   });

@@ -1,18 +1,17 @@
 /**
- * サイト内の横断検索（基本概念・基準／研究／読みもの／テーマ）。依存ライブラリなし。
+ * サイト内の横断検索（基本概念・基準／研究／医療・介護職向け解説／一般向け読みもの／テーマ）。依存ライブラリなし。
  * - 研究は既存の /evidence/index.json（IndexItem）と filterAndSort をそのまま使う（研究一覧と同じ結果になる）
- * - それ以外は /search/index.json（SiteItem）。どちらもスナップショット（＝チャネルで選別済み）からだけ作るため、
- *   公開版には人の承認済みのページしか入らない（scripts/verify-public-build.ts で検査）
+ * - それ以外は /search/index.json（SiteItem）。公開版には公開承認を経たスナップショットと編集初版を載せる。
  * - 語の扱い（正規化・同義語・略語・AND）は src/lib/search.ts と同じ
  * 形態素解析・全文検索は行わない。本文まで探す必要が出たら Pagefind 等を検討する（ADR-0004）。
  */
 import { expandQuery, filterAndSort, matchesTerms, normalizeForSearch, textKeys, type IndexItem, type SearchKeys, type Term } from './search.ts';
 import { SYNONYM_GROUPS, type SynonymGroups } from './search-vocab.ts';
 
-export type SiteKind = 'reference' | 'evidence' | 'learn' | 'topic';
+export type SiteKind = 'reference' | 'evidence' | 'professional' | 'learn' | 'topic';
 /** 結果の並び順（医療者が最も引く基準を先に、テーマは束ねる入口なので最後） */
-export const KIND_ORDER: readonly SiteKind[] = ['reference', 'evidence', 'learn', 'topic'];
-export const KIND_LABEL: Record<SiteKind, string> = { reference: '基本概念・基準', evidence: '研究', learn: '読みもの', topic: 'テーマ' };
+export const KIND_ORDER: readonly SiteKind[] = ['reference', 'evidence', 'professional', 'learn', 'topic'];
+export const KIND_LABEL: Record<SiteKind, string> = { reference: '基本概念・基準', evidence: '研究', professional: '医療・介護職向け解説', learn: '一般向け読みもの', topic: 'テーマ' };
 
 /** 研究以外の索引の1件。リンク先は、このチャネルで表示できるページだけ */
 export interface SiteItem {
@@ -21,7 +20,7 @@ export interface SiteItem {
   m: string;          // 補足の表示（領域・ページの種類・件数など）。検索の対象にしない（「研究 12件」などの生成した文言に当てないため）
   h: string;          // リンク先
   x: string;          // 検索だけに使う語（領域名・ページの種類・英名・テーマ名など）
-  /** 試作版だけ：編集の状態の表示（公開版には付けない。公開版の項目はすべて人の承認済み） */
+  /** 試作版だけ：編集中の状態を表示する。公開版の編集初版は補足文で表示する。 */
   st?: { label: string; tone: string };
 }
 
@@ -77,5 +76,18 @@ export function siteSearch(q: string, input: SiteSearchInput): SiteGroup[] {
   });
 }
 
+/** スナップショットの記事は対象読者で分類する。未承認の版を公開できるようにするものではない。 */
+export const articleSearchKind = (audience: 'public' | 'professional'): 'learn' | 'professional' =>
+  audience === 'public' ? 'learn' : 'professional';
+
+export type SearchCounts = Record<SiteKind, number>;
+/** 表示件数は実際の索引と同じ集合から計算する。研究は別の索引を使う。 */
+export function countSiteItems(items: readonly SiteItem[], evidence: number): SearchCounts {
+  const counts: SearchCounts = { reference: 0, evidence, professional: 0, learn: 0, topic: 0 };
+  for (const item of items) counts[item.k]++;
+  return counts;
+}
+
 /** 検索できる公開ページがあるか（テーマだけでは検索欄を出さない：テーマ名は目録で足りる） */
-export const isSearchable = (c: { reference: number; evidence: number; learn: number }): boolean => c.reference + c.evidence + c.learn > 0;
+export const isSearchable = (c: Pick<SearchCounts, 'reference' | 'evidence' | 'professional' | 'learn'>): boolean =>
+  c.reference + c.evidence + c.professional + c.learn > 0;

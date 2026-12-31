@@ -1,0 +1,403 @@
+[
+  {
+    "slug": "sleep-restfulness",
+    "title": "高齢者の睡眠を時間と休養感から見る",
+    "kind": "総論",
+    "theme": "sleep-senses",
+    "theme_ja": "睡眠・感覚",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "厚生労働省の睡眠ガイド2023は、高齢者の睡眠を考えるときに、長さとともに眠って休めた感覚を重視しています。聞き取りでは「何時間眠ったか」と「起きたときに休めたと感じるか」を分けます。",
+        "citations": [
+          {
+            "source_id": "SLEEP",
+            "locator": "高齢者版 推奨事項・睡眠休養感"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "同じ睡眠時間でも、夜間の中途覚醒や、日中の眠気・生活への影響が異なることがあります。本人が最も困っている時間帯と活動を確かめると、数字だけでは分からない変化を把握できます。",
+        "citations": [
+          {
+            "source_id": "SLEEP",
+            "locator": "高齢者版 推奨事項"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "経過を共有する場合は、睡眠の記録と日中にできていることを並べます。生活上のどの変化を一緒に見たいかを本人に聞いておくと次の評価に役立ちます。",
+        "citations": [
+          {
+            "source_id": "SLEEP",
+            "locator": "高齢者版 睡眠休養感"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "sleep-time-in-bed",
+      "napping-and-night-sleep"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "sleep-time-in-bed",
+    "title": "床にいる時間と眠っている時間を区別する",
+    "kind": "測定",
+    "theme": "sleep-senses",
+    "theme_ja": "睡眠・感覚",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "床上時間は寝床にいる時間を指します。寝つくまでにかかった時間や途中で起きていた時間も含まれるので、実際に眠っていた時間とは別に聞きます。",
+        "citations": [
+          {
+            "source_id": "SLEEP",
+            "locator": "高齢者版 推奨事項・床上時間"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "眠れないという訴えがあるときは、寝床に入った時刻、眠りに入れたと思う時刻、起床、途中で起きた時間帯を整理します。早く床に入っている事情があれば、その理由も聞きます。",
+        "citations": [
+          {
+            "source_id": "SLEEP",
+            "locator": "高齢者版 床上時間"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "日中、眠気以外の理由で長く横になっていることもあります。痛みや活動の機会など生活の事情を一緒に把握すると、睡眠そのものの問題との関係を相談できます。",
+        "citations": [
+          {
+            "source_id": "SLEEP",
+            "locator": "高齢者版 睡眠と生活習慣"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "sleep-restfulness",
+      "napping-and-night-sleep"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "napping-and-night-sleep",
+    "title": "昼寝の習慣を夜の睡眠と一緒に見る",
+    "kind": "実務",
+    "theme": "sleep-senses",
+    "theme_ja": "睡眠・感覚",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "昼寝の習慣を評価するなら、昼寝をする時刻と長さを夜の睡眠と並べます。厚生労働省のガイドは、日中に長時間眠る習慣と、夜間に眠りにくい状況の関係に注意しています。",
+        "citations": [
+          {
+            "source_id": "SLEEP",
+            "locator": "高齢者版 睡眠と生活習慣・昼寝"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "本人が昼寝を昼の休養に使っている場合と、日中に意図せず眠り込んでいる場合では、経過の聞き方が変わります。どの活動中に眠くなり、本人が何に困るかを聞きます。",
+        "citations": [
+          {
+            "source_id": "SLEEP",
+            "locator": "高齢者版 睡眠と生活習慣"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "睡眠の相談では、昼寝を一律に評価するより、夜に休めたか、日中の生活が成り立っているかという本人の状況を確認します。",
+        "citations": [
+          {
+            "source_id": "SLEEP",
+            "locator": "高齢者版 睡眠休養感"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "sleep-restfulness",
+      "sleep-time-in-bed"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "sleep-environment-in-care",
+    "title": "入院や入所で変わった睡眠環境を把握する",
+    "kind": "実務",
+    "theme": "sleep-senses",
+    "theme_ja": "睡眠・感覚",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "入院や入所で眠りが変わった場合は、自宅との違いを聞き取ります。寝る時刻、照明や物音、夜間に起きる理由、日中の過ごし方を並べると、変化の背景が見えてきます。",
+        "citations": [
+          {
+            "source_id": "SLEEP",
+            "locator": "高齢者版 睡眠環境"
+          },
+          {
+            "source_id": "DELIR",
+            "locator": "§1.4 Preventing delirium"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "夜間の処置や見守りが続く場面では、本人がどの時間帯に眠り、どの介入で目が覚めるかを共有します。必要なケアの予定と、本人が休める時間をチームで確かめる材料になります。",
+        "citations": [
+          {
+            "source_id": "DELIR",
+            "locator": "§1.4 Preventing delirium"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "環境を調整したあとは、本人が休めたと感じるか、昼間にしたい活動ができたかを確認します。夜間の観察だけでは把握しにくい結果です。",
+        "citations": [
+          {
+            "source_id": "SLEEP",
+            "locator": "高齢者版 睡眠休養感"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "sleep-restfulness",
+      "sleep-time-in-bed",
+      "napping-and-night-sleep"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "hearing-loss-consultation",
+    "title": "聞こえづらさがある人との診察・面談の工夫",
+    "kind": "実務",
+    "theme": "sleep-senses",
+    "theme_ja": "睡眠・感覚",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "聞こえづらさがあると、診察で質問の内容を十分に受け取れなかったり、家族やチームとの会話に入りづらくなったりします。本人に聞こえやすい距離、向き、環境を確かめます。",
+        "citations": [
+          {
+            "source_id": "WHOHEAR",
+            "locator": "Impact・Rehabilitation"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "普段使う補聴器や別の伝達方法がある場合は、同席者にも共有します。静かな場所を選ぶ、顔が見える位置で話す、重要事項を文面で渡すなど、本人の希望に合わせた方法を考えます。",
+        "citations": [
+          {
+            "source_id": "WHOHEAR",
+            "locator": "Rehabilitation"
+          },
+          {
+            "source_id": "ICOPE",
+            "locator": "Overview"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "説明のあとには、本人が受け取った内容と疑問を確認します。聞き取りの条件を整えてから意向を聞くと、重要な話し合いに参加しやすくなります。",
+        "citations": [
+          {
+            "source_id": "WHOHEAR",
+            "locator": "Rehabilitation"
+          },
+          {
+            "source_id": "SDM",
+            "locator": "§1.2 Putting shared decision making into practice"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "sleep-restfulness",
+      "sleep-time-in-bed",
+      "napping-and-night-sleep"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "sensory-aids-in-acute-care",
+    "title": "入院時に眼鏡と補聴器の使い方を確認する",
+    "kind": "実務",
+    "theme": "sleep-senses",
+    "theme_ja": "睡眠・感覚",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "せん妄予防の評価では、見え方、聞こえ方と、その人が普段使う補助具を確認します。眼鏡や補聴器が病室にあっても、本人が自分で取り出して使用できるかは別に確かめます。",
+        "citations": [
+          {
+            "source_id": "DELIR",
+            "locator": "§1.4 Preventing delirium"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "入院前の置き場所や使い方を知っている人がいれば、使用場面も聞き取ります。眼鏡の使い分け、補聴器の装着や準備を誰が行っているかは、次の勤務者にも必要な情報です。",
+        "citations": [
+          {
+            "source_id": "DELIR",
+            "locator": "§1.4 Preventing delirium"
+          },
+          {
+            "source_id": "WHOHEAR",
+            "locator": "Rehabilitation"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "申し送りでは、補助具の所在と使える状態にあるかを揃えて伝えます。評価や説明の場面で本人が見聞きできる条件を整えるためです。",
+        "citations": [
+          {
+            "source_id": "DELIR",
+            "locator": "§1.4・§1.5"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "sleep-restfulness",
+      "sleep-time-in-bed",
+      "napping-and-night-sleep"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "vision-and-mobility",
+    "title": "見えにくさがあるときに移動場面で確認すること",
+    "kind": "実務",
+    "theme": "sleep-senses",
+    "theme_ja": "睡眠・感覚",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "見えにくさは、移動や日常の活動に影響します。転倒の評価では、視力に加え、いつ、どの場所で段差や物が見つけにくいのかを聞くと、生活で困る場面が分かります。",
+        "citations": [
+          {
+            "source_id": "WHOVIS",
+            "locator": "Impact"
+          },
+          {
+            "source_id": "NICEFALL",
+            "locator": "§1.2 Comprehensive falls assessment"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "夜間のトイレや逆光になる玄関など、同じ人でも光や周囲の条件で難しさが変わります。眼鏡の有無、明るさ、動線を同じ記録に置くと、調整できる点を見つけやすくなります。",
+        "citations": [
+          {
+            "source_id": "NICEFALL",
+            "locator": "§1.2・§1.3 Home hazard assessment"
+          },
+          {
+            "source_id": "ICF",
+            "locator": "Activity and Participation の Capacity と Performance"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "本人が続けたい外出や作業があれば、どの部分に見え方の支援が必要かを確かめます。全体の移動制限として一括で扱うより、具体的な困り事で共有できます。",
+        "citations": [
+          {
+            "source_id": "WHOVIS",
+            "locator": "Impact・Management"
+          },
+          {
+            "source_id": "NICEFALL",
+            "locator": "§1.2"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "sleep-restfulness",
+      "sleep-time-in-bed",
+      "napping-and-night-sleep"
+    ],
+    "flow": null
+  },
+  {
+    "slug": "sensory-communication-materials",
+    "title": "見え方・聞こえ方に合わせて説明資料を渡す",
+    "kind": "実務",
+    "theme": "sleep-senses",
+    "theme_ja": "睡眠・感覚",
+    "reference_id": null,
+    "paragraphs": [
+      {
+        "heading": null,
+        "text": "医療や介護の選択肢を伝えるときは、本人が内容を受け取れる形式を聞きます。話し合いの場で聞いた説明を、本人が後から参照できる形で渡すことも役立ちます。",
+        "citations": [
+          {
+            "source_id": "SDM",
+            "locator": "§1.2 Putting shared decision making into practice"
+          },
+          {
+            "source_id": "WHOHEAR",
+            "locator": "Rehabilitation"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "大きめの文字、見やすい配色、短い文面、読み上げなど、必要な形式は本人によって異なります。診療場面で実際に読みやすいか、理解の助けになったかを確かめます。",
+        "citations": [
+          {
+            "source_id": "WHOVIS",
+            "locator": "Impact・Management"
+          },
+          {
+            "source_id": "SDM",
+            "locator": "§1.2"
+          }
+        ]
+      },
+      {
+        "heading": null,
+        "text": "確認するときは、本人が次に何をすることになったと思っているか、何がまだ分からないかを尋ねます。資料を渡したことと、内容が伝わったことを確認する工程です。",
+        "citations": [
+          {
+            "source_id": "SDM",
+            "locator": "§1.2 Putting shared decision making into practice"
+          }
+        ]
+      }
+    ],
+    "related_slugs": [
+      "sleep-restfulness",
+      "sleep-time-in-bed",
+      "napping-and-night-sleep"
+    ],
+    "flow": null
+  }
+]

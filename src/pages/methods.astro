@@ -2,7 +2,9 @@
 import Base from '../layouts/Base.astro';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { snapshot } from '../lib/data';
+import { snapshot, isPreview, evidenceList } from '../lib/data';
+import { evidencePublished } from '../lib/sitemap';
+import { editorialPages } from '../lib/editorial';
 
 // 情報源の一覧は公開可能な台帳（名称・種類・地域）のみ。権利確認の詳細は内部画面に限る。
 const ledger = JSON.parse(readFileSync(resolve(process.cwd(), 'data/seed/sources.json'), 'utf8')) as { sources: { source_id: string; name: string; source_type: string; country_region: string | null }[] };
@@ -13,28 +15,57 @@ const TYPE_LABEL: Record<string, string> = {
 };
 const byType = Object.entries(ledger.sources.reduce<Record<string, number>>((m, s) => { m[s.source_type] = (m[s.source_type] ?? 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]);
 const meta = snapshot().meta;
+const publicResearchCount = isPreview ? 0 : evidenceList().filter(evidencePublished).length;
 ---
 <Base title="方法論" section="about" description="研究の収集、整理、AIの使い方、人による確認、訂正と撤回の扱い。">
   <div class="wrap">
     <header class="page-head">
       <h1>方法論</h1>
-      <p class="page-head__lead">研究をどこから集め、どのように整理し、誰が確認して公開しているかを説明します。</p>
+      <p class="page-head__lead">研究を集め、整理し、確認して公開するまでの編集手順を説明します。</p>
     </header>
     <div class="prose methods">
+      <section id="operation-status">
+        <h2>現在の公開状況</h2>
+        {isPreview ? (
+          <p>確認用の版です。本番の公開件数は表示していません。</p>
+        ) : (
+          <>
+            {editorialPages.length > 0 && <p>基本概念・基準と医療・介護職向け解説を公開しています。医学監修の状態は各ページに記載しています。</p>}
+            <p>公開中の研究：<span class="num" data-research-count>{publicResearchCount}</span>件。{publicResearchCount === 0 ? '研究の公開は準備中です。以下に公開に向けた編集手順を示します。' : '公開された研究は研究一覧から確認できます。'}</p>
+          </>
+        )}
+      </section>
       <section>
         <h2>1. 研究の流れ</h2>
         <ol class="flow">
-          <li><strong>収集</strong>：利用条件を確認した情報源から、書誌情報（題名、著者、誌名、出版日、識別子）を取得します。</li>
-          <li><strong>重複の統合</strong>：DOI、PMID などの識別子で同じ研究をまとめ、サイト内で変わらない番号（ページのアドレスにも使う「GME-」で始まる番号）を付けます。</li>
-          <li><strong>構造化</strong>：研究デザイン、対象集団、結果と信頼区間、限界などを項目ごとに記録します。すべての項目は「未照合」から始まります。</li>
-          <li><strong>下書き</strong>：要約や記事の下書きを作ります。AIを使う場合は、その記録を残します。</li>
-          <li><strong>原文照合とレビュー</strong>：人が原文と照合し、修正を求めるか承認します。承認は版ごとに記録し、内容が変わると承認は無効になります。</li>
-          <li><strong>公開</strong>：承認された版だけを公開用データに書き出し、静的なページとして配信します。</li>
+          <li><span class="term">収集</span>：利用条件を確認した情報源から、書誌情報（題名、著者、誌名、出版日、識別子）を取得します。</li>
+          <li><span class="term">重複の統合</span>：DOI、PMID などの識別子で同じ研究をまとめ、サイト内で変わらない番号（ページのアドレスにも使う「GME-」で始まる番号）を付けます。</li>
+          <li><span class="term">構造化</span>：研究デザイン、対象集団、結果と信頼区間、限界などを項目ごとに記録します。すべての項目は「未照合」から始まります。</li>
+          <li><span class="term">下書き</span>：要約や記事の下書きを作ります。AIを使う場合は、その記録を残します。</li>
+          <li><span class="term">原文照合とレビュー</span>：人が原文と照合し、修正を求めるか承認します。承認は版ごとに記録し、内容が変わると承認は無効になります。</li>
+          <li><span class="term">公開</span>：承認された版だけを公開用データに書き出し、静的なページとして配信します。</li>
+        </ol>
+      </section>
+      {/* 研究ページの構成（2026-12-18：トップの最新研究の節から移した。/evidence/[id] の節の順と同じ） */}
+      <section id="evidence-page">
+        <h2>研究ページの構成</h2>
+        <p>研究レビューは、次の構成で掲載します。書誌カードのみの研究には、要約や結果の評価は掲載しません。</p>
+        <ol class="flow">
+          <li><span class="term">30秒サマリー</span>：現場への一言と関係する職種（用意できた研究だけ）</li>
+          <li><span class="term">研究の骨格</span>：問い・研究デザイン・対象集団・比較対照・追跡期間</li>
+          <li><span class="term">主要な結果</span>：効果量と信頼区間を、原典の表・本文の位置とともに</li>
+          <li><span class="term">高齢者への適用可能性</span>：年齢分布・フレイル・ADL・認知機能・併存疾患の扱い</li>
+          <li><span class="term">限界と確実性</span>：バイアスの評価、エビデンスの確実性、利益相反</li>
+          <li><span class="term">原典</span>：DOI・PMID・誌名。いつでも原著に戻れます</li>
         </ol>
       </section>
       <section>
+        <h2>編集初版の公開</h2>
+        <p>運営者が公開を承認した初版は、出典と該当箇所を添えて掲載します。「編集初版（医学監修前）」の表示は、掲載時の医学監修の状態を示します。</p>
+      </section>
+      <section>
         <h2>2. 情報源</h2>
-        <p>初期の書誌情報を確認した情報源は <strong>PubMed</strong>（米国国立医学図書館）です。定期的な自動収集はまだ始めていません。公開版には、原著との照合と監修を終えた内容だけを掲載します。</p>
+        <p>初期の書誌情報を確認した情報源は <strong>PubMed</strong>（米国国立医学図書館）です。定期的な自動収集はまだ始めていません。</p>
         <p>このほか、利用条件と権利を確認中の候補として {ledger.sources.length} の情報源を台帳で管理しています。利用条件を確認し、許可された範囲でのみ収集を始めます。</p>
         <table class="types">
           <caption>候補情報源の種類</caption>
@@ -49,19 +80,18 @@ const meta = snapshot().meta;
       <section>
         <h2>4. AIの使い方</h2>
         <ul>
-          <li>AIは、題名の翻訳、項目の抽出、要約と記事の下書きに使います。AIが作った内容には「AIによる下書き」と表示します。</li>
-          <li>AIは承認者になれません。この制約はデータベースの仕組みで強制しています。</li>
+          <li>AIは、題名の翻訳、項目の抽出、要約と記事の執筆補助に使います。作業台ではAIが作った下書きにその旨を表示します。</li>
+          <li>AIは承認者になれません。承認は人だけが行い、AIを承認者として登録できない仕組みにしています。</li>
           <li>AIに渡す資料は、情報源の利用条件がAI処理を認めている範囲に限ります。</li>
-          <li>有料のAI APIの利用は、運営者の承認を得るまで無効にしています。</li>
         </ul>
       </section>
       <section>
         <h2>5. 訂正・撤回の追跡</h2>
-        <p>元の論文の訂正、懸念表明、撤回を検出すると、その論文を参照するすべての要約と記事を「要再確認」にし、人の確認が終わるまで公開を止めます。詳しくは<a href="/about/#corrections">訂正と撤回の方針</a>をご覧ください。</p>
+        <p>研究データベースでは、訂正や撤回を検出すると参照している版を「要再確認」にします。掲載中の解説も、出典への影響を編集部が確認します。詳しくは<a href="/about/#corrections">訂正と撤回の方針</a>をご覧ください。</p>
       </section>
       <section>
         <h2>6. 更新</h2>
-        <p>書誌情報の収集は1日1回を想定しています。内容に変更がない日は、サイトを再配信しません。</p>
+        <p>ページの内容を改めるときは、新しい版として人が確認してから公開し、過去の版も記録に残します。</p>
         <p class="meta">このページのデータ生成：<span class="num">{meta.generated_at.slice(0, 10)}</span></p>
       </section>
     </div>
@@ -72,7 +102,7 @@ const meta = snapshot().meta;
   .methods section:first-child h2 { margin-top: var(--space-4); }
   .flow li { margin: var(--space-2) 0; }
   .types { border-collapse: collapse; width: 100%; max-width: 28rem; font-size: var(--fs-sm); margin: var(--space-3) 0; }
-  .types caption { text-align: left; font-weight: 700; padding-bottom: var(--space-2); }
+  .types caption { text-align: left; font-weight: var(--fw-medium); padding-bottom: var(--space-2); }
   .types th, .types td { border-bottom: 1px solid var(--rule); padding: var(--space-2) var(--space-2) var(--space-2) 0; text-align: left; }
   .types thead th { border-bottom: 1px solid var(--rule-strong); }
   .types .r { text-align: right; }

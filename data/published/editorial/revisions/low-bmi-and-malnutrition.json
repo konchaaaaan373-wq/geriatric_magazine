@@ -1,0 +1,33 @@
+{
+  "slug": "low-bmi-and-malnutrition",
+  "body": {
+    "patches": [
+      {
+        "index": 1,
+        "paragraphs": [
+          {
+            "heading": null,
+            "text": "GLIM 2019では、低BMIだけで低栄養とは診断しません。体重減少・低BMI・筋量減少のうち一つ以上に加え、摂取量の低下や吸収障害、炎症を伴う病態などの病因基準も一つ以上満たすことを確認します。",
+            "citations": [
+              {
+                "source_id": "GLIM",
+                "locator": "Table 3、Figure 1、Criteria for malnutrition diagnosis"
+              }
+            ]
+          },
+          {
+            "heading": null,
+            "text": "基準を使う場合は、年齢や地域の区分に加えて、身長・体重をどのように把握したかも確認します。体格の値と、食事の摂取や病気の情報を一緒に見ると状況を説明しやすくなります。",
+            "citations": [
+              {
+                "source_id": "GLIM",
+                "locator": "Low body mass index・Reduced muscle mass"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "sources": []
+  }
+}
