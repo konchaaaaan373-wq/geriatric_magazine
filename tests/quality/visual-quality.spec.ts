@@ -290,6 +290,12 @@ test('public screens follow the available articles and avoid empty research filt
   await expect(page.locator('body')).not.toContainText(/準備中|監修中|まだありません|テーマから探す|\d+(件|本)/);
   await expect(page.locator('.hero a, a[href^="/topics/"], a[href^="/evidence/"], a[href^="/learn/"]')).toHaveCount(0);
   await expect(page.locator('.hero__status')).toHaveText('掲載中の基準と解説は、編集初版（医学監修前）です。');
+  // 説明は公開中のもの（基準・解説）だけを案内する。description・og・RSS も同じ文（2026-12-31）
+  const lead = '診断・評価基準と臨床に役立つ解説を、専門や職種を越えて届けます。';
+  await expect(page.locator('.hero__lead')).toHaveText(lead);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', lead);
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', lead);
+  expect(await (await page.request.get('/feed.xml')).text()).toContain(`<description>${lead}</description>`);
   // 領域は公開中のページのあるものだけ。どれも実在するページへ移る
   const areas = page.getByRole('region', { name: '領域' }).getByRole('link');
   await expect(areas.filter({ hasText: 'サルコペニア' })).toHaveAttribute('href', '/reference/sarcopenia/');
