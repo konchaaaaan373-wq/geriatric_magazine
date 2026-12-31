@@ -1,0 +1,248 @@
+---
+/**
+ * 評価尺度・診断基準一覧（確認用のビルドだけ。ADR-0021 追補）。特集の扉のように、題と年輪、略称の索引で始める。
+ * 再訪する人は索引の略称から記事へ直接移る。初めての人は、一人の例 → 目的別 → 取り違えやすい組合せ、と読み進める。
+ * 区切りは深緑の細い罫線と余白だけ（枠の箱・札は並べない）。印刷はページ全体で A4 1枚。スクリプトは印刷のボタンだけ。
+ */
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
+import Mark from './Mark.astro';
+import ScaleText from './ScaleText.astro';
+import { REVISION_PREVIEW_LABEL } from '../../pipeline/editorial-revision';
+import { absoluteUrl } from '../lib/data';
+import { editorialForSlug } from '../lib/editorial';
+import { DRAFT_LABEL, HELD_DRAFTED } from '../lib/held-pages';
+import { breadcrumbJsonLd } from '../lib/seo';
+import { SCALES, SCALE_CASE, SCALE_GROUPS, SCALE_INDEX_DESCRIPTION, SCALE_INDEX_NAME, SCALE_INDEX_PATH, SCALE_INDEX_TITLE, SCALE_PAIRS, scaleIndexJsonLd } from '../lib/scale-index';
+
+const pathOf = (slug: string) => editorialForSlug(slug)!.path;
+const byId = (id: string) => SCALES.find((s) => s.id === id)!;
+const crumbs = [{ label: 'ホーム', href: '/' }, { label: '基本概念・基準', href: '/reference/' }, { label: SCALE_INDEX_NAME, href: SCALE_INDEX_PATH }];
+---
+<Base title={SCALE_INDEX_TITLE} section="reference" description={SCALE_INDEX_DESCRIPTION} canonicalPath={SCALE_INDEX_PATH} jsonLd={[breadcrumbJsonLd(crumbs), scaleIndexJsonLd(pathOf)]} noindex>
+  <div class="wrap scales">
+    <Breadcrumbs items={crumbs} />
+    <header class="scales__door">
+      <div class="scales__title">
+      <Mark class="scales__rings" />
+      <h1><span>老年医学の</span><span>評価尺度・</span><span>診断基準一覧</span></h1>
+      <p class="scales__lead">確かめたいことで、使う尺度は変わります。</p>
+      <p class="scales__status">{DRAFT_LABEL} · <time datetime={HELD_DRAFTED}>{HELD_DRAFTED}</time> · <span>{REVISION_PREVIEW_LABEL}</span></p>
+      </div>
+      <nav class="scales__index" aria-label="略称から記事へ">
+        <ul>
+          {SCALE_GROUPS.map((g) => (
+            <li>
+              <span class="scales__index-group">{g.name}</span>
+              <ul>{g.scales.map((s) => <li><a href={pathOf(s.slug)}>{s.abbr}</a></li>)}</ul>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </header>
+
+    <section class="scales__case" id="case" aria-labelledby="case-title">
+      <div class="scales__side">
+        <h2 id="case-title">{SCALE_CASE.title}</h2>
+        <p>{SCALE_CASE.intro}</p>
+        <p class="scales__small">説明用の架空の例です。</p>
+      </div>
+      <ol>
+        {SCALE_CASE.steps.map((s) => (
+          <li>
+            <p class="scales__when">{s.when}</p>
+            <div>
+              <h3>{s.what}<span class="scales__use">{s.scales.map((id) => byId(id).abbr).join('、')}</span></h3>
+              <p><ScaleText text={s.text} /></p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="scales__list" id="purposes" aria-labelledby="purposes-title">
+      <h2 id="purposes-title">確かめたいことから選ぶ</h2>
+      {SCALE_GROUPS.map((g) => (
+        <section class="scales__group" id={g.id} aria-labelledby={`${g.id}-title`}>
+          <div class="scales__side">
+            <h3 id={`${g.id}-title`}>{g.name}</h3>
+            <p>{g.purpose}</p>
+          </div>
+          <ul>
+            {g.scales.map((s) => (
+              <li id={s.id}>
+                <h4><a href={pathOf(s.slug)}><span class="scales__question">{s.question}</span><span class="scales__name"><b>{s.abbr}</b>{s.name}</span></a></h4>
+                <dl>
+                  <div><dt>必要な情報</dt><dd><ScaleText text={s.needs} /></dd></div>
+                  <div><dt>限界</dt><dd><ScaleText text={s.limit} /></dd></div>
+                </dl>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </section>
+
+    <section class="scales__pairs" id="pairs" aria-labelledby="pairs-title">
+      <div class="scales__side">
+        <h2 id="pairs-title">取り違えやすい組合せ</h2>
+        <p class="scales__small">例はすべて説明用の架空のものです。</p>
+      </div>
+      <ul>
+        {SCALE_PAIRS.map((p) => (
+          <li>
+            <h3>{p.title}</h3>
+            <p><ScaleText text={p.difference} /></p>
+            <p class="scales__example"><span>例</span><ScaleText text={p.example} /></p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <footer class="scales__end">
+      <p>この一覧だけで、診断や治療を決めるものではありません。根拠と原典は各記事の出典に、公式の用紙や利用条件はそれぞれの記事の案内にあります。</p>
+      <p class="scales__print no-print" data-page-print hidden><button class="button button--ghost" type="button">A4で印刷</button></p>
+      <p class="no-print"><a class="arrow-link" href="/corrections/">訂正窓口</a></p>
+      <p class="print-only">老年医学マガジン　{absoluteUrl(SCALE_INDEX_PATH)}　誤りの連絡：{absoluteUrl('/corrections/')}</p>
+    </footer>
+  </div>
+</Base>
+<script>
+  for (const wrap of document.querySelectorAll<HTMLElement>('[data-page-print]')) {
+    wrap.hidden = false;
+    wrap.querySelector('button')!.addEventListener('click', () => window.print());
+  }
+</script>
+<style>
+  .scales { --hair: 1px solid var(--sage); padding-bottom: var(--space-6); }
+  .scales h1, .scales h2, .scales h3, .scales h4 { font-family: var(--font-serif); margin: 0; word-break: auto-phrase; }
+  .scales p { margin: 0; }
+  .scales ul, .scales ol, .scales dl, .scales dd { list-style: none; margin: 0; padding: 0; }
+  .scales__small { font-size: var(--fs-xs); color: var(--ink-2); }
+
+  /* 扉：題の右に、誌名の印と同じ年輪を大きく細い線で置く。索引の罫線を地平線にして、下が沈む */
+  .scales__title { position: relative; overflow: clip; padding: var(--space-6) 0; }
+  .scales h1 { max-width: calc(100% - 18rem); font-size: clamp(1.75rem, 1.05rem + 3vw, 3rem); font-weight: var(--fw-medium); line-height: 1.45; letter-spacing: 0.04em; }
+  .scales h1 span { display: inline-block; }
+  .scales__lead { margin-top: var(--space-4) !important; font-size: var(--fs-md); line-height: 1.9; text-wrap: balance; }
+  .scales__status { margin-top: var(--space-2) !important; font-size: var(--fs-sm); color: var(--ink-2); }
+  .scales__status > * { white-space: nowrap; }
+  .scales :global(.scales__rings) { position: absolute; z-index: -1; right: 0; bottom: -5.5rem; width: 17rem; height: 17rem; }
+  .scales :global(.scales__rings .mark__ring) { stroke-width: 0.12; stroke: var(--sage); }
+  .scales :global(.scales__rings .mark__ring--middle) { stroke: var(--terracotta); }
+
+  /* 略称の索引：目的ごとに並べる。広い画面は4つの段、狭い画面は4行 */
+  .scales__index { border-block: var(--hair); }
+  .scales__index > ul { display: grid; grid-template-columns: 4fr 2.4fr 2.6fr 1.4fr; }
+  .scales__index > ul > li { padding: var(--space-3) var(--space-4) var(--space-2); }
+  .scales__index > ul > li:first-child { padding-left: 0; }
+  .scales__index > ul > li + li { border-left: 1px solid var(--rule); }
+  .scales__index-group { font-size: var(--fs-xs); color: var(--ink-2); letter-spacing: 0.08em; }
+  .scales__index ul ul { display: flex; flex-wrap: wrap; column-gap: var(--space-5); }
+  .scales__index a { display: inline-flex; align-items: center; min-width: 44px; min-height: 48px; font-family: var(--font-serif); font-size: var(--fs-lg); font-weight: var(--fw-medium); color: var(--ink); }
+  .scales__index a:hover { color: var(--sage); }
+
+  /* 本文の段組み：左に題、右に中身。二つの節と目的別で同じ基準線を使う */
+  .scales__case, .scales__pairs, .scales__group { display: grid; grid-template-columns: 17rem minmax(0, 1fr); column-gap: var(--space-7); }
+  .scales__case, .scales__list, .scales__pairs { margin-top: var(--space-8); scroll-margin-top: var(--space-4); }
+  .scales h2 { font-size: var(--fs-xl); font-weight: var(--fw-medium); line-height: 1.5; }
+  .scales__side > p { margin-top: var(--space-3); line-height: 1.9; }
+
+  .scales__case > ol { border-top: var(--hair); }
+  .scales__case > ol > li { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); }
+  .scales__when { font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.9; }
+  .scales__case h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); font-size: var(--fs-md); font-weight: var(--fw-medium); line-height: 1.6; }
+  .scales__use { font-family: var(--font-sans); font-size: var(--fs-sm); color: var(--sage); }
+  .scales__case li div p { margin-top: var(--space-1); max-width: 40rem; line-height: 1.9; }
+
+  .scales__group { margin-top: var(--space-5); border-top: var(--hair); }
+  .scales__group .scales__side { padding-top: var(--space-4); }
+  .scales__group h3 { font-size: var(--fs-lg); font-weight: var(--fw-medium); }
+  .scales__group .scales__side > p { margin-top: var(--space-1); font-size: var(--fs-sm); color: var(--ink-2); }
+  .scales__group > ul > li { padding: var(--space-4) 0; scroll-margin-top: var(--space-4); }
+  .scales__group > ul > li + li { border-top: 1px solid var(--rule); }
+  .scales__group > ul > li:target { box-shadow: -3px 0 var(--sage); padding-left: var(--space-3); }
+  .scales h4 a { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-4); min-height: 44px; color: var(--ink); }
+  .scales h4 a:hover { color: var(--sage); }
+  .scales__question { font-size: var(--fs-md); font-weight: var(--fw-medium); line-height: 1.7; }
+  .scales__name { font-family: var(--font-sans); font-size: var(--fs-sm); font-weight: var(--fw-regular); color: var(--ink-2); }
+  .scales__name b { margin-right: 0.6em; font-weight: var(--fw-medium); color: var(--sage); }
+  .scales__name::after { content: '→'; content: '→' / ''; margin-left: 0.4em; color: var(--sage); }
+  .scales dl { display: grid; gap: var(--space-1); font-size: var(--fs-sm); line-height: 1.8; }
+  .scales dl > div { display: grid; grid-template-columns: 6rem minmax(0, 1fr); }
+  .scales dt { color: var(--ink-2); }
+
+  .scales__pairs > ul { border-top: var(--hair); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); column-gap: var(--space-6); }
+  .scales__pairs li { padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); }
+  .scales__pairs h3 { font-size: var(--fs-md); font-weight: var(--fw-medium); }
+  .scales__pairs li p { margin-top: var(--space-1); font-size: var(--fs-sm); line-height: 1.85; }
+  .scales__example { color: var(--ink-2); }
+  .scales__example > span:first-child { margin-right: 0.8em; color: var(--sage); }
+
+  .scales__end { margin-top: var(--space-6); max-width: 46rem; font-size: var(--fs-sm); line-height: 1.85; color: var(--ink-2); }
+  .scales__print { margin-top: var(--space-4) !important; }
+
+  @media screen and (max-width: 63.99rem) {
+    .scales__case, .scales__pairs, .scales__group { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-4); }
+    .scales__group { row-gap: 0; }
+    .scales__group .scales__side { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
+    .scales__group > ul > li:first-child { padding-top: var(--space-2); }
+    .scales__index > ul { grid-template-columns: minmax(0, 1fr); padding-block: var(--space-1); }
+    .scales__index > ul > li, .scales__index > ul > li:first-child { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: center; padding: 0; }
+    .scales__index > ul > li + li { border-left: 0; border-top: 1px solid var(--rule); }
+  }
+  @media screen and (max-width: 47.99rem) {
+    .scales__title { margin-right: calc(-1 * var(--space-4)); padding: var(--space-3) var(--space-4) var(--space-4) 0; }
+    .scales h1 { max-width: none; }
+    .scales :global(.scales__rings) { width: 7.5rem; height: 7.5rem; right: -3rem; top: 0; bottom: auto; }
+    .scales :global(.scales__rings .mark__ring) { stroke-width: 0.27; }
+    .scales__lead { font-size: var(--fs-base); margin-top: var(--space-3) !important; }
+    .scales__index > ul > li, .scales__index > ul > li:first-child { grid-template-columns: 6.25rem minmax(0, 1fr); }
+    .scales__index a { font-size: var(--fs-md); }
+    .scales__index ul ul { column-gap: var(--space-4); }
+    .scales__case, .scales__list, .scales__pairs { margin-top: var(--space-7); }
+    .scales h2 { font-size: var(--fs-lg); }
+    .scales__case > ol > li { grid-template-columns: minmax(0, 1fr); }
+    .scales h4 a { flex-direction: column; padding-bottom: var(--space-2); }
+  }
+  @media screen and (max-width: 22rem) { .scales h1 { font-size: 1.5rem; } .scales__title { padding-top: 0; } }
+  /* 文字を拡大したとき：項目名を値の上に置く */
+  .scales__group > ul { container-type: inline-size; }
+  @container (max-width: 15rem) { .scales dl > div { grid-template-columns: minmax(0, 1fr); } }
+
+  @page scale-index { size: A4 portrait; margin: 9mm 13mm; }
+  @media print {
+    .scales { page: scale-index; max-width: none; padding: 0; font-size: 7.6pt; line-height: 1.5; }
+    .scales :global(.crumbs), .scales__index { display: none; }
+    .scales__title { padding: 0 0 2mm; }
+    .scales :global(.scales__rings) { width: 26mm; height: 26mm; bottom: -9mm; }
+    .scales h1 { font-size: 16pt; line-height: 1.3; }
+    .scales__lead, .scales__status { margin-top: 1mm !important; font-size: 8pt; line-height: 1.5; }
+    .scales__case, .scales__list, .scales__pairs { margin-top: 2.5mm; }
+    .scales__case, .scales__pairs, .scales__group { grid-template-columns: 29mm minmax(0, 1fr); column-gap: 4mm; }
+    .scales h2 { font-size: 10pt; line-height: 1.4; }
+    .scales__side > p, .scales__group .scales__side > p, .scales__small { margin-top: 0.8mm; font-size: 7.4pt; line-height: 1.5; }
+    .scales__case { grid-template-columns: 41mm minmax(0, 1fr); }
+    .scales__case > ol { display: grid; grid-template-columns: 1fr 1fr; column-gap: 5mm; }
+    .scales__case > ol > li { display: block; padding: 0.9mm 0; }
+    .scales__when { float: right; }
+    .scales__when, .scales__use, .scales__name { font-size: 7.4pt; line-height: 1.5; }
+    .scales__case h3, .scales__pairs h3, .scales__question { font-size: 8.4pt; line-height: 1.45; }
+    .scales__case li div p, .scales__pairs li p { max-width: none; margin-top: 0; font-size: 7.4pt; line-height: 1.5; }
+    .scales__group { margin-top: 1.2mm; }
+    .scales__group .scales__side { padding-top: 1mm; }
+    .scales__group h3 { font-size: 9.4pt; }
+    .scales__group > ul > li { padding: 0.7mm 0; }
+    .scales__group > ul > li:target { box-shadow: none; padding-left: 0; }
+    .scales h4 a { min-height: 0; }
+    .scales__group .scales__side > p { word-break: auto-phrase; }
+    .scales__name::after { content: none; }
+    .scales dl { grid-template-columns: 1.15fr 1fr; gap: 0 4mm; font-size: 7.3pt; line-height: 1.42; }
+    .scales dl > div { grid-template-columns: max-content minmax(0, 1fr); column-gap: 2mm; }
+    .scales__pairs { display: block; }
+    .scales__pairs .scales__side { display: flex; align-items: baseline; gap: 4mm; margin-bottom: 1mm; }
+    .scales__pairs > ul { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 5mm; }
+    .scales__pairs li { padding: 0.9mm 0; }
+    .scales__end { max-width: none; margin-top: 2mm; font-size: 7pt; line-height: 1.5; }
+  }
+</style>

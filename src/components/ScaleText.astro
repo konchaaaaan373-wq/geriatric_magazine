@@ -1,0 +1,6 @@
+---
+/** 一覧の文。ハイフンのある略称（J-CHS、MNA-SF）を行の途中で切らない。 */
+interface Props { text: string }
+const parts = Astro.props.text.split(/(J-CHS|MNA-SF)/);
+---
+{parts.map((t, i) => (i % 2 ? <span style="white-space:nowrap">{t}</span> : t))}

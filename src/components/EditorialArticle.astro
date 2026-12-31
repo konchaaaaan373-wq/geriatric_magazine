@@ -11,9 +11,10 @@ import GuideQuick from './GuideQuick.astro';
 import GuideText from './GuideText.astro';
 import { EDITORIAL_LABEL, type EditorialPage } from '../../pipeline/editorial-publication';
 import { REVISION_PREVIEW_LABEL, bodySegments } from '../../pipeline/editorial-revision';
-import { editorialForSlug, editorialSource, revisionPreview } from '../lib/editorial';
+import { editorialForSlug, editorialSource, revisionPreview, scaleIndexPath } from '../lib/editorial';
 import { DRAFT_LABEL, HELD_GUIDES, isDraftPage } from '../lib/held-pages';
 import { inlineFiguresFor } from '../lib/editorial-figures';
+import { SCALE_INDEX_NAME, scaleForSlug } from '../lib/scale-index';
 import { breadcrumbJsonLd } from '../lib/seo';
 import { toolForReference } from '../lib/tool-pages';
 import { absoluteUrl } from '../lib/data';
@@ -79,9 +80,12 @@ const next = nextSlugs ? nextSlugs.map((slug) => editorialForSlug(slug)).filter(
 // 本文の途中に置く図表（見出しのまとまりの最後の段落の直後）
 const inlineFigures = inlineFiguresFor(article);
 const quickCriteria = article.kind === '総論' ? related.find((p) => p.article.kind === '基準') : undefined;
+// 評価尺度・診断基準一覧にある記事は、道筋と末尾から一覧に戻れる（一覧も公開を保留しているので、確認用のビルドだけ）
+const scale = scaleIndexPath ? scaleForSlug(article.slug) : undefined;
 const crumbs = [
   { label: 'ホーム', href: '/' },
   article.reference_id !== null ? { label: '基本概念・基準', href: '/reference/' } : { label: '解説一覧', href: '/articles/' },
+  ...(scale ? [{ label: SCALE_INDEX_NAME, href: scaleIndexPath! }] : []),
   { label: article.title, href: path },
 ];
 const pageTitle = guide ? 'サルコペニアの診断基準 AWGS 2025 カットオフ値の早見表' : sheet?.title ?? article.title;
@@ -229,6 +233,7 @@ const edition = `${label} ${approvedOn}${revision?.revisedOn ? `、${revision.re
         <ul class="plain-list title-list">
           {next.map((p) => <li><a href={p.path}>{p.article.title}</a></li>)}
         </ul>
+        {scale && <p class="editorial-article__scales"><a class="arrow-link arrow-link--back" href={`${scaleIndexPath}#${scale.id}`}>{SCALE_INDEX_NAME}へ戻る</a></p>}
       </section>
     )}
     <p class="editorial-article__corrections"><a class="arrow-link" href="/corrections/">訂正窓口</a></p>

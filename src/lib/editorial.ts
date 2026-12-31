@@ -2,6 +2,7 @@ import { loadEditorialPublication, type EditorialPage } from '../../pipeline/edi
 import { EDITORIAL_REVISION_PREVIEW_DIR, loadEditorialRevisions, type PageRevision } from '../../pipeline/editorial-revision';
 import { channel, conceptList } from './data';
 import { HELD_PAGES } from './held-pages';
+import { SCALE_INDEX_PATH } from './scale-index';
 
 /** 承認前の改訂も「公開前の確認用」として出す、手元の確認用ビルド（ADR-0021。配信には使わない）。 */
 export const revisionPreview = process.env['EDITORIAL_REVISION_PREVIEW'] === 'true';
@@ -17,6 +18,8 @@ export const editorialPages: EditorialPage[] = [...(publication?.pages ?? []).ma
 }), ...(publication && revisionPreview ? HELD_PAGES : [])];
 /** 基準・概念ページとは別に、医療・介護職向けの解説だけを集計する。 */
 export const professionalEditorialPages = editorialPages.filter(({ article }) => article.reference_id === null);
+/** 評価尺度・診断基準一覧の URL。公開を保留しているので、確認用のビルドでだけ値がある（ADR-0021 追補）。 */
+export const scaleIndexPath: string | undefined = publication && revisionPreview ? SCALE_INDEX_PATH : undefined;
 const bySlug = new Map(editorialPages.map((p) => [p.article.slug, p]));
 const byPath = new Map(editorialPages.map((p) => [p.path, p]));
 

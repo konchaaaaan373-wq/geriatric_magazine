@@ -9,8 +9,9 @@ import Status from '../../components/Status.astro';
 import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import { isPreview } from '../../lib/data';
 import { activeClusters, clusterPages, plannedClusters, resolvedPages } from '../../lib/reference';
-import { editorialForPath, editorialPages, editorialFallbacks } from '../../lib/editorial';
+import { editorialForPath, editorialPages, editorialFallbacks, scaleIndexPath } from '../../lib/editorial';
 import { EDITORIAL_LABEL } from '../../../pipeline/editorial-publication';
+import { SCALE_INDEX_TITLE } from '../../lib/scale-index';
 import { breadcrumbJsonLd } from '../../lib/seo';
 import { findPage, pageTypeLabel } from '../../../pipeline/reference/catalog';
 
@@ -32,6 +33,7 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
     <header class="page-head">
       <h1>基本概念・基準</h1>
       <p class="page-head__lead">定義、診断基準・分類、評価方法を引けます。基準は版ごとにページを分け、旧版は過去の研究を読むときのために残しています。</p>
+      {scaleIndexPath && <p class="ref-scales"><a class="arrow-link" href={scaleIndexPath}>{SCALE_INDEX_TITLE}</a></p>}
     </header>
 
     <nav class="ref-jump" aria-label="領域へ移動">
@@ -101,6 +103,7 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
   .ref-other__pages li { padding: var(--space-2) 0; overflow-wrap: anywhere; }
   .ref-other__pages a { display: inline-flex; align-items: center; min-height: 44px; }
   .ref-other__pages .ref-cluster__meta { display: block; }
+  .ref-scales { margin: var(--space-2) 0 0; }
   .ref-jump { margin-top: var(--space-5); }
   /* トップの「領域」と同じ格子（.index-grid）と挿絵リンク。移動のための目次なので名前だけを 14px で並べ、狭い画面でも2列にして縦に長くしない。
      列の上限は画面幅で 2→3→4（6列では「高齢者総合機能評価」が一つの欄に収まらない）。文字を拡大して1列が 8.75rem より狭くなるときは列を減らす */

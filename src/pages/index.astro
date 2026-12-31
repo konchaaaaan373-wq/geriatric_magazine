@@ -15,8 +15,9 @@ import { evidenceList, articleList, topicList, perspectiveList, isPreview, persp
 import { activeClusters, clusterPages } from '../lib/reference';
 import { criteriaShortcuts, latestEvidence, phraseParts, pickHomeArticles } from '../lib/home';
 import { referenceEntries, siteSearchable } from '../lib/site-data';
-import { editorialFallbacks, editorialForPath, editorialPages, professionalEditorialPages } from '../lib/editorial';
+import { editorialFallbacks, editorialForPath, editorialPages, professionalEditorialPages, scaleIndexPath } from '../lib/editorial';
 import { EDITORIAL_LABEL } from '../../pipeline/editorial-publication';
+import { SCALE_INDEX_NAME } from '../lib/scale-index';
 import { toolPages } from '../lib/tool-pages';
 import { websiteJsonLd } from '../lib/seo';
 import { FORMAT_LABEL, type PerspectiveContent } from '../../pipeline/perspective/content';
@@ -65,6 +66,7 @@ const perspectives = perspectivesVisible() ? perspectiveList().slice(0, 3) : [];
     <section class="wrap home-criteria" id="criteria" aria-labelledby="h-criteria">
       <div class="section-head section-head--reference">
         <h2 id="h-criteria">よく使う基準</h2>
+        {scaleIndexPath && <a class="section-head__more" href={scaleIndexPath}>{SCALE_INDEX_NAME}</a>}
       </div>
       <ul class="plain-list home-criteria__list">
         {shortcuts.map((s) => <li><a class="glyph-link glyph-link--sm" href={s.path}><ThemeGlyph name={s.cluster} /><span>{s.name}</span></a></li>)}

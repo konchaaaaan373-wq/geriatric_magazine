@@ -6,8 +6,9 @@ import { articleList, evidenceList, isPreview, topicList } from './data';
 import { clusterPages } from './reference';
 import { buildSiteIndex, type RefPageEntry } from './home';
 import { countSiteItems, isSearchable } from './site-search';
-import { editorialFallbacks } from './editorial';
+import { editorialFallbacks, scaleIndexPath } from './editorial';
 import { DRAFT_LABEL, isDraftPage } from './held-pages';
+import { SCALES, SCALE_INDEX_TITLE } from './scale-index';
 import { EDITORIAL_LABEL } from '../../pipeline/editorial-publication';
 
 /** 目録のすべてのページ（表示できる版があれば asset 付き） */
@@ -30,4 +31,5 @@ export const siteIndex = () => [
     m: `${article.theme_ja} · ${isDraftPage(article.slug) ? DRAFT_LABEL : EDITORIAL_LABEL}`,
     x: `${article.theme_ja} ${article.kind}`,
   })),
+  ...(scaleIndexPath ? [{ k: 'reference' as const, h: scaleIndexPath, t: SCALE_INDEX_TITLE, m: `一覧 · ${DRAFT_LABEL}`, x: SCALES.map((s) => `${s.abbr} ${s.name}`).join(' ') }] : []),
 ];

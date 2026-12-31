@@ -1,7 +1,7 @@
 import type { ConceptCitation } from '../../../pipeline/concept/content';
 import type { GuideInput, ReferenceGuide } from '../reference-guide';
 
-// Fried らの原法。体重減少の条件と、握力（女性、BMI 23以下）の値は、運営者が原著の付録（p. M156）で照合した。
+// Fried らの原法。体重減少の条件と、握力（女性、BMI 23以下）の値は、原著の付録（p. M156）による。
 // ほかの測り方と値は、原法を表で引用した論文（FRIEDCHS）で確かめた。原著の本文は、ここからは抄録だけを読んだ。
 // 質問票（CES-D、Minnesota）の文は載せない。J-CHS 2020 の値は、公開済みの判定の流れから取る。
 const ABS = (locator: string): ConceptCitation => ({ source_id: 'FRIED', locator });
@@ -90,7 +90,7 @@ export function friedGuide({ find }: GuideInput): ReferenceGuide {
     sources: [{
       // 初版と同じ論文。付録の照合を加えたので、確認範囲だけを改める（初版の一覧は変えない）
       source_id: 'FRIED', citation: 'Fried LP, Tangen CM, Walston J, Newman AB, Hirsch C, Gottdiener J, et al. Frailty in older adults: evidence for a phenotype. J Gerontol A Biol Sci Med Sci. 2001;56(3):M146–M156.',
-      url: 'https://pubmed.ncbi.nlm.nih.gov/11253156/', checked_scope: '抄録。付録 p. M156 は運営者が原著で照合（体重減少の条件、女性・BMI 23以下の握力）', doi: '10.1093/gerona/56.3.m146', pmid: '11253156', fulltext_locator_url: null,
+      url: 'https://pubmed.ncbi.nlm.nih.gov/11253156/', checked_scope: '抄録と、付録 p. M156（体重減少の条件、女性・BMI 23以下の握力）', doi: '10.1093/gerona/56.3.m146', pmid: '11253156', fulltext_locator_url: null,
     }, {
       source_id: 'FRIEDCHS', citation: 'Madela EIY, Gregson CL, Paruk F, Burton AJ, Patel R, Wilson H, et al. Defining frailty using a modified Fried’s Frailty Phenotype in a Southern African context. PLoS One. 2026;21(2):e0340723.',
       url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12872031/', checked_scope: '本文 Table 1（原法の測り方と値を引用した表）', doi: '10.1371/journal.pone.0340723', pmid: '41637395', fulltext_locator_url: null,

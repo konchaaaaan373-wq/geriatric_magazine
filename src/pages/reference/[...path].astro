@@ -16,7 +16,8 @@ import EvidenceRow from '../../components/EvidenceRow.astro';
 import JchsFlow from '../../components/JchsFlow.astro';
 import ReferenceCitations from '../../components/ReferenceCitations.astro';
 import EditorialArticle from '../../components/EditorialArticle.astro';
-import { editorialFallbacks, editorialForPath } from '../../lib/editorial';
+import ScaleIndex from '../../components/ScaleIndex.astro';
+import { editorialFallbacks, editorialForPath, scaleIndexPath } from '../../lib/editorial';
 import { EDITORIAL_LABEL, type EditorialPage } from '../../../pipeline/editorial-publication';
 import { conceptSources, evidenceList, topicList, isPreview } from '../../lib/data';
 import {
@@ -33,7 +34,7 @@ import {
 import { SOURCE_KIND_LABEL } from '../../../pipeline/concept/content';
 import { FORMAT_LABEL } from '../../../pipeline/perspective/content';
 
-type Props = { kind: 'page'; r: ResolvedPage } | { kind: 'hub'; cluster: ReferenceCluster } | { kind: 'editorial'; page: EditorialPage };
+type Props = { kind: 'page'; r: ResolvedPage } | { kind: 'hub'; cluster: ReferenceCluster } | { kind: 'editorial'; page: EditorialPage } | { kind: 'scales' };
 
 export function getStaticPaths() {
   const pages = resolvedPages().map((r) => ({ params: { path: r.path.replace(/^\/reference\//, '').replace(/\/$/, '') }, props: { kind: 'page' as const, r } }));
@@ -43,7 +44,9 @@ export function getStaticPaths() {
   const hubs = activeClusters().filter((c) => !taken.has(c.id) && (clusterHasPages(c)
     || c.pages.some((page) => taken.has(pagePath({ cluster: c, page }).slice('/reference/'.length, -1)))))
     .map((cluster) => ({ params: { path: cluster.id }, props: { kind: 'hub' as const, cluster } }));
-  return [...pages, ...firstEditions, ...hubs];
+  // 評価尺度・診断基準一覧：公開を保留しているので、確認用のビルドだけ
+  const scales = scaleIndexPath ? [{ params: { path: scaleIndexPath.slice('/reference/'.length, -1) }, props: { kind: 'scales' as const } }] : [];
+  return [...pages, ...firstEditions, ...hubs, ...scales];
 }
 
 const props = Astro.props as Props;
@@ -135,7 +138,7 @@ const jsonLd = [
   }) : null,
 ];
 ---
-{props.kind === 'editorial' ? <EditorialArticle page={props.page} /> : (
+{props.kind === 'scales' ? <ScaleIndex /> : props.kind === 'editorial' ? <EditorialArticle page={props.page} /> : (
 <Base title={title} section="reference" description={description} canonicalPath={path} jsonLd={jsonLd} ogType={c ? 'article' : 'website'}>
   <article class="wrap ref">
     <Breadcrumbs items={crumbs} />
