@@ -11,7 +11,8 @@ import GuideQuick from './GuideQuick.astro';
 import GuideText from './GuideText.astro';
 import { EDITORIAL_LABEL, type EditorialPage } from '../../pipeline/editorial-publication';
 import { REVISION_PREVIEW_LABEL, bodySegments } from '../../pipeline/editorial-revision';
-import { editorialForSlug, editorialSource } from '../lib/editorial';
+import { editorialForSlug, editorialSource, revisionPreview } from '../lib/editorial';
+import { DRAFT_LABEL, HELD_GUIDES, isDraftPage } from '../lib/held-pages';
 import { inlineFiguresFor } from '../lib/editorial-figures';
 import { breadcrumbJsonLd } from '../lib/seo';
 import { toolForReference } from '../lib/tool-pages';
@@ -36,7 +37,11 @@ const guide = thresholdRevision && tool?.rule.kind === 'threshold' ? {
   editions: guideParagraphs(GUIDE_EDITIONS, editorialForSlug),
 } : undefined;
 // 条件や記録の項目を文で示す早見表のあるページ（J-CHS 2020・GLIM・CFS）
-const sheet = referenceGuide({ page, rule: tool?.rule, find: editorialForSlug });
+const sheet = referenceGuide({ page, rule: tool?.rule, find: editorialForSlug, held: revisionPreview });
+// 公開を保留している補足と、まだ公開したことのない原稿（確認用のビルドだけ。src/lib/held-pages.ts）
+const held = sheet !== undefined && HELD_GUIDES.has(article.slug);
+const draft = isDraftPage(article.slug);
+const label = draft ? DRAFT_LABEL : EDITORIAL_LABEL;
 const addedSources = new Map([...(textRevision?.body.sources ?? []), ...(sheet?.sources ?? [])].map((source) => [source.source_id, source]));
 const flowLines = article.flow
   ? [...article.flow.items.flatMap((item) => item.lines), ...article.flow.results.map((result) => result.line)]
@@ -69,8 +74,8 @@ const numbers = new Map(sources.map((source, index) => [source.source_id, index 
 const sourceNumber = (id: string) => numbers.get(id);
 const related = article.related_slugs.map((slug) => editorialForSlug(slug)!);
 // 旗艦のページでは、版の比較と測り方の解説は本文の中でつなぐので、残りの解説を挙げる
-const nextSlugs: readonly string[] | undefined = guide ? GUIDE_NEXT : sheet?.next;
-const next = nextSlugs ? nextSlugs.map((slug) => editorialForSlug(slug)!) : related;
+const nextSlugs: readonly string[] | undefined = guide ? [...GUIDE_NEXT, ...(revisionPreview ? ['sarcopenia-ewgsop2'] : [])] : sheet?.next;
+const next = nextSlugs ? nextSlugs.map((slug) => editorialForSlug(slug)).filter((p) => p !== undefined) : related;
 // 本文の途中に置く図表（見出しのまとまりの最後の段落の直後）
 const inlineFigures = inlineFiguresFor(article);
 const quickCriteria = article.kind === '総論' ? related.find((p) => p.article.kind === '基準') : undefined;
@@ -84,19 +89,19 @@ const description = guide ? `AWGS 2025の握力と四肢骨格筋量（${guide.r
 // 冒頭の結論は導入文の1文目（2文目の身体機能の位置づけは、条件の図と印刷に出る）
 const conclusion = lead!.text.slice(0, lead!.text.indexOf('。') + 1);
 const difference = thresholdRevision && guide ? sourceDifference(thresholdRevision.thresholds) : undefined;
-const edition = `${EDITORIAL_LABEL} ${approvedOn}${revision?.revisedOn ? `、${revision.revisedOn} 改訂` : ''}${sheet ? `、${GUIDE_ADDED} 早見表と補足を追加` : ''}`;
+const edition = `${label} ${approvedOn}${revision?.revisedOn ? `、${revision.revisedOn} 改訂` : ''}${sheet && !draft ? `、${GUIDE_ADDED} 早見表と補足を追加` : ''}${held ? `（${REVISION_PREVIEW_LABEL}）` : ''}`;
 ---
-<Base title={pageTitle} section="reference" description={description} canonicalPath={path} jsonLd={[breadcrumbJsonLd(crumbs)]} ogType="article" noindex={revision !== undefined && revision.revisedOn === null}>
+<Base title={pageTitle} section="reference" description={description} canonicalPath={path} jsonLd={[breadcrumbJsonLd(crumbs)]} ogType="article" noindex={held || (revision !== undefined && revision.revisedOn === null)}>
   <article class:list={['wrap', 'editorial-article', { 'editorial-article--guide': guide ?? sheet }]} data-editorial-edition="first" data-revision={textRevision?.sha256}>
     <Breadcrumbs items={crumbs} />
     <header class="page-head">
       <p class="kicker kicker--pro">{article.theme_ja}・{article.kind}</p>
       <h1>{article.title}</h1>
       <p class="editorial-article__status">
-        {EDITORIAL_LABEL} · <time datetime={approvedOn}>{approvedOn}</time>
+        {label} · <time datetime={approvedOn}>{approvedOn}</time>
         {revision?.revisedOn && <> · <span class="editorial-article__nowrap"><time datetime={revision.revisedOn}>{revision.revisedOn}</time> 改訂</span></>}
-        {sheet && <> · <span class="editorial-article__nowrap"><time datetime={GUIDE_ADDED}>{GUIDE_ADDED}</time> 追加</span></>}
-        {revision && revision.revisedOn === null && <> · <span class="editorial-article__nowrap">{REVISION_PREVIEW_LABEL}</span></>}
+        {sheet && !draft && <> · <span class="editorial-article__nowrap"><time datetime={GUIDE_ADDED}>{GUIDE_ADDED}</time> 追加</span></>}
+        {(held || (revision && revision.revisedOn === null)) && <> · <span class="editorial-article__nowrap">{REVISION_PREVIEW_LABEL}</span></>}
       </p>
     </header>
 

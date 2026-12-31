@@ -1,9 +1,15 @@
 import type { EditorialPage, EditorialSource } from '../../pipeline/editorial-publication';
 import type { ConceptCitation } from '../../pipeline/concept/content';
 import type { AnyToolRule } from '../../pipeline/tools/publication';
+import { barthelGuide } from './guides/barthel';
 import { cfsGuide } from './guides/cfs';
+import { ewgsop2Guide } from './guides/ewgsop2';
+import { friedGuide } from './guides/fried';
 import { glimGuide } from './guides/glim';
 import { jchsGuide } from './guides/jchs';
+import { kclGuide } from './guides/kcl';
+import { mnaGuide } from './guides/mna';
+import { HELD_GUIDES } from './held-pages';
 
 // 基準のページの早見表と案内（J-CHS 2020・GLIM・CFS）。AWGS 2025 は値の表があるので threshold-guide.ts。
 // 承認済みのデータがある値は、そこから作る（ここに書き写さない）。新しく書く文には、確かめた出典と位置を必ず付ける。
@@ -40,14 +46,21 @@ export interface ReferenceGuide {
   next: string[];
   sources: EditorialSource[];
 }
-export interface GuideInput { page: EditorialPage; rule: AnyToolRule | undefined; find: (slug: string) => EditorialPage | undefined }
+export interface GuideInput { page: EditorialPage; rule: AnyToolRule | undefined; find: (slug: string) => EditorialPage | undefined; held?: boolean }
 
 const GUIDES: Record<string, (input: GuideInput) => ReferenceGuide> = {
+  'barthel-index': barthelGuide,
   'clinical-frailty-scale': cfsGuide,
+  'fried-phenotype': friedGuide,
   'frailty-j-chs-2020': jchsGuide,
   'glim-diagnosis': glimGuide,
+  'kihon-checklist': kclGuide,
+  'mna-sf-scope': mnaGuide,
+  'sarcopenia-ewgsop2': ewgsop2Guide,
 };
-export const referenceGuide = (input: GuideInput): ReferenceGuide | undefined => GUIDES[input.page.article.slug]?.(input);
+/** 公開を保留している補足は、held（確認用のビルド）を渡したときだけ返す。 */
+export const referenceGuide = (input: GuideInput): ReferenceGuide | undefined =>
+  HELD_GUIDES.has(input.page.article.slug) && !input.held ? undefined : GUIDES[input.page.article.slug]?.(input);
 
 /** ページに出る順の、引用のある行（出典の番号を振るため）。 */
 export const guideLines = (g: ReferenceGuide): { citations: ConceptCitation[] }[] => [

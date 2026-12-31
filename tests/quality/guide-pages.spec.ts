@@ -2,12 +2,34 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 // J-CHS 2020・GLIM・CFS の基準ページ（2026-12-31 本人の指示）。早見表が最初の画面で引け、JSなしでも全部読め、1枚に刷れること
-test.skip(process.env['QUALITY_BUILD'] === 'specimen');
-const PAGES = [
+const build = process.env['QUALITY_BUILD'] ?? 'public';
+test.skip(build === 'specimen');
+interface GuidePage { path: string; first: string; rows: number[]; anchors: string[]; sheet: string[]; tool?: string; official?: string; draft?: true }
+const PUBLIC_PAGES: GuidePage[] = [
   { path: '/reference/frailty/j-chs-2020/', first: '2 kg以上', rows: [5, 3], anchors: ['assessment-flow', 'quick-items', 'quick-bands', 'grip', 'gait', 'limits', 'sources', 'src-JCHS'], tool: '/tools/j-chs-2020/', sheet: ['配布版230427ver', '1.0 m/s未満', '3〜5項目'] },
   { path: '/reference/malnutrition/glim/', first: '5%超', rows: [4, 2, 5], anchors: ['quick-phenotype', 'quick-etiology', 'quick-severity', 'glim-flow', 'update-2025', 'severity-japan', 'limits', 'sources', 'src-GLIM', 'src-GLIM25'], sheet: ['10.1002/jcsm.12383', '10.1002/jpen.2756', '合意された値なし', 'ちょうど5%なら、体重減少による診断条件は満たしません'] },
   { path: '/reference/frailty/clinical-frailty-scale/', first: '2週間前', rows: [7, 8], anchors: ['quick-gather', 'quick-record', 'cfs-record', 'limits', 'sources', 'src-CFS', 'src-CFSRIGHTS'], official: 'https://www.dal.ca/sites/gmr/our-tools/clinical-frailty-scale.html', sheet: ['10.5770/cgj.23.463', '著作権'] },
 ];
+// 公開を保留している原稿（src/lib/held-pages.ts）。確認用のビルドだけで確かめる
+const HELD_PAGES: GuidePage[] = [
+  { path: '/reference/frailty/kihon-checklist/', first: '3項目以上', rows: [7, 3], anchors: ['kcl-use', 'limits', 'sources', 'src-KCL', 'src-KCLFORM', 'src-KCLVAL'], official: 'https://www.mhlw.go.jp/content/001673837.pdf#page=43', sheet: ['介護保険最新情報', '10.1111/ggi.12543', '事業対象者'] },
+  { path: '/reference/malnutrition/mna-sf/', first: '低栄養のおそれ', rows: [3, 7], anchors: ['mna-sf-flow', 'glim', 'limits', 'sources', 'src-MNA', 'src-GLIM', 'src-MNAPERM'], official: 'https://www.mna-elderly.com/mna-feedback', sheet: ['10.1007/s12603-009-0214-7', '公式の用紙'] },
+  { path: '/reference/frailty/fried-phenotype/', first: 'フレイル', rows: [3, 5], anchors: ['fried-flow', 'limits', 'sources', 'src-FRIED', 'src-JCHS'], official: 'https://pubmed.ncbi.nlm.nih.gov/11253156/', sheet: ['10.1093/gerona/56.3.m146', '1.0 m/s未満'] },
+  { path: '/reference/sarcopenia/ewgsop2/', first: '27 kg未満', rows: [8, 4], anchors: ['steps', 'changes', 'limits', 'sources', 'src-EWGSOP2', 'src-EWGSOP2FIX', 'src-AWGS25'], official: 'https://doi.org/10.1093/ageing/afz046', sheet: ['10.1093/ageing/afy169', '10.1093/ageing/afz046', '5.5 kg/m²未満'], draft: true },
+  { path: '/reference/cga/barthel-index/', first: '0〜100', rows: [4, 7], anchors: ['total', 'versions', 'limits', 'sources', 'src-BIREVIEW', 'src-BICOLLIN', 'src-BIUSE'], official: 'https://www.sralab.org/rehabilitation-measures/barthel-index', sheet: ['10.2147/CIA.S32405', '65/100'], draft: true },
+];
+const PAGES = build === 'held' ? HELD_PAGES : PUBLIC_PAGES;
+
+if (build === 'public') test('held drafts stay out of the public build', async ({ page }) => {
+  for (const p of HELD_PAGES) {
+    const res = await page.goto(p.path);
+    if (p.draft) { expect(res!.status(), p.path).toBe(404); continue; }
+    await expect(page.locator('#quick'), p.path).toHaveCount(0);
+    await expect(page.locator('.editorial-article__status')).not.toContainText('2026-12-31');
+  }
+  const text = (await (await page.request.get('/search/index.json')).text()) + (await (await page.request.get('/sitemap.xml')).text());
+  for (const p of HELD_PAGES.filter((x) => x.draft)) expect(text).not.toContain(p.path);
+});
 
 for (const p of PAGES) {
   test.describe(p.path, () => {
@@ -19,6 +41,10 @@ for (const p of PAGES) {
         for (const id of p.anchors) await expect(page.locator(`[id="${id}"]`), id).toHaveCount(1);
         await expect(page.locator('[data-sheet-print]')).toBeHidden();
         await expect(page.locator('.editorial-article__status')).toContainText('医学監修前');
+        if (build === 'held') {
+          await expect(page.locator('.editorial-article__status')).toContainText('公開前の確認用');
+          await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+        }
         await expect(page.locator('.editorial-article__corrections a')).toHaveAttribute('href', '/corrections/');
         if (p.tool) await expect(page.locator(`.editorial-article__tool a[href="${p.tool}"]`)).toBeVisible();
         if (p.official) await expect(page.locator(`a[href="${p.official}"]`).first()).toBeVisible();
@@ -85,7 +111,7 @@ for (const p of PAGES) {
       }
       await button.click();
       await page.emulateMedia({ media: 'print' });
-      for (const text of [...p.sheet, '医学監修前', '2026-12-31 早見表と補足を追加', p.path, '/corrections/', 'この表だけで']) await expect(page.locator('#quick')).toContainText(text);
+      for (const text of [...p.sheet, '医学監修前', p.draft ? '原稿（医学監修前） 2026-12-31' : '2026-12-31 早見表と補足を追加', ...(build === 'held' ? ['公開前の確認用'] : []), p.path, '/corrections/', 'この表だけで']) await expect(page.locator('#quick')).toContainText(text);
       await expect(page.locator('.quick__colophon')).toBeVisible();
       await expect(page.locator('#edge-cases')).toBeHidden();
       await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));

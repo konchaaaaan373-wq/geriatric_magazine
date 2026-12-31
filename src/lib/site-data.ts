@@ -7,6 +7,7 @@ import { clusterPages } from './reference';
 import { buildSiteIndex, type RefPageEntry } from './home';
 import { countSiteItems, isSearchable } from './site-search';
 import { editorialFallbacks } from './editorial';
+import { DRAFT_LABEL, isDraftPage } from './held-pages';
 import { EDITORIAL_LABEL } from '../../pipeline/editorial-publication';
 
 /** 目録のすべてのページ（表示できる版があれば asset 付き） */
@@ -26,7 +27,7 @@ export const siteIndex = () => [
     k: article.reference_id ? 'reference' as const : 'professional' as const,
     h: path,
     t: article.title,
-    m: `${article.theme_ja} · ${EDITORIAL_LABEL}`,
+    m: `${article.theme_ja} · ${isDraftPage(article.slug) ? DRAFT_LABEL : EDITORIAL_LABEL}`,
     x: `${article.theme_ja} ${article.kind}`,
   })),
 ];
