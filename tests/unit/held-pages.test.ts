@@ -66,6 +66,10 @@ describe('公開を保留している原稿（KCL・MNA-SF・Fried・EWGSOP2・B
   it('Fried の原法と J-CHS 2020 を並べ、J-CHS の文は公開済みの判定の流れのまま', () => {
     const { flow } = find('frailty-j-chs-2020')!.article;
     const rows = guide('fried-phenotype').tables.find((t) => t.id === 'quick-items')!.rows;
+    // 原著の付録（p. M156）：初回と追跡時で条件が違い、どちらも意図しない減少
+    const weight = rows.find((r) => r.label === '体重減少')!.cells[0]![0]!;
+    expect(weight.text).toBe('初回は、過去1年の意図しない減少が10ポンド（約4.5 kg）超。追跡時は、前年の実測体重から意図せず5%以上減少');
+    expect(weight.citations).toEqual([{ source_id: 'FRIED', locator: '付録（Appendix）p. M156' }]);
     expect(rows.map((r) => r.cells[1]![0]!.text).sort()).toEqual(flow!.items.map((i) => i.lines[0]!.text).sort());
   });
   it('原票の質問、動作ごとの配点、入力欄を載せない', () => {
