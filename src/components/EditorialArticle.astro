@@ -14,7 +14,7 @@ import { inlineFiguresFor } from '../lib/editorial-figures';
 import { breadcrumbJsonLd } from '../lib/seo';
 import { toolForReference } from '../lib/tool-pages';
 import { absoluteUrl } from '../lib/data';
-import { GUIDE_EDITIONS, GUIDE_NEXT, GUIDE_PITFALLS, guideParagraphs } from '../lib/threshold-guide';
+import { GUIDE_EDITIONS, GUIDE_NEXT, GUIDE_PITFALLS, guideParagraphs, sourceDifference } from '../lib/threshold-guide';
 
 interface Props { page: EditorialPage }
 const { page } = Astro.props;
@@ -73,10 +73,13 @@ const crumbs = [
 ];
 const pageTitle = guide ? 'サルコペニアの診断基準 AWGS 2025 カットオフ値の早見表' : article.title;
 const description = guide ? `AWGS 2025の握力と四肢骨格筋量（${guide.rule.methods.join('・')}）のカットオフ値を、年齢・性別・補正の方法ごとの早見表で引けます。低筋力と低筋量の両方を満たす場合にサルコペニアと診断します。` : lead!.text;
+// 冒頭の結論は導入文の1文目（2文目の身体機能の位置づけは、条件の図と印刷に出る）
+const conclusion = lead!.text.slice(0, lead!.text.indexOf('。') + 1);
+const difference = thresholdRevision && guide ? sourceDifference(thresholdRevision.thresholds) : undefined;
 const edition = `${EDITORIAL_LABEL} ${approvedOn}${revision?.revisedOn ? `、${revision.revisedOn} 改訂` : ''}`;
 ---
 <Base title={pageTitle} section="reference" description={description} canonicalPath={path} jsonLd={[breadcrumbJsonLd(crumbs)]} ogType="article" noindex={revision !== undefined && revision.revisedOn === null}>
-  <article class="wrap editorial-article" data-editorial-edition="first" data-revision={textRevision?.sha256}>
+  <article class:list={['wrap', 'editorial-article', { 'editorial-article--guide': guide }]} data-editorial-edition="first" data-revision={textRevision?.sha256}>
     <Breadcrumbs items={crumbs} />
     <header class="page-head">
       <p class="kicker kicker--pro">{article.theme_ja}・{article.kind}</p>
@@ -88,22 +91,9 @@ const edition = `${EDITORIAL_LABEL} ${approvedOn}${revision?.revisedOn ? `、${r
       </p>
     </header>
 
-    {guide && (
-      <nav class="editorial-article__toc no-print" aria-label="このページの内容">
-        <ul>
-          <li><a class="arrow-link" href="#quick">早見表</a></li>
-          <li><a class="arrow-link" href={guide.toolPath}>判定ツール</a></li>
-          <li><a class="arrow-link" href="#edge-cases">判定で迷うところ</a></li>
-          <li><a class="arrow-link" href="#pitfalls">測定の落とし穴</a></li>
-          <li><a class="arrow-link" href="#editions">版の違い</a></li>
-          <li><a class="arrow-link" href="#sources">出典</a></li>
-        </ul>
-      </nav>
-    )}
-
     <div class:list={['editorial-article__body', { 'editorial-article__body--guide': guide }]}>
-      <p class="editorial-article__lead">{lead!.text}<ReferenceCitations citations={lead!.citations} sourceNumber={sourceNumber} /></p>
-      <EditorialFigure article={article} sourceNumber={sourceNumber} />
+      <p class="editorial-article__lead">{guide ? conclusion : lead!.text}<ReferenceCitations citations={lead!.citations} sourceNumber={sourceNumber} /></p>
+      {!guide && <EditorialFigure article={article} sourceNumber={sourceNumber} />}
       {quickCriteria && <p class="quick-criteria"><a class="arrow-link" href={quickCriteria.path}>{quickCriteria.article.title}</a></p>}
       {article.flow && (
         <section id="assessment-flow" aria-labelledby="flow-title">
@@ -117,10 +107,21 @@ const edition = `${EDITORIAL_LABEL} ${approvedOn}${revision?.revisedOn ? `、${r
         <>
           <ThresholdQuick revision={thresholdRevision} formula={guide.rule.formula.text} lead={lead!.text} title={article.title} edition={edition} url={absoluteUrl(path)} correctionsUrl={absoluteUrl('/corrections/')} sources={sources} sourceNumber={sourceNumber} />
           <p class="editorial-article__tool"><a class="arrow-link" href={guide.toolPath}>計算ツールで判定する（{tool!.name}）</a></p>
+          <nav class="editorial-article__toc no-print" aria-label="このページの続き">
+            <ul>
+              <li><a class="arrow-link" href="#edge-cases">判定で迷うところ</a></li>
+              <li><a class="arrow-link" href="#awgs-criteria">2つの条件</a></li>
+              <li><a class="arrow-link" href="#pitfalls">測定の落とし穴</a></li>
+              <li><a class="arrow-link" href="#editions">版の違い</a></li>
+              <li><a class="arrow-link" href="#sources">出典</a></li>
+            </ul>
+          </nav>
           <ThresholdExamples rule={guide.rule} />
         </>
       )}
       {thresholdRevision && <EditorialThresholds revision={thresholdRevision} sourceNumber={sourceNumber} />}
+      {/* 基準値のページでは早見表を先に置き、条件の図は測り方の説明の前に置く */}
+      {guide && <EditorialFigure article={article} sourceNumber={sourceNumber} />}
       {segments.map((segment) => (
         <>
           {segment.paragraphs.map((paragraph) => (
@@ -165,6 +166,7 @@ const edition = `${EDITORIAL_LABEL} ${approvedOn}${revision?.revisedOn ? `、${r
               {source.doi && <> · <a href={`https://doi.org/${source.doi}`} rel="noopener noreferrer">DOI {source.doi}</a></>}
               {source.pmid && <> · <a href={`https://pubmed.ncbi.nlm.nih.gov/${source.pmid}/`} rel="noopener noreferrer">PMID {source.pmid}</a></>}
             </p>
+            {difference && [difference.adopted, difference.other].includes(source.source_id) && <p class="editorial-article__difference">{difference.text}</p>}
             <details class="source-check">
               <summary>確認箇所</summary>
               <p>
@@ -209,11 +211,24 @@ const edition = `${EDITORIAL_LABEL} ${approvedOn}${revision?.revisedOn ? `、${r
     border-top: 1px solid var(--rule);
   }
   .editorial-article__toc ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); list-style: none; margin: 0 0 var(--space-3); padding: 0; font-size: var(--fs-sm); }
-  /* 広い画面：結論と2つの条件を左右に並べ、早見表を上に寄せる */
-  @media screen and (min-width: 64rem) {
-    .editorial-article__body--guide > .editorial-article__lead { float: left; width: 24rem; margin-top: 0; }
-    .editorial-article__body--guide > :global(#awgs-criteria) { float: right; width: 31rem; margin-top: 0; }
-    .editorial-article__body--guide > :global(.quick) { clear: both; }
+  .editorial-article__difference { font-size: var(--fs-sm); }
+  /* 基準値のページ：繰り返し引くため、早見表の最初の値が最初の画面に入るように冒頭を詰める */
+  @media screen {
+    .editorial-article--guide .page-head { padding: var(--space-2) 0 var(--space-3); margin-bottom: var(--space-3); }
+    .editorial-article--guide .page-head h1 { margin-bottom: 0; }
+    .editorial-article--guide .kicker { display: none; }
+    .editorial-article--guide .editorial-article__status { margin-top: var(--space-1); line-height: 1.5; }
+    .editorial-article--guide .editorial-article__lead { margin: 0; max-width: none; font-size: var(--fs-md); line-height: 1.65; }
+    .editorial-article--guide :global(.crumbs ol) { padding-top: 0; }
+    .editorial-article--guide .editorial-article__body :global(#quick) { margin-top: var(--space-3); }
+  }
+  @media screen and (max-width: 47.99rem) {
+    .editorial-article--guide .page-head { padding-top: 0; }
+    .editorial-article--guide .page-head h1 { font-size: var(--fs-lg); }
+    .editorial-article--guide .editorial-article__status { font-size: var(--fs-xs); }
+    .editorial-article--guide .editorial-article__lead { font-size: var(--fs-base); }
+    /* 現在地の名前は直後の題と同じなので、画面では省く（読み上げには残す） */
+    .editorial-article--guide :global(.crumbs li:last-child) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
   .editorial-article__guide { max-width: 42rem; scroll-margin-top: var(--space-4); }
   .editorial-article__guide h3 { margin: var(--space-4) 0 var(--space-1); font-family: var(--font-serif); font-size: var(--fs-md); }

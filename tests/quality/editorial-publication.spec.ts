@@ -594,7 +594,8 @@ for (const width of [320, 390, 1440]) {
         const before = (await f.locator('xpath=preceding-sibling::*[1]').textContent()) ?? '';
         expect(before.slice(0, figure.follows.length)).toBe(figure.follows);
       } else {
-        await expect(page.locator('.editorial-article__lead + .editorial-figure')).toHaveAttribute('id', figure.id);
+        // AWGS 2025 は早見表を結論の直後に置き、条件の図は基準値の表の後に置く（2026-12-31）
+        await expect(page.locator(figure.id === 'awgs-criteria' ? '#thresholds + .editorial-figure' : '.editorial-article__lead + .editorial-figure')).toHaveAttribute('id', figure.id);
       }
       await expect(f.getByRole('heading', { level: figure.follows ? 3 : 2 })).toHaveText(figure.title);
       await figure.check(f);

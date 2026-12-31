@@ -35,6 +35,18 @@ export function quickSources(thresholds: Thresholds): { source_id: string; excep
   return ids.map((source_id) => ({ source_id, except: thresholds.groups.filter((g) => !g.citations.some((c) => c.source_id === source_id)).map((g) => (g.method ? `${g.method}・${g.adjustment}で補正` : g.label)) }));
 }
 
+/** 出典の間で値が違い、片方を採用した欄。比較の値は監査で確認されたもので、判定や表には使わない。違いの理由は書かない（確かめていないため）。 */
+const DIFFERENCE = { group: 'asm-bia-height', age: '50〜64歳', sex: 'male', adopted: 'AWGS25', other: 'JASSO', otherValue: '7.5' } as const;
+export function sourceDifference(thresholds: Thresholds): { adopted: string; other: string; text: string } {
+  const g = thresholds.groups.find((x) => x.id === DIFFERENCE.group);
+  const value = g?.rows.find((r) => r.age === DIFFERENCE.age)?.[DIFFERENCE.sex];
+  if (!g || !value || value === DIFFERENCE.otherValue) throw new Error('出典による値の違いの注記が、表の値と合いません');
+  if (!g.citations.some((c) => c.source_id === DIFFERENCE.adopted) || g.citations.some((c) => c.source_id === DIFFERENCE.other)) throw new Error('出典による値の違いの注記が、表の出典と合いません');
+  return { adopted: DIFFERENCE.adopted, other: DIFFERENCE.other, text: `${DIFFERENCE.age}男性の${g.method}・${g.adjustment}補正は、原著 Table 2 の${value}未満を採用しています（日本肥満学会の資料では${DIFFERENCE.otherValue}）。` };
+}
+/** 年齢区分の表への直接のリンク先（「65歳以上」→ quick-65、「50〜64歳」→ quick-50-64）。 */
+export const quickId = (age: string) => `quick-${(age.match(/\d+/g) ?? []).join('-')}`;
+
 export interface GuideExample { topic: string; input: string; rows: { label: string; value: string; state: string }[]; result: string; note: string }
 
 /** 説明用の例。入力は架空の値で、基準値・計算・判定はすべて計算ツールの決まりから出す。例が説明どおりの結果にならなければビルドを止める。 */

@@ -44,6 +44,32 @@ test('metadata, headings, in-page links and next readings', async ({ page }) => 
   await expect(page.locator('#edge-cases')).toContainText('架空の例');
 });
 
+// 反復利用（2026-12-31 独立監査）：結論の直後に早見表があり、最初の画面で握力の最初の値が読め、年齢区分へ直接移れる
+for (const [width, height] of [[320, 844], [390, 844], [768, 1024], [1440, 900]] as const) {
+  test(`${width}x${height}: the first grip cutoffs are on the first screen, and each age band is one tap away`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(PATH);
+    await expect(page.locator('.editorial-article__lead + #quick')).toHaveCount(1);
+    const bottom = await page.locator('#quick tbody tr:nth-child(2) td').evaluateAll((tds) => Math.max(...tds.slice(0, 2).map((t) => t.getBoundingClientRect().bottom)));
+    expect(bottom, '握力の行の下端').toBeLessThanOrEqual(height * 0.85);
+    for (const [age, id] of [['50〜64歳', 'quick-50-64'], ['65歳以上', 'quick-65']] as const) {
+      const link = page.getByRole('navigation', { name: '年齢区分を選ぶ' }).getByRole('link', { name: age });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.click();
+      await expect(page).toHaveURL(new RegExp(`#${id}$`));
+      await expect(page.locator(`#${id} caption`)).toHaveText(age);
+      await expect(page.locator(`#${id} td`).first()).toBeInViewport({ ratio: 1 });
+      await page.evaluate(() => scrollTo(0, 0));
+    }
+  });
+}
+
+test('the source difference for the BIA value is stated beside the table, the sources and on the sheet', async ({ page }) => {
+  await page.goto(PATH);
+  const text = '原著 Table 2 の7.6未満を採用しています（日本肥満学会の資料では7.5）';
+  for (const at of ['#quick-scope', '#src-AWGS25', '#src-JASSO']) await expect(page.locator(at)).toContainText(text);
+});
+
 for (const scheme of ['light', 'dark'] as const) {
   test(`fits 320–1440px and enlarged text, WCAG (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
@@ -54,8 +80,11 @@ for (const scheme of ['light', 'dark'] as const) {
       const split = await page.locator('#quick .quick__value').evaluateAll((els) => els.filter((e) => e.getClientRects().length > 1).length);
       expect(split, `${width}px: 値を途中で折り返さない`).toBe(0);
     }
-    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-    expect(axe.violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(axe.violations.map((v) => `${width}px: ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
+    }
     await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -78,6 +107,7 @@ test('the print button prints the quick reference on one page with source, editi
   const sheet = page.locator('#quick');
   for (const text of ['Nat Aging. 2025;5(11):2164–2175.', '10.1038/s43587-025-01004-y', '医学監修前', '2026-12-19 改訂', PATH, '/corrections/', '個別の診断や治療を決めるものではありません', 'BIA・身長の二乗で補正を除く']) await expect(sheet.locator('.quick__colophon')).toContainText(text);
   await expect(sheet.locator('.quick__colophon')).toBeVisible();
+  await expect(sheet.locator('#quick-scope')).toContainText('日本肥満学会の資料では7.5');
   await expect(page.locator('#thresholds')).toBeHidden();
   // 印刷が終わると、ページ全体の印刷に戻る
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
