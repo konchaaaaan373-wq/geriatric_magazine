@@ -1,0 +1,7 @@
+---
+import ReferenceCitations from './ReferenceCitations.astro';
+import { emphasis, type GuideLine } from '../lib/reference-guide';
+interface Props { line: GuideLine; sourceNumber: (key: string) => number | undefined }
+const { line, sourceNumber } = Astro.props;
+---
+{emphasis(line.text).map((t) => (t.strong ? <strong>{t.text}</strong> : t.text))}{line.citations && <ReferenceCitations citations={line.citations} sourceNumber={sourceNumber} />}

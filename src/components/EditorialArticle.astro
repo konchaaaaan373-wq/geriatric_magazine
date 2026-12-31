@@ -6,7 +6,9 @@ import JchsFlow from './JchsFlow.astro';
 import EditorialFigure from './editorial-figure/EditorialFigure.astro';
 import EditorialThresholds from './EditorialThresholds.astro';
 import ThresholdQuick from './ThresholdQuick.astro';
-import ThresholdExamples from './ThresholdExamples.astro';
+import GuideCases from './GuideCases.astro';
+import GuideQuick from './GuideQuick.astro';
+import GuideText from './GuideText.astro';
 import { EDITORIAL_LABEL, type EditorialPage } from '../../pipeline/editorial-publication';
 import { REVISION_PREVIEW_LABEL, bodySegments } from '../../pipeline/editorial-revision';
 import { editorialForSlug, editorialSource } from '../lib/editorial';
@@ -14,7 +16,8 @@ import { inlineFiguresFor } from '../lib/editorial-figures';
 import { breadcrumbJsonLd } from '../lib/seo';
 import { toolForReference } from '../lib/tool-pages';
 import { absoluteUrl } from '../lib/data';
-import { GUIDE_EDITIONS, GUIDE_NEXT, GUIDE_PITFALLS, guideParagraphs, sourceDifference } from '../lib/threshold-guide';
+import { GUIDE_ADDED, guideLines, guideSectionLines, referenceGuide } from '../lib/reference-guide';
+import { GUIDE_EDITIONS, GUIDE_NEXT, GUIDE_PITFALLS, guideExamples, guideParagraphs, sourceDifference } from '../lib/threshold-guide';
 
 interface Props { page: EditorialPage }
 const { page } = Astro.props;
@@ -32,7 +35,9 @@ const guide = thresholdRevision && tool?.rule.kind === 'threshold' ? {
   pitfalls: GUIDE_PITFALLS.map((pick) => ({ label: pick.label, ...guideParagraphs(pick, editorialForSlug) })),
   editions: guideParagraphs(GUIDE_EDITIONS, editorialForSlug),
 } : undefined;
-const addedSources = new Map(textRevision?.body.sources.map((source) => [source.source_id, source]) ?? []);
+// 条件や記録の項目を文で示す早見表のあるページ（J-CHS 2020・GLIM・CFS）
+const sheet = referenceGuide({ page, rule: tool?.rule, find: editorialForSlug });
+const addedSources = new Map([...(textRevision?.body.sources ?? []), ...(sheet?.sources ?? [])].map((source) => [source.source_id, source]));
 const flowLines = article.flow
   ? [...article.flow.items.flatMap((item) => item.lines), ...article.flow.results.map((result) => result.line)]
   : [];
@@ -51,18 +56,21 @@ function addLocators(line: { citations: { source_id: string; locator: string }[]
     }
   }
 }
-for (const line of [lead!, ...flowLines]) addLocators(line, initialLocators);
+for (const line of sheet ? guideLines(sheet) : [lead!, ...flowLines]) addLocators(line, initialLocators);
 for (const line of revisionLines) addLocators(line, revisionLocators);
+if (sheet) addLocators(lead!, initialLocators);
 for (const segment of segments) {
   for (const line of segment.paragraphs) addLocators(line, segment.revised ? revisionLocators : initialLocators);
 }
+for (const line of sheet ? guideSectionLines(sheet) : []) addLocators(line, initialLocators);
 for (const block of guide ? [...guide.pitfalls, guide.editions] : []) for (const line of block.paragraphs) addLocators(line, initialLocators);
 const sources = [...locators.keys()].map((id) => addedSources.get(id) ?? editorialSource(id)!);
 const numbers = new Map(sources.map((source, index) => [source.source_id, index + 1]));
 const sourceNumber = (id: string) => numbers.get(id);
 const related = article.related_slugs.map((slug) => editorialForSlug(slug)!);
 // 旗艦のページでは、版の比較と測り方の解説は本文の中でつなぐので、残りの解説を挙げる
-const next = guide ? GUIDE_NEXT.map((slug) => editorialForSlug(slug)!) : related;
+const nextSlugs: readonly string[] | undefined = guide ? GUIDE_NEXT : sheet?.next;
+const next = nextSlugs ? nextSlugs.map((slug) => editorialForSlug(slug)!) : related;
 // 本文の途中に置く図表（見出しのまとまりの最後の段落の直後）
 const inlineFigures = inlineFiguresFor(article);
 const quickCriteria = article.kind === '総論' ? related.find((p) => p.article.kind === '基準') : undefined;
@@ -71,15 +79,15 @@ const crumbs = [
   article.reference_id !== null ? { label: '基本概念・基準', href: '/reference/' } : { label: '解説一覧', href: '/articles/' },
   { label: article.title, href: path },
 ];
-const pageTitle = guide ? 'サルコペニアの診断基準 AWGS 2025 カットオフ値の早見表' : article.title;
-const description = guide ? `AWGS 2025の握力と四肢骨格筋量（${guide.rule.methods.join('・')}）のカットオフ値を、年齢・性別・補正の方法ごとの早見表で引けます。低筋力と低筋量の両方を満たす場合にサルコペニアと診断します。` : lead!.text;
+const pageTitle = guide ? 'サルコペニアの診断基準 AWGS 2025 カットオフ値の早見表' : sheet?.title ?? article.title;
+const description = guide ? `AWGS 2025の握力と四肢骨格筋量（${guide.rule.methods.join('・')}）のカットオフ値を、年齢・性別・補正の方法ごとの早見表で引けます。低筋力と低筋量の両方を満たす場合にサルコペニアと診断します。` : sheet?.description ?? lead!.text;
 // 冒頭の結論は導入文の1文目（2文目の身体機能の位置づけは、条件の図と印刷に出る）
 const conclusion = lead!.text.slice(0, lead!.text.indexOf('。') + 1);
 const difference = thresholdRevision && guide ? sourceDifference(thresholdRevision.thresholds) : undefined;
-const edition = `${EDITORIAL_LABEL} ${approvedOn}${revision?.revisedOn ? `、${revision.revisedOn} 改訂` : ''}`;
+const edition = `${EDITORIAL_LABEL} ${approvedOn}${revision?.revisedOn ? `、${revision.revisedOn} 改訂` : ''}${sheet ? `、${GUIDE_ADDED} 早見表と補足を追加` : ''}`;
 ---
 <Base title={pageTitle} section="reference" description={description} canonicalPath={path} jsonLd={[breadcrumbJsonLd(crumbs)]} ogType="article" noindex={revision !== undefined && revision.revisedOn === null}>
-  <article class:list={['wrap', 'editorial-article', { 'editorial-article--guide': guide }]} data-editorial-edition="first" data-revision={textRevision?.sha256}>
+  <article class:list={['wrap', 'editorial-article', { 'editorial-article--guide': guide ?? sheet }]} data-editorial-edition="first" data-revision={textRevision?.sha256}>
     <Breadcrumbs items={crumbs} />
     <header class="page-head">
       <p class="kicker kicker--pro">{article.theme_ja}・{article.kind}</p>
@@ -87,15 +95,29 @@ const edition = `${EDITORIAL_LABEL} ${approvedOn}${revision?.revisedOn ? `、${r
       <p class="editorial-article__status">
         {EDITORIAL_LABEL} · <time datetime={approvedOn}>{approvedOn}</time>
         {revision?.revisedOn && <> · <span class="editorial-article__nowrap"><time datetime={revision.revisedOn}>{revision.revisedOn}</time> 改訂</span></>}
+        {sheet && <> · <span class="editorial-article__nowrap"><time datetime={GUIDE_ADDED}>{GUIDE_ADDED}</time> 追加</span></>}
         {revision && revision.revisedOn === null && <> · <span class="editorial-article__nowrap">{REVISION_PREVIEW_LABEL}</span></>}
       </p>
     </header>
 
-    <div class:list={['editorial-article__body', { 'editorial-article__body--guide': guide }]}>
-      <p class="editorial-article__lead">{guide ? conclusion : lead!.text}<ReferenceCitations citations={lead!.citations} sourceNumber={sourceNumber} /></p>
+    <div class:list={['editorial-article__body', { 'editorial-article__body--guide': guide ?? sheet }]}>
+      {sheet && (
+        <>
+          <p class="editorial-article__lead"><GuideText line={sheet.conclusion} sourceNumber={sourceNumber} /></p>
+          <GuideQuick guide={sheet} title={article.title} edition={edition} url={absoluteUrl(path)} correctionsUrl={absoluteUrl('/corrections/')} sources={sources} sourceNumber={sourceNumber} />
+          {tool && <p class="editorial-article__tool"><a class="arrow-link" href={tool.path}>計算ツールで判定する（{tool.name}）</a></p>}
+          {sheet.links?.map((l) => <p class="editorial-article__tool"><a class="arrow-link" href={l.href} rel="noopener noreferrer">{l.label}</a></p>)}
+          <nav class="editorial-article__toc no-print" aria-label="このページの続き">
+            <ul>{sheet.toc.map((t) => <li><a class="arrow-link" href={t.href}>{t.label}</a></li>)}</ul>
+          </nav>
+          <GuideCases {...sheet.cases} sourceNumber={sourceNumber} />
+        </>
+      )}
+      {sheet && <h2 id="about">{sheet.aboutTitle}</h2>}
+      <p class:list={[sheet ? 'editorial-article__intro' : 'editorial-article__lead']}>{guide ? conclusion : lead!.text}<ReferenceCitations citations={lead!.citations} sourceNumber={sourceNumber} /></p>
       {!guide && <EditorialFigure article={article} sourceNumber={sourceNumber} />}
       {quickCriteria && <p class="quick-criteria"><a class="arrow-link" href={quickCriteria.path}>{quickCriteria.article.title}</a></p>}
-      {article.flow && (
+      {article.flow && !sheet && (
         <section id="assessment-flow" aria-labelledby="flow-title">
           <h2 id="flow-title">判定の流れ</h2>
           <JchsFlow flow={article.flow} sourceNumber={sourceNumber} />
@@ -116,7 +138,7 @@ const edition = `${EDITORIAL_LABEL} ${approvedOn}${revision?.revisedOn ? `、${r
               <li><a class="arrow-link" href="#sources">出典</a></li>
             </ul>
           </nav>
-          <ThresholdExamples rule={guide.rule} />
+          <GuideCases intro="このサイトの計算ツールでの扱いです。数値は説明用の架空の例で、個人の診断には使えません。" examples={guideExamples(guide.rule)} sourceNumber={sourceNumber} />
         </>
       )}
       {thresholdRevision && <EditorialThresholds revision={thresholdRevision} sourceNumber={sourceNumber} />}
@@ -126,12 +148,24 @@ const edition = `${EDITORIAL_LABEL} ${approvedOn}${revision?.revisedOn ? `、${r
         <>
           {segment.paragraphs.map((paragraph) => (
             <>
-              {paragraph.heading && <h2>{paragraph.heading}</h2>}
+              {paragraph.heading && <h2 id={sheet?.headingIds[paragraph.heading]}>{paragraph.heading}</h2>}
               <p>{paragraph.text}<ReferenceCitations citations={paragraph.citations} sourceNumber={sourceNumber} /></p>
             </>
           ))}
           {inlineFigures.filter((figure) => figure.after === segment.index).map((figure) => <EditorialFigure article={article} sourceNumber={sourceNumber} inline={figure} />)}
         </>
+      ))}
+      {sheet?.sections.map((section) => (
+        <section id={section.id} class="editorial-article__guide" aria-labelledby={`${section.id}-title`}>
+          <h2 id={`${section.id}-title`}>{section.title}</h2>
+          {section.blocks.map((block) => (
+            <>
+              <h3>{block.label}</h3>
+              {block.lines.map((line) => <p><GuideText line={line} sourceNumber={sourceNumber} /></p>)}
+              {block.link && <p class="editorial-article__more"><a class="arrow-link" href={block.link.href}>{block.link.label}</a></p>}
+            </>
+          ))}
+        </section>
       ))}
       {guide && (
         <>
@@ -186,7 +220,7 @@ const edition = `${EDITORIAL_LABEL} ${approvedOn}${revision?.revisedOn ? `、${r
 
     {next.length > 0 && (
       <section class="editorial-article__related" aria-labelledby="related-title">
-        <h2 id="related-title">{guide ? '次に読む解説' : '関連する解説'}</h2>
+        <h2 id="related-title">{nextSlugs ? '次に読む解説' : '関連する解説'}</h2>
         <ul class="plain-list title-list">
           {next.map((p) => <li><a href={p.path}>{p.article.title}</a></li>)}
         </ul>
@@ -211,6 +245,7 @@ const edition = `${EDITORIAL_LABEL} ${approvedOn}${revision?.revisedOn ? `、${r
     border-top: 1px solid var(--rule);
   }
   .editorial-article__toc ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); list-style: none; margin: 0 0 var(--space-3); padding: 0; font-size: var(--fs-sm); }
+  .editorial-article__body > h2 { scroll-margin-top: var(--space-4); }
   .editorial-article__difference { font-size: var(--fs-sm); }
   /* 基準値のページ：繰り返し引くため、早見表の最初の値が最初の画面に入るように冒頭を詰める */
   @media screen {

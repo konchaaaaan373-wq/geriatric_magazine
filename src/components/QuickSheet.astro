@@ -1,0 +1,107 @@
+---
+/**
+ * 基準のページの早見表の枠（AWGS 2025・J-CHS 2020・GLIM・CFS で共通）。表は呼び出し側が入れる。
+ * 「A4で印刷」は、この節だけを1枚に刷る（出典・版・URL・注意は紙にだけ出す）。スクリプトが動かないときはボタンを出さず、表はそのまま読める。
+ */
+interface Props {
+  title: string; lead: string; heading?: string | undefined;
+  jumps: { href: string; label: string }[]; jumpsLabel: string;
+  caution: string; sources: string[]; edition: string; url: string; correctionsUrl: string;
+}
+const { title, lead, heading = '早見表', jumps, jumpsLabel, caution, sources, edition, url, correctionsUrl } = Astro.props;
+---
+<section id="quick" class="quick" aria-labelledby="quick-title">
+  <p class="print-only quick__site">老年医学マガジン</p>
+  <p class="print-only quick__doc">{title}</p>
+  <p class="print-only quick__lead">{lead}</p>
+  <div class="quick__head">
+    <h2 id="quick-title">{heading}</h2>
+    <p class="quick__print no-print" data-sheet-print hidden><button class="button button--ghost" type="button">A4で印刷</button></p>
+  </div>
+  <nav class="quick__ages no-print" aria-label={jumpsLabel}>
+    <ul>{jumps.map((j) => <li><a class="button button--ghost" href={j.href}>{j.label}</a></li>)}</ul>
+  </nav>
+  <slot />
+  <div class="print-only quick__colophon">
+    <p>{caution}</p>
+    <p>出典</p>
+    <ol>{sources.map((s) => <li>{s}</li>)}</ol>
+    <p>版：{edition}</p>
+    <p>URL：{url}</p>
+    <p>誤りの連絡：{correctionsUrl}</p>
+  </div>
+</section>
+<script>
+  // この節だけを刷る印を付けて、印刷画面を開く。通常の印刷（ページ全体）には影響させない
+  for (const wrap of document.querySelectorAll<HTMLElement>('[data-sheet-print]')) {
+    wrap.hidden = false;
+    wrap.querySelector('button')!.addEventListener('click', () => {
+      const root = document.documentElement;
+      root.classList.add('print-sheet');
+      window.addEventListener('afterprint', () => root.classList.remove('print-sheet'), { once: true });
+      window.print();
+    });
+  }
+</script>
+<style is:global>
+  .quick { max-width: 58rem; scroll-margin-top: var(--space-4); }
+  .quick__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+  .quick__head h2 { margin: 0; }
+  .quick__print { margin: 0; }
+  .quick__ages ul { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: var(--space-2) 0 var(--space-3); padding: 0; }
+  .quick__ages li { flex: 0 1 11rem; display: flex; }
+  .quick__ages a { flex: 1; padding: 0 var(--space-3); }
+  .quick__tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-items: start; gap: var(--space-5); }
+  .quick__table { scroll-margin-top: var(--space-4); width: 100%; table-layout: fixed; border-collapse: collapse; line-height: 1.5; border-bottom: 1px solid var(--rule-strong); }
+  .quick caption { caption-side: top; text-align: left; padding-bottom: var(--space-2); font-family: var(--font-serif); font-size: var(--fs-lg); font-weight: var(--fw-medium); }
+  .quick th, .quick td { padding: var(--space-2) var(--space-2) var(--space-2) 0; border-top: 1px solid var(--rule); text-align: left; vertical-align: middle; overflow-wrap: anywhere; font-weight: var(--fw-regular); }
+  .quick thead th { border-top: 2px solid var(--section-line); font-size: var(--fs-sm); color: var(--ink-2); }
+  .quick thead th:first-child { width: 46%; }
+  .quick th.quick__group { padding-left: var(--space-2); background: var(--section-tint); font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+  .quick tbody th[scope='row'] { font-size: var(--fs-sm); word-break: auto-phrase; }
+  .quick__unit { display: block; font-size: var(--fs-xs); color: var(--ink-2); }
+  .quick__value { font-size: var(--fs-lg); font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; }
+  .quick__cmp { font-size: var(--fs-xs); color: var(--ink-2); white-space: nowrap; }
+  .quick__notes { margin: var(--space-4) 0 0; padding-inline-start: 1.2em; max-width: 42rem; font-size: var(--fs-sm); line-height: 1.75; }
+  .quick__more { margin: var(--space-1) 0 0; }
+  /* 選んだ年齢の表を、題の色で示す */
+  .quick__table:target caption { color: var(--section-line); }
+  @media (max-width: 47.99rem) { .quick__ages li { flex: 1 1 5.5rem; } .quick__ages a { padding: 0 var(--space-1); } .quick caption { padding-bottom: var(--space-1); } .quick th, .quick td { padding-block: 0.375rem; } }
+  @media print { .quick__table { break-inside: avoid; } .quick:not(.print-sheet *) .print-only { display: none !important; } }
+  /* 文で条件を示す表（値の列がない） */
+  .quick__table--text thead th:first-child { width: 30%; }
+  .quick__table--text td { font-size: var(--fs-sm); line-height: 1.6; word-break: auto-phrase; }
+  .quick__table--text td strong { display: inline-block; max-width: 100%; overflow-wrap: anywhere; font-size: var(--fs-md); font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; }
+  .quick__table--text td p { margin: 0; }
+  .quick__table--wide { grid-column: 1 / -1; }
+
+  /* 早見表だけの1枚（「A4で印刷」）。通常の印刷では何も変えない */
+  @page threshold-sheet { size: A4 portrait; margin: 13mm 15mm; }
+  @media print {
+    html.print-sheet .editorial-article { page: threshold-sheet; max-width: none; padding: 0; }
+    html.print-sheet .editorial-article > *:not(.editorial-article__body),
+    html.print-sheet .editorial-article__body > *:not(.quick) { display: none !important; }
+    html.print-sheet .editorial-article__body, html.print-sheet .quick { max-width: none; margin: 0; }
+    html.print-sheet .quick { font-size: 9.5pt; line-height: 1.55; }
+    html.print-sheet .quick__site { margin: 0; font-family: var(--font-serif); font-size: 9pt; }
+    html.print-sheet .quick__doc { margin: 1mm 0 2mm; padding-bottom: 2mm; border-bottom: 1px solid #000; font-family: var(--font-serif); font-size: 16pt; line-height: 1.4; }
+    html.print-sheet .quick__lead { margin: 0 0 3mm; font-size: 10.5pt; line-height: 1.6; }
+    html.print-sheet .quick__head { margin-bottom: 2mm; }
+    html.print-sheet .quick__head h2 { font-size: 12pt; }
+    html.print-sheet .quick__tables { grid-template-columns: 1fr 1fr; gap: 7mm; }
+    html.print-sheet .quick__table caption { font-size: 12pt; padding-bottom: 1mm; }
+    html.print-sheet .quick__table th, html.print-sheet .quick__table td { padding: 1.6mm 1mm 1.6mm 0; font-size: 9pt; }
+    html.print-sheet .quick__table thead th:first-child { width: 52%; }
+    html.print-sheet .quick__table--text thead th:first-child { width: 28%; }
+    html.print-sheet .quick__table--text td strong { font-size: 10.5pt; }
+    html.print-sheet .quick__tables:has(.quick__table--text) { gap: 4mm 7mm; }
+    html.print-sheet .quick__table--text th, html.print-sheet .quick__table--text td { padding-block: 1mm; line-height: 1.45; }
+    html.print-sheet .quick__table--text .cite { display: none; }
+    html.print-sheet .quick__table .quick__value { font-size: 13pt; }
+    html.print-sheet .quick__unit, html.print-sheet .quick__cmp { font-size: 8pt; }
+    html.print-sheet .quick__notes { max-width: none; margin-top: 4mm; font-size: 9pt; line-height: 1.6; }
+    html.print-sheet .quick__colophon { margin-top: 4mm; padding-top: 2mm; border-top: 1px solid #000; font-size: 8pt; line-height: 1.55; overflow-wrap: anywhere; }
+    html.print-sheet .quick__colophon p, html.print-sheet .quick__colophon ol { margin: 0 0 1mm; }
+    html.print-sheet .quick__colophon ol { padding-inline-start: 1.6em; }
+  }
+</style>

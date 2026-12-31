@@ -595,7 +595,9 @@ for (const width of [320, 390, 1440]) {
         expect(before.slice(0, figure.follows.length)).toBe(figure.follows);
       } else {
         // AWGS 2025 は早見表を結論の直後に置き、条件の図は基準値の表の後に置く（2026-12-31）
-        await expect(page.locator(figure.id === 'awgs-criteria' ? '#thresholds + .editorial-figure' : '.editorial-article__lead + .editorial-figure')).toHaveAttribute('id', figure.id);
+        // GLIM と CFS も早見表を先に置き、図は初版の導入文の直後に置く（2026-12-31）
+        const before = figure.id === 'awgs-criteria' ? '#thresholds' : ['glim-flow', 'cfs-record'].includes(figure.id) ? '.editorial-article__intro' : '.editorial-article__lead';
+        await expect(page.locator(`${before} + .editorial-figure`)).toHaveAttribute('id', figure.id);
       }
       await expect(f.getByRole('heading', { level: figure.follows ? 3 : 2 })).toHaveText(figure.title);
       await figure.check(f);
@@ -698,8 +700,8 @@ for (const width of [320, 1440]) {
     await expect(page).toHaveURL(/\/reference\/frailty\/j-chs-2020\/$/);
     await expect(page.locator('.editorial-article__status')).toContainText(EDITORIAL_LABEL);
     const flow = page.locator('#assessment-flow');
-    await expect(flow.locator('.flow__items dt')).toHaveCount(5);
-    await expect(flow.locator('.flow__results dt')).toHaveText(['0項目', '1〜2項目', '3〜5項目']);
+    await expect(flow.locator('#quick-items tbody tr')).toHaveCount(5);
+    await expect(flow.locator('#quick-bands tbody th')).toHaveText(['0項目', '1〜2項目', '3〜5項目']);
     const source = flow.getByRole('link', { name: /^出典/ }).first();
     await source.click();
     await expect(page).toHaveURL(/#src-JCHS$/);

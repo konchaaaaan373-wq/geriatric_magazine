@@ -1,21 +1,21 @@
 ---
-/** 境界・丸め・補正の食い違い・欠測の例（AWGS 2025）。計算ツールと同じ関数でビルド時に計算する。例の値は架空。 */
-import type { ThresholdRule } from '../../pipeline/tools/threshold';
-import { guideExamples } from '../lib/threshold-guide';
-interface Props { rule: ThresholdRule }
-const examples = guideExamples(Astro.props.rule);
+/** 判定で迷う例。架空の例で、結果は計算ツールと同じ関数か、出典の条件から示す。基準のページで共通に使う。 */
+import type { GuideExample } from '../lib/reference-guide';
+import ReferenceCitations from './ReferenceCitations.astro';
+interface Props { title?: string; intro: string; examples: GuideExample[]; sourceNumber: (key: string) => number | undefined }
+const { title = '判定で迷うところ', intro, examples, sourceNumber } = Astro.props;
 ---
 <section id="edge-cases" class="cases" aria-labelledby="cases-title">
-  <h2 id="cases-title">判定で迷うところ</h2>
-  <p>このサイトの計算ツールでの扱いです。数値は説明用の架空の例で、個人の診断には使えません。</p>
+  <h2 id="cases-title">{title}</h2>
+  <p>{intro}</p>
   <ol class="cases__list">
     {examples.map((e) => (
       <li class="cases__item">
         <h3>{e.topic}</h3>
         <p class="cases__input">{e.input}</p>
-        <dl>{e.rows.map((r) => <div><dt>{r.label}</dt><dd>{r.value} <strong>{r.state}</strong></dd></div>)}</dl>
+        {e.rows.length > 0 && <dl>{e.rows.map((r) => <div><dt>{r.label}</dt><dd>{r.value} {r.state && <strong>{r.state}</strong>}</dd></div>)}</dl>}
         <p class="cases__result">{e.result}</p>
-        <p class="cases__note">{e.note}</p>
+        <p class="cases__note">{e.note}{e.citations && <ReferenceCitations citations={e.citations} sourceNumber={sourceNumber} />}</p>
       </li>
     ))}
   </ol>

@@ -1,0 +1,31 @@
+---
+/** 条件や記録の項目を文で示す早見表（J-CHS 2020・GLIM・CFS）。中身は src/lib/guides/。 */
+import QuickSheet from './QuickSheet.astro';
+import GuideText from './GuideText.astro';
+import type { EditorialSource } from '../../pipeline/editorial-publication';
+import type { ReferenceGuide } from '../lib/reference-guide';
+interface Props { guide: ReferenceGuide; title: string; edition: string; url: string; correctionsUrl: string; sources: EditorialSource[]; sourceNumber: (key: string) => number | undefined }
+const { guide, title, edition, url, correctionsUrl, sources, sourceNumber } = Astro.props;
+// 紙に載せる出典は、結論・表・注記に使ったものだけ
+const used = new Set([guide.conclusion, ...guide.tables.flatMap((t) => t.rows.flatMap((r) => r.cells.flat())), ...guide.notes].flatMap((l) => l.citations ?? []).map((c) => c.source_id));
+const sheetSources = sources.filter((s) => used.has(s.source_id)).map((s) => `${s.citation} ${s.doi ? `doi:${s.doi}` : s.url}`);
+---
+<QuickSheet title={title} lead={guide.conclusion.text.replaceAll('**', '')} heading={guide.heading} jumps={guide.jumps} jumpsLabel="早見表の中を選ぶ" caution={guide.caution} sources={sheetSources} edition={edition} url={url} correctionsUrl={correctionsUrl}>
+  <div class="quick__tables" id={guide.anchor}>
+    {guide.tables.map((t) => (
+      <table class:list={['quick__table', 'quick__table--text', { 'quick__table--wide': t.columns.length > 2 }]} id={t.id}>
+        <caption>{t.caption}</caption>
+        <thead><tr>{t.columns.map((c) => <th scope="col">{c}</th>)}</tr></thead>
+        <tbody>
+          {t.rows.map((r) => (
+            <tr>
+              <th scope="row">{r.label}</th>
+              {r.cells.map((cell) => <td>{cell.map((l) => <p><GuideText line={l} sourceNumber={sourceNumber} /></p>)}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    ))}
+  </div>
+  <ul class="quick__notes" id="quick-scope">{guide.notes.map((l) => <li><GuideText line={l} sourceNumber={sourceNumber} /></li>)}</ul>
+</QuickSheet>

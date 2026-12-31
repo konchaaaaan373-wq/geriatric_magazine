@@ -1,6 +1,7 @@
 import type { ThresholdRule } from '../../pipeline/tools/threshold';
 import type { ThresholdPageRevision } from '../../pipeline/editorial-revision';
 import type { EditorialArticle, EditorialPage } from '../../pipeline/editorial-publication';
+import type { GuideExample } from './reference-guide';
 import { ADJUSTMENTS, STATE_LABEL, assessThresholds, type Adjustment, type Cutoff, type RawInput } from './threshold-assess';
 
 // 基準値のページ（AWGS 2025）の早見表・判定の例・測り方の注意の材料。
@@ -46,8 +47,6 @@ export function sourceDifference(thresholds: Thresholds): { adopted: string; oth
 }
 /** 年齢区分の表への直接のリンク先（「65歳以上」→ quick-65、「50〜64歳」→ quick-50-64）。 */
 export const quickId = (age: string) => `quick-${(age.match(/\d+/g) ?? []).join('-')}`;
-
-export interface GuideExample { topic: string; input: string; rows: { label: string; value: string; state: string }[]; result: string; note: string }
 
 /** 説明用の例。入力は架空の値で、基準値・計算・判定はすべて計算ツールの決まりから出す。例が説明どおりの結果にならなければビルドを止める。 */
 export function guideExamples(rule: ThresholdRule): GuideExample[] {

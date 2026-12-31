@@ -1,5 +1,6 @@
 # 状態・担当・未実装の一覧（共有ファイル）
 
+最終更新：2026-12-31（Claude、J-CHS 2020・GLIM・CFS の基準ページ：早見表・A4の印刷・迷う例・限界。GLIM と CFS の新しい記述は、取り込むときに運営者の公開承認が必要。ADR-0021 追補）
 最終更新：2026-12-31（Claude、AWGS 2025 の基準ページ：早見表・A4の印刷・判定の例・測定と版の案内。基準値・計算の決まり・承認の記録は変えない。ADR-0021 追補）
 最終更新：2026-12-31（Claude、トップの紙面：版画風の扉絵「年輪の道」、領域を罫線の索引に、余白と題の調整。`docs/design/direction.md` §4・§5）
 最終更新：2026-12-31（Claude、サイトの簡素化：主要ナビを四つ・トップを五つの節に、公開していない項目を導線から除く、理念とAIの使い方を編集方針に集約、rounen.jp からの転送。`docs/design/direction.md` §5 冒頭）
@@ -19,7 +20,8 @@
 
 | 範囲 | 担当 | 状態 | 備考 |
 |---|---|---|---|
-| AWGS 2025 の基準ページ（`src/components/{ThresholdQuick,ThresholdExamples,EditorialThresholds,EditorialArticle}.astro`・`src/lib/threshold-guide.ts`・関連試験） | Claude（ブランチ `claude/beautiful-hypatia-rnn2ba`） | 2026-12-31 実装。Draft PR まで（公開・統合は本人の指示待ち） | `review-only/awgs.txt` は独立監査用の一時ファイルで、main への統合前に必ず除く |
+| AWGS 2025 の基準ページ（`src/components/{ThresholdQuick,GuideCases,QuickSheet,EditorialThresholds,EditorialArticle}.astro`・`src/lib/threshold-guide.ts`・関連試験） | Claude（ブランチ `claude/beautiful-hypatia-rnn2ba`） | 2026-12-31 実装。Draft PR まで（公開・統合は本人の指示待ち） | `review-only/awgs.txt` は独立監査用の一時ファイルで、main への統合前に必ず除く |
+| J-CHS 2020・GLIM・CFS の基準ページ（`src/lib/reference-guide.ts`・`src/lib/guides/`・`src/components/{GuideQuick,GuideText,GuideCases,QuickSheet}.astro`・関連試験） | Claude（ブランチ `claude/beautiful-hypatia-rnn2ba`） | 2026-12-31 実装。Draft PR まで（公開・統合はしない）。JSPEN の Q&A と CFS の Top Tips は本文を直接確認していない（運営者の要旨による） |
 | サイトの簡素化と rounen.jp の転送（`src/pages/{index,about,methods,404}.astro`・`src/pages/{search,reference,articles,tools}/`・`src/layouts/Base.astro`・`src/lib/{home,tools,site-search,site-data,site-origin}.ts`・`src/components/{HeroScene,ToolCards,EditorialArticle}.astro`・`scripts/{netlify-build,verify-production-origin}.ts`・CI の転送の検査・関連試験・`docs/design/direction.md` §5） | Claude（ブランチ `claude/beautiful-hypatia-rnn2ba`） | 2026-12-31 実装。Draft PR まで（公開・統合は本人の指示待ち） | 医学本文・計算の決まり・承認記録・既存の URL は変えない。`TopicIndex.astro` は削除。`review-only/home.txt` は独立監査用の一時ファイルで、main への統合前に必ず除く。PR #126 と同じファイルを触るため、後から入るほうで衝突の解消が要る |
 | 本文改訂の版管理（ADR-0021・段落差替え・追加出典・既存承認ゲート・試験） | Work（`feat/editorial-body-revisions-20261222`） | 2026-12-22 実装・CI確認待ち | 運営者が2026-12-22に今回のJ-CHS・GLIM改訂原稿を公開承認。本文と出典・指紋を改訂ファイルと既存の承認記録に追加。初版・基準値・計算ツールの決まり、医学監修状態は変えない。 |
 | 第二次監査：方法論の公開状況、編集記事のパンくず、初版と改訂の出典箇所の分離、品質試験 | Work（`fix/second-audit-operations-20261222`） | 2026-12-22 実装・CI確認待ち | 公開初版・医学的数値・承認記録には変更なし。既存の表示方針を維持。ローカル clone 不可のため main・関連PR・CI・対象ファイルを GitHub 上で確認、ローカル検査未実施。J-CHS の医学的改訂は別途原典照合・版承認が必要。 |
