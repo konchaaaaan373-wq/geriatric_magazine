@@ -9,9 +9,11 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import CountTool from '../../components/CountTool.astro';
 import ThresholdTool from '../../components/ThresholdTool.astro';
 import ToolCards from '../../components/ToolCards.astro';
+import Onward from '../../components/Onward.astro';
 import ThemeGlyph from '../../components/ThemeGlyph.astro';
-import { editorialForSlug } from '../../lib/editorial';
+import { editorialForSlug, scaleIndexPath } from '../../lib/editorial';
 import { breadcrumbJsonLd } from '../../lib/seo';
+import { articleOnward, toolOnward, toolsOnward } from '../../lib/reader-paths';
 import { toolPages, toolsPreview, type ToolPage } from '../../lib/tool-pages';
 import { TOOL_LABEL } from '../../../pipeline/tools/publication';
 import { EDITORIAL_LABEL } from '../../../pipeline/editorial-publication';
@@ -34,6 +36,8 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: '計算ツール', h
 const numbers = new Map((page?.sources ?? []).map((s, i) => [s.source_id, i + 1]));
 const sourceNumber = (id: string) => numbers.get(id);
 const related = page ? page.reference.article.related_slugs.map((slug) => editorialForSlug(slug)).filter((p) => p !== undefined) : [];
+// 確認用のビルド：結果のすぐ下から、解釈と根拠へ進める
+const onward = page ? toolOnward(page.id, page.reference) : [];
 const status = page ? (page.approvedOn ? `${TOOL_LABEL} · ${page.approvedOn}` : `${TOOL_LABEL} · 公開前の確認用`) : '';
 // 確認用のビルドは検索エンジンに載せない
 const noindex = toolsPreview && pages.some((p) => !p.approvedOn);
@@ -59,8 +63,8 @@ const footer = page ? [
       </header>
 
       {page.rule.kind === 'count'
-        ? <CountTool rule={page.rule} title={page.name} footer={footer} sourceNumber={sourceNumber} />
-        : <ThresholdTool rule={page.rule} title={page.name} footer={footer} tablePath={page.reference.path} sourceNumber={sourceNumber} />}
+        ? <CountTool rule={page.rule} title={page.name} footer={footer} sourceNumber={sourceNumber}>{onward.length > 0 && <Onward title="結果を読むために" id="onward-title" level={3} items={onward} />}</CountTool>
+        : <ThresholdTool rule={page.rule} title={page.name} footer={footer} tablePath={page.reference.path} sourceNumber={sourceNumber}>{onward.length > 0 && <Onward title="結果を読むために" id="onward-title" level={3} items={onward} />}</ThresholdTool>}
 
       {page.rule.kind === 'count'
         ? <p class="note note--info tool-page__note"><strong>使うときの注意</strong>基準の項目に当てはめた結果で、診断ではありません。測り方と聞き取り方は<a href={page.reference.path}>基準の解説</a>で確かめてください。未評価の項目は非該当として数えません。</p>
@@ -88,7 +92,7 @@ const footer = page ? [
         <ul class="plain-list tool-page__refs">
           <li><a class="glyph-link" href={page.reference.path}><ThemeGlyph name={page.reference.article.theme} /><span>{page.reference.article.title}</span></a></li>
         </ul>
-        {related.length > 0 && (
+        {onward.length > 0 ? <Onward label="関連する解説" items={articleOnward(page.reference.article.slug).filter((x) => !onward.some((o) => o.href === x.href))} /> : related.length > 0 && (
           <ul class="plain-list title-list tool-page__related">
             {related.map((p) => <li><a href={p.path}>{p.article.title}</a></li>)}
           </ul>
@@ -114,6 +118,7 @@ const footer = page ? [
         <h1>計算ツール</h1>
       </header>
       <ToolCards tools={pages} />
+      {scaleIndexPath && <div class="tool-page__next"><Onward title="使う前に" id="before-title" items={toolsOnward()} /></div>}
     </div>
   </Base>
 )}

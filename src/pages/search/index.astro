@@ -6,7 +6,10 @@
  * 検索結果のページは索引に載せない（noindex。サイトマップにも入れない）。
  */
 import Base from '../../layouts/Base.astro';
+import Onward from '../../components/Onward.astro';
+import { startItems } from '../../lib/reader-paths';
 import { isPreview, isDesignSpecimen, topicList } from '../../lib/data';
+import { scaleIndexPath } from '../../lib/editorial';
 import { searchCounts } from '../../lib/site-data';
 import { isSearchable, KIND_LABEL, KIND_ORDER } from '../../lib/site-search';
 import { SYNONYM_GROUPS } from '../../lib/search-vocab';
@@ -51,6 +54,7 @@ const kindNames = kinds.map((k) => KIND_LABEL[k]).join('、');
         <script type="application/json" id="s-config" set:html={JSON.stringify({ topicNames, synonyms: SYNONYM_GROUPS, evidence: counts.evidence > 0, labels: KIND_LABEL })} />
       </>
     )}
+    {scaleIndexPath && <div style="margin-top: var(--space-6)"><Onward title="一覧から探す" id="start-title" items={startItems()} /></div>}
   </div>
 </Base>
 

@@ -10,6 +10,7 @@ import EvidenceRow from '../components/EvidenceRow.astro';
 import Status from '../components/Status.astro';
 import HeroScene from '../components/HeroScene.astro';
 import ThemeGlyph from '../components/ThemeGlyph.astro';
+import Onward from '../components/Onward.astro';
 import ToolCards from '../components/ToolCards.astro';
 import { evidenceList, articleList, topicList, perspectiveList, isPreview, perspectivesVisible } from '../lib/data';
 import { activeClusters, clusterPages } from '../lib/reference';
@@ -18,6 +19,7 @@ import { referenceEntries, siteSearchable } from '../lib/site-data';
 import { editorialFallbacks, editorialForPath, editorialPages, professionalEditorialPages, scaleIndexPath } from '../lib/editorial';
 import { EDITORIAL_LABEL } from '../../pipeline/editorial-publication';
 import { SCALE_INDEX_NAME } from '../lib/scale-index';
+import { homeOnward } from '../lib/reader-paths';
 import { toolPages } from '../lib/tool-pages';
 import { websiteJsonLd } from '../lib/seo';
 import { FORMAT_LABEL, type PerspectiveContent } from '../../pipeline/perspective/content';
@@ -71,6 +73,7 @@ const perspectives = perspectivesVisible() ? perspectiveList().slice(0, 3) : [];
       <ul class="plain-list home-criteria__list">
         {shortcuts.map((s) => <li><a class="glyph-link glyph-link--sm" href={s.path}><ThemeGlyph name={s.cluster} /><span>{s.name}</span></a></li>)}
       </ul>
+      <Onward label="どの尺度を使うか迷うとき" exits={homeOnward()} />
     </section>
   )}
 
@@ -78,6 +81,7 @@ const perspectives = perspectivesVisible() ? perspectiveList().slice(0, 3) : [];
     <section class="wrap home-tools" id="tools" aria-labelledby="h-tools">
       <div class="section-head section-head--reference">
         <h2 id="h-tools">計算ツール</h2>
+        {scaleIndexPath && <a class="section-head__more" href="/tools/">計算ツール一覧</a>}
       </div>
       <ToolCards tools={calculators} />
     </section>
@@ -87,6 +91,7 @@ const perspectives = perspectivesVisible() ? perspectiveList().slice(0, 3) : [];
     <section class="wrap home-areas" id="areas" aria-labelledby="h-areas">
       <div class="section-head section-head--reference">
         <h2 id="h-areas">領域</h2>
+        {scaleIndexPath && <a class="section-head__more" href="/reference/">基本概念・基準</a>}
       </div>
       <ul class="plain-list index-grid home-areas__list">
         {areas.map((c) => <li><a class="glyph-link" href={`/reference/${c.id}/`}><ThemeGlyph name={c.id} /><span class="home-areas__name">{phraseParts(c.name).map((x, i) => <>{i > 0 && <wbr />}{x}</>)}</span></a></li>)}

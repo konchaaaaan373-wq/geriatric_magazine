@@ -16,6 +16,7 @@ import EvidenceRow from '../../components/EvidenceRow.astro';
 import JchsFlow from '../../components/JchsFlow.astro';
 import ReferenceCitations from '../../components/ReferenceCitations.astro';
 import EditorialArticle from '../../components/EditorialArticle.astro';
+import Onward from '../../components/Onward.astro';
 import ScaleIndex from '../../components/ScaleIndex.astro';
 import { editorialFallbacks, editorialForPath, scaleIndexPath } from '../../lib/editorial';
 import { EDITORIAL_LABEL, type EditorialPage } from '../../../pipeline/editorial-publication';
@@ -27,6 +28,7 @@ import { figuresFor } from '../../lib/figures';
 import { jchsFlow } from '../../lib/jchs-flow';
 import { figureUrl } from '../../lib/reference';
 import { formatUpdated } from '../../lib/labels';
+import { hubOnward, themeExits, themeForCluster } from '../../lib/reader-paths';
 import { articleJsonLd, breadcrumbJsonLd } from '../../lib/seo';
 import {
   pageTypeLabel, breadcrumbs, comparisonsFor, criteriaSet, editionNeighbours, pagePath, type ReferenceCluster,
@@ -294,7 +296,10 @@ const jsonLd = [
       </>
     )}
 
-    {cluster && (
+    {/* 入口では一覧が上にあるので、確認用のビルドでは同じ一覧を繰り返さず、関わる解説へつなぐ */}
+    {hub && scaleIndexPath ? (
+      <section><Onward title="あわせて確かめること" id="onward-title" items={hubOnward(hub.id)} exits={themeExits(themeForCluster(hub.id), 'reference')} /></section>
+    ) : cluster && (
       <aside class="ref__cluster" aria-labelledby="h-cluster">
         <h2 id="h-cluster">{cluster.name}のページ</h2>
         <ol class="plain-list ref-members title-list">

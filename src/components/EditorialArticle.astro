@@ -9,12 +9,14 @@ import ThresholdQuick from './ThresholdQuick.astro';
 import GuideCases from './GuideCases.astro';
 import GuideQuick from './GuideQuick.astro';
 import GuideText from './GuideText.astro';
+import Onward from './Onward.astro';
 import { EDITORIAL_LABEL, type EditorialPage } from '../../pipeline/editorial-publication';
 import { REVISION_PREVIEW_LABEL, bodySegments } from '../../pipeline/editorial-revision';
 import { editorialForSlug, editorialSource, revisionPreview, scaleIndexPath } from '../lib/editorial';
 import { DRAFT_LABEL, HELD_GUIDES, isDraftPage } from '../lib/held-pages';
 import { inlineFiguresFor } from '../lib/editorial-figures';
 import { SCALE_INDEX_NAME, scaleForSlug } from '../lib/scale-index';
+import { articleOnward, themeExits } from '../lib/reader-paths';
 import { breadcrumbJsonLd } from '../lib/seo';
 import { toolForReference } from '../lib/tool-pages';
 import { absoluteUrl } from '../lib/data';
@@ -77,6 +79,8 @@ const related = article.related_slugs.map((slug) => editorialForSlug(slug)!);
 // 旗艦のページでは、版の比較と測り方の解説は本文の中でつなぐので、残りの解説を挙げる
 const nextSlugs: readonly string[] | undefined = guide ? [...GUIDE_NEXT, ...(revisionPreview ? ['sarcopenia-ewgsop2'] : [])] : sheet?.next;
 const next = nextSlugs ? nextSlugs.map((slug) => editorialForSlug(slug)).filter((p) => p !== undefined) : related;
+// 確認用のビルドでは、領域で同じだった「関連する解説」を、ページごとの問いに替える
+const onward = articleOnward(article.slug);
 // 本文の途中に置く図表（見出しのまとまりの最後の段落の直後）
 const inlineFigures = inlineFiguresFor(article);
 const quickCriteria = article.kind === '総論' ? related.find((p) => p.article.kind === '基準') : undefined;
@@ -227,13 +231,17 @@ const edition = `${label} ${approvedOn}${revision?.revisedOn ? `、${revision.re
       </ol>
     </section>
 
-    {next.length > 0 && (
+    {onward.length > 0 ? (
+      <section class="editorial-article__related" aria-labelledby="related-title">
+        <Onward title="次に確かめること" id="related-title" items={onward} exits={themeExits(article.theme, 'article')} />
+        {scale && <p class="editorial-article__scales"><a class="arrow-link arrow-link--back" href={`${scaleIndexPath}#${scale.id}`}>{SCALE_INDEX_NAME}へ戻る</a></p>}
+      </section>
+    ) : next.length > 0 && (
       <section class="editorial-article__related" aria-labelledby="related-title">
         <h2 id="related-title">{nextSlugs ? '次に読む解説' : '関連する解説'}</h2>
         <ul class="plain-list title-list">
           {next.map((p) => <li><a href={p.path}>{p.article.title}</a></li>)}
         </ul>
-        {scale && <p class="editorial-article__scales"><a class="arrow-link arrow-link--back" href={`${scaleIndexPath}#${scale.id}`}>{SCALE_INDEX_NAME}へ戻る</a></p>}
       </section>
     )}
     <p class="editorial-article__corrections"><a class="arrow-link" href="/corrections/">訂正窓口</a></p>

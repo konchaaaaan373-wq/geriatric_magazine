@@ -5,6 +5,7 @@
  */
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Onward from '../../components/Onward.astro';
 import Status from '../../components/Status.astro';
 import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import { isPreview } from '../../lib/data';
@@ -12,6 +13,7 @@ import { activeClusters, clusterPages, plannedClusters, resolvedPages } from '..
 import { editorialForPath, editorialPages, editorialFallbacks, scaleIndexPath } from '../../lib/editorial';
 import { EDITORIAL_LABEL } from '../../../pipeline/editorial-publication';
 import { SCALE_INDEX_TITLE } from '../../lib/scale-index';
+import { themeExits, themeForCluster } from '../../lib/reader-paths';
 import { breadcrumbJsonLd } from '../../lib/seo';
 import { findPage, pageTypeLabel } from '../../../pipeline/reference/catalog';
 
@@ -49,6 +51,7 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
           <h2 id={`h-${cluster.id}`}>{pages.some((p) => p.asset || p.editorial) ? <a class="arrow-link" href={`/reference/${cluster.id}/`}>{cluster.name}</a> : cluster.name}</h2>
           <p lang="en" class="ref-cluster__en">{cluster.name_en}</p>
           <p class="ref-cluster__scope">{cluster.scope}</p>
+          <Onward label={`${cluster.name}の解説・尺度・計算`} exits={themeExits(themeForCluster(cluster.id), 'reference')} />
           {!pages.some((p) => p.asset || p.editorial) && <p class="ref-cluster__all">すべてのページを監修中</p>}
         </div>
         <ol class="plain-list ref-cluster__pages">
@@ -77,6 +80,7 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
             <li><a href={p.path}>{p.article.title}</a><span class="ref-cluster__meta">{firstEditionPaths.has(p.path) ? EDITORIAL_LABEL : '医学監修済み'}</span></li>
           ))}
         </ul>
+        <Onward label="在宅・意思決定の解説" exits={themeExits(themeForCluster('h-other-reference'), 'reference')} />
       </section>
     )}
 

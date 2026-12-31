@@ -7,15 +7,18 @@
 import Base from '../layouts/Base.astro';
 import Breadcrumbs from './Breadcrumbs.astro';
 import Mark from './Mark.astro';
+import Onward from './Onward.astro';
 import ScaleText from './ScaleText.astro';
 import { REVISION_PREVIEW_LABEL } from '../../pipeline/editorial-revision';
 import { absoluteUrl } from '../lib/data';
 import { editorialForSlug } from '../lib/editorial';
 import { DRAFT_LABEL, HELD_DRAFTED } from '../lib/held-pages';
+import { THEMES, themeExits } from '../lib/reader-paths';
 import { breadcrumbJsonLd } from '../lib/seo';
 import { SCALES, SCALE_CASE, SCALE_GROUPS, SCALE_INDEX_DESCRIPTION, SCALE_INDEX_NAME, SCALE_INDEX_PATH, SCALE_INDEX_TITLE, SCALE_PAIRS, scaleIndexJsonLd } from '../lib/scale-index';
 
 const pathOf = (slug: string) => editorialForSlug(slug)!.path;
+const themeOf = (group: string) => Object.keys(THEMES).find((t) => THEMES[t]!.group === group);
 const byId = (id: string) => SCALES.find((s) => s.id === id)!;
 const crumbs = [{ label: 'ホーム', href: '/' }, { label: '基本概念・基準', href: '/reference/' }, { label: SCALE_INDEX_NAME, href: SCALE_INDEX_PATH }];
 ---
@@ -67,6 +70,7 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: '基本概念・基�
           <div class="scales__side">
             <h3 id={`${g.id}-title`}>{g.name}</h3>
             <p>{g.purpose}</p>
+            <Onward label={`${g.name}の解説と計算`} exits={themeExits(themeOf(g.id), 'scales')} />
           </div>
           <ul>
             {g.scales.map((s) => (

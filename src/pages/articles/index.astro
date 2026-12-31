@@ -1,7 +1,9 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Onward from '../../components/Onward.astro';
 import { editorialFallbacks, professionalEditorialPages } from '../../lib/editorial';
+import { themeExits } from '../../lib/reader-paths';
 import { breadcrumbJsonLd } from '../../lib/seo';
 import { EDITORIAL_LABEL, type EditorialPage } from '../../../pipeline/editorial-publication';
 
@@ -39,6 +41,7 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: '解説一覧', href
                 </li>
               ))}
             </ul>
+            <Onward label={`${group.title}の基準・尺度・計算`} exits={themeExits(key, 'articles')} />
           </section>
         ))}
       </>

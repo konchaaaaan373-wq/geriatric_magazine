@@ -4,8 +4,10 @@
  */
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Onward from '../../components/Onward.astro';
 import Status from '../../components/Status.astro';
 import { perspectiveList, isPreview } from '../../lib/data';
+import { startItems } from '../../lib/reader-paths';
 import { breadcrumbJsonLd } from '../../lib/seo';
 import { FORMAT_LABEL, type PerspectiveContent } from '../../../pipeline/perspective/content';
 import { PERSPECTIVE_PLANS } from '../../../pipeline/perspective/plan';
@@ -55,6 +57,7 @@ const planned = PERSPECTIVE_PLANS.filter((x) => !items.some((p) => p.slug === x.
         </ul>
       </section>
     )}
+    <Onward title="一覧から探す" id="start-title" items={startItems()} />
   </div>
 </Base>
 <style>

@@ -1,0 +1,46 @@
+---
+/**
+ * 次に進む道（確認用のビルドだけ。src/lib/reader-paths.ts）。問いと行き先を細い罫線の行で並べる。枠・札・固定の帯にはしない。
+ * 行はどれも通常のリンクで、行全体を押せる。印刷には出さない。
+ * スタイルは描いたときだけページに入れる（is:inline）。公開版の CSS に、まだ使わない規則を足さないため。
+ */
+import { styled } from '../lib/onward-style';
+import type { OnwardItem } from '../lib/reader-paths';
+
+interface Props { title?: string; id?: string; level?: 2 | 3; items?: readonly OnwardItem[]; exits?: readonly OnwardItem[]; label?: string }
+// 1ページに何度置いても、スタイルは一度だけ
+const { title, id, level = 2, items = [], exits = [], label } = Astro.props;
+const first = items.length + exits.length > 0 && !styled.has(Astro.request);
+if (first) styled.add(Astro.request);
+const Heading = `h${level}` as 'h2' | 'h3';
+---
+{items.length + exits.length > 0 && (
+  <nav class="onward no-print" aria-labelledby={title ? id : undefined} aria-label={title ? undefined : label}>
+    {first && <style is:inline>
+      .onward :is(h2, h3) { margin: var(--space-5) 0 var(--space-3); font-family: var(--font-serif); font-size: var(--fs-lg); font-weight: var(--fw-medium); }
+      .onward h3 { font-size: var(--fs-md); }
+      .onward__list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--sage); max-width: 46rem; container-type: inline-size; }
+      .onward:not(:has(h2, h3)) > .onward__list { margin-top: var(--space-4); }
+      .onward__list > li { border-bottom: 1px solid var(--rule); }
+      .onward__list a { display: grid; grid-template-columns: 13rem minmax(0, 1fr) auto; align-items: baseline; gap: 0 var(--space-4); min-height: 48px; padding: 0.7rem 0; color: var(--ink); text-decoration: none; line-height: 1.6; }
+      .onward__list a:visited { color: var(--ink); }
+      .onward__list a::after { content: '→'; content: '→' / ''; color: var(--sage); }
+      .onward__ask { font-size: var(--fs-sm); color: var(--ink-2); }
+      .onward__to { font-weight: var(--fw-medium); word-break: auto-phrase; overflow-wrap: anywhere; color: var(--link); }
+      .onward__list a:hover .onward__to { text-decoration: underline; text-underline-offset: 0.2em; }
+      @container (max-width: 33rem) {
+        .onward__list a { grid-template-columns: minmax(0, 1fr) auto; }
+        .onward__ask { grid-column: 1 / -1; font-size: var(--fs-xs); }
+      }
+      .onward__exits { list-style: none; display: flex; flex-wrap: wrap; gap: 0 var(--space-5); margin: var(--space-2) 0 0; padding: 0; font-size: var(--fs-sm); }
+      .onward__exits a { display: inline-flex; align-items: center; min-height: 44px; }
+    </style>}
+    {title && <Heading id={id}>{title}</Heading>}
+    {items.length > 0 && (
+      <ul class="onward__list">
+        {items.map((x) => <li><a href={x.href}>{x.ask && <span class="onward__ask">{x.ask}<span class="visually-hidden">：</span></span>}<span class="onward__to">{x.label}</span></a></li>)}
+      </ul>
+    )}
+    {exits.length > 0 && <ul class="onward__exits">{exits.map((x) => <li><a class="arrow-link" href={x.href}>{x.context && <span class="visually-hidden">{x.context}</span>}{x.label}</a></li>)}</ul>}
+  </nav>
+)}
