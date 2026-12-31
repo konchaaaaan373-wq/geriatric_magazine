@@ -5,12 +5,16 @@ import ReferenceCitations from './ReferenceCitations.astro';
 import JchsFlow from './JchsFlow.astro';
 import EditorialFigure from './editorial-figure/EditorialFigure.astro';
 import EditorialThresholds from './EditorialThresholds.astro';
+import ThresholdQuick from './ThresholdQuick.astro';
+import ThresholdExamples from './ThresholdExamples.astro';
 import { EDITORIAL_LABEL, type EditorialPage } from '../../pipeline/editorial-publication';
 import { REVISION_PREVIEW_LABEL, bodySegments } from '../../pipeline/editorial-revision';
 import { editorialForSlug, editorialSource } from '../lib/editorial';
 import { inlineFiguresFor } from '../lib/editorial-figures';
 import { breadcrumbJsonLd } from '../lib/seo';
 import { toolForReference } from '../lib/tool-pages';
+import { absoluteUrl } from '../lib/data';
+import { GUIDE_EDITIONS, GUIDE_NEXT, GUIDE_PITFALLS, guideParagraphs } from '../lib/threshold-guide';
 
 interface Props { page: EditorialPage }
 const { page } = Astro.props;
@@ -19,6 +23,15 @@ const [lead] = article.paragraphs;
 const thresholdRevision = revision && 'thresholds' in revision ? revision : undefined;
 const textRevision = revision && 'body' in revision ? revision : undefined;
 const segments = bodySegments(article, textRevision);
+// この基準の計算ツール（公開の指示があるときだけ。ADR-0020）
+const tool = toolForReference(path);
+// 基準値の表のあるページ（AWGS 2025）：早見表・判定の例・測り方の注意・版の違いまでを1ページで引けるようにする
+const guide = thresholdRevision && tool?.rule.kind === 'threshold' ? {
+  rule: tool.rule,
+  toolPath: tool.path,
+  pitfalls: GUIDE_PITFALLS.map((pick) => ({ label: pick.label, ...guideParagraphs(pick, editorialForSlug) })),
+  editions: guideParagraphs(GUIDE_EDITIONS, editorialForSlug),
+} : undefined;
 const addedSources = new Map(textRevision?.body.sources.map((source) => [source.source_id, source]) ?? []);
 const flowLines = article.flow
   ? [...article.flow.items.flatMap((item) => item.lines), ...article.flow.results.map((result) => result.line)]
@@ -43,22 +56,26 @@ for (const line of revisionLines) addLocators(line, revisionLocators);
 for (const segment of segments) {
   for (const line of segment.paragraphs) addLocators(line, segment.revised ? revisionLocators : initialLocators);
 }
+for (const block of guide ? [...guide.pitfalls, guide.editions] : []) for (const line of block.paragraphs) addLocators(line, initialLocators);
 const sources = [...locators.keys()].map((id) => addedSources.get(id) ?? editorialSource(id)!);
 const numbers = new Map(sources.map((source, index) => [source.source_id, index + 1]));
 const sourceNumber = (id: string) => numbers.get(id);
 const related = article.related_slugs.map((slug) => editorialForSlug(slug)!);
+// 旗艦のページでは、版の比較と測り方の解説は本文の中でつなぐので、残りの解説を挙げる
+const next = guide ? GUIDE_NEXT.map((slug) => editorialForSlug(slug)!) : related;
 // 本文の途中に置く図表（見出しのまとまりの最後の段落の直後）
 const inlineFigures = inlineFiguresFor(article);
 const quickCriteria = article.kind === '総論' ? related.find((p) => p.article.kind === '基準') : undefined;
-// この基準の計算ツール（公開の指示があるときだけ。ADR-0020）
-const tool = toolForReference(path);
 const crumbs = [
   { label: 'ホーム', href: '/' },
   article.reference_id !== null ? { label: '基本概念・基準', href: '/reference/' } : { label: '解説一覧', href: '/articles/' },
   { label: article.title, href: path },
 ];
+const pageTitle = guide ? 'サルコペニアの診断基準 AWGS 2025 カットオフ値の早見表' : article.title;
+const description = guide ? `AWGS 2025の握力と四肢骨格筋量（${guide.rule.methods.join('・')}）のカットオフ値を、年齢・性別・補正の方法ごとの早見表で引けます。低筋力と低筋量の両方を満たす場合にサルコペニアと診断します。` : lead!.text;
+const edition = `${EDITORIAL_LABEL} ${approvedOn}${revision?.revisedOn ? `、${revision.revisedOn} 改訂` : ''}`;
 ---
-<Base title={article.title} section="reference" description={lead!.text} canonicalPath={path} jsonLd={[breadcrumbJsonLd(crumbs)]} ogType="article" noindex={revision !== undefined && revision.revisedOn === null}>
+<Base title={pageTitle} section="reference" description={description} canonicalPath={path} jsonLd={[breadcrumbJsonLd(crumbs)]} ogType="article" noindex={revision !== undefined && revision.revisedOn === null}>
   <article class="wrap editorial-article" data-editorial-edition="first" data-revision={textRevision?.sha256}>
     <Breadcrumbs items={crumbs} />
     <header class="page-head">
@@ -71,7 +88,20 @@ const crumbs = [
       </p>
     </header>
 
-    <div class="editorial-article__body">
+    {guide && (
+      <nav class="editorial-article__toc no-print" aria-label="このページの内容">
+        <ul>
+          <li><a class="arrow-link" href="#quick">早見表</a></li>
+          <li><a class="arrow-link" href={guide.toolPath}>判定ツール</a></li>
+          <li><a class="arrow-link" href="#edge-cases">判定で迷うところ</a></li>
+          <li><a class="arrow-link" href="#pitfalls">測定の落とし穴</a></li>
+          <li><a class="arrow-link" href="#editions">版の違い</a></li>
+          <li><a class="arrow-link" href="#sources">出典</a></li>
+        </ul>
+      </nav>
+    )}
+
+    <div class:list={['editorial-article__body', { 'editorial-article__body--guide': guide }]}>
       <p class="editorial-article__lead">{lead!.text}<ReferenceCitations citations={lead!.citations} sourceNumber={sourceNumber} /></p>
       <EditorialFigure article={article} sourceNumber={sourceNumber} />
       {quickCriteria && <p class="quick-criteria"><a class="arrow-link" href={quickCriteria.path}>{quickCriteria.article.title}</a></p>}
@@ -83,8 +113,14 @@ const crumbs = [
           {tool?.rule.kind === 'count' && <p class="editorial-article__tool"><a class="arrow-link" href={tool.path}>計算ツールで判定する（{tool.name}）</a></p>}
         </section>
       )}
+      {thresholdRevision && guide && (
+        <>
+          <ThresholdQuick revision={thresholdRevision} formula={guide.rule.formula.text} lead={lead!.text} title={article.title} edition={edition} url={absoluteUrl(path)} correctionsUrl={absoluteUrl('/corrections/')} sources={sources} sourceNumber={sourceNumber} />
+          <p class="editorial-article__tool"><a class="arrow-link" href={guide.toolPath}>計算ツールで判定する（{tool!.name}）</a></p>
+          <ThresholdExamples rule={guide.rule} />
+        </>
+      )}
       {thresholdRevision && <EditorialThresholds revision={thresholdRevision} sourceNumber={sourceNumber} />}
-      {thresholdRevision && tool?.rule.kind === 'threshold' && <p class="editorial-article__tool"><a class="arrow-link" href={tool.path}>計算ツールで判定する（{tool.name}）</a></p>}
       {segments.map((segment) => (
         <>
           {segment.paragraphs.map((paragraph) => (
@@ -96,6 +132,25 @@ const crumbs = [
           {inlineFigures.filter((figure) => figure.after === segment.index).map((figure) => <EditorialFigure article={article} sourceNumber={sourceNumber} inline={figure} />)}
         </>
       ))}
+      {guide && (
+        <>
+          <section id="pitfalls" class="editorial-article__guide" aria-labelledby="pitfalls-title">
+            <h2 id="pitfalls-title">測定の落とし穴</h2>
+            {guide.pitfalls.map((block) => (
+              <>
+                <h3>{block.label}</h3>
+                {block.paragraphs.map((p) => <p>{p.text}<ReferenceCitations citations={p.citations} sourceNumber={sourceNumber} /></p>)}
+                <p class="editorial-article__more"><a class="arrow-link" href={block.page.path}>{block.page.article.title}</a></p>
+              </>
+            ))}
+          </section>
+          <section id="editions" class="editorial-article__guide" aria-labelledby="editions-title">
+            <h2 id="editions-title">2014・2019年版との違い</h2>
+            {guide.editions.paragraphs.map((p) => <p>{p.text}<ReferenceCitations citations={p.citations} sourceNumber={sourceNumber} /></p>)}
+            <p class="editorial-article__more"><a class="arrow-link" href={guide.editions.page.path}>{guide.editions.page.article.title}</a></p>
+          </section>
+        </>
+      )}
     </div>
 
     <section id="sources" class="editorial-article__sources" aria-labelledby="sources-title">
@@ -127,11 +182,11 @@ const crumbs = [
       </ol>
     </section>
 
-    {related.length > 0 && (
+    {next.length > 0 && (
       <section class="editorial-article__related" aria-labelledby="related-title">
-        <h2 id="related-title">関連する解説</h2>
+        <h2 id="related-title">{guide ? '次に読む解説' : '関連する解説'}</h2>
         <ul class="plain-list title-list">
-          {related.map((p) => <li><a href={p.path}>{p.article.title}</a></li>)}
+          {next.map((p) => <li><a href={p.path}>{p.article.title}</a></li>)}
         </ul>
       </section>
     )}
@@ -153,6 +208,16 @@ const crumbs = [
     margin-top: var(--space-6);
     border-top: 1px solid var(--rule);
   }
+  .editorial-article__toc ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); list-style: none; margin: 0 0 var(--space-3); padding: 0; font-size: var(--fs-sm); }
+  /* 広い画面：結論と2つの条件を左右に並べ、早見表を上に寄せる */
+  @media screen and (min-width: 64rem) {
+    .editorial-article__body--guide > .editorial-article__lead { float: left; width: 24rem; margin-top: 0; }
+    .editorial-article__body--guide > :global(#awgs-criteria) { float: right; width: 31rem; margin-top: 0; }
+    .editorial-article__body--guide > :global(.quick) { clear: both; }
+  }
+  .editorial-article__guide { max-width: 42rem; scroll-margin-top: var(--space-4); }
+  .editorial-article__guide h3 { margin: var(--space-4) 0 var(--space-1); font-family: var(--font-serif); font-size: var(--fs-md); }
+  .editorial-article__guide p { margin: 0 0 var(--space-2); }
   .editorial-article__sources ol { padding-inline-start: 1.7em; }
   .editorial-article__sources li { margin-block: var(--space-3); scroll-margin-top: var(--space-4); overflow-wrap: anywhere; }
   .editorial-article__sources p { margin-block: var(--space-1); }

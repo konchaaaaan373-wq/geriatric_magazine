@@ -1,0 +1,117 @@
+---
+/**
+ * 基準値の早見表（AWGS 2025）。承認済みの改訂の値を、年齢区分ごとの表に並べ替える（値はここに書かない）。
+ * 「A4で印刷」は、この節だけを1枚に刷る（出典・版・URL・注意は紙にだけ出す）。スクリプトが動かないときはボタンを出さず、表はそのまま読める。
+ */
+import ReferenceCitations from './ReferenceCitations.astro';
+import type { ThresholdPageRevision } from '../../pipeline/editorial-revision';
+import type { EditorialSource } from '../../pipeline/editorial-publication';
+import { quickSources, quickTables } from '../lib/threshold-guide';
+interface Props { revision: ThresholdPageRevision; formula: string; lead: string; title: string; edition: string; url: string; correctionsUrl: string; sources: EditorialSource[]; sourceNumber: (key: string) => number | undefined }
+const { revision, formula, lead, title, edition, url, correctionsUrl, sources, sourceNumber } = Astro.props;
+const tables = quickTables(revision.thresholds);
+const youngest = revision.thresholds.groups[0]!.rows.map((r) => Number(/^\d+/.exec(r.age)![0])).sort((a, b) => a - b)[0];
+const cited = quickSources(revision.thresholds).map((s) => ({ ...s, source: sources.find((x) => x.source_id === s.source_id)!, citations: revision.thresholds.groups.flatMap((g) => g.citations).filter((c) => c.source_id === s.source_id) }));
+---
+<section id="quick" class="quick" aria-labelledby="quick-title">
+  <p class="print-only quick__site">老年医学マガジン</p>
+  <p class="print-only quick__doc">{title}</p>
+  <p class="print-only quick__lead">{lead}</p>
+  <div class="quick__head">
+    <h2 id="quick-title">早見表</h2>
+    <p class="quick__print no-print" data-sheet-print hidden><button class="button button--ghost" type="button">A4で印刷</button></p>
+  </div>
+  <p class="quick__how">年齢の表を選び、測定法と補正の方法が合う行を見ます。値はいずれも「未満」で、同じ値は含みません。</p>
+  <div class="quick__tables">
+    {tables.map((t, i) => (
+      <table class="quick__table" aria-describedby="quick-scope">
+        <caption>{t.age}</caption>
+        <thead><tr><th scope="col">測り方</th><th scope="col">男性</th><th scope="col">女性</th></tr></thead>
+        {[{ name: '低筋力', rows: t.grip }, { name: '低筋量（四肢骨格筋量）', rows: t.mass }].map((g, k) => (
+          <tbody>
+            <tr><th class="quick__group" scope="rowgroup" colspan="3" id={`quick-${i}-${k}`}>{g.name}</th></tr>
+            {g.rows.map((r) => (
+              <tr>
+                <th scope="row">{r.label}<span class="quick__unit">{r.unit}</span></th>
+                {[r.male, r.female].map((v) => <td><span class="quick__value">{v}</span> <span class="quick__cmp">未満</span></td>)}
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </table>
+    ))}
+  </div>
+  <ul class="quick__notes" id="quick-scope">
+    <li>この表の年齢区分は{tables.map((t) => t.age).join('と')}です。{youngest}歳未満の値はありません。</li>
+    <li>{formula}</li>
+    <li class="no-print">値の出典：{cited.map((c, i) => <>{i > 0 && '、'}{c.source.source_id === 'AWGS25' ? '原著 Table 2' : '学会の公式解説'}{c.except.length > 0 && `（${c.except.join('、')}を除く）`}<ReferenceCitations citations={c.citations} sourceNumber={sourceNumber} /></>)}</li>
+  </ul>
+  <p class="quick__more no-print"><a class="arrow-link" href="#thresholds">測り方ごとの表と出典</a></p>
+  <div class="print-only quick__colophon">
+    <p>基準値と比べるための表です。この表だけで個別の診断や治療を決めるものではありません。</p>
+    <p>出典</p>
+    <ol>{cited.map((c) => <li>{c.source.citation}{c.source.doi && ` doi:${c.source.doi}`}{c.source.source_id === 'AWGS25' && ' Table 2'}{c.except.length > 0 && `（${c.except.join('、')}を除く）`}</li>)}</ol>
+    <p>版：{edition}</p>
+    <p>URL：{url}</p>
+    <p>誤りの連絡：{correctionsUrl}</p>
+  </div>
+</section>
+<script>
+  // この節だけを刷る印を付けて、印刷画面を開く。通常の印刷（ページ全体）には影響させない
+  for (const wrap of document.querySelectorAll<HTMLElement>('[data-sheet-print]')) {
+    wrap.hidden = false;
+    wrap.querySelector('button')!.addEventListener('click', () => {
+      const root = document.documentElement;
+      root.classList.add('print-sheet');
+      window.addEventListener('afterprint', () => root.classList.remove('print-sheet'), { once: true });
+      window.print();
+    });
+  }
+</script>
+<style>
+  .quick { max-width: 58rem; scroll-margin-top: var(--space-4); }
+  .quick__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+  .quick__head h2 { margin: 0; }
+  .quick__print { margin: 0; }
+  .quick__how { margin: var(--space-2) 0 var(--space-4); max-width: 42rem; }
+  .quick__tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--space-5); }
+  .quick__table { width: 100%; table-layout: fixed; border-collapse: collapse; line-height: 1.5; border-bottom: 1px solid var(--rule-strong); }
+  caption { caption-side: top; text-align: left; padding-bottom: var(--space-2); font-family: var(--font-serif); font-size: var(--fs-lg); font-weight: var(--fw-medium); }
+  th, td { padding: var(--space-2) var(--space-2) var(--space-2) 0; border-top: 1px solid var(--rule); text-align: left; vertical-align: middle; overflow-wrap: anywhere; font-weight: var(--fw-regular); }
+  thead th { border-top: 2px solid var(--section-line); font-size: var(--fs-sm); color: var(--ink-2); }
+  thead th:first-child { width: 46%; }
+  .quick__group { padding-left: var(--space-2); background: var(--section-tint); font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+  tbody th[scope='row'] { font-size: var(--fs-sm); word-break: auto-phrase; }
+  .quick__unit { display: block; font-size: var(--fs-xs); color: var(--ink-2); }
+  .quick__value { font-size: var(--fs-lg); font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; }
+  .quick__cmp { font-size: var(--fs-xs); color: var(--ink-2); white-space: nowrap; }
+  .quick__notes { margin: var(--space-4) 0 0; padding-inline-start: 1.2em; max-width: 42rem; font-size: var(--fs-sm); line-height: 1.75; }
+  .quick__more { margin: var(--space-1) 0 0; }
+  @media print { .quick__table { break-inside: avoid; } .quick:not(:global(.print-sheet) *) .print-only { display: none !important; } }
+</style>
+<style is:global>
+  /* 早見表だけの1枚（「A4で印刷」）。通常の印刷では何も変えない */
+  @page threshold-sheet { size: A4 portrait; margin: 13mm 15mm; }
+  @media print {
+    html.print-sheet .editorial-article { page: threshold-sheet; max-width: none; padding: 0; }
+    html.print-sheet .editorial-article > *:not(.editorial-article__body),
+    html.print-sheet .editorial-article__body > *:not(.quick) { display: none !important; }
+    html.print-sheet .editorial-article__body, html.print-sheet .quick { max-width: none; margin: 0; }
+    html.print-sheet .quick { font-size: 9.5pt; line-height: 1.55; }
+    html.print-sheet .quick__site { margin: 0; font-family: var(--font-serif); font-size: 9pt; }
+    html.print-sheet .quick__doc { margin: 1mm 0 2mm; padding-bottom: 2mm; border-bottom: 1px solid #000; font-family: var(--font-serif); font-size: 16pt; line-height: 1.4; }
+    html.print-sheet .quick__lead { margin: 0 0 3mm; font-size: 10.5pt; line-height: 1.6; }
+    html.print-sheet .quick__head h2 { font-size: 12pt; }
+    html.print-sheet .quick__how { margin: 1mm 0 3mm; max-width: none; }
+    html.print-sheet .quick__tables { grid-template-columns: 1fr 1fr; gap: 7mm; }
+    html.print-sheet .quick__table caption { font-size: 12pt; padding-bottom: 1mm; }
+    html.print-sheet .quick__table th, html.print-sheet .quick__table td { padding: 1.6mm 1mm 1.6mm 0; font-size: 9pt; }
+    html.print-sheet .quick__table thead th:first-child { width: 52%; }
+    html.print-sheet .quick__table .quick__value { font-size: 13pt; }
+    html.print-sheet .quick__unit, html.print-sheet .quick__cmp { font-size: 8pt; }
+    html.print-sheet .quick__notes { max-width: none; margin-top: 4mm; font-size: 9pt; line-height: 1.6; }
+    html.print-sheet .quick__colophon { margin-top: 4mm; padding-top: 2mm; border-top: 1px solid #000; font-size: 8pt; line-height: 1.55; overflow-wrap: anywhere; }
+    html.print-sheet .quick__colophon p, html.print-sheet .quick__colophon ol { margin: 0 0 1mm; }
+    html.print-sheet .quick__colophon ol { padding-inline-start: 1.6em; }
+  }
+</style>
