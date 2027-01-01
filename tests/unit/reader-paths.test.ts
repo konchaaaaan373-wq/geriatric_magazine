@@ -31,6 +31,17 @@ describe('次に進む道', () => {
     const without = pages.filter((p) => p.article.reference_id === null && !NEXT[p.article.slug]!.some((s) => page(s[1])?.article.reference_id)).map((p) => p.article.slug);
     expect(without.sort()).toEqual(['hearing-loss-consultation', 'napping-and-night-sleep', 'sensory-communication-materials', 'sleep-restfulness', 'sleep-time-in-bed']);
   });
+  it('一つの情報だけで判定できるように読める案内を置かない', () => {
+    const ask = (slug: string, to: string) => NEXT[slug]!.find((s) => s[1] === to)?.[0];
+    const articles = pages.filter((p) => p.article.reference_id === null && NEXT[p.article.slug]!.some((s) => s[1].startsWith('tool:'))).map((p) => p.article.slug);
+    expect(articles.sort()).toEqual(['prefrailty-over-time', 'sarcopenia-bia', 'sarcopenia-dxa', 'sarcopenia-midlife']);
+    for (const slug of ['sarcopenia-bia', 'sarcopenia-dxa', 'sarcopenia-midlife']) expect(ask(slug, 'tool:awgs-2025'), slug).toMatch(/握力.*筋量.*そろったら/);
+    expect(ask('prefrailty-over-time', 'tool:j-chs-2020')).toContain('5項目を確認したあとで');
+    // 住環境だけではリスクを分けない。歩行速度は AWGS 2025 のツールの入力にない
+    expect(ask('home-fall-hazards', 'falls-risk-stratification')).toMatch(/転倒歴.*歩行.*合わせて/);
+    expect(ask('sarcopenia-body-performance', 'sarcopenia-awgs-2025')).toBeDefined();
+    expect(ask('dementia-carer-support', 'mci-overview')).toBeUndefined();
+  });
   it('代表の解説は、一覧のどの領域にも1件ずつあり、解説のページに当たる', () => {
     for (const id of [...Object.values(THEMES).flatMap((t) => [...t.clusters, ...(t.group ? [t.group] : [])])]) expect(pages.find((p) => p.article.slug === FEATURED[id])?.path, id).toMatch(/^\/articles\//);
   });
