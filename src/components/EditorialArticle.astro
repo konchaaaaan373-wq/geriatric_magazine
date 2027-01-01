@@ -13,7 +13,7 @@ import Onward from './Onward.astro';
 import { EDITORIAL_LABEL, type EditorialPage } from '../../pipeline/editorial-publication';
 import { REVISION_PREVIEW_LABEL, bodySegments } from '../../pipeline/editorial-revision';
 import { editorialForSlug, editorialSource, revisionPreview, scaleIndexPath } from '../lib/editorial';
-import { DRAFT_LABEL, HELD_GUIDES, isDraftPage } from '../lib/held-pages';
+import { DRAFT_LABEL, HELD_GUIDES, heldFigures, heldSources, isDraftPage } from '../lib/held-pages';
 import { inlineFiguresFor } from '../lib/editorial-figures';
 import { SCALE_INDEX_NAME, scaleForSlug } from '../lib/scale-index';
 import { articleOnward, themeExits } from '../lib/reader-paths';
@@ -42,10 +42,10 @@ const guide = thresholdRevision && tool?.rule.kind === 'threshold' ? {
 // 条件や記録の項目を文で示す早見表のあるページ（J-CHS 2020・GLIM・CFS）
 const sheet = referenceGuide({ page, rule: tool?.rule, find: editorialForSlug, held: revisionPreview });
 // 公開を保留している補足と、まだ公開したことのない原稿（確認用のビルドだけ。src/lib/held-pages.ts）
-const held = sheet !== undefined && HELD_GUIDES.has(article.slug);
 const draft = isDraftPage(article.slug);
+const held = draft || (sheet !== undefined && HELD_GUIDES.has(article.slug));
 const label = draft ? DRAFT_LABEL : EDITORIAL_LABEL;
-const addedSources = new Map([...(textRevision?.body.sources ?? []), ...(sheet?.sources ?? [])].map((source) => [source.source_id, source]));
+const addedSources = new Map([...(textRevision?.body.sources ?? []), ...(sheet?.sources ?? []), ...heldSources(article.slug)].map((source) => [source.source_id, source]));
 const flowLines = article.flow
   ? [...article.flow.items.flatMap((item) => item.lines), ...article.flow.results.map((result) => result.line)]
   : [];
@@ -82,7 +82,7 @@ const next = nextSlugs ? nextSlugs.map((slug) => editorialForSlug(slug)).filter(
 // 確認用のビルドでは、領域で同じだった「関連する解説」を、ページごとの問いに替える
 const onward = articleOnward(article.slug);
 // 本文の途中に置く図表（見出しのまとまりの最後の段落の直後）
-const inlineFigures = inlineFiguresFor(article);
+const inlineFigures = [...inlineFiguresFor(article), ...heldFigures(article.slug)];
 const quickCriteria = article.kind === '総論' ? related.find((p) => p.article.kind === '基準') : undefined;
 // 評価尺度・診断基準一覧にある記事は、道筋と末尾から一覧に戻れる（一覧も公開を保留しているので、確認用のビルドだけ）
 const scale = scaleIndexPath ? scaleForSlug(article.slug) : undefined;

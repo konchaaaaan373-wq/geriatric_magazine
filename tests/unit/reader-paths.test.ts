@@ -55,9 +55,10 @@ describe('次に進む道', () => {
     for (const slug of ['sarcopenia-ewgsop2', 'sarcopenia-possible']) expect(linked('awgs-2025')).not.toContain(slug);
     expect(linked('j-chs-2020')).not.toContain('fried-phenotype');
   });
-  it('測定値から計算するツールへは、本文や表がその値を使う解説からだけつなぐ（薬の解説からは腎機能の計算へ送らない）', () => {
+  it('測定値から計算するツールへは、本文や表がその値を使う解説からだけつなぐ（腎機能の計算へは、2つの指標の違いを説明した読み物からだけ）', () => {
     const linked = (id: string) => Object.entries(NEXT).filter(([, steps]) => steps.some((s) => s[1] === `tool:${id}`)).map(([slug]) => slug).sort();
-    expect(MEASURE_IDS.map(linked)).toEqual([['glim-diagnosis', 'involuntary-weight-loss', 'low-bmi-and-malnutrition'], ['frailty-j-chs-2020', 'gait-speed-vs-tug', 'sarcopenia-body-performance', 'sarcopenia-ewgsop2'], [], [], []]);
+    expect(MEASURE_IDS.map(linked)).toEqual([['glim-diagnosis', 'involuntary-weight-loss', 'low-bmi-and-malnutrition'], ['frailty-j-chs-2020', 'gait-speed-vs-tug', 'sarcopenia-body-performance', 'sarcopenia-ewgsop2'],
+      ['creatinine-falls-belt-loosens', 'egfr-and-ccr-two-numbers'], ['egfr-and-ccr-two-numbers'], ['gnri-low-after-eating-again', 'gnri-two-answers']]);
   });
   it('歩行速度のツールへの言葉は、TUG と取り違えないように書く', () => {
     expect(NEXT['gait-speed-vs-tug']!.find((s) => s[1] === 'tool:gait-speed')![0]).toMatch(/歩行速度だけ.*TUGは別/);

@@ -7,7 +7,7 @@ import { clusterPages } from './reference';
 import { buildSiteIndex, type RefPageEntry } from './home';
 import { countSiteItems, isSearchable } from './site-search';
 import { editorialFallbacks, scaleIndexPath } from './editorial';
-import { DRAFT_LABEL, isDraftPage } from './held-pages';
+import { DRAFT_LABEL, heldWords, isDraftPage } from './held-pages';
 import { SCALES, SCALE_INDEX_TITLE, scaleForSlug } from './scale-index';
 import { measureTools } from './measure-tools';
 import { toolPages } from './tool-pages';
@@ -37,7 +37,7 @@ export const siteIndex = () => [
     t: article.title,
     m: `${article.theme_ja} · ${isDraftPage(article.slug) ? DRAFT_LABEL : EDITORIAL_LABEL}`,
     // 確認用のビルドでは、略称と、その尺度で確かめることからも引けるようにする
-    x: [article.theme_ja, article.kind, ...scaleWords(article.slug)].join(' '),
+    x: [article.theme_ja, article.kind, ...scaleWords(article.slug), ...heldWords(article.slug)].join(' '),
   })),
   // 計算ツールは、確認用のビルドでだけ検索に出す
   ...(scaleIndexPath ? toolPages().map((t) => ({ k: 'reference' as const, h: t.path, t: t.name, m: `計算ツール · ${TOOL_LABEL}`, x: `計算 判定 ツール ${t.reference.article.theme_ja}` })) : []),

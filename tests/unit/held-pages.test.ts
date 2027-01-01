@@ -3,6 +3,9 @@ import { assertSource, loadEditorialPublication } from '../../pipeline/editorial
 import { findPage, pagePath } from '../../pipeline/reference/catalog';
 import { editorialForVerify } from '../../scripts/verify-public-build';
 import { EWGSOP2 } from '../../src/lib/guides/ewgsop2';
+import { KIDNEY_NUTRITION_ARTICLES, KIDNEY_NUTRITION_FIGURES, KIDNEY_NUTRITION_SOURCES } from '../../src/lib/guides/kidney-nutrition';
+import { articleBasis, figureCitations, figureCites } from '../../src/lib/editorial-figures';
+import { bmi, calculate } from '../../src/lib/measure';
 import { kclRead } from '../../src/lib/guides/kcl';
 import { HELD_GUIDES, HELD_PAGES } from '../../src/lib/held-pages';
 import { referenceGuide, type ReferenceGuide } from '../../src/lib/reference-guide';
@@ -19,7 +22,7 @@ describe('公開を保留している原稿（KCL・MNA-SF・Fried・EWGSOP2・B
     for (const slug of HELD_GUIDES) expect(referenceGuide({ page: find(slug)!, rule: undefined, find }), slug).toBeUndefined();
     for (const p of HELD_PAGES) {
       expect(published.some((x) => x.path === p.path || x.article.slug === p.article.slug)).toBe(false);
-      expect(pagePath(findPage(p.article.reference_id!)!)).toBe(p.path);
+      expect(p.path).toBe(p.article.reference_id === null ? `/articles/${p.article.slug}/` : pagePath(findPage(p.article.reference_id)!));
       for (const s of p.article.related_slugs) expect(find(s), s).toBeDefined();
     }
   });
@@ -80,5 +83,52 @@ describe('公開を保留している原稿（KCL・MNA-SF・Fried・EWGSOP2・B
     const bi = JSON.stringify(guide('barthel-index'));
     expect(bi).not.toMatch(/(?:食事|移乗|整容|トイレ|入浴|歩行|階段|更衣|排便|排尿)[^。」]{0,6}(?:0|5|10|15)点/);
     expect(all).not.toMatch(/<(?:input|select|form)/);
+  });
+  describe('腎機能・栄養の読み物4本', () => {
+    const [kidney, belt, eating, two] = KIDNEY_NUTRITION_ARTICLES;
+    const body = (a: typeof kidney) => a!.paragraphs.map((p) => `${p.heading ?? ''}${p.text}`).join('\n');
+    const row = (...args: Parameters<typeof calculate>) => calculate(...args).rows[0]!.value;
+    it('主張ごとに出典と確認箇所があり、使わない出典がなく、表は本文と同じ引用に付く', () => {
+      const cited = KIDNEY_NUTRITION_ARTICLES.flatMap((a) => a.paragraphs.flatMap((p) => { expect(p.citations.length, p.text).toBeGreaterThan(0); return p.citations; }));
+      for (const s of KIDNEY_NUTRITION_SOURCES) { assertSource(s); expect(cited.some((c) => c.source_id === s.source_id), s.source_id).toBe(true); }
+      for (const c of cited) { expect(KIDNEY_NUTRITION_SOURCES.some((s) => s.source_id === c.source_id) || sources.has(c.source_id), c.source_id).toBe(true); expect(c.locator).not.toBe(''); }
+      for (const [slug, figure] of Object.entries(KIDNEY_NUTRITION_FIGURES)) {
+        const article = KIDNEY_NUTRITION_ARTICLES.find((a) => a.slug === slug)!;
+        expect(figure.basis).toBe(articleBasis(article));
+        expect(article.paragraphs[figure.after + 1]!.heading).not.toBeNull();
+        for (const cite of figureCites(figure)) expect(figureCitations(article, cite).length).toBeGreaterThan(0);
+      }
+    });
+    it('小柄な人の例：補正を外しても推算CCrにはならず、大小の順は体格で入れ替わる', () => {
+      const text = body(kidney);
+      for (const n of ['51.3', '1.27 m²', '37.7 mL/分', '33.1']) expect(text).toContain(n);
+      // 本文に書いた手計算（丸めた値どうし）でも同じ答えになる
+      expect(((51.3 * 1.27) / 1.73).toFixed(1)).toBe('37.7');
+      const big = { age: '65', sex: 'female', cr: '0.8', height: '160', weight: '60', actual: '60' };
+      expect(Number(row('ccr-cockcroft-gault', big))).toBeGreaterThan(Number(calculate('egfr-cr', big).rows[1]!.value));
+    });
+    it('退院後の例：クレアチニンだけでeGFRが上がり、改善とは断定しない', () => {
+      expect(body(belt)).toContain('61.9から81.5');
+      expect(belt!.paragraphs.at(-1)!.text).toMatch(/^まだ、そうとは言えません/);
+    });
+    it('食事の例：動いたのは体重の分だけ', () => {
+      expect(body(eating)).toContain('80.5から80.9');
+      expect((41.7 * 0.5) / 50).toBeCloseTo(0.42, 2);
+      for (const n of ['181人', '2,474人', '5.2から161.4', '262人']) expect(body(eating)).toContain(n);
+    });
+    it('2通りのGNRI：56 kgと60 kgで分かれ、62 kgでは上限で一致する', () => {
+      const cells = KIDNEY_NUTRITION_FIGURES[two!.slug]!;
+      if (cells.kind !== 'table') throw new Error('表ではない');
+      expect(cells.groups[0]!.rows.map((r) => r.cells.map((x) => x.text))).toEqual([['91.7', '92.6'], ['94.5', '95.3'], ['95.3', '95.3']]);
+      expect(bmi(59.895, 165)).toBeCloseTo(22, 9);
+      expect(row('gnri-lorentz', { sex: 'male', height: '165', actual: '62', albumin: '3.6' })).toBe('95.3');
+      for (const n of ['61.3 kgと59.9 kg', '53.6', '38.1', '39.0', '47.0 kg', '46.3 kg', '59.0 kgと59.9 kg']) expect(body(two)).toContain(n);
+    });
+    it('投与量や診断を指示しない', () => {
+      const all = KIDNEY_NUTRITION_ARTICLES.map(body).join('\n');
+      expect(all).not.toMatch(/減量|増量|投与量を|投与間隔|と診断(?:します|できます)|中止し/);
+      expect(new Set(KIDNEY_NUTRITION_ARTICLES.map((a) => a.paragraphs[0]!.text.match(/\d+歳/)![0])).size).toBe(4);
+      for (const a of KIDNEY_NUTRITION_ARTICLES) expect(a.paragraphs[0]!.text, a.slug).toContain('架空の例');
+    });
   });
 });

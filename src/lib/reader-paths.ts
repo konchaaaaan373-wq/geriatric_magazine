@@ -39,12 +39,12 @@ export const NEXT: Readonly<Record<string, readonly Step[]>> = {
   // 栄養
   'malnutrition-overview': [['スクリーニングと診断を分ける', 'nutrition-screening-vs-diagnosis'], ['診断の条件を確かめる', 'glim-diagnosis'], ['体重減少の経過を聞く', 'involuntary-weight-loss'], ['水分も別にみる', 'nutrition-and-hydration'], ['血液検査の値を読む', 'albumin-and-nutrition'], ['2つの道具の役割を見比べる', '#nutrition']],
   'glim-diagnosis': [['スクリーニングと診断を分ける', 'nutrition-screening-vs-diagnosis'], ['BMIだけで見ない理由', 'low-bmi-and-malnutrition'], ['体重減少の経過を聞く', 'involuntary-weight-loss'], ['食事量と吸収を分ける', 'low-intake-or-assimilation'], ['MNA-SFで拾う', 'mna-sf-scope'], ['筋量の低下も評価する', 'sarcopenia-awgs-2025'], ['体重の変化の割合とBMIを出す', 'tool:weight-change']],
-  'nutrition-screening-vs-diagnosis': [['拾うときに使う', 'mna-sf-scope'], ['診断するときに使う', 'glim-diagnosis'], ['体重減少の経過を聞く', 'involuntary-weight-loss'], ['MNA-SFとGLIMを取り違えない', '#pairs']],
+  'nutrition-screening-vs-diagnosis': [['拾うときに使う', 'mna-sf-scope'], ['診断するときに使う', 'glim-diagnosis'], ['体重減少の経過を聞く', 'involuntary-weight-loss'], ['MNA-SFとGLIMを取り違えない', '#pairs'], ['GNRIの値が合わないとき', 'gnri-two-answers']],
   'mna-sf-scope': [['診断につなぐ', 'glim-diagnosis'], ['スクリーニングと診断を分ける', 'nutrition-screening-vs-diagnosis'], ['体重減少の経過を聞く', 'involuntary-weight-loss'], ['BMIだけで見ない理由', 'low-bmi-and-malnutrition'], ['生活全体の質問票を使う', 'kihon-checklist'], ['食事の準備から見直す', 'food-access-and-intake']],
-  'involuntary-weight-loss': [['食事量と吸収を分ける', 'low-intake-or-assimilation'], ['低栄養の診断につなぐ', 'glim-diagnosis'], ['食事の準備から見直す', 'food-access-and-intake'], ['栄養の尺度を見比べる', '#nutrition'], ['測った2つの体重から割合を出す', 'tool:weight-change']],
+  'involuntary-weight-loss': [['食事量と吸収を分ける', 'low-intake-or-assimilation'], ['低栄養の診断につなぐ', 'glim-diagnosis'], ['食事の準備から見直す', 'food-access-and-intake'], ['栄養の尺度を見比べる', '#nutrition'], ['測った2つの体重から割合を出す', 'tool:weight-change'], ['クレアチニンも下がったとき', 'creatinine-falls-belt-loosens']],
   'low-bmi-and-malnutrition': [['診断の条件を確かめる', 'glim-diagnosis'], ['筋量との関係をみる', 'sarcopenic-obesity'], ['血液検査の値を読む', 'albumin-and-nutrition'], ['GLIMの要点を引く', '#glim'], ['BMIと体重の変化を並べて出す', 'tool:weight-change']],
-  'albumin-and-nutrition': [['診断の条件を確かめる', 'glim-diagnosis'], ['BMIだけで見ない理由', 'low-bmi-and-malnutrition'], ['低栄養の全体像に戻る', 'malnutrition-overview'], ['GLIMの要点を引く', '#glim']],
-  'low-intake-or-assimilation': [['食事の準備から見直す', 'food-access-and-intake'], ['食べる様子を観察する', 'eating-observation'], ['診断の条件を確かめる', 'glim-diagnosis'], ['GLIMの要点を引く', '#glim']],
+  'albumin-and-nutrition': [['診断の条件を確かめる', 'glim-diagnosis'], ['BMIだけで見ない理由', 'low-bmi-and-malnutrition'], ['低栄養の全体像に戻る', 'malnutrition-overview'], ['GLIMの要点を引く', '#glim'], ['GNRIが低いままのとき', 'gnri-low-after-eating-again']],
+  'low-intake-or-assimilation': [['食事の準備から見直す', 'food-access-and-intake'], ['食べる様子を観察する', 'eating-observation'], ['診断の条件を確かめる', 'glim-diagnosis'], ['GLIMの要点を引く', '#glim'], ['食事が戻った後の値を読む', 'gnri-low-after-eating-again']],
   'nutrition-and-hydration': [['低栄養の全体像に戻る', 'malnutrition-overview'], ['食べる様子を観察する', 'eating-observation'], ['とろみや形態の表し方', 'iddsi-texture'], ['栄養の尺度を見比べる', '#nutrition']],
   'food-access-and-intake': [['買い物や調理の変化をみる', 'instrumental-adl'], ['在宅の支援先を整理する', 'community-support-map'], ['栄養のおそれを拾う', 'mna-sf-scope'], ['MNA-SFの要点を引く', '#mna-sf']],
   // CGA・生活機能
@@ -93,18 +93,18 @@ export const NEXT: Readonly<Record<string, readonly Step[]>> = {
   'eating-observation': [['スクリーニングから精査へ', 'swallowing-screening'], ['食事量の低下を分ける', 'low-intake-or-assimilation'], ['食形態の表し方をそろえる', 'jsdr-texture-2021'], ['口の中もみる', 'oral-hygiene-and-function']],
   'oral-hygiene-and-function': [['口腔機能を測る', 'oral-hypofunction'], ['オーラルフレイルを知る', 'oral-frailty'], ['嚥下の過程に戻る', 'dysphagia-overview']],
   // 薬
-  'polypharmacy-overview': [['処方を見直す基準を読み分ける', 'comparing-beers-stopp'], ['薬剤を突き合わせる', 'medication-reconciliation'], ['服薬の負担をみる', 'multimorbidity-treatment-burden'], ['減薬を相談する', 'deprescribing-conversation']],
+  'polypharmacy-overview': [['処方を見直す基準を読み分ける', 'comparing-beers-stopp'], ['薬剤を突き合わせる', 'medication-reconciliation'], ['服薬の負担をみる', 'multimorbidity-treatment-burden'], ['減薬を相談する', 'deprescribing-conversation'], ['腎機能の数字を見分ける', 'egfr-and-ccr-two-numbers']],
   'pim-beers-2023': [['STOPP/STARTと読み分ける', 'comparing-beers-stopp'], ['もう一つの基準を引く', 'stopp-start-v3'], ['減薬を相談する', 'deprescribing-conversation'], ['眠気と転倒をみる', 'sedating-medication-and-falls']],
   'stopp-start-v3': [['Beers基準と読み分ける', 'comparing-beers-stopp'], ['もう一つの基準を引く', 'pim-beers-2023'], ['減薬を相談する', 'deprescribing-conversation'], ['処方の連鎖をみる', 'medication-cascade']],
   'comparing-beers-stopp': [['Beers基準を引く', 'pim-beers-2023'], ['STOPP/STARTを引く', 'stopp-start-v3'], ['減薬を相談する', 'deprescribing-conversation'], ['多剤の問題に戻る', 'polypharmacy-overview']],
-  'medication-reconciliation': [['退院時の一覧で伝える', 'medication-list-at-discharge'], ['飲めていない理由をみる', 'taking-medications-daily'], ['多剤の問題に戻る', 'polypharmacy-overview']],
+  'medication-reconciliation': [['退院時の一覧で伝える', 'medication-list-at-discharge'], ['飲めていない理由をみる', 'taking-medications-daily'], ['多剤の問題に戻る', 'polypharmacy-overview'], ['腎機能の数字が2つあるとき', 'egfr-and-ccr-two-numbers']],
   'multimorbidity-treatment-burden': [['選択肢を一緒に比べる', 'shared-decision-making'], ['飲めていない理由をみる', 'taking-medications-daily'], ['減薬を相談する', 'deprescribing-conversation'], ['多剤の問題に戻る', 'polypharmacy-overview']],
   'medication-adverse-event-timeline': [['処方の連鎖をみる', 'medication-cascade'], ['薬剤を突き合わせる', 'medication-reconciliation'], ['立ち上がり時の症状を聞く', 'orthostatic-symptoms-and-falls'], ['処方を見直す基準を引く', 'stopp-start-v3']],
   'medication-cascade': [['副作用の時系列をとる', 'medication-adverse-event-timeline'], ['処方を見直す基準を引く', 'stopp-start-v3'], ['減薬を相談する', 'deprescribing-conversation']],
   'deprescribing-conversation': [['選択肢を一緒に比べる', 'shared-decision-making'], ['服薬の負担をみる', 'multimorbidity-treatment-burden'], ['変更の理由を伝える', 'medication-list-at-discharge'], ['処方を見直す基準を読み分ける', 'comparing-beers-stopp']],
   'sedating-medication-and-falls': [['Beers基準を引く', 'pim-beers-2023'], ['転倒の評価に戻る', 'falls-overview'], ['眠りを聞く', 'sleep-restfulness'], ['減薬を相談する', 'deprescribing-conversation']],
   'taking-medications-daily': [['服薬の負担をみる', 'multimorbidity-treatment-burden'], ['説明の渡し方を工夫する', 'sensory-communication-materials'], ['暮らしの変化をみる', 'instrumental-adl'], ['多剤の問題に戻る', 'polypharmacy-overview']],
-  'medication-list-at-discharge': [['薬剤を突き合わせる', 'medication-reconciliation'], ['退院後の連絡先をそろえる', 'home-transition-first-contact'], ['飲めていない理由をみる', 'taking-medications-daily'], ['多剤の問題に戻る', 'polypharmacy-overview']],
+  'medication-list-at-discharge': [['薬剤を突き合わせる', 'medication-reconciliation'], ['退院後の連絡先をそろえる', 'home-transition-first-contact'], ['飲めていない理由をみる', 'taking-medications-daily'], ['多剤の問題に戻る', 'polypharmacy-overview'], ['退院後の腎機能の値を読む', 'creatinine-falls-belt-loosens']],
   // 睡眠・感覚
   'sleep-restfulness': [['床にいる時間と分ける', 'sleep-time-in-bed'], ['昼寝も一緒にみる', 'napping-and-night-sleep'], ['入院や入所の環境をみる', 'sleep-environment-in-care']],
   'sleep-time-in-bed': [['休養感もみる', 'sleep-restfulness'], ['昼寝も一緒にみる', 'napping-and-night-sleep'], ['入院や入所の環境をみる', 'sleep-environment-in-care']],
@@ -125,6 +125,11 @@ export const NEXT: Readonly<Record<string, readonly Step[]>> = {
   'community-support-map': [['家族の負担を確かめる', 'unpaid-carer-capacity'], ['社会参加の目標につなぐ', 'social-participation-goals'], ['暮らしの支えを聞く', 'cga-social-context'], ['支援全体の組み立てをみる', 'icope-overview']],
   'unpaid-carer-capacity': [['認知症の人を支える家族に聞く', 'dementia-carer-support'], ['在宅の支援先を整理する', 'community-support-map'], ['暮らしの支えを聞く', 'cga-social-context'], ['支援全体の組み立てをみる', 'icope-overview']],
   'social-participation-goals': [['本人の目標につなぐ', 'functional-goals'], ['転倒への不安を聞く', 'concerns-about-falling'], ['フレイルの社会面をみる', 'frailty-domains']],
+  // 腎機能・栄養の読み物（公開は保留）
+  'egfr-and-ccr-two-numbers': [['クレアチニンが下がったとき', 'creatinine-falls-belt-loosens'], ['eGFRを補正あり・なしで出す', 'tool:egfr-cr'], ['CCrを別に出す', 'tool:ccr-cockcroft-gault'], ['使っている薬をそろえる', 'medication-reconciliation'], ['処方を見直す基準の前提', 'pim-beers-2023']],
+  'creatinine-falls-belt-loosens': [['腎機能の数字が2つあるとき', 'egfr-and-ccr-two-numbers'], ['前後のeGFRを並べて出す', 'tool:egfr-cr'], ['体重減少の経過を聞く', 'involuntary-weight-loss'], ['筋力と筋量の基準を引く', 'sarcopenia-awgs-2025']],
+  'gnri-low-after-eating-again': [['同じ人で値が2つ出たとき', 'gnri-two-answers'], ['Lorentz式でGNRIを出す', 'tool:gnri-lorentz'], ['アルブミンの値を読む', 'albumin-and-nutrition'], ['低栄養の診断の条件をみる', 'glim-diagnosis']],
+  'gnri-two-answers': [['食事が戻っても低いとき', 'gnri-low-after-eating-again'], ['Lorentz式の値を確かめる', 'tool:gnri-lorentz'], ['拾った後に何を調べるか', 'nutrition-screening-vs-diagnosis'], ['低栄養の診断の条件をみる', 'glim-diagnosis']],
 };
 
 /** 概要の版がまだない領域の入口から。 */

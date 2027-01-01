@@ -1,5 +1,6 @@
 # 状態・担当・未実装の一覧（共有ファイル）
 
+最終更新：2027-01-01（Claude、腎機能・栄養の読み物4本。公開は保留で、確認用のビルドだけに出る。出典の照合と未確認の範囲は `docs/quality/kidney-nutrition-readings-20270101.md`）
 最終更新：2027-01-01（Claude、計算ツールへの導線を全ページで点検し、トップの入口を一覧に変えた。確認用のビルドだけ。採否は `docs/quality/tool-entries-20270101.md`）
 最終更新：2027-01-01（Claude、計算ツールの一覧 `/tools/` を領域別の索引に組み直した。確認用のビルドだけ。`src/lib/tool-index.ts`・`src/components/ToolIndex.astro`。公開版の一覧・各ツール・記事は変えない）
 最終更新：2027-01-01（Claude、計算ツール2件の追加：推算CCr（Cockcroft-Gault式）・GNRI（原著・Lorentz式）。公開は保留で、確認用のビルド `npm run build:held` だけに出る。ADR-0020 追補）

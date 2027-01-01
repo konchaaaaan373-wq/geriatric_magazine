@@ -13,7 +13,7 @@ if (build === 'public') test('the public home keeps its two tool cards', async (
 });
 
 if (build === 'held') test.describe('ways into the calculators', () => {
-  test('no page sends the reader to the same tool twice, and medication pages never lead to a kidney estimate', () => {
+  test('no page sends the reader to the same tool twice, and only the two kidney readings lead to a kidney estimate', () => {
     const root = 'dist-revision-preview';
     let pages = 0;
     for (const f of readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((x) => x.endsWith('.html') && !x.startsWith('tools/'))) {
@@ -21,7 +21,8 @@ if (build === 'held') test.describe('ways into the calculators', () => {
       const links = [...h.slice(h.indexOf('<main'), h.indexOf('</main>')).matchAll(/<a\s[^>]*?href="(\/tools\/[^"#]*)"/g)].map((m) => m[1]!);
       expect(links.filter((l, i) => links.indexOf(l) !== i), f).toEqual([]);
       if (/medication|polypharmacy/.test(f)) expect(links, f).toEqual([]);
-      expect(links.filter((l) => /egfr|ccr/.test(l)), f).toEqual([]);
+      const kidney = f.startsWith('articles/egfr-and-ccr-two-numbers') ? ['/tools/egfr-cr/', '/tools/ccr-cockcroft-gault/'] : f.startsWith('articles/creatinine-falls-belt-loosens') ? ['/tools/egfr-cr/'] : [];
+      expect(links.filter((l) => /egfr|ccr/.test(l)), f).toEqual(kidney);
       pages++;
     }
     expect(pages).toBeGreaterThan(120);
