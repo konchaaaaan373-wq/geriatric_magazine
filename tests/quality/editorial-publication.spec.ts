@@ -26,27 +26,27 @@ test('the separate editorial and reference indexes, sitemap and search link to e
   expect(index.filter((item) => item.k === 'reference').map((item) => item.h).sort()).toEqual(all.filter((path) => path.startsWith('/reference/')));
 });
 
-test('public cross-search separates readership, counts and zero hits at desktop and phone widths', async ({ page }) => {
+test('public cross-search offers only published kinds, without counts, and says when nothing matches at desktop and phone widths', async ({ page }) => {
   test.skip(entry.length === 0);
-  const count = entry.filter((p) => p.path.startsWith('/articles/')).length;
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/search/?q=%E3%83%95%E3%83%AC%E3%82%A4%E3%83%AB&kind=professional');
     const professional = page.getByRole('radio', { name: /医療・介護職向け解説/ });
-    const general = page.getByRole('radio', { name: /一般向け読みもの/ });
-    await expect(professional).toHaveAccessibleName(new RegExp(String(count) + '$'));
-    await expect(general).toHaveAccessibleName(/0$/);
+    // 選べる種類は公開中のものだけ（研究・一般向け・テーマは出さない）。件数は書かない
+    expect(await page.getByRole('radio').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).labels![0]!.textContent!.trim()))).toEqual(['すべて', '基本概念・基準', '医療・介護職向け解説']);
     await expect(professional).toBeChecked();
     const result = page.getByRole('region', { name: '医療・介護職向け解説' });
     await expect(result.locator('.site-hit').first()).toBeVisible();
     const paths = await result.locator('.site-hit__title a').evaluateAll((els) => els.map((el) => el.getAttribute('href')));
     expect(paths.every((path) => path?.startsWith('/articles/'))).toBe(true);
     await expect(result.locator('.site-hit__meta').first()).toContainText(EDITORIAL_LABEL);
-    await general.check();
-    await expect(page).toHaveURL(/kind=learn/);
+    await page.fill('#s-q', 'zzzzqqq');
+    await page.keyboard.press('Enter');
     await expect(page.locator('#s-status')).toContainText('該当するものはありません');
     await expect(page.locator('.site-hit')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.fill('#s-q', 'フレイル');
+    await page.keyboard.press('Enter');
     await page.getByRole('radio', { name: /^基本概念・基準/ }).check();
     await expect(page.getByRole('region', { name: '基本概念・基準' }).locator('.site-hit').first()).toBeVisible();
     await expect(page.getByRole('region', { name: '医療・介護職向け解説' })).toHaveCount(0);
@@ -594,7 +594,10 @@ for (const width of [320, 390, 1440]) {
         const before = (await f.locator('xpath=preceding-sibling::*[1]').textContent()) ?? '';
         expect(before.slice(0, figure.follows.length)).toBe(figure.follows);
       } else {
-        await expect(page.locator('.editorial-article__lead + .editorial-figure')).toHaveAttribute('id', figure.id);
+        // AWGS 2025 は早見表を結論の直後に置き、条件の図は基準値の表の後に置く（2026-12-31）
+        // GLIM と CFS も早見表を先に置き、図は初版の導入文の直後に置く（2026-12-31）
+        const before = figure.id === 'awgs-criteria' ? '#thresholds' : ['glim-flow', 'cfs-record'].includes(figure.id) ? '.editorial-article__intro' : '.editorial-article__lead';
+        await expect(page.locator(`${before} + .editorial-figure`)).toHaveAttribute('id', figure.id);
       }
       await expect(f.getByRole('heading', { level: figure.follows ? 3 : 2 })).toHaveText(figure.title);
       await figure.check(f);
@@ -697,8 +700,8 @@ for (const width of [320, 1440]) {
     await expect(page).toHaveURL(/\/reference\/frailty\/j-chs-2020\/$/);
     await expect(page.locator('.editorial-article__status')).toContainText(EDITORIAL_LABEL);
     const flow = page.locator('#assessment-flow');
-    await expect(flow.locator('.flow__items dt')).toHaveCount(5);
-    await expect(flow.locator('.flow__results dt')).toHaveText(['0項目', '1〜2項目', '3〜5項目']);
+    await expect(flow.locator('#quick-items tbody tr')).toHaveCount(5);
+    await expect(flow.locator('#quick-bands tbody th')).toHaveText(['0項目', '1〜2項目', '3〜5項目']);
     const source = flow.getByRole('link', { name: /^出典/ }).first();
     await source.click();
     await expect(page).toHaveURL(/#src-JCHS$/);

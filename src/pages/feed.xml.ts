@@ -15,7 +15,7 @@ export const GET: APIRoute = () => {
   const xml = rssXml(items, {
     absoluteUrl,
     title: '老年医学マガジン',
-    description: '基本概念や診断・評価基準から、世界の最新研究まで。専門や職種を越えて、老年医学の知識を届けます。',
+    description: '診断・評価基準と臨床に役立つ解説を、専門や職種を越えて届けます。',
     fallbackDate: snapshot().meta.generated_at,
   });
   return new Response(xml, { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' } });

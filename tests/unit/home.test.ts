@@ -5,7 +5,7 @@ import { loadEditorialPublication } from '../../pipeline/editorial-publication';
 const page = (slug: string, theme: string, kind: string, approvedOn = '2026-12-13', reference_id: string | null = null): HomeArticle & { slug: string } =>
   ({ slug, path: `/articles/${slug}/`, approvedOn, article: { title: slug, theme, kind, reference_id } });
 
-describe('トップの「主な基準・評価法」', () => {
+describe('トップの「よく使う基準」', () => {
   it('公開されているページだけを、目録の順で出す', () => {
     const published = new Set(['/reference/frailty/j-chs-2020/', '/reference/sarcopenia/awgs-2025/']);
     expect(criteriaShortcuts((p) => published.has(p)).map((s) => s.name)).toEqual(['AWGS 2025', 'J-CHS 2020']);
@@ -19,7 +19,7 @@ describe('トップの「主な基準・評価法」', () => {
   });
 });
 
-describe('トップの「解説」', () => {
+describe('トップの「新着解説」', () => {
   it('基本概念・基準のページを除き、領域が重ならないように選ぶ（各領域は総論を優先、なければ掲載の順の先頭）', () => {
     const pages = [
       page('ref', 'frailty', '総論', '2026-12-13', 'frailty'),
@@ -42,10 +42,10 @@ describe('トップの「解説」', () => {
     expect(pickHomeArticles(pages, 2).map((p) => p.slug)).toEqual(['new-practice', 'b1']);
   });
 
-  it('公開版の解説から5本、すべて別の領域', () => {
-    const picked = pickHomeArticles(loadEditorialPublication().pages, 5);
-    expect(picked).toHaveLength(5);
-    expect(new Set(picked.map((p) => p.article.theme)).size).toBe(5);
+  it('公開版の解説から6本、すべて別の領域', () => {
+    const picked = pickHomeArticles(loadEditorialPublication().pages);
+    expect(picked).toHaveLength(6);
+    expect(new Set(picked.map((p) => p.article.theme)).size).toBe(6);
     expect(picked.every((p) => p.article.reference_id === null)).toBe(true);
   });
 });

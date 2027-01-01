@@ -1,0 +1,47 @@
+---
+/**
+ * 基準値の早見表（AWGS 2025）。承認済みの改訂の値を、年齢区分ごとの表に並べ替える（値はここに書かない）。
+ * 枠と「A4で印刷」は QuickSheet.astro。
+ */
+import QuickSheet from './QuickSheet.astro';
+import ReferenceCitations from './ReferenceCitations.astro';
+import type { ThresholdPageRevision } from '../../pipeline/editorial-revision';
+import type { EditorialSource } from '../../pipeline/editorial-publication';
+import { quickId, quickSources, quickTables, sourceDifference } from '../lib/threshold-guide';
+interface Props { revision: ThresholdPageRevision; formula: string; lead: string; title: string; edition: string; url: string; correctionsUrl: string; sources: EditorialSource[]; sourceNumber: (key: string) => number | undefined }
+const { revision, formula, lead, title, edition, url, correctionsUrl, sources, sourceNumber } = Astro.props;
+const tables = quickTables(revision.thresholds);
+const difference = sourceDifference(revision.thresholds);
+const youngest = revision.thresholds.groups[0]!.rows.map((r) => Number(/^\d+/.exec(r.age)![0])).sort((a, b) => a - b)[0];
+const cited = quickSources(revision.thresholds).map((s) => ({ ...s, source: sources.find((x) => x.source_id === s.source_id)!, citations: revision.thresholds.groups.flatMap((g) => g.citations).filter((c) => c.source_id === s.source_id) }));
+const sheetSources = cited.map((c) => `${c.source.citation}${c.source.doi ? ` doi:${c.source.doi}` : ''}${c.source.source_id === 'AWGS25' ? ' Table 2' : ''}${c.except.length > 0 ? `（${c.except.join('、')}を除く）` : ''}`);
+---
+<QuickSheet title={title} lead={lead} jumpsLabel="年齢区分を選ぶ" jumps={tables.map((t) => ({ href: `#${quickId(t.age)}`, label: t.age }))} caution="基準値と比べるための表です。この表だけで個別の診断や治療を決めるものではありません。" sources={sheetSources} edition={edition} url={url} correctionsUrl={correctionsUrl}>
+  <div class="quick__tables">
+    {tables.map((t, i) => (
+      <table class="quick__table" id={quickId(t.age)} aria-describedby="quick-scope">
+        <caption>{t.age}</caption>
+        <thead><tr><th scope="col">測り方</th><th scope="col">男性</th><th scope="col">女性</th></tr></thead>
+        {[{ name: '低筋力', rows: t.grip }, { name: '低筋量（四肢骨格筋量）', rows: t.mass }].map((g, k) => (
+          <tbody>
+            <tr><th class="quick__group" scope="rowgroup" colspan="3" id={`quick-${i}-${k}`}>{g.name}</th></tr>
+            {g.rows.map((r) => (
+              <tr>
+                <th scope="row">{r.label}<span class="quick__unit">{r.unit}</span></th>
+                {[r.male, r.female].map((v) => <td><span class="quick__value">{v}</span> <span class="quick__cmp">未満</span></td>)}
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </table>
+    ))}
+  </div>
+  <ul class="quick__notes" id="quick-scope">
+    <li>測定法と補正の方法が合う行を見ます。値はいずれも「未満」で、同じ値は含みません。</li>
+    <li>この表の年齢区分は{tables.map((t) => t.age).join('と')}です。{youngest}歳未満の値はありません。</li>
+    <li>{formula}</li>
+    <li class="no-print">値の出典：{cited.map((c, i) => <>{i > 0 && '、'}{c.source.source_id === 'AWGS25' ? '原著 Table 2' : '学会の公式解説'}{c.except.length > 0 && `（${c.except.join('、')}を除く）`}<ReferenceCitations citations={c.citations} sourceNumber={sourceNumber} /></>)}</li>
+    <li>{difference.text}</li>
+  </ul>
+  <p class="quick__more no-print"><a class="arrow-link" href="#thresholds">測り方ごとの表と出典</a></p>
+</QuickSheet>

@@ -2,9 +2,11 @@
 import Base from '../../layouts/Base.astro';
 import Status from '../../components/Status.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Onward from '../../components/Onward.astro';
 import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import { topicList, isPreview } from '../../lib/data';
 import { breadcrumbJsonLd } from '../../lib/seo';
+import { startItems } from '../../lib/reader-paths';
 import { topicCounts } from '../../lib/home';
 const topics = topicList();
 const hasContent = topics.some((t) => t.page || t.evidence_ids.length || t.article_ids.length);
@@ -32,6 +34,7 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: 'テーマ', href: '
         </li>
       ))}
     </ol>
+    <Onward title="一覧から探す" id="start-title" items={startItems()} />
   </div>
 </Base>
 <style>

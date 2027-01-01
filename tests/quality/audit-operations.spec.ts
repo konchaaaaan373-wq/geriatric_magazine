@@ -10,13 +10,14 @@ test('methods distinguishes actual publishing from planned workflow', async ({ p
   const status = page.locator('#operation-status');
   await expect(status.getByRole('heading', { name: '現在の公開状況' })).toBeVisible();
   if (specimen) {
-    await expect(status).toContainText('本番の公開件数は表示していません');
-    await expect(status.locator('[data-research-count]')).toHaveCount(0);
+    await expect(status).toContainText('確認用の版です');
+    await expect(status.locator('a[href="/evidence/"]')).toHaveCount(0);
   } else {
+    // 公開中の研究があるときだけ研究一覧へ案内する。0件・準備中とは書かない（2026-12-31）
     const snap = JSON.parse(readFileSync('data/published/public/snapshot.json', 'utf8')) as Snapshot;
-    const count = snap.evidence.filter(evidencePublished).length;
-    await expect(status.locator('[data-research-count]')).toHaveText(String(count));
-    if (count === 0) await expect(status).toContainText('研究の公開は準備中です');
+    await expect(status.locator('a[href="/evidence/"]')).toHaveCount(snap.evidence.some(evidencePublished) ? 1 : 0);
+    await expect(status).not.toContainText(/準備中|0件/);
+    await expect(status).toContainText('医学監修の状態は各ページに記載しています');
   }
   await expect(page.getByRole('heading', { name: '研究ページの構成' })).toBeVisible();
 });

@@ -35,8 +35,8 @@ for (const width of [320, 352, 360, 390]) {
   for (const zoom of [false, true]) {
     test(`${width}px${zoom ? ', text 200%' : ''}: main navigation labels never break inside a word (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
-      // six：承認済みの論説が加わって1項目増えたときの並び（いまの公開データにはないため、トップで項目を1つ足して確かめる）。
-      // 2026-12-18：公開版は「ツール」を加えて6項目。論説が加わると7項目になり、1行4項目の2段（nav--wrap は7項目以上で付く）
+      // six：項目が1つ増えたときの並び（トップで項目を1つ足して確かめる）。
+      // 2026-12-31：主要ナビは基本概念・基準／計算ツール／解説／検索の4項目だけ（模式の版は公開中のツール・解説がないので少ない）
       const cases: [string, boolean][] = [['/', false], ['/', true], ['/evidence/', false], ...(specimen ? [['/evidence/SPECIMEN-001/', false] as [string, boolean]] : [])];
       for (const [p, six] of cases) {
         await page.goto(p); await page.evaluate(() => document.fonts.ready);
@@ -46,7 +46,7 @@ for (const width of [320, 352, 360, 390]) {
           const li = ul.children[1]!.cloneNode(true) as HTMLElement;
           li.querySelector('a')!.setAttribute('href', '/perspectives/'); li.querySelector('a')!.setAttribute('aria-label', '論説');
           for (const x of li.querySelectorAll('.nav__label, .nav__short')) x.textContent = '論説';
-          ul.insertBefore(li, ul.children[2]!); if (ul.children.length > 6) ul.classList.add('nav--wrap');
+          ul.insertBefore(li, ul.children[2] ?? null);
         });
         const r = await page.evaluate(() => {
           const vw = document.documentElement.clientWidth;
@@ -62,16 +62,14 @@ for (const width of [320, 352, 360, 390]) {
           });
           return { vw, items, previewLinks: [...document.querySelectorAll('nav[aria-label="試作版だけの入口"] a')].map((a) => a.textContent!.trim()) };
         });
-        const at = `${p}${six ? ' (6 items)' : ''} at ${width}px${zoom ? ' (text 200%)' : ''}`;
-        expect(r.items.length, at).toBeGreaterThanOrEqual(six ? 6 : 5);
+        const at = `${p}${six ? ' (+1 item)' : ''} at ${width}px${zoom ? ' (text 200%)' : ''}`;
+        expect(r.items.length, at).toBe((specimen ? 2 : 4) + (six ? 1 : 0));
         expect(r.items.filter((i) => i.lines !== 1).map((i) => i.text), `${at}: labels broken inside a word`).toEqual([]);
         expect(r.items.filter((i) => i.spill || i.right > r.vw + 0.5 || i.h < 43.5).map((i) => `${i.text} spill=${i.spill} right=${i.right} h=${i.h}`), at).toEqual([]);
         // 見た目の順（行ごとに左から右）が DOM の順（Tab・読み上げの順）と同じ
         r.items.forEach((i, k) => { if (k) { const prev = r.items[k - 1]!; expect(i.top > prev.top + 1 || (Math.abs(i.top - prev.top) <= 1 && i.left >= prev.right - 0.5), `${at}: ${prev.text} → ${i.text}`).toBe(true); } });
-        // 6項目までは、拡大しなければ1段に収まる（ヘッダーを2段にしない）
-        if (!zoom && r.items.length <= 6) expect(new Set(r.items.map((i) => Math.round(i.top))).size, `${at}: one row`).toBe(1);
-        // 7項目以上は、拡大しなければ4項目ずつの2段
-        if (!zoom && r.items.length >= 7) expect(new Set(r.items.map((i) => Math.round(i.top))).size, `${at}: two rows`).toBe(2);
+        // いまの4項目は、拡大しなければ1段に収まる（ヘッダーを2段にしない）
+        if (!zoom && !six) expect(new Set(r.items.map((i) => Math.round(i.top))).size, `${at}: one row`).toBe(1);
         expect(r.items.map((i) => i.text), at).not.toContain('編集・レビュー');
         expect(r.previewLinks, at).toEqual(specimen ? expect.arrayContaining(['編集・レビュー']) : []);
       }
@@ -79,27 +77,21 @@ for (const width of [320, 352, 360, 390]) {
   }
 }
 
-// 2026-12-08 再評価 REV-01：基本概念の本文が1件も公開されていないあいだは、入口の近くにそのことを一文で示す（入口ごとに長い札は付けない）
-test('home concept links say plainly when no text is published yet', async ({ page }) => {
-  test.skip(specimen || editorial.length > 0);
-  await page.goto('/');
-  const concepts = page.getByRole('navigation', { name: /^基本概念・基準を引く/ });
-  await expect(concepts.getByText('本文は監修中です。いまは各領域の目次をご覧いただけます。')).toBeVisible();
-  await expect(concepts.getByText('本文は監修中', { exact: true })).toHaveCount(0);
-});
-
 // P0（2026-12-03）：スマートフォンでヒーローが高くなりすぎない。題・説明・入口のあとに、次の節の見出しが最初の画面に入る
 for (const width of [320, 390]) {
   test(`${width}px: the hero stays short and the next section starts on the first screen (${specimen ? 'synthetic' : 'public empty'})`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/');
-    // 読者別の入口（2026-12-11）の分を除いて、題と説明の高さは従来どおり。入口は札にせず低く並べる
-    // 2026-12-17：ツールの節があるときは行き先が三つ（狭い画面では縦に積むので、その1行分だけ高くなってよい）
+    // 題・説明・検索欄・監修状態の1行だけ（2026-12-31：読者別の入口は置かない）
     const hero = await page.locator('.hero').boundingBox();
-    const audience = await page.locator('.audience').boundingBox();
-    const routes = await page.locator('.audience__route').count();
-    expect(audience!.height, 'audience entries').toBeLessThanOrEqual(routes > 2 ? 210 : 160);
-    expect(hero!.height - audience!.height).toBeLessThanOrEqual(400);
+    // 扉絵を幅いっぱいの横長に置く分（390px で約220px）を含む。小さな端末の高さ（568px）でも検索欄が最初の画面に収まる
+    expect(hero!.height).toBeLessThanOrEqual(540);
+    const search = await page.locator('.hero-search').boundingBox();
+    const header = await page.locator('.site-header').boundingBox(); // 試作版だけの帯の高さは除いて測る
+    expect(search!.y + search!.height - header!.y, 'search on the first screen').toBeLessThanOrEqual(568);
+    const art = await page.locator('.hero__art').boundingBox();
+    expect(art!.width, 'frontispiece spans the screen, not a small icon').toBeGreaterThanOrEqual(width - 1);
+    expect(art!.height).toBeGreaterThanOrEqual(width / 2);
     const next = await page.locator('main h2').first().boundingBox();
     expect(next!.y + next!.height, 'first section heading').toBeLessThanOrEqual(844);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('ひらかれた老年医学へ。');
@@ -129,76 +121,43 @@ for (const width of [320, 360, 390]) {
   });
 }
 
-// トップの「基本概念・基準を引く」（2026-12-12 再設計。以前の「名前は一行」の方針は、整列・読みやすさ・増やせることを優先して改めた）：
-// 札は格子に並べる。列の幅・行の上端と高さ・図像と名前と基準の名前の位置がそろい、最後の行も伸びない。並びは文書の順のまま（見た目・キーボード・読み上げで同じ）。
-// 名前は省略・切り捨てをせず、小さくしすぎない（名前 16px・基準の名前 13px 以上）。長い名前は欄の中で折り返してよいが、欄からも画面からもはみ出さない。
-// 目次を準備中の領域はリンクにせず、名前だけを札より小さな補助の字で続けて並べる（2026-12-17。以前は札の列と同じ位置に1行1領域）。
-// 幅は 320〜1440px を 4px ごとに見る（列の数が変わる境目を見逃さない）。列の数の決定（PC 4列・中間 3列・タブレット 2列・スマートフォン 2列・360px 以下 1列）もここで固定する。
-// 2026-12-18 Phase 2：スマートフォン（48rem 未満）は札を詰めて2列にする。札の中は図像と名前を1行目にそろえ、基準の名前は図像の下から欄の幅いっぱいに置く
-// （図像の横の狭い幅で3行に折り返さない）。2列のあいだ（368px 以上）は名前を 15px にする（ポリファーマシーが欄の中で切れずに入る大きさ）
-test('home concept grid keeps equal columns, aligned rows and starts, document order, and full names', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+// トップの「領域」（2026-12-31：公開中のページのある領域の名前だけ）：札は格子に並べ、列の幅・行の上端と高さ・図像と名前の位置をそろえる。
+// 並びは文書の順のまま（見た目・キーボード・読み上げで同じ）。名前は省略・切り捨てをせず、欄からも画面からもはみ出さない。
+// 幅は 320〜1440px を 4px ごとに見る（列の数が変わる境目を見逃さない）。文字を200%に拡大しても同じ
+test('home area grid keeps equal columns, aligned rows and starts, document order, and full names', async ({ page }) => {
   await page.goto('/');
-  const inspect = () => page.locator('.home-concepts').evaluate((section) => {
-    const list = section.querySelector('.home-concepts__list')!;
-    const lr = list.getBoundingClientRect();
-    const vw = document.documentElement.clientWidth;
-    const px = (n: number) => Math.round(n);
-    // スマートフォンの札（基準の名前を図像の下に置く）と、名前を 15px にする幅（2列のあいだ）
-    const compact = vw < 768;
-    const minName = compact && vw >= 368 ? 15 : 16;
+  const inspect = () => page.locator('.home-areas__list').evaluate((list) => {
+    const lr = list.getBoundingClientRect(); const px = Math.round;
     const items = [...list.children].map((li, i) => {
-      const name = li.querySelector('.home-concepts__name') as HTMLElement;
-      const labels = li.querySelector('.home-concepts__labels') as HTMLElement | null;
-      const glyph = li.querySelector('svg.glyph')!;
-      const b = li.getBoundingClientRect(); const n = name.getBoundingClientRect(); const g = glyph.getBoundingClientRect();
-      const cut = (e: HTMLElement) => e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).textOverflow === 'ellipsis' || getComputedStyle(e).webkitLineClamp !== 'none';
-      return {
-        i, name: name.textContent ?? '', top: px(b.top), left: px(b.left), right: b.right, width: px(b.width), height: px(b.height),
-        glyphX: px(g.left - b.left), nameX: px(n.left - b.left), nameY: px(n.top - b.top),
-        labelsX: labels ? px(labels.getBoundingClientRect().left - b.left) : null,
-        cut: cut(name) || (labels ? cut(labels) : false),
-        small: parseFloat(getComputedStyle(name).fontSize) < minName * parseFloat(getComputedStyle(document.documentElement).fontSize) / 16
-          || (labels ? parseFloat(getComputedStyle(labels).fontSize) < 13 : false),
-      };
+      const name = li.querySelector('.home-areas__name') as HTMLElement;
+      const b = li.getBoundingClientRect(); const n = name.getBoundingClientRect(); const g = li.querySelector('svg.glyph')!.getBoundingClientRect();
+      return { i, name: name.textContent ?? '', top: px(b.top), left: px(b.left), right: b.right, width: px(b.width), height: px(b.height), glyphX: px(g.left - b.left), nameX: px(n.left - b.left), nameY: px(n.top - b.top),
+        spill: n.right > b.right + 0.5, cut: name.scrollWidth > name.clientWidth + 1 && getComputedStyle(name).display !== 'inline', small: parseFloat(getComputedStyle(name).fontSize) < 15 };
     });
-    const visual = [...items].sort((a, b) => a.top - b.top || a.left - b.left).map((x) => x.i);
-    const columns = [...new Set(items.map((x) => x.left))].sort((a, b) => a - b);
+    const spread = (a: number[]) => Math.max(...a) - Math.min(...a);
     const rows = new Map<number, typeof items>();
     for (const x of items) rows.set(x.top, [...(rows.get(x.top) ?? []), x]);
-    const spread = (a: number[]) => Math.max(...a) - Math.min(...a);
-    // 目次を準備中の領域（2026-12-17）：札の格子には並べず、札の名前より小さな補助の字で続けて並べる（引ける札より目立たせない）
-    const nameSize = parseFloat(getComputedStyle(section.querySelector('.home-concepts__name')!).fontSize);
-    const planned = [...section.querySelectorAll('.home-concepts__planned-list > li')].map((li) => parseFloat(getComputedStyle(li).fontSize));
-    const badges = [...document.querySelectorAll('.anatomy__badge')].map((e) => e.getBoundingClientRect().right);
+    const visual = [...items].sort((a, b) => a.top - b.top || a.left - b.left).map((x) => x.i);
     return {
-      columns: columns.length,
       unequalWidths: spread(items.map((x) => x.width)) > 1,
       raggedRows: [...rows.values()].some((r) => spread(r.map((x) => x.height)) > 1),
-      unalignedStarts: spread(items.map((x) => x.glyphX)) > 1 || spread(items.map((x) => x.nameX)) > 1 || spread(items.map((x) => x.nameY)) > 1
-        || items.some((x) => x.labelsX !== null && Math.abs(x.labelsX - (compact ? x.glyphX : x.nameX)) > 1),
+      unalignedStarts: spread(items.map((x) => x.glyphX)) > 1 || spread(items.map((x) => x.nameX)) > 1 || spread(items.map((x) => x.nameY)) > 1,
       outOfOrder: visual.some((v, k) => v !== k),
-      overflow: items.filter((x) => x.right > lr.right + 0.5 || x.left < lr.left - 0.5).map((x) => x.name),
+      overflow: items.filter((x) => x.right > lr.right + 0.5 || x.left < lr.left - 0.5 || x.spill).map((x) => x.name),
       cut: items.filter((x) => x.cut).map((x) => x.name),
       small: items.filter((x) => x.small).map((x) => x.name),
-      plannedProminent: planned.filter((x) => x >= nameSize).length,
-      plannedLinks: section.querySelectorAll('.home-concepts__planned a').length,
-      badgeOverflow: badges.some((r) => r > vw + 0.5),
+      low: items.filter((x) => x.height < 44).map((x) => x.name),
     };
   });
-  const ok = { unequalWidths: false, raggedRows: false, unalignedStarts: false, outOfOrder: false, overflow: [], cut: [], small: [], plannedProminent: 0, plannedLinks: 0, badgeOverflow: false };
+  const ok = { unequalWidths: false, raggedRows: false, unalignedStarts: false, outOfOrder: false, overflow: [], cut: [], small: [], low: [] };
   for (let width = 320; width <= 1440; width += 4) {
     await page.setViewportSize({ width, height: 844 });
-    const { columns, ...r } = await inspect();
-    expect(r, `${width}px`).toEqual(ok);
-    if ([360, 376, 392, 432, 768, 1024, 1440].includes(width)) expect(columns, `columns at ${width}px`).toBe({ 360: 1, 376: 2, 392: 2, 432: 2, 768: 2, 1024: 3, 1440: 4 }[width]);
+    expect(await inspect(), `${width}px`).toEqual(ok);
   }
-  // 文字を200%に拡大：列が減るだけで、整列・順・はみ出さないことは同じ
   await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
   for (const width of [320, 360, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 });
-    const { columns: _columns, ...r } = await inspect();
-    expect(r, `${width}px, text 200%`).toEqual(ok);
+    expect(await inspect(), `${width}px, text 200%`).toEqual(ok);
   }
 });
 
@@ -333,38 +292,31 @@ test('public screens follow the available articles and avoid empty research filt
   test.skip(specimen);
   await page.goto('/');
   await expect(page.getByRole('search')).toHaveCount(editorial.length > 0 ? 1 : 0);
-  await expect(page.getByText('公開中の研究はまだありません。')).toBeVisible();
-  // ヒーローは題と説明だけ（ナビと同じ行き先のリンクを重ねない。次の行動は直後の「基本概念・基準を引く」。公開方針は理念の節で一度だけ）
-  // 2026-12-11：題の直下に読者別の入口（このページの節へのリンクだけ）を置く。2026-12-12：一般向けはリンクを置かず「準備中」とだけ示す
-  // 2026-12-17：ツールの節があるときは、その節への行き先も（引く・使う・読む）
-  expect(await page.locator('.hero a').evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(editorial.length > 0 ? ['#concepts', '#tools', '#latest'] : ['#concepts', '#latest']);
-  await expect(page.getByText('医学監修の有無は各ページに表示します。')).toHaveCount(1);
-  // 公開0件：検索欄・検索への導線は出さない。題の直後の「基本概念・基準を引く」から基準の領域（目次の該当箇所）へたどれる。未承認ページへのリンクはない。制作の予定は書かない
-  await expect(page.locator('.header-search')).toHaveCount(0);
-  const sarcopenia = editorial.find((p) => p.article.reference_id === 'sarcopenia');
-  const sarcopeniaHref = sarcopenia?.path ?? '/reference/#sarcopenia';
-  await expect(page.getByRole('navigation', { name: /^基本概念・基準を引く/ }).getByRole('link', { name: /^サルコペニア/ })).toHaveAttribute('href', sarcopeniaHref);
-  await expect(page.getByText(/目次を作ります|掲載予定/)).toHaveCount(0);
-  // 索引の札からサルコペニアの領域へのリンクは1つ（「臨床で使えるツール」のカードは別の節、「主な基準・評価法」の近道は札の外の列。2026-12-17）
-  await expect(page.locator('.home-concepts__list a[href^="/reference/sarcopenia"]')).toHaveCount(sarcopenia ? 1 : 0);
-  // 認知症・MCI は目次がある（2026-12-05）。本文は未公開なので、目次の該当箇所へ移り、ページの見出しはリンクにしない
-  const concepts = page.getByRole('navigation', { name: /^基本概念・基準を引く/ });
-  const mci = editorial.find((p) => p.article.reference_id === 'dementia-mci');
-  await expect(concepts.getByRole('link', { name: /^認知症・MCI/ })).toHaveAttribute('href', mci ? '/reference/dementia/' : '/reference/#dementia');
-  // 目次のまだない領域（骨粗鬆症）も名前は出すが、リンクにはしない（たどった先に読めるものがない。2026-12-12）。制作の予定は書かない
-  await expect(concepts.getByRole('list', { name: '目次を準備中の領域' }).getByRole('listitem').filter({ hasText: /^骨粗鬆症$/ })).toHaveCount(1);
-  await expect(concepts.getByRole('link', { name: /^骨粗鬆症/ })).toHaveCount(0);
+  // 2026-12-31：研究0件・テーマ・準備中や監修中の項目・件数は、トップにも主要ナビ・フッターにも出さない
+  await expect(page.locator('#latest, #learn')).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText(/準備中|監修中|まだありません|テーマから探す|\d+(件|本)/);
+  await expect(page.locator('.hero a, a[href^="/topics/"], a[href^="/evidence/"], a[href^="/learn/"]')).toHaveCount(0);
+  await expect(page.locator('.hero__status')).toHaveText('掲載中の基準と解説は、編集初版（医学監修前）です。');
+  // 説明は公開中のもの（基準・解説）だけを案内する。description・og・RSS も同じ文（2026-12-31）
+  const lead = '診断・評価基準と臨床に役立つ解説を、専門や職種を越えて届けます。';
+  await expect(page.locator('.hero__lead')).toHaveText(lead);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', lead);
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', lead);
+  expect(await (await page.request.get('/feed.xml')).text()).toContain(`<description>${lead}</description>`);
+  // 領域は公開中のページのあるものだけ。どれも実在するページへ移る
+  const areas = page.getByRole('region', { name: '領域' }).getByRole('link');
+  await expect(areas.filter({ hasText: 'サルコペニア' })).toHaveAttribute('href', '/reference/sarcopenia/');
+  await expect(areas.filter({ hasText: '骨粗鬆症' })).toHaveCount(0);
+  for (const href of await areas.evaluateAll((els) => els.map((e) => e.getAttribute('href')!))) {
+    expect(editorial.some((p) => p.path.startsWith(href)), href).toBe(true);
+    expect((await page.request.get(href)).status(), href).toBe(200);
+  }
+  // 基準の一覧も公開中の項目だけ。未公開の題・領域を名前だけで並べない
   await page.goto('/reference/#dementia');
-  const dementia = page.locator('#dementia');
-  await expect(dementia).toContainText('認知症・MCI');
-  await expect(dementia.getByText(mci?.article.title ?? '軽度認知障害（MCI）とは', { exact: true })).toBeVisible();
-  await expect(dementia.locator('a[href^="/reference/dementia"]')).toHaveCount(mci ? 2 : 0);
-  await expect(page.locator('#osteoporosis')).toContainText('骨粗鬆症');
-  await expect(page.getByText(/順に展開|これから取り上げる/)).toHaveCount(0);
-  await page.goto('/');
-  // 一般向けの読みものは記事がないあいだは節を出さない（ヒーローの「準備中」の1行だけ。空の箱や「まだありません」を重ねない。2026-12-17）
-  await expect(page.locator('#learn')).toHaveCount(0);
-  await expect(page.getByText('公開中の記事はまだありません。')).toHaveCount(0);
+  const mci = editorial.find((p) => p.article.reference_id === 'dementia-mci')!;
+  await expect(page.locator('#dementia').getByRole('link', { name: mci.article.title, exact: true })).toBeVisible();
+  await expect(page.locator('main')).not.toContainText(/準備中|監修中|骨粗鬆症/);
+  for (const href of await page.locator('.ref-jump a').evaluateAll((els) => els.map((e) => e.getAttribute('href')!))) await expect(page.locator(href), href).toHaveCount(1);
   await page.goto('/search/');
   await expect(page.getByRole('search')).toHaveCount(editorial.length > 0 ? 1 : 0);
   if (editorial.length === 0) await expect(page.getByRole('link', { name: '基本概念・基準の目次' })).toBeVisible();
@@ -487,62 +439,44 @@ test('perspective specimen: statement kinds are labelled and the editorial bylin
   await expect(page).toHaveURL(/#ref-1$/);
 });
 
-// 2026-12-11 本人の要望：読者別の入口・辞書としてのラベル・RSS・装飾の読み上げ・テーマの露出。
-// 2026-12-12 再設計：入口は医療・介護職へ二つの行き先（札・ボタンにしない）。一般向けはリンクのない「準備中」の1行（読みもののページは残す）
-test('home: audience entries move to their sections, concepts carry criteria names, and RSS is linked', async ({ page, request }) => {
-  await page.goto('/');
-  const audience = page.getByRole('navigation', { name: '医療・介護職の方へ' });
-  // 2026-12-17：ツールの節があるときは三つ目の行き先（臨床で使えるツール）
-  const hasTools = (await page.locator('#tools').count()) > 0;
-  await expect(audience.getByRole('link')).toHaveCount(hasTools ? 3 : 2);
-  if (hasTools) {
-    await audience.getByRole('link', { name: '臨床で使えるツール' }).click();
-    await expect(page).toHaveURL(/#tools$/);
-    await expect(page.getByRole('heading', { level: 2, name: '臨床で使えるツール' })).toBeInViewport();
+// 2026-12-31 本人の指示：主要ナビは四つだけ。RSS の入口はフッターの1か所。既存の URL は残す
+test('navigation has only the four entries, RSS is linked once, and pages off the navigation keep their URLs', async ({ page, request }) => {
+  const nav = page.getByRole('navigation', { name: '主要' });
+  for (const p of ['/', '/reference/', '/search/', '/about/', '/evidence/', '/topics/']) {
+    await page.goto(p);
+    expect(await nav.getByRole('link').evaluateAll((els) => els.map((e) => [e.textContent!.trim(), e.getAttribute('href')])), p)
+      .toEqual(specimen ? [['基本概念・基準', '/reference/'], ['検索', '/search/']] : [['基本概念・基準', '/reference/'], ['計算ツール', '/tools/'], ['解説', '/articles/'], ['検索', '/search/']]);
+    await expect(page.locator('a[href="/feed.xml"]'), p).toHaveCount(1);
+    await expect(page.getByRole('contentinfo').getByRole('link', { name: '更新情報（RSS）' })).toHaveAttribute('href', '/feed.xml');
   }
-  await audience.getByRole('link', { name: '最新研究を読む' }).click();
-  await expect(page).toHaveURL(/#latest$/);
-  await expect(page.getByRole('heading', { level: 2, name: '最新研究' })).toBeInViewport();
-  await audience.getByRole('link', { name: '基本概念・基準を引く' }).click();
-  await expect(page).toHaveURL(/#concepts$/);
-  await expect(page.getByRole('heading', { level: 2, name: '基本概念・基準を引く' })).toBeInViewport();
-  // 札や丸いボタンの枠を重ねない（入口のリンクに面・四方の枠がない）
-  for (const a of await audience.getByRole('link').all()) {
-    expect(await a.evaluate((e) => { const cs = getComputedStyle(e); return [cs.backgroundColor, cs.borderLeftWidth, cs.borderBottomWidth]; })).toEqual(['rgba(0, 0, 0, 0)', '0px', '0px']);
-  }
-  // 一般向け：リンクも働かないボタンも置かず、「準備中」とだけ示す。読みもののページと URL は残す
-  await expect(page.locator('.audience__public')).toHaveCount(0);
-  expect((await request.get('/learn/')).status()).toBe(200);
-  // 辞書：領域名に代表的な基準・評価法の名前を添える。表記は「摂食嚥下」に統一
-  const concepts = page.getByRole('navigation', { name: /^基本概念・基準を引く/ });
-  await expect(concepts.getByRole('link', { name: /^サルコペニア/ })).toContainText('AWGS 2025・EWGSOP2');
-  await expect(concepts.getByRole('link', { name: /^せん妄/ })).toContainText('CAM・4AT');
-  await expect(concepts.getByRole('link', { name: /^摂食嚥下/ })).toHaveAttribute('href', /^\/reference\/(#dysphagia|dysphagia\/)$/);
-  await expect(page.getByText(/(^|[^食])嚥下障害/)).toHaveCount(0);
-  // 目次を準備中の領域は、引ける領域の札と分け、名前だけをリンクにせず並べる（基準・評価法の名前・図像・状態の札を添えない）
-  const planned = concepts.getByRole('list', { name: '目次を準備中の領域' });
-  for (const name of ['診療の枠組み（5Ms・ICOPE）', 'アドバンス・ケア・プランニング', '排泄障害（尿失禁・便秘）', '感覚器（難聴・視力低下）']) {
-    await expect(planned.getByRole('listitem').filter({ hasText: new RegExp(`^${name.replace(/[()（）・]/g, '.')}$`) })).toHaveCount(1);
-    await expect(concepts.getByRole('link', { name: new RegExp(`^${name.replace(/[()（）・]/g, '.')}`) })).toHaveCount(0);
-  }
-  await expect(planned.locator('a, svg, .home-concepts__labels')).toHaveCount(0);
-  await expect(concepts.getByRole('link', { name: /^サルコペニア\s*、\s*AWGS 2025・EWGSOP2(\s*、|$)/ })).toHaveCount(1);
-  await expect(concepts.getByRole('link', { name: /^社会的フレイル/ })).toHaveAttribute('href', /^\/reference\/(#frailty|frailty\/physical-social-cognitive\/)$/);
-  // テーマの索引は、研究か読みもののあるテーマだけ（公開0件のあいだは出さない）
-  if (!specimen) await expect(page.getByRole('region', { name: 'テーマから探す' })).toHaveCount(0);
-  // RSS：head・トップ・フッターから。中身は RSS 2.0
   await expect(page.locator('link[rel="alternate"][type="application/rss+xml"]')).toHaveAttribute('href', '/feed.xml');
-  await expect(page.getByRole('contentinfo').getByRole('link', { name: '更新情報（RSS）' })).toHaveAttribute('href', '/feed.xml');
-  await expect(page.locator('main a[href="/feed.xml"]')).toHaveCount(1);
+  await page.goto('/');
+  await expect(page.getByText(/(^|[^食])嚥下障害/)).toHaveCount(0);
+  for (const p of ['/evidence/', '/topics/', '/topics/cga/', '/learn/', '/issues/', '/perspectives/', '/methods/', '/corrections/']) expect((await request.get(p)).status(), p).toBe(200);
   const feed = await request.get('/feed.xml');
   expect(feed.status()).toBe(200);
   expect(await feed.text()).toMatch(/^<\?xml[\s\S]*<rss version="2\.0"[\s\S]*<channel>/);
-  // 補足・短い名前は読み上げない（「最新研究最新研究」と重ならない）。日本語の名前をなぞる英語（Reference・Evidence）は添えない（2026-12-12）
-  const nav = page.getByRole('navigation', { name: '主要' });
-  for (const el of await nav.locator('.nav__hint, .nav__short').all()) await expect(el).toHaveAttribute('aria-hidden', 'true');
-  expect(await nav.locator('.nav__hint').allTextContents()).toEqual(specimen ? ['一般向け'] : []);
-  await expect(nav.getByRole('link', { name: '最新研究', exact: true })).toHaveCount(1);
-  expect(await nav.getByRole('link', { name: '最新研究', exact: true }).evaluate((a) => a.querySelectorAll('.nav__short').length)).toBe(0);
+});
+
+// 2026-12-31 本人の指示：理念・AI・内部手順の案内は編集方針のページに集約し、原典の確認箇所は折り畳む（原典リンクは開かなくても見える）
+test('the editorial policy page holds the AI policy, and source check details are folded beside visible source links', async ({ page }) => {
+  await page.goto('/about/');
+  await expect(page.locator('#ai')).toContainText('AIは承認者になれません');
+  await expect(page.locator('#ai')).toContainText('公開の判断は人が行います');
+  await expect(page.getByRole('navigation', { name: 'このページの目次' }).getByRole('link', { name: 'AIの使い方' })).toHaveAttribute('href', '#ai');
+  await expect(page.locator('main a[href="/methods/"]').first()).toBeVisible();
+  if (specimen) return;
+  for (const [path, item] of [['/reference/sarcopenia/awgs-2025/', '#src-AWGS25'], ['/tools/j-chs-2020/', '#sources li']] as const) {
+    await page.goto(path);
+    const source = page.locator(item).first();
+    await expect(source.locator('a[href^="https://"]').first(), path).toBeVisible();
+    const details = source.locator('details.source-check');
+    await expect(details, path).not.toHaveAttribute('open', '');
+    await expect(details.locator('p'), path).toBeHidden();
+    await details.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(details.locator('p'), path).toBeVisible();
+  }
 });
 
 test('research specimen: the 30-second summary comes first with role tags', async ({ page }) => {
@@ -575,8 +509,8 @@ test('reading article prints as a handout: site chrome hidden, source line shown
 });
 
 // 挿絵の夜の色と描き方は画面だけ（docs/design/direction.md §4）。夜は陽の年輪の最外周だけが明るい外形の線になり、
-// 暗い配色の端末から刷っても、白い紙に暗い空の面を刷らない（昼の色・昼の線幅で刷る）。トップの図像とテーマの挿絵は規則を別々に持つので両方を見る
-for (const [path, sel, edgeWidth, innerWidth, dayWidth] of [['/', 'svg.scene', '1.8px', '1.2px', '1.4px'], ['/topics/frailty/', 'svg.tscene', '1.5px', '1px', '1.2px']] as const) {
+// 暗い配色の端末から刷っても、白い紙に暗い空の面を刷らない（昼の色・昼の線幅で刷る）。トップの扉絵は色を別に持つので、次の試験で見る
+for (const [path, sel, edgeWidth, innerWidth, dayWidth] of [['/topics/frailty/', 'svg.tscene', '1.5px', '1px', '1.2px']] as const) {
   test(`scene night palette applies on screen only, print uses the day palette (${path})`, async ({ page }) => {
     await page.goto(path);
     const look = () => page.locator(sel).first().evaluate((svg) => {
@@ -594,103 +528,61 @@ for (const [path, sel, edgeWidth, innerWidth, dayWidth] of [['/', 'svg.scene', '
   });
 }
 
-// 2026-12-17：トップの「臨床で使えるツール」（同日、「診療・研究に役立つツール」から改名）。位置は「基本概念・基準を引く」の直後・最新研究の前。
-// カードは公開中のページだけへ送り、全体がひとつのリンク。計算ツールは公開されるまで、リンクにしない「準備中」の1行だけ。
-// 広い画面は横一列でカードの高さがそろい、狭い画面は縦に積む。カードは押せる大きさで、横にはみ出さない。
-// 2026-12-18 Phase 2：入力して使う計算ツールを先頭に置き、図解・評価項目・比較表を後に並べる。並びはどの幅でも同じ（見た目・キーボード・読み上げの順を変えない）
-test('home tools: cards link only to published pages, sit between concepts and research, and reflow', async ({ page }) => {
-  test.skip(specimen);
-  const expected = ['/reference/sarcopenia/awgs-2025/', '/reference/frailty/j-chs-2020/', '/reference/sarcopenia/awgs-2025-2019-2014/'];
-  for (const path of expected) expect(editorial.some((p) => p.path === path), path).toBe(true);
-  // 計算ツール（ADR-0020）は、公開の指示があるときだけカードに加わり、「準備中」の行が「ツールの一覧」への導線に替わる
-  // 計算ツールが先、上限（HOME_TOOL_LIMIT = 4）を超えた分は「ツールの一覧」から
-  const calculators: string[] = [];
-  for (const path of ['/tools/j-chs-2020/', '/tools/awgs-2025/']) if ((await page.request.get(path)).status() === 200) calculators.push(path);
-  const hasCalculator = calculators.length > 0;
-  expected.unshift(...calculators);
-  expected.splice(4);
-  for (const width of [320, 390, 768, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto('/');
-    const section = page.getByRole('region', { name: '臨床で使えるツール' });
-    await expect(section).toBeVisible();
-    const cards = section.locator('a.tool-card');
-    expect(await cards.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(expected);
-    // リンクはカードだけ（「準備中」はリンクにしない）。読み上げの名前は種類・名前・説明（プレビューは読み上げない）
-    await expect(section.locator('a')).toHaveCount(expected.length + (hasCalculator ? 1 : 0));
-    if (hasCalculator) {
-      await expect(section.locator('.home-tools__pending')).toHaveCount(0);
-      await expect(section.getByRole('link', { name: 'ツールの一覧' })).toHaveAttribute('href', '/tools/');
-      await expect(cards.first()).toHaveAccessibleName(/^計算ツール\s*：/);
-    } else await expect(section.locator('.home-tools__pending')).toHaveText(/計算・評価ツール.*準備中/);
-    await expect(cards.nth(calculators.length)).toHaveAccessibleName(/^図解\s*：\s*AWGS 2025\s*、\s*サルコペニアの診断基準$/);
-    const layout = await page.evaluate(() => {
-      const top = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top;
-      const rects = [...document.querySelectorAll('.tool-card')].map((e) => e.getBoundingClientRect());
-      return { order: [top('#concepts'), top('#tools'), top('#latest')], rects: rects.map((r) => ({ top: Math.round(r.top), height: Math.round(r.height), right: r.right })), vw: innerWidth };
-    });
-    expect([...layout.order].sort((a, b) => a - b), `${width}px`).toEqual(layout.order);
-    for (const r of layout.rects) { expect(r.height, `${width}px`).toBeGreaterThanOrEqual(48); expect(r.right, `${width}px`).toBeLessThanOrEqual(layout.vw); }
-    const tops = new Set(layout.rects.map((r) => r.top));
-    if (width >= 1440) { expect(tops.size, '横一列').toBe(1); expect(new Set(layout.rects.map((r) => r.height)).size, '高さをそろえる').toBe(1); }
-    else expect(tops.size, `${width}px 縦に積む`).toBe(expected.length);
-  }
-  // キーボード：カードに移れて輪郭が出て、Enter でページへ移る
-  const first = page.locator('a.tool-card').first();
-  await first.focus();
-  await expect(first).toBeFocused();
-  expect(await first.evaluate((e) => getComputedStyle(e).outlineStyle)).not.toBe('none');
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(hasCalculator ? new RegExp(`${calculators[0]}$`) : /\/reference\/sarcopenia\/awgs-2025\/$/);
+test('home frontispiece: night palette on screen only, print uses the day palette', async ({ page }) => {
+  await page.goto('/');
+  const look = () => page.locator('svg.scene').evaluate((svg) => Object.fromEntries(['.sky', '.sun', '.land--field', '.road', '.trunk'].map((s) => [s, getComputedStyle(svg.querySelector(s)!).fill])));
+  const day = { '.sky': 'rgb(243, 233, 217)', '.sun': 'rgb(237, 189, 138)', '.land--field': 'rgb(127, 148, 115)', '.road': 'rgb(240, 226, 202)', '.trunk': 'rgb(47, 58, 46)' };
+  await page.emulateMedia({ media: 'screen', colorScheme: 'dark' });
+  expect(await look()).toEqual({ '.sky': 'rgb(42, 35, 29)', '.sun': 'rgb(201, 141, 85)', '.land--field': 'rgb(43, 50, 39)', '.road': 'rgb(90, 74, 57)', '.trunk': 'rgb(18, 16, 13)' });
+  await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
+  expect(await look()).toEqual(day);
+  await page.emulateMedia({ media: 'screen', colorScheme: 'light' });
+  expect(await look()).toEqual(day);
 });
 
-// 2026-12-17 本人の指示「トップページ・レイアウト改善」：
-// ・「主な基準・評価法」：公開中の基準・評価法のページへの近道。領域の札の中ではなく札の上の1列で、折り返して並べる（横に送らない）
-// ・解説：基本概念・基準のページを除いた公開中の解説を、領域が重ならないように5本。先頭は特集の位置、すべては解説一覧へ
-// ・最新研究：公開0件のあいだは紹介・公開状況・研究の選び方・RSS だけの短い帯（2026-12-18 Phase 2。研究ページの構成は方法論のページへ移した）
-test('home: criteria shortcuts, articles and the empty research state stay short and link only to published pages', async ({ page }) => {
+// 2026-12-31 本人の指示：トップは、検索 → よく使う基準 → 計算ツール（2件）→ 領域 → 新着解説（6件）。リンク先は公開中のページだけ
+test('home: criteria, the two calculators, areas and six new articles follow in order and link only to published pages', async ({ page }) => {
   test.skip(specimen || editorial.length === 0);
   const published = new Map(editorial.map((p) => [p.path, p]));
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
-    const shortcuts = page.getByRole('list', { name: '主な基準・評価法' }).getByRole('link');
+    expect(await page.locator('main h2').allTextContents()).toEqual(['よく使う基準', '計算ツール', '領域', '新着解説']);
+    const shortcuts = page.getByRole('region', { name: 'よく使う基準' }).getByRole('link');
     const hrefs = await shortcuts.evaluateAll((els) => els.map((e) => e.getAttribute('href')!));
     expect(hrefs.length, `${width}px`).toBeGreaterThanOrEqual(4);
     for (const h of hrefs) expect(published.has(h), h).toBe(true);
     await expect(shortcuts.filter({ hasText: /^AWGS 2025$/ })).toHaveAttribute('href', '/reference/sarcopenia/awgs-2025/');
+    const cards = page.getByRole('region', { name: '計算ツール' }).getByRole('link');
+    expect((await cards.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).sort()).toEqual(['/tools/awgs-2025/', '/tools/j-chs-2020/']);
     const box = await page.evaluate(() => {
-      const list = document.querySelector('.home-concepts__shortcut-list')!.getBoundingClientRect();
-      const grid = document.querySelector('.home-concepts__list')!.getBoundingClientRect();
-      const links = [...document.querySelectorAll('.home-concepts__shortcut-list a')].map((a) => a.getBoundingClientRect());
-      return { above: list.bottom <= grid.top, right: Math.max(...links.map((r) => r.right)), minHeight: Math.min(...links.map((r) => r.height)), vw: document.documentElement.clientWidth };
+      const rects = (sel: string) => [...document.querySelectorAll(sel)].map((e) => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), height: Math.round(r.height), right: r.right }; });
+      return { shortcuts: rects('.home-criteria__list a'), cards: rects('.home-tools .tool-card'), vw: document.documentElement.clientWidth };
     });
-    expect(box.above, `${width}px：札の上`).toBe(true);
-    expect(box.right, `${width}px：はみ出さない`).toBeLessThanOrEqual(box.vw);
-    expect(box.minHeight, `${width}px：押せる大きさ`).toBeGreaterThanOrEqual(44);
-    // 解説
-    const reads = page.getByRole('region', { name: '解説' });
-    const items = await reads.locator('.home-reads__lead a, .home-reads__item').evaluateAll((els) => els.map((e) => e.getAttribute('href')!));
-    expect(items).toHaveLength(5);
+    for (const r of [...box.shortcuts, ...box.cards]) { expect(r.height, `${width}px：押せる大きさ`).toBeGreaterThanOrEqual(44); expect(r.right, `${width}px：はみ出さない`).toBeLessThanOrEqual(box.vw); }
+    expect(new Set(box.cards.map((r) => r.top)).size, `${width}px：広い画面は横に並べ、狭い画面は縦に積む`).toBe(width >= 768 ? 1 : 2);
+    if (width >= 768) expect(new Set(box.cards.map((r) => r.height)).size, '高さをそろえる').toBe(1);
+    const reads = page.getByRole('region', { name: '新着解説' });
+    const items = await reads.locator('.home-reads__title a').evaluateAll((els) => els.map((e) => e.getAttribute('href')!));
+    expect(items).toHaveLength(6);
     const themes = items.map((h) => published.get(h)!.article);
-    expect(themes.every((a) => a && a.reference_id === null), 'reference pages are reached from the concepts').toBe(true);
-    expect(new Set(themes.map((a) => a.theme)).size, '領域が重ならない').toBe(5);
-    await expect(reads.getByRole('link', { name: `解説一覧・${editorial.filter((p) => p.article.reference_id === null).length.toLocaleString('ja-JP')}本` })).toHaveAttribute('href', '/articles/');
-    const order = await page.evaluate(() => ['#tools', '#latest', '#articles', '.home-policy'].map((sel) => document.querySelector(sel)!.getBoundingClientRect().top));
-    expect([...order].sort((a, b) => a - b), `${width}px：ツール → 研究 → 解説 → 編集方針`).toEqual(order);
-    // 最新研究（公開0件）：研究ページの構成の一覧は置かず、研究の選び方（方法論）と RSS へのリンクだけ。帯は短く保つ
-    const research = page.getByRole('region', { name: '最新研究' });
-    const links = await research.getByRole('link').evaluateAll((els) => els.map((e) => e.getAttribute('href')!));
-    expect(links, `${width}px`).toEqual(expect.arrayContaining(['/methods/', '/feed.xml']));
-    expect(links.filter((h) => !['/methods/', '/feed.xml'].includes(h) && !h.startsWith('/issues/')), `${width}px`).toEqual([]);
-    await expect(research.locator('.anatomy__item, ol, .ev-row')).toHaveCount(0);
-    expect((await page.locator('#latest').boundingBox())!.height, `${width}px：研究の帯の高さ`).toBeLessThanOrEqual(width >= 1024 ? 260 : 420);
+    expect(themes.every((a) => a && a.reference_id === null), 'reference pages are reached from the areas').toBe(true);
+    expect(new Set(themes.map((a) => a.theme)).size, '領域が重ならない').toBe(6);
+    await expect(reads.getByRole('link', { name: '解説一覧', exact: true })).toHaveAttribute('href', '/articles/');
   }
+  // キーボード：カードに移れて輪郭が出て、Enter でページへ移る
+  const first = page.locator('a.tool-card').first();
+  const href = await first.getAttribute('href');
+  await first.focus();
+  expect(await first.evaluate((e) => getComputedStyle(e).outlineStyle)).not.toBe('none');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(new RegExp(`${href}$`));
   // 研究ページの構成は方法論のページで読める（/evidence/[id] の節の順と同じ6項目）
   await page.goto('/methods/');
   await expect(page.getByRole('heading', { level: 2, name: '研究ページの構成' })).toBeVisible();
   await expect(page.locator('#evidence-page li')).toHaveCount(6);
 });
+
 // 計算ツール（ADR-0020）：J-CHS 2020。公開の指示があるとき（または確認用のビルド TOOLS_PREVIEW=true）だけページがある。
 // 未評価は非該当として数えない・区分が分かれるときは保留・入力を消すと最初に戻る・入力を URL や保存領域に残さない・狭い画面で横にはみ出さない。
 test('tool: J-CHS 2020 counts met items, holds the verdict while unassessed items could change it, and keeps input on the page only', async ({ page }) => {
@@ -705,7 +597,7 @@ test('tool: J-CHS 2020 counts met items, holds the verdict while unassessed item
   const pick = (i: number, name: '該当' | '非該当' | '未評価') => page.getByRole('group', { name: jchs.items[i]!.label }).getByRole('radio', { name, exact: true }).check();
 
   // 最初はすべて未評価：結果を出さない
-  await expect(page.getByRole('group')).toHaveCount(jchs.items.length);
+  await expect(page.locator('main fieldset')).toHaveCount(jchs.items.length);
   await expect(page.getByRole('radio', { name: '未評価', checked: true })).toHaveCount(jchs.items.length);
   await expect(status).toHaveText('');
   await expect(page.locator('[data-out="copy"]')).toBeHidden();
@@ -765,7 +657,7 @@ test('tool: J-CHS 2020 counts met items, holds the verdict while unassessed item
 
   // 下の導線：もとの基準の解説と、ほかのツール。出典へ移れる
   await expect(page.getByRole('region', { name: 'この基準の解説' }).getByRole('link').first()).toHaveAttribute('href', '/reference/frailty/j-chs-2020/');
-  expect(await page.getByRole('region', { name: 'ほかのツール' }).locator('a.tool-card').count()).toBeGreaterThan(0);
+  expect(await page.getByRole('region', { name: 'ほかの計算ツール' }).locator('a.tool-card').count()).toBeGreaterThan(0);
   await expect(page.locator('#sources a[href^="https://"]').first()).toBeVisible();
 
   // 幅320〜1440・WCAG
@@ -781,12 +673,12 @@ test('tool: J-CHS 2020 counts met items, holds the verdict while unassessed item
     await page.goto(from);
     await expect(page.locator('a[href="/tools/j-chs-2020/"]').first(), from).toBeVisible();
   }
-  // ヘッダーの「ツール」（2026-12-18 Phase 2）：どのページからも一覧へ移れ、ツールのページでは現在地として示す
+  // ヘッダーの「計算ツール」（2026-12-18 Phase 2）：どのページからも一覧へ移れ、ツールのページでは現在地として示す
   for (const [from, current] of [['/', false], ['/reference/frailty/j-chs-2020/', false], ['/articles/', false], ['/tools/', true], ['/tools/j-chs-2020/', true]] as const) {
     for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(from);
-      const link = page.getByRole('navigation', { name: '主要' }).getByRole('link', { name: 'ツール', exact: true });
+      const link = page.getByRole('navigation', { name: '主要' }).getByRole('link', { name: '計算ツール', exact: true });
       await expect(link, `${from} ${width}px`).toBeVisible();
       await expect(link).toHaveAttribute('href', '/tools/');
       if (current) await expect(link).toHaveAttribute('aria-current', 'page'); else await expect(link).not.toHaveAttribute('aria-current', 'page');
@@ -818,12 +710,13 @@ test('editorial categories and governance links stay consistent', async ({ page 
   await expect(nav.locator('a[href="/learn/"]')).toHaveCount(0);
   await expect(nav.locator('a[href="/articles/"]')).toHaveCount(count > 0 ? 1 : 0);
   const footer = page.getByRole('contentinfo');
-  for (const href of ['/privacy/', '/terms/', '/about/#coi']) await expect(footer.locator(`a[href="${href}"]`)).toHaveCount(1);
+  for (const href of ['/about/', '/corrections/', '/privacy/', '/terms/', '/feed.xml']) await expect(footer.locator(`a[href="${href}"]`)).toHaveCount(1);
   await page.goto('/articles/');
   await expect(page.locator('.editorial-index__group li')).toHaveCount(count);
   await expect(page.locator('.editorial-index__group a[href^="/reference/"]')).toHaveCount(0);
   await page.goto('/reference/');
-  if (count > 0) await expect(page.getByRole('link', { name: `解説一覧（${count}本）` })).toHaveAttribute('href', '/articles/');
+  // 解説へはナビから。基準の一覧に件数つきの案内を重ねない
+  await expect(page.locator('main a[href="/articles/"]')).toHaveCount(0);
   await page.goto('/about/#coi');
   await expect(page.locator('#coi')).toBeVisible();
 });
@@ -897,7 +790,7 @@ test('tool: AWGS 2025 compares grip and adjusted muscle mass with the cutoffs, s
 
   // 下の導線：もとの基準の解説、ほかのツール（J-CHS を含む）、出典
   await expect(page.getByRole('region', { name: 'この基準の解説' }).getByRole('link').first()).toHaveAttribute('href', '/reference/sarcopenia/awgs-2025/');
-  await expect(page.getByRole('region', { name: 'ほかのツール' }).locator('a.tool-card[href="/tools/j-chs-2020/"]')).toHaveCount((await page.request.get('/tools/j-chs-2020/')).status() === 200 ? 1 : 0);
+  await expect(page.getByRole('region', { name: 'ほかの計算ツール' }).locator('a.tool-card[href="/tools/j-chs-2020/"]')).toHaveCount((await page.request.get('/tools/j-chs-2020/')).status() === 200 ? 1 : 0);
   await expect(page.locator('#sources a[href^="https://"]').first()).toBeVisible();
 
   // 幅320〜1440・WCAG（入力した状態で）

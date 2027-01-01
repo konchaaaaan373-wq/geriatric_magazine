@@ -36,9 +36,10 @@ const { thresholds } = revision;
   {thresholds.lines.map((line) => <p class="thresholds__note">{line.text}<ReferenceCitations citations={line.citations} sourceNumber={sourceNumber} /></p>)}
 </section>
 <style>
-  .thresholds { max-width: 42rem; margin-block: var(--space-5); }
+  .thresholds { max-width: 58rem; scroll-margin-top: var(--space-4); margin-block: var(--space-5); }
   h2 { margin: 0 0 var(--space-3); }
-  .thresholds__tables { display: grid; gap: var(--space-4); }
+  .thresholds__tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--space-5); align-items: end; }
+  .thresholds__table { scroll-margin-top: var(--space-4); }
   .thresholds__table {
     width: 100%;
     table-layout: fixed;
@@ -71,6 +72,7 @@ const { thresholds } = revision;
   td { font-variant-numeric: tabular-nums; }
   .thresholds__cmp { color: var(--ink-2); font-size: var(--fs-sm); }
   .thresholds__note {
+    max-width: 42rem;
     margin: var(--space-3) 0 0;
     color: var(--ink-2);
     font-size: var(--fs-sm);

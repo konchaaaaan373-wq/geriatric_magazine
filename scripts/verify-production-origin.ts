@@ -1,7 +1,7 @@
 /** 本番出力のドメイン移行の回帰検査。医学本文・公開ゲートには触れない。 */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { LEGACY_SITE_ORIGIN, PRODUCTION_DOMAIN_REDIRECT, PUBLIC_SITE_ORIGIN } from '../src/lib/site-origin.ts';
+import { LEGACY_SITE_ORIGIN, PRODUCTION_REDIRECTS, PUBLIC_SITE_ORIGIN } from '../src/lib/site-origin.ts';
 
 const attr = (tag: string, key: string): string | undefined =>
   new RegExp(`(?:^|\\s)${key}\\s*=\\s*["']([^"']*)["']`, 'i').exec(tag)?.[1];
@@ -29,7 +29,10 @@ export function verifyProductionOrigin(dist: string): string[] {
     if (contents.includes(LEGACY_SITE_ORIGIN)) problems.push(`${file}: legacy origin`);
   }
   if (!feed.includes(`<link>${PUBLIC_SITE_ORIGIN}/</link>`) || !feed.includes(`href="${PUBLIC_SITE_ORIGIN}/feed.xml"`)) problems.push('feed: wrong channel or self URL');
-  if (!redirects.split(/\r?\n/).includes(PRODUCTION_DOMAIN_REDIRECT)) problems.push('redirects: missing host-specific 301');
+  // 最初に合った規則が使われるため、ホスト指定の転送は決めた順のまま先頭に置く。転送元が公開先のホストになる規則は循環するので拒否する
+  const rules = redirects.split(/\r?\n/).filter((l) => l.trim() && !l.startsWith('#'));
+  if (PRODUCTION_REDIRECTS.some((rule, i) => rules[i] !== rule)) problems.push('redirects: missing or misordered host-specific rules');
+  if (rules.some((l) => l.trim().startsWith(PUBLIC_SITE_ORIGIN))) problems.push('redirects: rule from the public host (loop)');
 
   for (const loc of new Set(urls)) {
     let url: URL;

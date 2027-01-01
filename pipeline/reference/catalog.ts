@@ -383,6 +383,7 @@ const CGA: ReferenceCluster = {
     { id: 'cga', type: 'overview', segment: null, title: '高齢者総合機能評価（CGA）とは', intent: 'CGA の定義・構成領域・実施方法・効果の根拠', priority: 1 },
     { id: 'cga-cga7', type: 'assessment', segment: 'cga7', title: 'CGA7（簡易版の高齢者総合機能評価）', intent: 'CGA7 の項目と使い方', priority: 1 },
     { id: 'cga-adl-iadl', type: 'assessment', segment: 'adl-iadl', title: 'ADL・IADLの評価尺度', intent: 'Barthel Index・Katz・Lawton IADL・老研式活動能力指標の用途と利用条件', priority: 1 },
+    { id: 'cga-barthel-index', type: 'assessment', segment: 'barthel-index', title: 'Barthel Indexの版の違いと記録', intent: 'Barthel Index（BI・MBI）の版と満点の見分け方、点に添える記録、利用条件', priority: 1 },
     { id: 'cga-cognition', type: 'assessment', segment: 'cognition', title: '認知機能の評価尺度', intent: 'MMSE・HDS-R・MoCA-J・Mini-Cog・DASC-21 の用途差', priority: 1 },
     { id: 'cga-guideline-2024', type: 'overview', segment: 'guideline-2024', title: 'CGAに基づく診療・ケアガイドライン2024', intent: 'ガイドラインの構成と旧ガイドライン（2003）からの変化', priority: 2 },
     { id: 'cga-mood-motivation', type: 'assessment', segment: 'mood-motivation', title: '気分・意欲の評価尺度（GDS-15・Vitality Index）', intent: 'GDS-15・Vitality Index の用途', priority: 2 },

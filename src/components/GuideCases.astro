@@ -1,0 +1,37 @@
+---
+/** 判定で迷う例。架空の例で、結果は計算ツールと同じ関数か、出典の条件から示す。基準のページで共通に使う。 */
+import type { GuideExample } from '../lib/reference-guide';
+import ReferenceCitations from './ReferenceCitations.astro';
+interface Props { title?: string; intro: string; examples: GuideExample[]; sourceNumber: (key: string) => number | undefined }
+const { title = '判定で迷うところ', intro, examples, sourceNumber } = Astro.props;
+---
+<section id="edge-cases" class="cases" aria-labelledby="cases-title">
+  <h2 id="cases-title">{title}</h2>
+  <p>{intro}</p>
+  <ol class="cases__list">
+    {examples.map((e) => (
+      <li class="cases__item">
+        <h3>{e.topic}</h3>
+        <p class="cases__input">{e.input}</p>
+        {e.rows.length > 0 && <dl>{e.rows.map((r) => <div><dt>{r.label}</dt><dd>{r.value} {r.state && <strong>{r.state}</strong>}</dd></div>)}</dl>}
+        <p class="cases__result">{e.result}</p>
+        <p class="cases__note">{e.note}{e.citations && <ReferenceCitations citations={e.citations} sourceNumber={sourceNumber} />}</p>
+      </li>
+    ))}
+  </ol>
+</section>
+<style>
+  .cases { max-width: 58rem; scroll-margin-top: var(--space-4); }
+  .cases > p { margin: 0; max-width: 42rem; }
+  .cases__list { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 0 var(--space-6); }
+  .cases__item { padding: var(--space-4) 0; border-top: 1px solid var(--rule); line-height: 1.7; }
+  h3 { font-family: var(--font-serif); font-size: var(--fs-md); }
+  .cases__input, .cases__note { margin: var(--space-1) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  dl { margin: var(--space-2) 0; font-size: var(--fs-sm); }
+  dl > div { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); }
+  dt { flex: 0 0 8.5em; color: var(--ink-2); }
+  dd { flex: 1 1 9.5em; min-width: 0; margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  dd strong { white-space: nowrap; }
+  .cases__result { margin: 0; font-weight: var(--fw-medium); }
+  @media print { .cases__item { break-inside: avoid; } h2, h3 { break-after: avoid; } }
+</style>

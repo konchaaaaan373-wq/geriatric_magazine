@@ -1,0 +1,184 @@
+---
+/**
+ * 測定値から計算するツールの画面（確認用のビルドだけ。文面は src/lib/measure-tools.ts、計算は src/lib/measure.ts）。
+ * 入力はブラウザの中だけで扱う：保存しない・送信しない・URL に載せない。文字の欄には name を付けず、フォームとして送れない形にする。
+ * JavaScript がなければ欄は使えないまま、式・注意・出典は読める。
+ * 見た目は、枠で囲まず細い罫線と明朝の数字で組む。確認用のページ（src/held/measure-tool.astro）からだけ使う。
+ */
+import { SPECS, calculate } from '../lib/measure';
+import type { MeasureTool } from '../lib/measure-tools';
+import { absoluteUrl } from '../lib/data';
+import { TOOL_LABEL } from '../../pipeline/tools/publication';
+
+interface Props { tool: MeasureTool }
+const { tool } = Astro.props;
+const footer = [
+  ...tool.formulas.map((f) => `式：${f.name}＝${f.text}`),
+  '計算した値で、診断ではありません。',
+  `老年医学マガジン ${TOOL_LABEL}`,
+  absoluteUrl(tool.path),
+];
+const rows = calculate(tool.id, {}).rows;
+---
+<div class="mtool" data-measure={tool.id} data-title={tool.name} data-footer={JSON.stringify(footer)}>
+  <form class="mtool__form" autocomplete="off" novalidate aria-labelledby="mt-input">
+    <h2 id="mt-input">入力</h2>
+    <fieldset class="mtool__fields" disabled data-fields aria-labelledby="mt-input">
+      {tool.fields.map((f) => f.kind === 'sex' ? (
+        <div class="mtool__row" role="radiogroup" aria-labelledby="mt-sex">
+          <span class="mtool__label" id="mt-sex">性別</span>
+          <span class="mtool__choices">
+            <label><input type="radio" name="sex" value="male" data-field="sex" /><span>男性</span></label>
+            <label><input type="radio" name="sex" value="female" data-field="sex" /><span>女性</span></label>
+          </span>
+        </div>
+      ) : f.kind === 'memo' ? (
+        <div class="mtool__row">
+          <label class="mtool__label" for={`mt-${f.id}`}>{f.label}<small>任意</small></label>
+          <span class="mtool__control"><input id={`mt-${f.id}`} type="text" maxlength="40" data-field={f.id} autocomplete="off" spellcheck="false" aria-describedby={`mt-${f.id}-hint`} /></span>
+          <p class="mtool__hint" id={`mt-${f.id}-hint`}>{f.hint}</p>
+        </div>
+      ) : (
+        <div class="mtool__row">
+          <label class="mtool__label" for={`mt-${f.id}`}>{SPECS[f.id].name}{f.optional && <small>任意</small>}</label>
+          <span class="mtool__control">
+            <input class="num" id={`mt-${f.id}`} type="text" inputmode={f.id === 'age' ? 'numeric' : 'decimal'} maxlength="12" data-field={f.id} data-number autocomplete="off" spellcheck="false" aria-describedby={`mt-${f.id}-unit${f.hint ? ` mt-${f.id}-hint` : ''} mt-${f.id}-error`} />
+            <span class="mtool__unit" id={`mt-${f.id}-unit`}>{SPECS[f.id].unit}</span>
+          </span>
+          {f.quick && <span class="mtool__quick" role="group" aria-label="よく使う距離">{f.quick.map((n) => <button type="button" data-fill={f.id} data-value={n}>{n} m</button>)}</span>}
+          {f.hint && <p class="mtool__hint" id={`mt-${f.id}-hint`}>{f.hint}</p>}
+          <p class="mtool__error" id={`mt-${f.id}-error`} data-error={f.id}></p>
+        </div>
+      ))}
+    </fieldset>
+    <p class="mtool__reset"><button class="button button--ghost" type="reset" disabled data-reset>入力を消す</button></p>
+  </form>
+
+  <section class="mtool__result" aria-labelledby="mt-result">
+    <h2 id="mt-result">結果</h2>
+    <noscript><p class="mtool__nojs">計算には JavaScript が必要です。式と注意は、このまま読めます。</p></noscript>
+    <dl class="mtool__rows">
+      {rows.map((r) => (
+        <div data-row={r.key}>
+          <dt>{r.label}</dt>
+          <dd><span class="mtool__value num" data-value-of={r.key}>—</span><span class="mtool__value-unit" data-unit-of={r.key} hidden>{r.unit}</span><span class="mtool__note" data-note-of={r.key}>{r.note}</span></dd>
+        </div>
+      ))}
+    </dl>
+    <p class="visually-hidden" role="status" data-status></p>
+    <div class="mtool__copy" data-copy-box hidden>
+      <label for="mt-transcript">転記用テキスト</label>
+      <textarea id="mt-transcript" readonly rows="8" data-transcript></textarea>
+      <p><button class="button" type="button" data-copy>コピー</button><span role="status" data-copied></span></p>
+    </div>
+    <p class="mtool__privacy">計算した値で、診断ではありません。入力した内容は保存も送信もされません。</p>
+  </section>
+</div>
+
+<style>
+  .mtool { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); max-width: 64rem; }
+  .mtool h2 { margin: 0 0 var(--space-3); font-family: var(--font-serif); font-size: var(--fs-md); font-weight: var(--fw-medium); }
+  .mtool__form, .mtool__result { min-width: 0; }
+  .mtool__fields { margin: 0; padding: 0; border: 0; border-top: 1px solid var(--sage); min-width: 0; }
+  .mtool__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 13rem); align-items: center; gap: var(--space-1) var(--space-4); padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); }
+  .mtool__label { font-weight: var(--fw-medium); line-height: 1.5; word-break: auto-phrase; }
+  .mtool__label small { margin-inline-start: 0.6em; color: var(--ink-2); font-size: var(--fs-xs); font-weight: var(--fw-regular); }
+  .mtool__control { display: flex; align-items: baseline; gap: var(--space-2); }
+  .mtool__control input { flex: 1; min-width: 0; width: 100%; min-height: 48px; padding: var(--space-2) var(--space-3); border: 1px solid var(--rule-strong); border-radius: 0; background: var(--paper); color: var(--ink); font: inherit; font-size: max(1rem, var(--fs-base)); scroll-margin-block: var(--space-6); }
+  .mtool__control .num { font-family: var(--font-serif); font-size: var(--fs-md); text-align: end; font-variant-numeric: tabular-nums; }
+  .mtool :is(input, button, textarea):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .mtool__control input[aria-invalid='true'] { border: 2px solid var(--terracotta); }
+  .mtool__unit { flex: none; min-width: 3.2em; color: var(--ink-2); font-size: var(--fs-sm); }
+  .mtool__hint, .mtool__error { grid-column: 1 / -1; margin: 0; font-size: var(--fs-xs); line-height: 1.6; color: var(--ink-2); }
+  .mtool__error { color: var(--terracotta); font-size: var(--fs-sm); }
+  .mtool__error:empty { display: none; }
+  .mtool__quick { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 var(--space-4); }
+  .mtool__quick button { min-height: 44px; min-width: 44px; padding: 0 var(--space-1); border: 0; background: none; color: var(--link); font: inherit; font-size: var(--fs-sm); text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
+  .mtool__choices { display: grid; grid-template-columns: 1fr 1fr; }
+  .mtool__choices label { position: relative; display: flex; }
+  .mtool__choices label + label { margin-inline-start: -1px; }
+  .mtool__choices input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .mtool__choices label > span { flex: 1; display: grid; place-items: center; min-height: 48px; border: 1px solid var(--rule-strong); background: var(--paper); }
+  .mtool__choices input:checked + span { position: relative; border: 2px solid var(--sage); background: var(--tint-sage); font-weight: var(--fw-medium); }
+  .mtool__choices input:checked + span::before { content: '✓'; content: '✓' / ''; position: absolute; left: 0.6em; color: var(--sage); }
+  .mtool__choices input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; z-index: 1; }
+  .mtool [disabled] .mtool__quick button, .mtool [disabled] input { cursor: not-allowed; }
+  .mtool__reset { margin: var(--space-4) 0 0; }
+  .mtool__rows { margin: 0; border-top: 1px solid var(--sage); }
+  .mtool__rows > div { padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); }
+  .mtool__rows dt { color: var(--ink-2); font-size: var(--fs-sm); }
+  .mtool__rows dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); margin: var(--space-1) 0 0; }
+  .mtool__value { font-family: var(--font-serif); font-size: var(--fs-xl); line-height: 1.4; font-variant-numeric: tabular-nums; }
+  .mtool__value-unit { color: var(--ink-2); font-size: var(--fs-base); }
+  .mtool__note { flex-basis: 100%; min-height: 1.7em; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.7; word-break: auto-phrase; }
+  .mtool__nojs { margin: 0 0 var(--space-3); }
+  .mtool__copy { margin-top: var(--space-4); }
+  .mtool__copy label { font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+  .mtool__copy textarea { display: block; width: 100%; margin-top: var(--space-1); padding: var(--space-3); border: 1px solid var(--rule); border-radius: 0; background: var(--paper-raised); color: var(--ink); font: inherit; font-size: var(--fs-sm); line-height: 1.7; resize: vertical; }
+  .mtool__copy p { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: var(--space-2) 0 0; font-size: var(--fs-sm); }
+  .mtool__privacy { margin: var(--space-3) 0 0; color: var(--ink-2); font-size: var(--fs-xs); line-height: 1.7; }
+  @media (max-width: 24rem) { .mtool__row { grid-template-columns: minmax(0, 1fr); } }
+  @media (min-width: 60rem) { .mtool { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-7); } }
+  @media print { .mtool__reset, .mtool__quick, .mtool__copy p { display: none !important; } }
+</style>
+
+<script>
+  import { calculate, rowText, transcript, type MeasureId } from '../lib/measure';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-measure]')) {
+    const id = root.dataset.measure as MeasureId;
+    const page = { title: root.dataset.title!, footer: JSON.parse(root.dataset.footer!) as string[] };
+    const form = root.querySelector('form')!;
+    const inputs = [...root.querySelectorAll<HTMLInputElement>('[data-field]')];
+    const one = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
+    // 誤りの文は、欄を離れてから出す（打っている途中の「1」で知らせない）
+    const touched = new Set<string>();
+    const read = () => {
+      const raw: Record<string, string> = {};
+      for (const el of inputs) {
+        const key = el.dataset.field!;
+        raw[key] = el.type === 'radio' ? (el.checked ? el.value : raw[key] ?? '') : el.value;
+      }
+      return raw;
+    };
+    const update = () => {
+      const result = calculate(id, read());
+      for (const el of inputs) {
+        if (el.dataset.number === undefined) continue;
+        const key = el.dataset.field!;
+        const message = touched.has(key) ? result.errors[key] ?? '' : '';
+        one(`[data-error="${key}"]`).textContent = message;
+        if (message) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
+      }
+      for (const r of result.rows) {
+        one(`[data-value-of="${r.key}"]`).textContent = r.value ?? '—';
+        one(`[data-unit-of="${r.key}"]`).hidden = r.value === null || r.unit === '';
+        one(`[data-note-of="${r.key}"]`).textContent = r.note;
+      }
+      const done = result.rows.filter((r) => r.value !== null);
+      one('[data-status]').textContent = done.map(rowText).join('。');
+      one('[data-copy-box]').hidden = done.length === 0;
+      one<HTMLTextAreaElement>('[data-transcript]').value = done.length ? transcript(result, page) : '';
+      one('[data-copied]').textContent = '';
+    };
+    form.addEventListener('submit', (e) => e.preventDefault());
+    form.addEventListener('input', update);
+    form.addEventListener('change', (e) => { touched.add((e.target as HTMLElement).dataset.field!); update(); });
+    form.addEventListener('reset', () => setTimeout(() => { touched.clear(); update(); }));
+    for (const b of root.querySelectorAll<HTMLButtonElement>('[data-fill]')) b.addEventListener('click', () => {
+      inputs.find((el) => el.dataset.field === b.dataset.fill)!.value = b.dataset.value!;
+      touched.add(b.dataset.fill!);
+      update();
+    });
+    one('[data-copy]').addEventListener('click', async () => {
+      const area = one<HTMLTextAreaElement>('[data-transcript]');
+      try { await navigator.clipboard.writeText(area.value); one('[data-copied]').textContent = 'コピーしました'; }
+      catch { area.focus(); area.select(); one('[data-copied]').textContent = '選択しました。コピーしてください'; }
+    });
+    one<HTMLFieldSetElement>('[data-fields]').disabled = false;
+    one<HTMLButtonElement>('[data-reset]').disabled = false;
+    // 再読み込みや「戻る」でブラウザが入力を戻したときも、結果をそろえる
+    addEventListener('pageshow', () => { for (const el of inputs) if (el.value && el.dataset.number !== undefined) touched.add(el.dataset.field!); update(); });
+    update();
+  }
+</script>

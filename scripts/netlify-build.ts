@@ -21,7 +21,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { verifyPreviewBuild } from './verify-preview-build.ts';
-import { PUBLIC_SITE_ORIGIN, PRODUCTION_DOMAIN_REDIRECT } from '../src/lib/site-origin.ts';
+import { PUBLIC_SITE_ORIGIN, PRODUCTION_REDIRECTS } from '../src/lib/site-origin.ts';
 import { verifyProductionOrigin } from './verify-production-origin.ts';
 
 const root = resolve(import.meta.dirname, '..');
@@ -74,11 +74,11 @@ rmSync(OUT, { recursive: true, force: true });
 cpSync(dist, OUT, { recursive: true });
 // 索引を許可しない配信は、ページの meta と robots.txt に加えてヘッダでも noindex にする
 if (!allowIndexing) writeFileSync(join(OUT, '_headers'), '/*\n  X-Robots-Tag: noindex, nofollow, noarchive\n');
-// 旧ホストからの恒久転送は索引を許可した公開本番だけ。試作版・PR配信へは追加しない。
+// 旧ホストとドメイン直下からの転送は索引を許可した公開本番だけ。試作版・PR配信へは追加しない。
 if (allowIndexing) {
   const redirectsFile = join(OUT, '_redirects');
   const existing = existsSync(redirectsFile) ? readFileSync(redirectsFile, 'utf8') : '';
-  writeFileSync(redirectsFile, PRODUCTION_DOMAIN_REDIRECT + '\n' + existing);
+  writeFileSync(redirectsFile, PRODUCTION_REDIRECTS.join('\n') + '\n' + existing);
   const problems = verifyProductionOrigin(OUT);
   if (problems.length) throw new Error(`production origin check failed:\n${problems.join('\n')}`);
   console.log('[netlify-build] production origin check passed');

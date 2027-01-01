@@ -6,6 +6,7 @@ import EvidenceRow from '../../components/EvidenceRow.astro';
 import EmptyState from '../../components/EmptyState.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import ThemeGlyph from '../../components/ThemeGlyph.astro';
+import Onward from '../../components/Onward.astro';
 import ThemeScene from '../../components/ThemeScene.astro';
 import EvidenceCompare from '../../components/EvidenceCompare.astro';
 import { articleJsonLd, breadcrumbJsonLd } from '../../lib/seo';
@@ -16,6 +17,7 @@ import { clusterForTopic, pageTypeLabel, topicReferenceLinks } from '../../../pi
 import { latestEvidence } from '../../lib/home';
 import { compareRows } from '../../lib/evidence-compare';
 import { KIND_LABEL } from '../../lib/site-search';
+import { topicExits } from '../../lib/reader-paths';
 import { themeScene } from '../../lib/theme-scene';
 
 export function getStaticPaths() {
@@ -150,6 +152,7 @@ const jsonLd = [breadcrumbJsonLd(crumbs), page ? articleJsonLd({ asset: page, pa
         </ul>
       </section>
     )}
+    <Onward label={`${t.name_ja}の解説・尺度・計算`} exits={topicExits(t.topic_id)} />
   </div>
 </Base>
 <style>

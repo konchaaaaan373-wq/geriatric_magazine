@@ -1,0 +1,78 @@
+---
+/**
+ * 計算ツールの索引（/tools/、確認用のビルドだけ。中身は src/lib/tool-index.ts）。医学雑誌の目次のように、罫線と明朝だけで組む。
+ * どの行も同じ重さの通常のリンクで、行全体を押せる。390×844 と 1366×768 で全件が最初の画面に入る高さに保つ（tests/quality/tool-index.spec.ts）。
+ * スタイルは is:inline で入れる。公開版の CSS に、まだ使わない規則を足さないため。
+ */
+import Mark from './Mark.astro';
+import { toolIndex } from '../lib/tool-index';
+import { TOOL_LABEL } from '../../pipeline/tools/publication';
+
+const groups = toolIndex();
+---
+<div class="tindex">
+  <style is:inline>
+    .tindex { container-type: inline-size; }
+    .tindex__head { position: relative; clip-path: inset(-6rem 0 0); padding: 0 0 var(--space-3); }
+    .tindex__head h1 { position: relative; margin: 0; font-family: var(--font-serif); font-size: var(--fs-xl); font-weight: var(--fw-medium); line-height: 1.4; letter-spacing: 0.06em; }
+    .tindex__rings { position: absolute; right: -0.5rem; top: -2.2rem; width: 7rem; height: 7rem; opacity: 0.7; }
+    .tindex__rings .mark__ring { stroke: var(--sage); stroke-width: 0.16; }
+    .tindex__rings .mark__ring--middle { stroke: var(--terracotta); }
+    .tindex__group { border-top: 1px solid var(--sage); }
+    .tindex__group + .tindex__group { margin-top: var(--space-2); }
+    .tindex__label { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-3); padding: 0.3rem 0 0.1rem; }
+    .tindex__label h2 { margin: 0; font-family: var(--font-serif); font-size: var(--fs-sm); font-weight: var(--fw-medium); line-height: 1.6; letter-spacing: 0.08em; color: var(--sage); }
+    .tindex__label p { margin: 0; font-size: var(--fs-xs); line-height: 1.6; color: var(--ink-2); word-break: auto-phrase; }
+    .tindex__rows { list-style: none; margin: 0; padding: 0; }
+    .tindex__rows > li { border-top: 1px solid var(--rule); }
+    .tindex__rows a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); min-height: 48px; padding: 0.4rem 0; color: var(--ink); text-decoration: none; }
+    .tindex__rows a::after { content: '→'; content: '→' / ''; grid-column: 2; grid-row: 1 / span 2; color: var(--sage); }
+    .tindex__what { grid-column: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); min-width: 0; }
+    .tindex__name { font-family: var(--font-serif); font-size: var(--fs-md); font-weight: var(--fw-medium); line-height: 1.5; letter-spacing: 0.02em; color: var(--link); }
+    .tindex__use { font-size: var(--fs-sm); line-height: 1.5; color: var(--ink); word-break: auto-phrase; }
+    .tindex__io { grid-column: 1; min-width: 0; font-size: var(--fs-xs); line-height: 1.55; color: var(--ink-2); word-break: auto-phrase; overflow-wrap: anywhere; }
+    .tindex__gives { color: var(--ink); font-weight: var(--fw-medium); }
+    .tindex__rows a:hover { background: var(--tint-sage); }
+    .tindex__rows a:hover .tindex__name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+    .tindex__rows a:focus-visible { outline: 3px solid var(--focus); outline-offset: -1px; }
+    .tindex__status { margin: var(--space-3) 0 0; padding-top: var(--space-2); border-top: 1px solid var(--sage); font-size: var(--fs-xs); line-height: 1.7; color: var(--ink-2); word-break: auto-phrase; }
+    @container (min-width: 66rem) {
+      .tindex__head h1 { font-size: var(--fs-2xl); }
+      .tindex__head { padding-bottom: var(--space-4); }
+      .tindex__rings { right: 1rem; top: -2.6rem; width: 10rem; height: 10rem; }
+      .tindex__group { display: grid; grid-template-columns: 12rem minmax(0, 1fr); column-gap: var(--space-5); }
+      .tindex__group + .tindex__group { margin-top: var(--space-3); }
+      .tindex__label { display: block; padding: 0.85rem 0; }
+      .tindex__label h2 { font-size: var(--fs-base); }
+      .tindex__label p { margin-top: var(--space-1); }
+      .tindex__rows > li:first-child { border-top: 0; }
+      .tindex__rows a { grid-template-columns: 27.5rem minmax(0, 1fr) auto; min-height: 52px; padding: 0.5rem var(--space-2); }
+      .tindex__rows a::after { grid-column: 3; grid-row: 1; }
+      .tindex__what { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); }
+      .tindex__io { grid-column: 2; display: grid; grid-template-columns: minmax(0, 1fr) 8.5rem; align-items: baseline; column-gap: var(--space-4); font-size: var(--fs-sm); }
+    }
+  </style>
+  <header class="tindex__head">
+    <Mark class="tindex__rings" />
+    <h1>計算ツール</h1>
+  </header>
+  {groups.map((g) => (
+    <section class="tindex__group" aria-labelledby={`tindex-${g.id}`}>
+      <div class="tindex__label">
+        <h2 id={`tindex-${g.id}`}>{g.name}</h2>
+        {g.note && <p>{g.note}</p>}
+      </div>
+      <ul class="tindex__rows">
+        {g.rows.map((r) => (
+          <li>
+            <a href={r.href} data-tool-link={r.id}>
+              <span class="tindex__what"><span class="tindex__name">{r.name}</span><span class="visually-hidden">、</span><span class="tindex__use">{r.use}</span></span><span class="visually-hidden">。</span>
+              <span class="tindex__io"><span>{r.from}から</span> <span class="tindex__gives">{r.gives}</span></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  <p class="tindex__status">{TOOL_LABEL}。結果は診断ではありません。</p>
+</div>
