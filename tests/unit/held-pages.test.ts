@@ -102,17 +102,20 @@ describe('公開を保留している原稿（KCL・MNA-SF・Fried・EWGSOP2・B
     it('小柄な人の例：補正を外しても推算CCrにはならず、大小の順は体格で入れ替わる', () => {
       const text = body(kidney);
       for (const n of ['51.3', '1.27 m²', '37.7 mL/分', '33.1']) expect(text).toContain(n);
+      expect(text).toContain('1分間にクレアチニンが取り除かれる血漿の量に換算した値');
       // 本文に書いた手計算（丸めた値どうし）でも同じ答えになる
       expect(((51.3 * 1.27) / 1.73).toFixed(1)).toBe('37.7');
       const big = { age: '65', sex: 'female', cr: '0.8', height: '160', weight: '60', actual: '60' };
       expect(Number(row('ccr-cockcroft-gault', big))).toBeGreaterThan(Number(calculate('egfr-cr', big).rows[1]!.value));
     });
     it('退院後の例：クレアチニンだけでeGFRが上がり、改善とは断定しない', () => {
-      expect(body(belt)).toContain('61.9から81.5');
+      expect(belt!.paragraphs[0]!.text).toContain('61.9から81.5 mL/分/1.73 m²');
+      expect(belt!.paragraphs.at(-1)!.text).toContain('両方が同時に起きていることもあります');
       expect(belt!.paragraphs.at(-1)!.text).toMatch(/^まだ、そうとは言えません/);
     });
     it('食事の例：動いたのは体重の分だけ', () => {
       expect(body(eating)).toContain('80.5から80.9');
+      expect(body(eating)).toContain('80.532と80.949'); // 80.949 → 80.95 → 81.0 と二度丸めない
       expect((41.7 * 0.5) / 50).toBeCloseTo(0.42, 2);
       for (const n of ['181人', '2,474人', '5.2から161.4', '262人']) expect(body(eating)).toContain(n);
     });
@@ -122,7 +125,7 @@ describe('公開を保留している原稿（KCL・MNA-SF・Fried・EWGSOP2・B
       expect(cells.groups[0]!.rows.map((r) => r.cells.map((x) => x.text))).toEqual([['91.7', '92.6'], ['94.5', '95.3'], ['95.3', '95.3']]);
       expect(bmi(59.895, 165)).toBeCloseTo(22, 9);
       expect(row('gnri-lorentz', { sex: 'male', height: '165', actual: '62', albumin: '3.6' })).toBe('95.3');
-      for (const n of ['61.3 kgと59.9 kg', '53.6', '38.1', '39.0', '47.0 kg', '46.3 kg', '59.0 kgと59.9 kg']) expect(body(two)).toContain(n);
+      for (const n of ['61.25 kgと59.895 kg', '身長（cm）− 100 −（身長（cm）− 150）÷ 4', '60 kgのLorentz式は94.4', '53.604', '38.126', '38.988', '47.0 kg', '46.3 kg', '59.0 kgと59.9 kg']) expect(body(two)).toContain(n);
     });
     it('投与量や診断を指示しない', () => {
       const all = KIDNEY_NUTRITION_ARTICLES.map(body).join('\n');

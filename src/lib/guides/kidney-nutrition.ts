@@ -1,7 +1,7 @@
 import type { ConceptCitation } from '../../../pipeline/concept/content';
 import type { EditorialArticle, EditorialSource } from '../../../pipeline/editorial-publication';
 import { articleBasis, type InlineFigure } from '../editorial-figures';
-import { bodySurfaceArea, calculate, lorentzWeight, round, type MeasureId, type Raw } from '../measure';
+import { bodySurfaceArea, calculate, gnriLorentz, lorentzWeight, round, type MeasureId, type Raw } from '../measure';
 
 // 腎機能と栄養の読み物4本（公開は保留。ADR-0021 追補）。場面はすべて架空。
 // 例の数値は手で書かず、サイトの計算ツールと同じ関数（src/lib/measure.ts）から取る。ツールにない BMI 22 の方法だけ、ここで計算する。
@@ -27,12 +27,18 @@ const after = shown('egfr-cr', 'egfr', { age: '80', sex: 'male', cr: '0.7' });
 // ③ 食事が戻った2週間
 const eating = (actual: string) => shown('gnri-lorentz', 'gnri', { sex: 'female', height: '150', actual, albumin: '3.0' });
 const [early, late] = [eating('43'), eating('43.5')];
+const eatingRaw = (kg: number): string => gnriLorentz(3.0, kg, lorentzWeight(150, 'female')).toFixed(3);
+const [earlyRaw, lateRaw] = [eatingRaw(43), eatingRaw(43.5)];
 // ④ 2通りのGNRI（78歳男性、165 cm、アルブミン3.6 g/dL）
 const lorentz = (actual: string) => shown('gnri-lorentz', 'gnri', { sex: 'male', height: '165', actual, albumin: '3.6' });
 const bmi22Weight = (cm: number): number => 22 * (cm / 100) ** 2;
 const bmi22 = (kg: number): string => round(14.89 * 3.6 + 41.7 * Math.min(1, kg / bmi22Weight(165)), 1);
 const ideal = (cm: number, sex: 'male' | 'female'): [string, string] => [round(lorentzWeight(cm, sex), 1), round(bmi22Weight(cm), 1)];
-const [manLorentz, manBmi] = ideal(165, 'male');
+/** 途中の計算に使う、丸めない理想体重。 */
+const manLorentz = String(lorentzWeight(165, 'male'));
+const manBmi = bmi22Weight(165).toFixed(3);
+/** 理想体重を先に丸めてしまったときの値（ずれの例）。 */
+const roundedFirst = round(gnriLorentz(3.6, 60, Number(round(lorentzWeight(165, 'male'), 1))), 1);
 const [shortLorentz, shortBmi] = ideal(145, 'female');
 const [tallLorentz, tallBmi] = ideal(165, 'female');
 
@@ -99,11 +105,11 @@ const TWO_NUMBERS: EditorialArticle = {
     { heading: null, text: `84歳の女性、身長145 cm、体重40 kg。検査票のeGFRは${small.indexed}、薬剤を確認する用紙の推算CCrは${small.ccr}でした。どちらも同じ日の採血で、血清クレアチニンは0.8 mg/dL。腎臓が急に悪くなったのでしょうか。架空の例で、2つの数字の出どころをたどります。`, citations: [GFR_EQ, CG] },
     { heading: `${small.indexed}は、体格をそろえた値`, text: `検査票のeGFRの単位は、mL/分/1.73 m²です。体の大きさが違う人どうしを比べられるように、体表面積1.73 m²の人ならいくらか、という値に直してあります。この人の体表面積は${small.area} m²です。そろえた値は、この人の体格に合わせた推算より大きくなります。`, citations: [GFR_EQ, c('BSAINDEX', `${WHEN}・Figure 4`)] },
     { heading: `1.73を外すと、${small.own}`, text: `${small.indexed}に${small.area}を掛け、1.73で割ります。答えは${small.own} mL/分。これが、この人の体格に戻したeGFR（個別化eGFR）です。薬が腎臓から出る速さを考えるときは、体格をそろえた値だと、とくに小柄な人で力を大きく見積もるおそれがあります。`, citations: [c('BSAINDEX', `${WHEN}・Figure 4`), c('JSNGUIDE', '体表面積で補正しないGFRについての抜粋')] },
-    { heading: `それでも、${small.ccr}にはならない`, text: `${small.own}と${small.ccr}は、単位が同じmL/分です。それでも一致しません。eGFRは、糸球体がこし出す量の推算です。CCrは、血液中のクレアチニンが尿へ出ていく速さの推算で、尿細管から出る分も含みます。`, citations: [c('BSAINDEX', WHEN)] },
+    { heading: `それでも、${small.ccr}にはならない`, text: `${small.own}と${small.ccr}は、単位が同じmL/分です。それでも一致しません。eGFRは、糸球体がこし出す量を式で推し量った値です。CCrは、1分間にクレアチニンが取り除かれる血漿の量に換算した値で、尿細管から出る分も含みます。実測のCCrは、ためた尿と採血から求めます。推算CCrは、尿をためずに、年齢、体重、性別、血清クレアチニンからその値を見積もったものです。`, citations: [c('BSAINDEX', WHEN), CG] },
     { heading: null, text: '式の生まれも違います。日本人のeGFRの式は、413人のイヌリンクリアランスの実測から作られました。Cockcroft-Gault式は、249人の年齢と尿中クレアチニン排泄量の関係をもとにしています。単位を換えても、eGFRがCCrに変わることはありません。', citations: [c('MATSUO', '抄録・Study Design、Reference Test'), CG] },
     { heading: '大小の順は、人によって入れ替わる', text: '尿細管から出る分だけ、実測のCCrはGFRより大きくなるのがふつうです。この例で推算CCrのほうが小さいのは、年齢と体重の効き方が2つの式で違うためです。別の年齢や体格なら、順番は逆にもなります。「CCrは何割引き」のような換算は使えません。', citations: [c('BSAINDEX', WHEN), GFR_EQ, CG] },
     { heading: '数字の横に、3つ書き添える', text: '指標の名前（eGFRか推算CCrか）、単位（1.73 m²が付くか）、計算に使った身長と体重。この3つがあれば、次に見る人は迷いません。添付文書が指定する指標は薬によって違います。どの数字を使うかは、その指定を確かめて、医師と薬剤師が決めます。', citations: [c('JSNGUIDE', '添付文書でGFRと推算CCrが混在するという抜粋')] },
-    { heading: `${small.indexed}と${small.ccr}、どちらが本当か`, text: `同じ採血から出た数字なので、この差は、腎臓が急に悪くなったしるしではありません。${small.indexed}は体格をそろえたGFR、${small.ccr}はこの体重でのCCr。答えている問いが違うだけで、どちらも推算です。どちらも血清クレアチニンから出すので、筋肉が少ない人では、そろって高めに出ることがあります。`, citations: [GFR_EQ, CG, c('PROWLE', '抄録・Background and objectives')] },
+    { heading: `${small.indexed}と${small.ccr}、どちらが本当か`, text: `同じ採血から出た数字なので、この差は、腎臓が急に悪くなったしるしではありません。${small.indexed}は体格をそろえたGFR、${small.ccr}はこの体重で見積もったCCr。答えている問いが違うだけで、どちらも推算です。どちらも血清クレアチニンから出すので、筋肉が少ない人では、そろって高めに出ることがあります。`, citations: [GFR_EQ, CG, c('PROWLE', '抄録・Background and objectives')] },
   ],
   related_slugs: ['creatinine-falls-belt-loosens', 'medication-reconciliation', 'polypharmacy-overview'], flow: null,
 };
@@ -111,13 +117,13 @@ const TWO_NUMBERS: EditorialArticle = {
 const LOOSE_BELT: EditorialArticle = {
   slug: 'creatinine-falls-belt-loosens', title: 'クレアチニンが下がり、ズボンが緩んだ', kind: '測定', theme: 'sarcopenia', theme_ja: 'サルコペニア', reference_id: null,
   paragraphs: [
-    { heading: null, text: `80歳の男性が、長い入院のあとの外来に来ました。血清クレアチニンは入院前の0.9から0.7 mg/dLへ下がり、eGFRは${before}から${after}へ上がっています。「腎臓がよくなりましたね」と言いかけたとき、本人がズボンを引き上げました。ベルトの穴が、2つ内側になっています。架空の例です。`, citations: [GFR_EQ] },
+    { heading: null, text: `80歳の男性が、長い入院のあとの外来に来ました。血清クレアチニンは入院前の0.9から0.7 mg/dLへ下がり、eGFRは${before}から${after} mL/分/1.73 m²へ上がっています。「腎臓がよくなりましたね」と言いかけたとき、本人がズボンを引き上げました。ベルトの穴が、2つ内側になっています。架空の例です。`, citations: [GFR_EQ] },
     { heading: '下がる道は、2つある', text: '血清クレアチニンは、腎臓から出ていく量だけでなく、筋肉から作られる量でも変わります。腎臓の働きが戻れば下がり、筋肉が減って作られる量が落ちても下がります。eGFRの式に入るのは、年齢、性別、クレアチニンの3つ。ズボンが緩んだことは、式には伝わりません。', citations: [c('PROWLE', '抄録・Background and objectives'), GFR_EQ] },
     { heading: '急性腎障害がなくても、下がっていた', text: '集中治療室に5日以上入り、退院できた人を調べた研究があります。急性腎障害のなかった241人で、クレアチニンの中央値は、入院時の0.88から退院時の0.61 mg/dLへ下がっていました。著者らは、退院時の腎機能を見誤るおそれがあるとしています。重い病気のあとの話なので、どの入院にも同じ幅を当てはめることはできません。', citations: [c('PROWLE', '抄録・Results、Conclusion')] },
     { heading: 'シスタチンCなら、決着がつくか', text: 'シスタチンCは、クレアチニンより筋肉の影響を受けにくい検査です。人工呼吸を受けた38人の研究では、集中治療室を出る頃の27人で、GFRを実測しました。クレアチニンのeGFRは、平均で実測の約2倍。シスタチンCのeGFRは実測に近づきましたが、それでも22 mL/分/1.73 m²ほど高めでした。', citations: [c('HAINES', '抄録・Methods、Results')] },
     { heading: 'シスタチンCにも、別の事情がある', text: 'GFRが同じでも、CRPが高い人や糖尿病のある人では、シスタチンCが高めでした。甲状腺の働きが落ちると低く、高ぶると高くなります。脂肪の細胞もシスタチンCを作るので、大きくやせた人では、腎臓と関係なく下がることがあります。ズボンが緩むほどやせた人では、この検査も体の変化から自由ではありません。', citations: [c('STEVENS', '抄録'), c('FRICKER', '抄録・Conclusion'), c('BSAINDEX', WHEN)] },
     { heading: '検査票の横に、体の記録を並べる', text: '入院前からの体重、食事の量、歩く力や握力、採血した日の体調。クレアチニンの横に並べると、下がった理由を考える材料がそろいます。筋肉の量がふつうと大きく違う人では、シスタチンCによる評価も考えます。測るかどうか、薬の確認にどの値を使うかは、医師と薬剤師がこの記録も見て決めます。', citations: [c('JSNGUIDE', '筋肉量が標準的でない場合についての抜粋')] },
-    { heading: '腎臓は、よくなったのか', text: `まだ、そうとは言えません。0.7という数字は、回復の知らせかもしれませんし、筋肉が減った跡かもしれません。クレアチニンだけでは、この2つを見分けられません。${before}から${after}への変化を「改善」と書く前に、ベルトの穴のことを書き添えます。`, citations: [c('PROWLE', '抄録・Conclusion')] },
+    { heading: '腎臓は、よくなったのか', text: `まだ、そうとは言えません。0.7という数字は、回復の知らせかもしれませんし、筋肉が減った跡かもしれません。両方が同時に起きていることもあります。クレアチニンだけでは、どれが、どのくらい効いたのかを見分けられません。${before}から${after}への変化を「改善」と書く前に、ベルトの穴のことを書き添えます。`, citations: [c('PROWLE', '抄録・Conclusion')] },
   ],
   related_slugs: ['egfr-and-ccr-two-numbers', 'involuntary-weight-loss', 'sarcopenia-grip'], flow: null,
 };
@@ -126,7 +132,7 @@ const STILL_LOW: EditorialArticle = {
   slug: 'gnri-low-after-eating-again', title: '食事は戻った。GNRIは低いまま', kind: '総論', theme: 'nutrition', theme_ja: '低栄養', reference_id: null,
   paragraphs: [
     { heading: null, text: `86歳の女性。入院したときは食事の3割しか入らず、2週間後には、ほぼ全量を食べられるようになりました。ところが記録のGNRIは、${early}から${late}へ動いただけです。食べた分は、どこへ行ったのでしょうか。架空の例です。`, citations: [GNRI_EQ[0]!] },
-    { heading: '式に、食事の欄はない', text: `GNRIに入るのは、血清アルブミン、体重、そして身長と性別から出す理想体重です。何割食べたかは入りません。この人は身長150 cm、体重は43.0から43.5 kgへ増え、アルブミンは3.0 g/dLのまま。GNRIの小さな動きは、体重が増えた0.5 kgの分だけです。`, citations: GNRI_EQ },
+    { heading: '式に、食事の欄はない', text: `GNRIに入るのは、血清アルブミン、体重、そして身長と性別から出す理想体重です。何割食べたかは入りません。この人は身長150 cm、体重は43.0から43.5 kgへ増え、アルブミンは3.0 g/dLのまま。丸める前の値は${earlyRaw}と${lateRaw}で、表示するときに一度だけ小数第1位へ丸めています。この小さな動きは、体重が増えた0.5 kgの分だけです。`, citations: GNRI_EQ },
     { heading: '2005年の研究が見ていたもの', text: 'Bouillanneらの原著は、入院した高齢者の研究です。はじめに181人を前向きに調べ、GNRIが、合併症（褥瘡か感染）と6か月以内の死亡から作った重症度の点数と関係することを示しました。続いて、高齢者のリハビリ病棟に3年間に入った2,474人でGNRIを測り、リスクの区分ごとの割合を出しています。', citations: [c('BOUILLANNE', '抄録・Design、Results')] },
     { heading: '「29」は、この人の確率ではない', text: '原著の抄録で、GNRIが82未満の群の死亡のオッズ比は29でした。大きな数ですが、95%信頼区間は5.2から161.4まで広がり、見積もりは粗いものです。オッズ比は、群と群の差を表す数です。「29倍亡くなりやすい」とも、「この人が6か月以内に亡くなる確率」とも読めません。', citations: [c('BOUILLANNE', '抄録・Results')] },
     { heading: '原著の抄録からは、分からないこと', text: '抄録が示すのは、測ったGNRIと、その後の転帰との関係です。著者らは入院時に記録するよう勧めています。食事が戻ったあとにGNRIが何点上がれば回復といえるのかは、抄録には書かれていません。', citations: [c('BOUILLANNE', '抄録・Design、Conclusion')] },
@@ -141,9 +147,9 @@ const TWO_ANSWERS: EditorialArticle = {
   slug: 'gnri-two-answers', title: `同じ人のGNRIが、${lorentz('56')}と${bmi22(56)}`, kind: '比較', theme: 'nutrition', theme_ja: '低栄養', reference_id: null,
   paragraphs: [
     { heading: null, text: `転院してきた78歳の男性。身長165 cm、体重56 kg、血清アルブミン3.6 g/dL。前の病院の記録にはGNRI ${lorentz('56')}、こちらで計算すると${bmi22(56)}でした。原著の区分には、92という境があります。測った値は同じなのに、境の両側に分かれました。どちらかが間違えたのでしょうか。架空の例です。`, citations: [c('BOUILLANNE', '抄録・Results'), ...GNRI_EQ] },
-    { heading: '分かれ道は、理想体重', text: `GNRIは、アルブミンの項と、「実体重 ÷ 理想体重」の項を足した値です。原著の理想体重はLorentz式。男性は、身長 − 100 −（身長 − 150）÷ 4、女性は最後を2.5で割ります。もう一つは、身長（m）を2回掛けて22倍する、BMI 22の方法です。この男性では、${manLorentz} kgと${manBmi} kgになります。`, citations: [c('BOUILLANNE', '抄録・Objective'), ...GNRI_EQ, BMI_EQ] },
-    { heading: '手で確かめる', text: `アルブミンの項は、14.89 × 3.6で53.6。体重の項は41.7 × 56 ÷ 理想体重で、Lorentz式なら${round(41.7 * 56 / lorentzWeight(165, 'male'), 1)}、BMI 22なら${round(41.7 * 56 / bmi22Weight(165), 1)}です。足すと、${lorentz('56')}と${bmi22(56)}になります。アルブミンがg/Lで書かれていれば36 g/Lで、掛ける数は1.489。単位と係数は、必ず組で使います。`, citations: GNRI_EQ },
-    { heading: '62 kgなら、答えは一つ', text: `実体重が理想体重を超えたら、体重の比は1で止めます。この人が62 kgなら、どちらの方法でも比は1になり、GNRIは${lorentz('62')}で一致します。60 kgでは、BMI 22の方法だけが上限に届き、${lorentz('60')}と${bmi22(60)}に分かれます。上限を忘れると、体重が重い人ほど高い値が出てしまいます。`, citations: GNRI_EQ },
+    { heading: '分かれ道は、理想体重', text: `GNRIは、アルブミンの項と、「実体重 ÷ 理想体重」の項を足した値です。原著の理想体重はLorentz式。身長はcmで入れ、男性は、身長（cm）− 100 −（身長（cm）− 150）÷ 4、女性は最後を2.5で割ります。もう一つは、mに直した身長を2回掛けて22倍する、BMI 22の方法です。この男性では、${manLorentz} kgと${manBmi} kgになります。`, citations: [c('BOUILLANNE', '抄録・Objective'), ...GNRI_EQ, BMI_EQ] },
+    { heading: '手で確かめる', text: `アルブミンの項は、14.89 × 3.6で53.604。体重の項は41.7 × 56 ÷ 理想体重で、${manLorentz} kgなら${(41.7 * 56 / lorentzWeight(165, 'male')).toFixed(3)}、${manBmi} kgなら${(41.7 * 56 / bmi22Weight(165)).toFixed(3)}です。足してから一度だけ丸めると、${lorentz('56')}と${bmi22(56)}になります。アルブミンがg/Lで書かれていれば36 g/Lで、掛ける数は1.489。単位と係数は、必ず組で使います。`, citations: GNRI_EQ },
+    { heading: '62 kgなら、答えは一つ', text: `実体重が理想体重を超えたら、体重の比は1で止めます。この人が62 kgなら、どちらの方法でも比は1になり、GNRIは${lorentz('62')}で一致します。60 kgでは、BMI 22の方法だけが上限に届き、${lorentz('60')}と${bmi22(60)}に分かれます。途中で理想体重を61.3 kgに丸めると、60 kgのLorentz式は${roundedFirst}になってしまいます。上限を忘れると、体重が重い人ほど高い値が出てしまいます。`, citations: GNRI_EQ },
     { heading: '足し引きでは換算できない', text: `いつもLorentz式が低いわけではありません。身長145 cmの女性の理想体重は、Lorentz式で${shortLorentz} kg、BMI 22で${shortBmi} kg。165 cmの女性では${tallLorentz} kgと${tallBmi} kgで、大小が逆になります。性別と身長で差の向きが変わるので、決まった数を足して直すことはできません。`, citations: [...GNRI_EQ, BMI_EQ] },
     { heading: '92の境は、どちらのものか', text: '92などの区分を示した原著は、Lorentz式の値を使っています。BMI 22で出した値に同じ境を当てはめると、物差しと目盛りが別の組になります。日本の入院患者262人の研究でも、2つの方法の値には差がありました。著者らは、計算の方法と区切りを、患者の背景に合わせて考えるよう述べています。', citations: [c('BOUILLANNE', '抄録・Objective、Results'), c('KITABAYASHI', '抄録')] },
     { heading: '間違えたのは、どちらか', text: `どちらの計算も合っていました。欠けていたのは、理想体重の求め方のメモです。「GNRI ${lorentz('56')}（Lorentz式）」のように、方法を値の隣に書きます。前の値と比べるときは、身長、実体重、アルブミンから、同じ方法で計算し直します。値が変わったのは方法のためで、転院の間に栄養状態が動いたしるしではありません。`, citations: [c('KITABAYASHI', '抄録')] },
@@ -168,7 +174,7 @@ export const KIDNEY_NUTRITION_FIGURES: Readonly<Record<string, InlineFigure>> = 
     groups: [{ rows: [56, 60, 62].map((kg) => ({
       header: `${kg} kg`, cells: [{ text: lorentz(String(kg)), cite: { p: 3, sources: ['ZHANG'] } }, { text: bmi22(kg), cite: { p: 3, sources: ['NAKAGAWA'] } }],
     })) }],
-    notes: [{ label: '条件', text: '男性、身長165 cm、アルブミン3.6 g/dLの架空の例。' }],
+    notes: [{ label: '条件', text: '男性、身長165 cm、アルブミン3.6 g/dLの架空の例。' }, { label: '丸め方', text: `理想体重は${manLorentz} kgと${manBmi} kgのまま計算し、GNRIの表示だけを小数第1位に丸めた。` }],
   },
 };
 
