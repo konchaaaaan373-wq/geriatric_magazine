@@ -40,7 +40,7 @@ if (build === 'held') {
     expect(reading.length).toBeGreaterThan(100);
     for (const u of reading) {
       expect(depth.get(u) ?? 99, u).toBeLessThanOrEqual(2);
-      expect([...main].filter(([from, links]) => from !== u && links.some((l) => l.split(/[?#]/)[0] === u)).length, u).toBeGreaterThanOrEqual(2);
+      expect([...main].filter(([from, links]) => from !== u && links.some((l) => l.split(/[?#]/)[0] === u)).length, u).toBeGreaterThanOrEqual(u.startsWith('/tools/') ? 1 : 2); // ツールは、全ページのヘッダーから開く一覧が入口
       expect(html.get(u), u).toMatch(/class="onward[^"]* no-print"/);
       // 入力や患者の情報を URL に載せる道はない
       expect(main.get(u)!.filter((l) => l.startsWith('/') && l.includes('?')), u).toEqual([]);
@@ -80,7 +80,7 @@ if (build === 'held') {
       await follow(page, 'フレイルの解説', '/articles/#frailty');
       await expect(page.locator('#frailty')).toBeInViewport();
       await page.goto('/articles/');
-      await follow(page, 'J-CHS 2020 フレイル判定（計算ツール）', '/tools/j-chs-2020/');
+      await follow(page, 'J-CHS 2020で判定する', '/tools/j-chs-2020/');
     });
   });
 

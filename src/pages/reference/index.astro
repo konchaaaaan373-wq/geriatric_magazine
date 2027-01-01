@@ -68,7 +68,7 @@ const uncatalogued = isPreview ? resolvedPages().filter((p) => !findPage(p.asset
             </li>
           ))}
         </ol>
-        {scaleIndexPath && <div style="grid-column: -2 / -1"><Onward wide label={`${cluster.name}の解説・尺度・計算`} items={featured(cluster.id)} exits={themeExits(themeForCluster(cluster.id), 'reference')} /></div>}
+        {scaleIndexPath && <div style="grid-column: -2 / -1"><Onward wide label={`${cluster.name}の解説・尺度・計算`} items={featured(cluster.id)} exits={themeExits(themeForCluster(cluster.id), 'reference', cluster.id)} /></div>}
       </section>
     ))}
 

@@ -1,0 +1,41 @@
+---
+/**
+ * トップの計算ツール（確認用のビルドだけ。公開版は ToolCards のまま）。一覧への入口を一つにし、どの領域で何が計算できるかを目次のように見せる。
+ * 名前と順は一覧（src/lib/tool-index.ts）から取る。直接つなぐのは、基準の判定をする2件だけ。
+ * スタイルは is:inline で入れる。公開版の CSS に、まだ使わない規則を足さないため。
+ */
+import Mark from './Mark.astro';
+import Onward from './Onward.astro';
+import { homeToolExits } from '../lib/reader-paths';
+import { toolIndex } from '../lib/tool-index';
+---
+<div class="htools">
+  <style is:inline>
+    .htools { container-type: inline-size; margin-top: var(--space-3); }
+    .htools__entry { display: block; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--sage); }
+    .htools__entry:visited { color: var(--ink); }
+    .htools__top { position: relative; display: flex; align-items: center; min-height: 3.25rem; clip-path: inset(-6rem 0 0); font-family: var(--font-serif); font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--link); }
+    .htools__top::after { content: '→'; content: '→' / ''; margin-inline-start: 0.6em; color: var(--sage); }
+    .htools__rings { position: absolute; right: 0; top: -0.6rem; width: 6rem; height: 6rem; opacity: 0.7; }
+    .htools__rings .mark__ring { stroke: var(--sage); stroke-width: 0.16; }
+    .htools__rings .mark__ring--middle { stroke: var(--terracotta); }
+    .htools__row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--space-4); align-items: baseline; padding: 0.6rem 0; border-top: 1px solid var(--rule); }
+    .htools__row:nth-of-type(3) { border-top-color: var(--sage); }
+    .htools__area { font-family: var(--font-serif); font-size: var(--fs-sm); letter-spacing: 0.08em; line-height: 1.7; color: var(--sage); }
+    .htools__names { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); font-family: var(--font-serif); font-size: var(--fs-base); line-height: 1.8; }
+    .htools__entry:hover .htools__label { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+    @container (min-width: 40rem) {
+      .htools__row { grid-template-columns: 12rem minmax(0, 1fr); padding: 0.8rem 0; }
+      .htools__area { font-size: var(--fs-base); }
+      .htools__names { gap: 0 var(--space-6); font-size: var(--fs-md); }
+      .htools__rings { right: 1rem; top: -2.2rem; width: 8rem; height: 8rem; }
+    }
+  </style>
+  <a class="htools__entry" href="/tools/">
+    <span class="htools__top"><Mark class="htools__rings" /><span class="htools__label">一覧から選ぶ</span></span><span class="visually-hidden">。</span>
+    {toolIndex().map((g) => (
+      <span class="htools__row"><span class="htools__area">{g.name}<span class="visually-hidden">：</span></span><span class="htools__names">{g.rows.map((r, i) => <span>{i > 0 && <span class="visually-hidden">、</span>}{r.name}</span>)}<span class="visually-hidden">。</span></span></span>
+    ))}
+  </a>
+  <Onward label="基準の判定" exits={homeToolExits()} />
+</div>

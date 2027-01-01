@@ -298,7 +298,7 @@ const jsonLd = [
 
     {/* 入口では一覧が上にあるので、確認用のビルドでは同じ一覧を繰り返さず、関わる解説へつなぐ */}
     {hub && scaleIndexPath ? (
-      <section><Onward title="あわせて確かめること" id="onward-title" items={hubOnward(hub.id)} exits={themeExits(themeForCluster(hub.id), 'reference')} /></section>
+      <section><Onward title="あわせて確かめること" id="onward-title" items={hubOnward(hub.id)} exits={themeExits(themeForCluster(hub.id), 'hub')} /></section>
     ) : cluster && (
       <aside class="ref__cluster" aria-labelledby="h-cluster">
         <h2 id="h-cluster">{cluster.name}のページ</h2>

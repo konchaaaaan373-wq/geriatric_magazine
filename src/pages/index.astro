@@ -11,6 +11,7 @@ import Status from '../components/Status.astro';
 import HeroScene from '../components/HeroScene.astro';
 import ThemeGlyph from '../components/ThemeGlyph.astro';
 import Onward from '../components/Onward.astro';
+import HomeTools from '../components/HomeTools.astro';
 import ToolCards from '../components/ToolCards.astro';
 import { evidenceList, articleList, topicList, perspectiveList, isPreview, perspectivesVisible } from '../lib/data';
 import { activeClusters, clusterPages } from '../lib/reference';
@@ -81,9 +82,8 @@ const perspectives = perspectivesVisible() ? perspectiveList().slice(0, 3) : [];
     <section class="wrap home-tools" id="tools" aria-labelledby="h-tools">
       <div class="section-head section-head--reference">
         <h2 id="h-tools">計算ツール</h2>
-        {scaleIndexPath && <a class="section-head__more" href="/tools/">計算ツール一覧</a>}
       </div>
-      <ToolCards tools={calculators} />
+      {scaleIndexPath ? <HomeTools /> : <ToolCards tools={calculators} />}
     </section>
   )}
 

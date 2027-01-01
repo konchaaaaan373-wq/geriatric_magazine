@@ -13,7 +13,7 @@ import { REVISION_PREVIEW_LABEL } from '../../pipeline/editorial-revision';
 import { absoluteUrl } from '../lib/data';
 import { editorialForSlug } from '../lib/editorial';
 import { DRAFT_LABEL, HELD_DRAFTED } from '../lib/held-pages';
-import { THEMES, featured, themeExits } from '../lib/reader-paths';
+import { THEMES, featured, themeExits, toolListItem } from '../lib/reader-paths';
 import { breadcrumbJsonLd } from '../lib/seo';
 import { SCALES, SCALE_CASE, SCALE_GROUPS, SCALE_INDEX_DESCRIPTION, SCALE_INDEX_NAME, SCALE_INDEX_PATH, SCALE_INDEX_TITLE, SCALE_PAIRS, scaleIndexJsonLd } from '../lib/scale-index';
 
@@ -85,6 +85,7 @@ const crumbs = [{ label: 'ホーム', href: '/' }, { label: '基本概念・基�
           <div class="no-print" style="grid-column: -2 / -1"><Onward wide label={`${g.name}の解説と計算`} items={featured(g.id)} exits={themeExits(themeOf(g.id), 'scales')} /></div>
         </section>
       ))}
+      <Onward wide label="計算ツール" items={toolListItem()} />
     </section>
 
     <section class="scales__pairs" id="pairs" aria-labelledby="pairs-title">

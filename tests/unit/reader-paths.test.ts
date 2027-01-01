@@ -55,9 +55,13 @@ describe('次に進む道', () => {
     for (const slug of ['sarcopenia-ewgsop2', 'sarcopenia-possible']) expect(linked('awgs-2025')).not.toContain(slug);
     expect(linked('j-chs-2020')).not.toContain('fried-phenotype');
   });
-  it('測定値から計算するツールへは、その測定を扱う解説2本ずつからだけつなぐ', () => {
+  it('測定値から計算するツールへは、本文や表がその値を使う解説からだけつなぐ（薬の解説からは腎機能の計算へ送らない）', () => {
     const linked = (id: string) => Object.entries(NEXT).filter(([, steps]) => steps.some((s) => s[1] === `tool:${id}`)).map(([slug]) => slug).sort();
-    expect(MEASURE_IDS.map(linked)).toEqual([['involuntary-weight-loss', 'low-bmi-and-malnutrition'], ['gait-speed-vs-tug', 'sarcopenia-body-performance'], ['medication-reconciliation', 'polypharmacy-overview'], ['medication-reconciliation', 'pim-beers-2023'], ['albumin-and-nutrition', 'nutrition-screening-vs-diagnosis']]);
+    expect(MEASURE_IDS.map(linked)).toEqual([['glim-diagnosis', 'involuntary-weight-loss', 'low-bmi-and-malnutrition'], ['frailty-j-chs-2020', 'gait-speed-vs-tug', 'sarcopenia-body-performance', 'sarcopenia-ewgsop2'], [], [], []]);
+  });
+  it('歩行速度のツールへの言葉は、TUG と取り違えないように書く', () => {
+    expect(NEXT['gait-speed-vs-tug']!.find((s) => s[1] === 'tool:gait-speed')![0]).toMatch(/歩行速度だけ.*TUGは別/);
+    for (const [slug, steps] of Object.entries(NEXT)) for (const [ask, to] of steps) if (to === 'tool:gait-speed') expect(ask, slug).toMatch(/距離と秒数|歩行速度だけ/);
   });
   it('9つの尺度に、一覧のほかからも届く。領域の対応も実在する', () => {
     for (const s of SCALES) expect(Object.values(NEXT).some((steps) => steps.some((x) => x[1] === s.slug)), s.id).toBe(true);
