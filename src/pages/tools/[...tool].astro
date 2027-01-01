@@ -13,7 +13,7 @@ import Onward from '../../components/Onward.astro';
 import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import { editorialForSlug, scaleIndexPath } from '../../lib/editorial';
 import { breadcrumbJsonLd } from '../../lib/seo';
-import { articleOnward, toolOnward, toolsOnward } from '../../lib/reader-paths';
+import { articleOnward, measuresOnward, toolOnward, toolsOnward } from '../../lib/reader-paths';
 import { toolPages, toolsPreview, type ToolPage } from '../../lib/tool-pages';
 import { TOOL_LABEL } from '../../../pipeline/tools/publication';
 import { EDITORIAL_LABEL } from '../../../pipeline/editorial-publication';
@@ -118,6 +118,7 @@ const footer = page ? [
         <h1>計算ツール</h1>
       </header>
       <ToolCards tools={pages} />
+      {scaleIndexPath && <div class="tool-page__next"><Onward title="測定値から計算する" id="measure-title" items={measuresOnward()} /></div>}
       {scaleIndexPath && <div class="tool-page__next"><Onward title="使う前に" id="before-title" items={toolsOnward()} /></div>}
     </div>
   </Base>

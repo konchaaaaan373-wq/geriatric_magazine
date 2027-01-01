@@ -1,6 +1,7 @@
 import type { EditorialPage } from '../../pipeline/editorial-publication';
 import { editorialForSlug, scaleIndexPath } from './editorial';
 import { SCALES, SCALE_CASE, SCALE_GROUPS, SCALE_INDEX_NAME } from './scale-index';
+import { measureTools } from './measure-tools';
 import { toolPages } from './tool-pages';
 
 // 読み終えた人が次に進む道（確認用のビルドだけ。ADR-0021 追補）。
@@ -32,7 +33,7 @@ export const NEXT: Readonly<Record<string, readonly Step[]>> = {
   'sarcopenia-grip': [['測った値を基準値と比べる', 'tool:awgs-2025'], ['基準値の表を引く', 'sarcopenia-awgs-2025'], ['筋量も測る', 'sarcopenia-bia'], ['アジアと欧州を見比べる', '#sarcopenia']],
   'sarcopenia-dxa': [['BIAの値と比べるとき', 'sarcopenia-bia'], ['基準値の表を引く', 'sarcopenia-awgs-2025'], ['握力と筋量の値がそろったら比べる', 'tool:awgs-2025'], ['AWGSの要点を引く', '#awgs']],
   'sarcopenia-bia': [['DXAの値と比べるとき', 'sarcopenia-dxa'], ['基準値の表を引く', 'sarcopenia-awgs-2025'], ['握力と筋量の値がそろったら比べる', 'tool:awgs-2025'], ['AWGSの要点を引く', '#awgs']],
-  'sarcopenia-body-performance': [['診断の組み立てを確かめる', 'sarcopenia-awgs-2025'], ['歩行の測り方を比べる', 'gait-speed-vs-tug'], ['版ごとの扱いをたどる', 'awgs-2019-to-2025'], ['欧州での扱いをみる', 'sarcopenia-ewgsop2']],
+  'sarcopenia-body-performance': [['診断の組み立てを確かめる', 'sarcopenia-awgs-2025'], ['歩行の測り方を比べる', 'gait-speed-vs-tug'], ['版ごとの扱いをたどる', 'awgs-2019-to-2025'], ['欧州での扱いをみる', 'sarcopenia-ewgsop2'], ['測った値を速度に直す', 'tool:gait-speed']],
   'sarcopenia-midlife': [['50〜64歳の値を引く', 'sarcopenia-awgs-2025'], ['年齢・握力・筋量がそろったら比べる', 'tool:awgs-2025'], ['版ごとの変化をたどる', 'awgs-2019-to-2025'], ['AWGSの要点を引く', '#awgs']],
   'sarcopenic-obesity': [['筋力と筋量の基準を引く', 'sarcopenia-awgs-2025'], ['体組成をDXAで測る', 'sarcopenia-dxa'], ['BMIだけで見ない理由', 'low-bmi-and-malnutrition'], ['アジアと欧州を見比べる', '#sarcopenia']],
   // 栄養
@@ -40,8 +41,8 @@ export const NEXT: Readonly<Record<string, readonly Step[]>> = {
   'glim-diagnosis': [['スクリーニングと診断を分ける', 'nutrition-screening-vs-diagnosis'], ['BMIだけで見ない理由', 'low-bmi-and-malnutrition'], ['体重減少の経過を聞く', 'involuntary-weight-loss'], ['食事量と吸収を分ける', 'low-intake-or-assimilation'], ['MNA-SFで拾う', 'mna-sf-scope'], ['筋量の低下も評価する', 'sarcopenia-awgs-2025']],
   'nutrition-screening-vs-diagnosis': [['拾うときに使う', 'mna-sf-scope'], ['診断するときに使う', 'glim-diagnosis'], ['体重減少の経過を聞く', 'involuntary-weight-loss'], ['MNA-SFとGLIMを取り違えない', '#pairs']],
   'mna-sf-scope': [['診断につなぐ', 'glim-diagnosis'], ['スクリーニングと診断を分ける', 'nutrition-screening-vs-diagnosis'], ['体重減少の経過を聞く', 'involuntary-weight-loss'], ['BMIだけで見ない理由', 'low-bmi-and-malnutrition'], ['生活全体の質問票を使う', 'kihon-checklist'], ['食事の準備から見直す', 'food-access-and-intake']],
-  'involuntary-weight-loss': [['食事量と吸収を分ける', 'low-intake-or-assimilation'], ['低栄養の診断につなぐ', 'glim-diagnosis'], ['食事の準備から見直す', 'food-access-and-intake'], ['栄養の尺度を見比べる', '#nutrition']],
-  'low-bmi-and-malnutrition': [['診断の条件を確かめる', 'glim-diagnosis'], ['筋量との関係をみる', 'sarcopenic-obesity'], ['血液検査の値を読む', 'albumin-and-nutrition'], ['GLIMの要点を引く', '#glim']],
+  'involuntary-weight-loss': [['食事量と吸収を分ける', 'low-intake-or-assimilation'], ['低栄養の診断につなぐ', 'glim-diagnosis'], ['食事の準備から見直す', 'food-access-and-intake'], ['栄養の尺度を見比べる', '#nutrition'], ['体重が何％変わったか', 'tool:weight-change']],
+  'low-bmi-and-malnutrition': [['診断の条件を確かめる', 'glim-diagnosis'], ['筋量との関係をみる', 'sarcopenic-obesity'], ['血液検査の値を読む', 'albumin-and-nutrition'], ['GLIMの要点を引く', '#glim'], ['体重の変化も並べる', 'tool:weight-change']],
   'albumin-and-nutrition': [['診断の条件を確かめる', 'glim-diagnosis'], ['BMIだけで見ない理由', 'low-bmi-and-malnutrition'], ['低栄養の全体像に戻る', 'malnutrition-overview'], ['GLIMの要点を引く', '#glim']],
   'low-intake-or-assimilation': [['食事の準備から見直す', 'food-access-and-intake'], ['食べる様子を観察する', 'eating-observation'], ['診断の条件を確かめる', 'glim-diagnosis'], ['GLIMの要点を引く', '#glim']],
   'nutrition-and-hydration': [['低栄養の全体像に戻る', 'malnutrition-overview'], ['食べる様子を観察する', 'eating-observation'], ['とろみや形態の表し方', 'iddsi-texture'], ['栄養の尺度を見比べる', '#nutrition']],
@@ -62,7 +63,7 @@ export const NEXT: Readonly<Record<string, readonly Step[]>> = {
   'falls-overview': [['転倒歴を聞く', 'falls-history'], ['リスクを分ける', 'falls-risk-stratification'], ['歩き方を測る', 'gait-speed-vs-tug'], ['薬を確認する', 'sedating-medication-and-falls'], ['家の中を確かめる', 'home-fall-hazards']],
   'falls-history': [['リスクを分ける', 'falls-risk-stratification'], ['立ち上がり時の症状を聞く', 'orthostatic-symptoms-and-falls'], ['転倒への不安を聞く', 'concerns-about-falling'], ['転んだ後に振り返る', 'post-fall-review']],
   'falls-risk-stratification': [['転倒歴を聞く', 'falls-history'], ['歩き方を測る', 'gait-speed-vs-tug'], ['骨折のリスクもみる', 'fall-risk-and-fracture-risk'], ['評価の全体像に戻る', 'falls-overview']],
-  'gait-speed-vs-tug': [['リスク評価に使う', 'falls-risk-stratification'], ['フレイルの判定に使う', 'frailty-j-chs-2020'], ['サルコペニアでの位置づけ', 'sarcopenia-body-performance'], ['歩行速度を使う尺度を引く', '#j-chs']],
+  'gait-speed-vs-tug': [['リスク評価に使う', 'falls-risk-stratification'], ['フレイルの判定に使う', 'frailty-j-chs-2020'], ['サルコペニアでの位置づけ', 'sarcopenia-body-performance'], ['歩行速度を使う尺度を引く', '#j-chs'], ['測った値を速度に直す', 'tool:gait-speed']],
   'orthostatic-symptoms-and-falls': [['薬を確認する', 'sedating-medication-and-falls'], ['転倒歴を聞く', 'falls-history'], ['副作用の時系列をとる', 'medication-adverse-event-timeline'], ['転倒のリスクを分ける', 'falls-risk-stratification']],
   'concerns-about-falling': [['外出や交流の目標につなぐ', 'social-participation-goals'], ['家の中を確かめる', 'home-fall-hazards'], ['歩き方を測る', 'gait-speed-vs-tug'], ['転倒のリスクを分ける', 'falls-risk-stratification']],
   'home-fall-hazards': [['見えにくさを確かめる', 'vision-and-mobility'], ['在宅の支援先を整理する', 'community-support-map'], ['転倒への不安を聞く', 'concerns-about-falling'], ['転倒歴や歩行も合わせてリスクを分ける', 'falls-risk-stratification']],
@@ -92,11 +93,11 @@ export const NEXT: Readonly<Record<string, readonly Step[]>> = {
   'eating-observation': [['スクリーニングから精査へ', 'swallowing-screening'], ['食事量の低下を分ける', 'low-intake-or-assimilation'], ['食形態の表し方をそろえる', 'jsdr-texture-2021'], ['口の中もみる', 'oral-hygiene-and-function']],
   'oral-hygiene-and-function': [['口腔機能を測る', 'oral-hypofunction'], ['オーラルフレイルを知る', 'oral-frailty'], ['嚥下の過程に戻る', 'dysphagia-overview']],
   // 薬
-  'polypharmacy-overview': [['処方を見直す基準を読み分ける', 'comparing-beers-stopp'], ['薬剤を突き合わせる', 'medication-reconciliation'], ['服薬の負担をみる', 'multimorbidity-treatment-burden'], ['減薬を相談する', 'deprescribing-conversation']],
+  'polypharmacy-overview': [['処方を見直す基準を読み分ける', 'comparing-beers-stopp'], ['薬剤を突き合わせる', 'medication-reconciliation'], ['服薬の負担をみる', 'multimorbidity-treatment-burden'], ['減薬を相談する', 'deprescribing-conversation'], ['腎機能の推算値を確かめる', 'tool:egfr-cr']],
   'pim-beers-2023': [['STOPP/STARTと読み分ける', 'comparing-beers-stopp'], ['もう一つの基準を引く', 'stopp-start-v3'], ['減薬を相談する', 'deprescribing-conversation'], ['眠気と転倒をみる', 'sedating-medication-and-falls']],
   'stopp-start-v3': [['Beers基準と読み分ける', 'comparing-beers-stopp'], ['もう一つの基準を引く', 'pim-beers-2023'], ['減薬を相談する', 'deprescribing-conversation'], ['処方の連鎖をみる', 'medication-cascade']],
   'comparing-beers-stopp': [['Beers基準を引く', 'pim-beers-2023'], ['STOPP/STARTを引く', 'stopp-start-v3'], ['減薬を相談する', 'deprescribing-conversation'], ['多剤の問題に戻る', 'polypharmacy-overview']],
-  'medication-reconciliation': [['退院時の一覧で伝える', 'medication-list-at-discharge'], ['飲めていない理由をみる', 'taking-medications-daily'], ['多剤の問題に戻る', 'polypharmacy-overview']],
+  'medication-reconciliation': [['退院時の一覧で伝える', 'medication-list-at-discharge'], ['飲めていない理由をみる', 'taking-medications-daily'], ['多剤の問題に戻る', 'polypharmacy-overview'], ['腎機能の推算値を添える', 'tool:egfr-cr']],
   'multimorbidity-treatment-burden': [['選択肢を一緒に比べる', 'shared-decision-making'], ['飲めていない理由をみる', 'taking-medications-daily'], ['減薬を相談する', 'deprescribing-conversation'], ['多剤の問題に戻る', 'polypharmacy-overview']],
   'medication-adverse-event-timeline': [['処方の連鎖をみる', 'medication-cascade'], ['薬剤を突き合わせる', 'medication-reconciliation'], ['立ち上がり時の症状を聞く', 'orthostatic-symptoms-and-falls'], ['処方を見直す基準を引く', 'stopp-start-v3']],
   'medication-cascade': [['副作用の時系列をとる', 'medication-adverse-event-timeline'], ['処方を見直す基準を引く', 'stopp-start-v3'], ['減薬を相談する', 'deprescribing-conversation']],
@@ -179,7 +180,7 @@ export const scalePart = (id: string): string | undefined =>
   PARTS[id] ?? SCALE_GROUPS.find((g) => g.id === id)?.name ?? SCALES.find((s) => s.id === id)?.abbr;
 
 const toolItem = (id: string): Omit<OnwardItem, 'ask'>[] => {
-  const tool = toolPages().find((t) => t.id === id);
+  const tool = [...toolPages(), ...measureTools()].find((t) => t.id === id);
   return tool ? [{ label: `${tool.name}（計算ツール）`, href: tool.path }] : [];
 };
 /** 行き先の名前と URL。確認用のビルドでなければ空。 */
@@ -233,6 +234,9 @@ export const toolsOnward = (): OnwardItem[] => !scaleIndexPath ? [] : [
   ...toolPages().map((t) => ({ ask: `${t.name}の前に`, label: t.reference.article.title, href: t.reference.path })),
   ...resolve([['どの尺度を使うか決める', '#purposes']]),
 ];
+/** 測定値から計算するツール：関連する解説と、ツールの一覧の行。 */
+export const measureOnward = (id: string): OnwardItem[] => resolve(measureTools().find((t) => t.id === id)?.next ?? []);
+export const measuresOnward = (): OnwardItem[] => measureTools().map((t) => ({ ask: t.theme, label: t.name, href: t.path }));
 /** 探しものが見つからないときの入口（検索・404 など）。 */
 export const startItems = (): OnwardItem[] => !scaleIndexPath ? [] : [
   { ask: '略称や目的から', label: SCALE_INDEX_NAME, href: scaleIndexPath },

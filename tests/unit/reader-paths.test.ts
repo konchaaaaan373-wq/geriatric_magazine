@@ -1,19 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { editorialForVerify } from '../../scripts/verify-public-build';
 import { HELD_PAGES } from '../../src/lib/held-pages';
-import { FEATURED, HUB_NEXT, NEXT, THEMES, TOOL_NEXT, TOPIC_THEMES, articleOnward, scalePart, startItems, themeExits, toolsOnward, topicExits } from '../../src/lib/reader-paths';
+import { FEATURED, HUB_NEXT, NEXT, THEMES, TOOL_NEXT, TOPIC_THEMES, articleOnward, measuresOnward, scalePart, startItems, themeExits, toolsOnward, topicExits } from '../../src/lib/reader-paths';
+import { MEASURE_IDS, measureTools } from '../../src/lib/measure-tools';
 import { SCALES } from '../../src/lib/scale-index';
 import { TOOL_DEFS } from '../../pipeline/tools/publication';
 import { REFERENCE_CLUSTERS } from '../../pipeline/reference/catalog';
 
 const pages = [...editorialForVerify(), ...HELD_PAGES];
 const slugs = new Set(pages.map((p) => p.article.slug));
-const tools = new Set(TOOL_DEFS.map((t) => t.id));
+const tools = new Set<string>([...TOOL_DEFS.map((t) => t.id), ...MEASURE_IDS]);
 const exists = (to: string) => (to.startsWith('#') ? scalePart(to.slice(1)) !== undefined : to.startsWith('tool:') ? tools.has(to.slice(5)) : slugs.has(to));
 
 describe('次に進む道', () => {
   it('確認用のビルドでなければ、何も出ない', () => {
-    expect([articleOnward('frailty'), startItems(), toolsOnward(), topicExits('frailty'), themeExits('frailty', 'articles')]).toEqual([[], [], [], [], []]);
+    expect([articleOnward('frailty'), startItems(), toolsOnward(), topicExits('frailty'), themeExits('frailty', 'articles'), measureTools(), measuresOnward()]).toEqual([[], [], [], [], [], [], []]);
   });
   it('すべての解説と基準に3つ以上の問いがあり、行き先が実在し、自分や同じ所へ重ねて送らない', () => {
     expect(new Set(Object.keys(NEXT))).toEqual(slugs);
@@ -33,7 +34,7 @@ describe('次に進む道', () => {
   });
   it('一つの情報だけで判定できるように読める案内を置かない', () => {
     const ask = (slug: string, to: string) => NEXT[slug]!.find((s) => s[1] === to)?.[0];
-    const articles = pages.filter((p) => p.article.reference_id === null && NEXT[p.article.slug]!.some((s) => s[1].startsWith('tool:'))).map((p) => p.article.slug);
+    const articles = pages.filter((p) => p.article.reference_id === null && NEXT[p.article.slug]!.some((s) => TOOL_DEFS.some((t) => s[1] === `tool:${t.id}`))).map((p) => p.article.slug);
     expect(articles.sort()).toEqual(['prefrailty-over-time', 'sarcopenia-bia', 'sarcopenia-dxa', 'sarcopenia-midlife']);
     for (const slug of ['sarcopenia-bia', 'sarcopenia-dxa', 'sarcopenia-midlife']) expect(ask(slug, 'tool:awgs-2025'), slug).toMatch(/握力.*筋量.*そろったら/);
     expect(ask('prefrailty-over-time', 'tool:j-chs-2020')).toContain('5項目を確認したあとで');
@@ -53,6 +54,10 @@ describe('次に進む道', () => {
     // 値や版が違う基準からは、AWGS 2025 のツールへ直接送らない
     for (const slug of ['sarcopenia-ewgsop2', 'sarcopenia-possible']) expect(linked('awgs-2025')).not.toContain(slug);
     expect(linked('j-chs-2020')).not.toContain('fried-phenotype');
+  });
+  it('測定値から計算するツールへは、その測定を扱う解説2本ずつからだけつなぐ', () => {
+    const linked = (id: string) => Object.entries(NEXT).filter(([, steps]) => steps.some((s) => s[1] === `tool:${id}`)).map(([slug]) => slug).sort();
+    expect(MEASURE_IDS.map(linked)).toEqual([['involuntary-weight-loss', 'low-bmi-and-malnutrition'], ['gait-speed-vs-tug', 'sarcopenia-body-performance'], ['medication-reconciliation', 'polypharmacy-overview']]);
   });
   it('9つの尺度に、一覧のほかからも届く。領域の対応も実在する', () => {
     for (const s of SCALES) expect(Object.values(NEXT).some((steps) => steps.some((x) => x[1] === s.slug)), s.id).toBe(true);

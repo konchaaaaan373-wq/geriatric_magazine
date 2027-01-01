@@ -9,6 +9,7 @@ import { countSiteItems, isSearchable } from './site-search';
 import { editorialFallbacks, scaleIndexPath } from './editorial';
 import { DRAFT_LABEL, isDraftPage } from './held-pages';
 import { SCALES, SCALE_INDEX_TITLE, scaleForSlug } from './scale-index';
+import { measureTools } from './measure-tools';
 import { toolPages } from './tool-pages';
 import { EDITORIAL_LABEL } from '../../pipeline/editorial-publication';
 import { TOOL_LABEL } from '../../pipeline/tools/publication';
@@ -40,5 +41,6 @@ export const siteIndex = () => [
   })),
   // 計算ツールは、確認用のビルドでだけ検索に出す
   ...(scaleIndexPath ? toolPages().map((t) => ({ k: 'reference' as const, h: t.path, t: t.name, m: `計算ツール · ${TOOL_LABEL}`, x: `計算 判定 ツール ${t.reference.article.theme_ja}` })) : []),
+  ...measureTools().map((t) => ({ k: 'reference' as const, h: t.path, t: t.name, m: `計算ツール · ${TOOL_LABEL}`, x: `計算 ツール ${t.theme} ${t.words}` })),
   ...(scaleIndexPath ? [{ k: 'reference' as const, h: scaleIndexPath, t: SCALE_INDEX_TITLE, m: `一覧 · ${DRAFT_LABEL}`, x: SCALES.map((s) => `${s.abbr} ${s.name}`).join(' ') }] : []),
 ];

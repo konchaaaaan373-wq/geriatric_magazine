@@ -1,0 +1,80 @@
+---
+/**
+ * 測定値から計算するツールのページ（/tools/weight-change/ など。文面は src/lib/measure-tools.ts）。
+ * src/pages の外に置き、確認用のビルドのときだけ astro.config.mjs がページとして加える（公開版の配信物に、画面の部品もスクリプトも入れないため）。
+ */
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Mark from '../components/Mark.astro';
+import MeasureTool from '../components/MeasureTool.astro';
+import Onward from '../components/Onward.astro';
+import { breadcrumbJsonLd } from '../lib/seo';
+import { measureOnward } from '../lib/reader-paths';
+import { measureTools } from '../lib/measure-tools';
+import { TOOL_LABEL } from '../../pipeline/tools/publication';
+
+const measure = measureTools().find((t) => t.path === Astro.url.pathname.replace(/\/?$/, '/'))!;
+const crumbs = [{ label: 'ホーム', href: '/' }, { label: '計算ツール', href: '/tools/' }, { label: measure.name, href: measure.path }];
+const sourceNumber = (id: string) => measure.sources.findIndex((s) => s.source_id === id) + 1;
+---
+<Base title={measure.name} section="tools" description={`${measure.name}：${measure.summary}。`} canonicalPath={measure.path} jsonLd={[breadcrumbJsonLd(crumbs)]} noindex>
+  <article class="wrap tool-page" data-tool={measure.id}>
+    <Breadcrumbs items={crumbs} />
+    <header class="page-head">
+      <Mark class="measure-rings" />
+      <p class="kicker kicker--evidence">{measure.theme}・計算ツール</p>
+      <h1>{measure.name}</h1>
+      <p class="page-head__lead">{measure.lead}</p>
+      <p class="tool-page__status">{TOOL_LABEL} · 公開前の確認用</p>
+    </header>
+    <MeasureTool tool={measure} />
+    <section class="tool-page__sources tool-page__lines" aria-labelledby="formula-title">
+      <h2 id="formula-title">計算式</h2>
+      {measure.formulas.map((f) => <p><strong>{f.name}</strong>{f.text}</p>)}
+    </section>
+    <section class="tool-page__sources tool-page__lines" aria-labelledby="reading-title">
+      <h2 id="reading-title">値を読む前に</h2>
+      {measure.notes.map((n) => <p><strong>{n.head}</strong>{n.text}{n.cite && <a class="cite" href={`#src-${n.cite}`} aria-label={`出典${sourceNumber(n.cite)}`}>[{sourceNumber(n.cite)}]</a>}</p>)}
+    </section>
+    <section id="sources" class="tool-page__sources" aria-labelledby="sources-title">
+      <h2 id="sources-title">出典</h2>
+      <ol>
+        {measure.sources.map((source) => (
+          <li id={`src-${source.source_id}`}>
+            <p><cite>{source.citation}</cite></p>
+            <p class="text-links">
+              <a href={source.url} rel="noopener noreferrer">原典</a>
+              {source.doi && <> · <a href={`https://doi.org/${source.doi}`} rel="noopener noreferrer">DOI {source.doi}</a></>}
+            </p>
+            <details class="source-check"><summary>確認箇所</summary><p>確認範囲は{source.checked_scope}。</p></details>
+          </li>
+        ))}
+      </ol>
+    </section>
+    <div class="tool-page__next"><Onward title="あわせて読む解説" id="next-title" items={measureOnward(measure.id)} exits={[{ label: '計算ツール一覧', href: '/tools/' }]} /></div>
+    <p class="tool-page__corrections"><a class="arrow-link" href="/corrections/">訂正窓口</a></p>
+  </article>
+</Base>
+
+<style>
+  .tool-page { padding-bottom: var(--space-7); }
+  .tool-page__status, .tool-page__meta { margin: var(--space-2) 0 0; color: var(--ink-2); font-size: var(--fs-sm); }
+  .tool-page__sources, .tool-page__next, .tool-page__corrections { margin-top: var(--space-6); border-top: 1px solid var(--rule); }
+  .tool-page h2 { margin: var(--space-5) 0 var(--space-3); font-size: var(--fs-lg); font-family: var(--font-serif); }
+  .tool-page__sources { max-width: 58rem; }
+  .tool-page__sources ol { padding-inline-start: 1.7em; }
+  .tool-page__sources li { margin-block: var(--space-3); scroll-margin-top: var(--space-4); overflow-wrap: anywhere; }
+  .tool-page__sources p { margin-block: var(--space-1); }
+  .tool-page__sources cite { font-style: normal; }
+  .tool-page__corrections { padding-block-start: var(--space-3); }
+  .tool-page__sources.tool-page__lines p { margin-block: 0 var(--space-4); word-break: auto-phrase; }
+  .tool-page__lines strong { display: block; font-family: var(--font-serif); font-size: var(--fs-md); font-weight: var(--fw-medium); line-height: 1.6; }
+  .tool-page__lines .cite { margin-inline-start: 0.2em; font-size: 0.8em; vertical-align: super; text-decoration: none; }
+  /* 誌名の印と同じ年輪を、題の右に細い線で置く（尺度の一覧の扉と同じ） */
+  .tool-page .page-head { position: relative; overflow: hidden; }
+  .tool-page .page-head > :global(:not(.measure-rings)) { position: relative; }
+  .tool-page :global(.measure-rings) { position: absolute; right: 0; top: 0; width: 11rem; height: 11rem; opacity: 0.75; }
+  .tool-page :global(.measure-rings .mark__ring) { stroke-width: 0.12; stroke: var(--sage); }
+  .tool-page :global(.measure-rings .mark__ring--middle) { stroke: var(--terracotta); }
+  @media (max-width: 48rem) { .tool-page :global(.measure-rings) { width: 6.5rem; height: 6.5rem; right: -2.5rem; } }
+</style>
