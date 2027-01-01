@@ -6,13 +6,15 @@ const build = process.env['QUALITY_BUILD'] ?? 'public';
 const TOOLS = [
   { path: '/tools/weight-change/', articles: ['/articles/involuntary-weight-loss/', '/articles/low-bmi-and-malnutrition/'], fill: { before: '６０．０', now: '57', height: '160' }, text: ['5.0%減少', '22.3'] },
   { path: '/tools/gait-speed/', articles: ['/articles/gait-speed-vs-tug/', '/articles/sarcopenia-body-performance/'], fill: { distance: '4', seconds: '５' }, text: ['0.80'] },
-  { path: '/tools/egfr-cr/', articles: ['/articles/medication-reconciliation/', '/reference/medication/'], fill: { age: '78', cr: '0.9', height: '158', weight: '52' }, text: ['46.1', '40.3'] },
+  { path: '/tools/egfr-cr/', articles: ['/articles/medication-reconciliation/', '/reference/medication/'], sexLast: 'egfr', fill: { age: '78', cr: '0.9', height: '158', weight: '52' }, text: ['46.1', '40.3'] },
+  { path: '/tools/ccr-cockcroft-gault/', articles: ['/articles/medication-reconciliation/', '/reference/medication/beers-2023/'], also: ['/tools/egfr-cr/'], sexLast: 'ccr', fill: { age: '７８', actual: '52', cr: '０．９' }, text: ['42.3'] },
+  { path: '/tools/gnri-lorentz/', articles: ['/articles/albumin-and-nutrition/', '/reference/malnutrition/screening/'], sexLast: 'gnri', fill: { height: '１５０', actual: '80', albumin: '3.5' }, text: ['93.8', '50.0', '1.00'] },
 ] as const;
 const enter = async (page: Page, tool: (typeof TOOLS)[number]) => {
   for (const [k, v] of Object.entries(tool.fill)) await page.fill(`#mt-${k}`, v);
-  if (tool.path.includes('egfr')) {
+  if ('sexLast' in tool) {
     await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
-    await expect(page.locator('[data-value-of="egfr"]')).toHaveText('—');
+    await expect(page.locator(`[data-value-of="${tool.sexLast}"]`)).toHaveText('—');
     await page.getByRole('radio', { name: '女性' }).check();
   }
 };
@@ -60,7 +62,7 @@ if (build === 'held') test.describe('measure tools', () => {
     });
     test(`${tool.path} and its two articles link to each other, and every citation lands`, async ({ page }) => {
       await page.goto(tool.path);
-      expect(await page.locator('.onward__list a').evaluateAll((as) => as.map((a) => a.getAttribute('href')).sort())).toEqual([...tool.articles]);
+      expect(await page.locator('.onward__list a').evaluateAll((as) => as.map((a) => a.getAttribute('href')).sort())).toEqual([...tool.articles, ...('also' in tool ? tool.also : [])]);
       for (const href of await page.locator('a.cite').evaluateAll((as) => as.map((a) => a.getAttribute('href')!))) await expect(page.locator(href)).toHaveCount(1);
       for (const from of ['/tools/', ...tool.articles]) { await page.goto(from); await expect(page.locator(`main a[href="${tool.path}"]`), from).toHaveCount(1); }
       expect(await (await page.request.get('/sitemap.xml')).text()).not.toContain(tool.path);
@@ -90,8 +92,17 @@ if (build === 'held') test.describe('measure tools', () => {
     await expect(page.locator('[data-value-of="speed"]')).toHaveText('—');
     await expect(page.locator('[data-note-of="speed"]')).toContainText('速すぎます');
   });
+  test('gnri: albumin in g/L is caught, the ideal weight stays, and the capped ratio is said', async ({ page }) => {
+    await page.goto('/tools/gnri-lorentz/');
+    await enter(page, TOOLS[4]);
+    await expect(page.locator('[data-note-of="ratio"]')).toContainText('1として計算');
+    await page.fill('#mt-albumin', '35');
+    await page.locator('#mt-albumin').blur();
+    await expect(page.locator('#mt-albumin-error')).toContainText('g/dLでの値');
+    await expect(page.locator('.mtool__value')).toHaveText(['—', '50.0', '1.00']);
+  });
   test('search finds each calculator', async ({ page }) => {
-    for (const [q, path] of [['体重減少率', TOOLS[0].path], ['歩行速度', TOOLS[1].path], ['eGFR', TOOLS[2].path]] as const) {
+    for (const [q, path] of [['体重減少率', TOOLS[0].path], ['歩行速度', TOOLS[1].path], ['eGFR', TOOLS[2].path], ['CCr', TOOLS[3].path], ['Cockcroft-Gault', TOOLS[3].path], ['クレアチニンクリアランス', TOOLS[3].path], ['GNRI', TOOLS[4].path], ['Lorentz', TOOLS[4].path]] as const) {
       await page.goto(`/search/?q=${encodeURIComponent(q)}`);
       await expect(page.locator(`#s-results a[href="${path}"]`), q).toBeVisible();
     }

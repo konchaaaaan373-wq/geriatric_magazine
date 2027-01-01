@@ -7,7 +7,7 @@ const heldPages: AstroIntegration = {
   name: 'held-pages',
   hooks: {
     'astro:config:setup': ({ injectRoute }) => {
-      if (held) for (const id of ['weight-change', 'gait-speed', 'egfr-cr']) injectRoute({ pattern: `/tools/${id}`, entrypoint: './src/held/measure-tool.astro' });
+      if (held) for (const id of ['weight-change', 'gait-speed', 'egfr-cr', 'ccr-cockcroft-gault', 'gnri-lorentz']) injectRoute({ pattern: `/tools/${id}`, entrypoint: './src/held/measure-tool.astro' });
     },
   },
 };

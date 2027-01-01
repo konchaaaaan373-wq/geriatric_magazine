@@ -1,9 +1,9 @@
 /**
- * 測定値から計算するツール（体重の変化とBMI・通常歩行速度・eGFRcr）の計算。画面を持たない純粋な関数だけを置く（tests/unit/measure.test.ts）。
+ * 測定値から計算するツール（体重の変化とBMI・通常歩行速度・eGFRcr・推算CCr・GNRI）の計算。画面を持たない純粋な関数だけを置く（tests/unit/measure.test.ts）。
  * 基準値との比較・診断・用量の判断はしない。入力が足りない値は「未計算」とし、0 や陰性として扱わない。
  * 計算は丸めずに行い、表示のときだけ丸める。
  */
-export type MeasureId = 'weight-change' | 'gait-speed' | 'egfr-cr';
+export type MeasureId = 'weight-change' | 'gait-speed' | 'egfr-cr' | 'ccr-cockcroft-gault' | 'gnri-lorentz';
 export type Raw = Readonly<Record<string, string>>;
 export type Field = { state: 'empty' } | { state: 'ok'; value: number; text: string } | { state: 'error'; message: string };
 /** value が null の行は未計算。note に足りない入力か、値の読み方を入れる。 */
@@ -25,6 +25,8 @@ export const SPECS = {
   age: { name: '年齢', unit: '歳', min: 18, max: 120, integer: true, below: 'この式は18歳以上が対象です' },
   cr: { name: '血清クレアチニン', unit: 'mg/dL', min: 0.1, max: 30 },
   weight: { name: '体重', unit: 'kg', min: 10, max: 300 },
+  actual: { name: '実体重', unit: 'kg', min: 10, max: 300 },
+  albumin: { name: '血清アルブミン', unit: 'g/dL', min: 0.5, max: 7 },
 } satisfies Record<string, Spec>;
 export type NumberField = keyof typeof SPECS;
 
@@ -59,6 +61,12 @@ export type Sex = 'male' | 'female';
 export const egfrCr = (age: number, cr: number, sex: Sex): number => 194 * cr ** -1.094 * age ** -0.287 * (sex === 'female' ? 0.739 : 1);
 /** Du Bois の式による体表面積（m²）。 */
 export const bodySurfaceArea = (kg: number, cm: number): number => 0.007184 * kg ** 0.425 * cm ** 0.725;
+/** Cockcroft-Gault 式の推算クレアチニンクリアランス（mL/分）。体重も血清クレアチニンも、入れた値のまま使う。 */
+export const ccrCockcroftGault = (age: number, kg: number, cr: number, sex: Sex): number => (((140 - age) * kg) / (72 * cr)) * (sex === 'female' ? 0.85 : 1);
+/** Lorentz の式による理想体重（kg）。 */
+export const lorentzWeight = (cm: number, sex: Sex): number => cm - 100 - (cm - 150) / (sex === 'female' ? 2.5 : 4);
+/** 原著（Bouillanne 2005）の GNRI。アルブミンは g/dL（原著は g/L で 1.489 倍）。体重比は1を上限にする。 */
+export const gnriLorentz = (albumin: number, kg: number, ideal: number): number => 14.89 * albumin + 41.7 * Math.min(1, kg / ideal);
 
 /** 歩く速さとしてあり得ない組み合わせ（距離か時間の打ち間違い）。 */
 const TOO_FAST = 3;
@@ -82,7 +90,13 @@ function reader(raw: Raw) {
     const text = (raw[key] ?? '').replace(/\s+/g, ' ').trim();
     if (text) inputs.push(`${label} ${text}`);
   };
-  return { errors, inputs, num, memo };
+  const sex = (): Sex | null => {
+    const v = raw['sex'];
+    if (v !== 'male' && v !== 'female') return null;
+    inputs.push(v === 'male' ? '男性' : '女性');
+    return v;
+  };
+  return { errors, inputs, num, memo, sex };
 }
 const missing = (pairs: [unknown, string][]) => unmet(pairs.filter(([v]) => v === null).map(([, name]) => name));
 
@@ -119,10 +133,8 @@ function gait(raw: Raw): Omit<Result, 'started'> {
 }
 
 function egfr(raw: Raw): Omit<Result, 'started'> {
-  const { errors, inputs, num } = reader(raw);
-  const age = num('age');
-  const sex: Sex | null = raw['sex'] === 'male' || raw['sex'] === 'female' ? raw['sex'] : null;
-  if (sex) inputs.push(sex === 'male' ? '男性' : '女性');
+  const { errors, inputs, num, sex: readSex } = reader(raw);
+  const age = num('age'); const sex = readSex();
   const cr = num('cr'); const height = num('height'); const kg = num('weight');
   const need: [unknown, string][] = [[age, '年齢'], [sex, '性別'], [cr, '血清クレアチニン']];
   const standard: Row = { key: 'egfr', label: 'eGFRcr（体表面積で補正）', value: null, unit: 'mL/分/1.73 m²', note: missing(need) };
@@ -138,7 +150,34 @@ function egfr(raw: Raw): Omit<Result, 'started'> {
   return { errors, inputs, rows: [standard, own] };
 }
 
-const CALC: Record<MeasureId, (raw: Raw) => Omit<Result, 'started'>> = { 'weight-change': weight, 'gait-speed': gait, 'egfr-cr': egfr };
+function ccr(raw: Raw): Omit<Result, 'started'> {
+  const { errors, inputs, num, sex: readSex } = reader(raw);
+  const age = num('age'); const sex = readSex(); const kg = num('actual'); const cr = num('cr');
+  const row: Row = { key: 'ccr', label: '推算CCr（Cockcroft-Gault式）', value: null, unit: 'mL/分', note: missing([[age, '年齢'], [sex, '性別'], [kg, '実体重'], [cr, '血清クレアチニン']]) };
+  if (age && sex && kg && cr) { row.value = round(ccrCockcroftGault(age.value, kg.value, cr.value, sex), 1); row.note = '体表面積で補正しない値。eGFRとは別の指標'; }
+  return { errors, inputs, rows: [row] };
+}
+
+function gnri(raw: Raw): Omit<Result, 'started'> {
+  const { errors, inputs, num, sex: readSex } = reader(raw);
+  const sex = readSex(); const height = num('height'); const kg = num('actual'); const albumin = num('albumin');
+  const body: [unknown, string][] = [[sex, '性別'], [height, '身長']];
+  const index: Row = { key: 'gnri', label: 'GNRI（原著・Lorentz式）', value: null, unit: '', note: missing([...body, [kg, '実体重'], [albumin, '血清アルブミン']]) };
+  const ideal: Row = { key: 'ideal', label: 'Lorentz式の理想体重', value: null, unit: 'kg', note: missing(body) };
+  const ratio: Row = { key: 'ratio', label: '計算に使った体重比', value: null, unit: '', note: missing([...body, [kg, '実体重']]) };
+  if (sex && height) {
+    const target = lorentzWeight(height.value, sex);
+    ideal.value = round(target, 1); ideal.note = '計算のための値で、目標の体重ではありません';
+    if (kg) {
+      const own = kg.value / target;
+      ratio.value = round(Math.min(1, own), 2); ratio.note = own > 1 ? '実体重が理想体重を超えるため、1として計算' : '実体重 ÷ 理想体重';
+      if (albumin) { index.value = round(gnriLorentz(albumin.value, kg.value, target), 1); index.note = 'BMI 22から理想体重を求める方法の値とは比べられません'; }
+    }
+  }
+  return { errors, inputs, rows: [index, ideal, ratio] };
+}
+
+const CALC: Record<MeasureId, (raw: Raw) => Omit<Result, 'started'>> = { 'weight-change': weight, 'gait-speed': gait, 'egfr-cr': egfr, 'ccr-cockcroft-gault': ccr, 'gnri-lorentz': gnri };
 export const calculate = (id: MeasureId, raw: Raw): Result => ({ started: Object.values(raw).some((v) => v.trim() !== ''), ...CALC[id](raw) });
 
 export const rowText = (r: Row): string => (r.value === null ? `${r.label}：未計算` : `${r.label}：${[r.value, r.unit].filter(Boolean).join(' ')}`);

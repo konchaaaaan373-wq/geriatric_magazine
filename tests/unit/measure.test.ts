@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bmi, bodySurfaceArea, calculate, egfrCr, gaitSpeed, parseNumber, round, transcript, weightLossPercent } from '../../src/lib/measure';
+import { bmi, bodySurfaceArea, calculate, ccrCockcroftGault, egfrCr, gaitSpeed, gnriLorentz, lorentzWeight, parseNumber, round, transcript, weightLossPercent } from '../../src/lib/measure';
 
 const values = (id: Parameters<typeof calculate>[0], raw: Record<string, string>) => calculate(id, raw).rows.map((r) => r.value);
 
@@ -72,6 +72,62 @@ describe('日本人成人のeGFRcr', () => {
   });
   it('18歳未満では計算しない', () => {
     expect(values('egfr-cr', { age: '17', cr: '0.6', sex: 'male' })).toEqual([null, null]);
+  });
+});
+
+describe('推算CCr（Cockcroft-Gault式）', () => {
+  const raw = { age: '78', actual: '52', cr: '0.9' };
+  it('（140 − 年齢）× 実体重 ÷（72 × Cr）、女性は × 0.85', () => {
+    expect(ccrCockcroftGault(40, 72, 1, 'male')).toBe(100); // 手計算
+    expect(ccrCockcroftGault(40, 72, 1, 'female')).toBeCloseTo(85, 10);
+    expect(ccrCockcroftGault(80, 60, 1.25, 'male')).toBeCloseTo(40, 10);
+    expect(values('ccr-cockcroft-gault', { ...raw, sex: 'male' })).toEqual(['49.8']);
+    expect(values('ccr-cockcroft-gault', { ...raw, sex: 'female' })).toEqual(['42.3']);
+    expect(calculate('ccr-cockcroft-gault', { ...raw, sex: 'female' })).toMatchObject({ errors: {}, inputs: ['年齢 78 歳', '女性', '実体重 52 kg', '血清クレアチニン 0.9 mg/dL'], rows: [{ unit: 'mL/分' }] });
+  });
+  it('低いCrを切り上げず、0.2も足さない。小さい体重もそのまま使う', () => {
+    expect(values('ccr-cockcroft-gault', { age: '90', sex: 'female', actual: '30', cr: '0.35' })).toEqual(['50.6']);
+    expect(values('ccr-cockcroft-gault', { age: '90', sex: 'female', actual: '30', cr: '0.349' })).toEqual(['50.7']);
+  });
+  it('全角で読み、性別や値が欠けたとき・誤りのときは計算しない', () => {
+    expect(values('ccr-cockcroft-gault', { age: '７８', actual: '５２．０', cr: '０．９', sex: 'female' })).toEqual(['42.3']);
+    expect(calculate('ccr-cockcroft-gault', raw).rows[0]).toMatchObject({ value: null, note: '足りない入力：性別' });
+    for (const [key, bad] of [['age', '17'], ['age', '78.5'], ['actual', '-52'], ['actual', '520'], ['cr', '80'], ['cr', '0'], ['cr', '0.9mg']] as const) {
+      const r = calculate('ccr-cockcroft-gault', { ...raw, sex: 'male', [key]: bad });
+      expect(r.rows[0]!.value, `${key} ${bad}`).toBeNull(); expect(Object.keys(r.errors)).toEqual([key]);
+    }
+    for (const age of ['18', '120']) expect(Number(values('ccr-cockcroft-gault', { ...raw, sex: 'male', age })[0])).toBeGreaterThan(0);
+  });
+});
+
+describe('GNRI（原著・Lorentz式）', () => {
+  const raw = { sex: 'female', height: '150', actual: '45', albumin: '3.5' };
+  it('Lorentz式は男性4、女性2.5で割る', () => {
+    expect([lorentzWeight(150, 'male'), lorentzWeight(150, 'female'), lorentzWeight(170, 'male'), lorentzWeight(160, 'female')]).toEqual([50, 50, 65, 56]);
+    expect(lorentzWeight(145, 'female')).toBe(47);
+    for (const sex of ['male', 'female'] as const) for (const cm of [100, 230]) expect(lorentzWeight(cm, sex)).toBeGreaterThan(0);
+  });
+  it('14.89 × Alb（g/dL）は、原著の 1.489 × Alb（g/L）と同じ', () => {
+    expect(gnriLorentz(3.5, 45, 50)).toBeCloseTo(1.489 * 35 + 41.7 * 0.9, 10);
+    expect(values('gnri-lorentz', raw)).toEqual(['89.6', '50.0', '0.90']);
+    expect(values('gnri-lorentz', { ...raw, sex: 'male', height: '170', actual: '52' })).toEqual(['85.5', '65.0', '0.80']);
+  });
+  it('体重比は1を上限にし、上限を使ったことを示す', () => {
+    const at = calculate('gnri-lorentz', { ...raw, actual: '50' }); const over = calculate('gnri-lorentz', { ...raw, actual: '80' });
+    expect(at.rows.map((r) => r.value)).toEqual(['93.8', '50.0', '1.00']);
+    expect(over.rows.map((r) => r.value)).toEqual(at.rows.map((r) => r.value));
+    expect(at.rows[2]!.note).not.toContain('超える'); expect(over.rows[2]!.note).toContain('1として計算');
+  });
+  it('BMI 22 から求める方法の値にはならない', () => {
+    const byBmi = gnriLorentz(3.5, 50, 22 * 1.7 ** 2);
+    expect(Number(values('gnri-lorentz', { ...raw, sex: 'male', height: '170', actual: '50' })[0])).not.toBeCloseTo(byBmi, 0);
+  });
+  it('わかる行だけを出す。g/L の値、全角、誤り', () => {
+    expect(calculate('gnri-lorentz', { height: '150', actual: '45', albumin: '3.5' }).rows.map((r) => r.note)).toEqual(Array(3).fill('足りない入力：性別'));
+    expect(values('gnri-lorentz', { sex: 'female', height: '150' })).toEqual([null, '50.0', null]);
+    expect(calculate('gnri-lorentz', { ...raw, albumin: '35' })).toMatchObject({ errors: { albumin: expect.stringContaining('g/dLでの値') }, rows: [{ value: null }, { value: '50.0' }, { value: '0.90' }] });
+    expect(values('gnri-lorentz', { ...raw, height: '１５０', actual: '４５', albumin: '３．５' })).toEqual(['89.6', '50.0', '0.90']);
+    for (const [key, bad] of [['height', '1.5'], ['actual', '0'], ['albumin', '-3']] as const) expect(values('gnri-lorentz', { ...raw, [key]: bad })[0], key).toBeNull();
   });
 });
 

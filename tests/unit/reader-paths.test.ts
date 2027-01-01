@@ -57,7 +57,7 @@ describe('次に進む道', () => {
   });
   it('測定値から計算するツールへは、その測定を扱う解説2本ずつからだけつなぐ', () => {
     const linked = (id: string) => Object.entries(NEXT).filter(([, steps]) => steps.some((s) => s[1] === `tool:${id}`)).map(([slug]) => slug).sort();
-    expect(MEASURE_IDS.map(linked)).toEqual([['involuntary-weight-loss', 'low-bmi-and-malnutrition'], ['gait-speed-vs-tug', 'sarcopenia-body-performance'], ['medication-reconciliation', 'polypharmacy-overview']]);
+    expect(MEASURE_IDS.map(linked)).toEqual([['involuntary-weight-loss', 'low-bmi-and-malnutrition'], ['gait-speed-vs-tug', 'sarcopenia-body-performance'], ['medication-reconciliation', 'polypharmacy-overview'], ['medication-reconciliation', 'pim-beers-2023'], ['albumin-and-nutrition', 'nutrition-screening-vs-diagnosis']]);
   });
   it('9つの尺度に、一覧のほかからも届く。領域の対応も実在する', () => {
     for (const s of SCALES) expect(Object.values(NEXT).some((steps) => steps.some((x) => x[1] === s.slug)), s.id).toBe(true);

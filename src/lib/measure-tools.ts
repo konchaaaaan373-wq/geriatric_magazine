@@ -21,7 +21,7 @@ export interface MeasureTool extends ToolEntry {
   /** 測る前・読むときの注意。cite は sources の source_id。 */
   notes: readonly { head: string; text: string; cite?: string }[];
   sources: readonly EditorialSource[];
-  /** 関連する解説 [問い, slug] */
+  /** 関連する解説 [問い, slug ／ 'tool:id'] */
   next: readonly (readonly [ask: string, slug: string])[];
 }
 
@@ -41,6 +41,38 @@ const JSNCANCER: EditorialSource = {
 const DUBOIS: EditorialSource = {
   source_id: 'DUBOIS', citation: 'Du Bois D, Du Bois EF. A formula to estimate the approximate surface area if height and weight be known. 1916. Nutrition. 1989;5(5):303–311.',
   url: 'https://pubmed.ncbi.nlm.nih.gov/2520314/', checked_scope: '書誌（係数は日本腎臓学会の資料の抜粋で確認）', doi: null, pmid: '2520314', fulltext_locator_url: null,
+};
+const COCKCROFT: EditorialSource = {
+  source_id: 'COCKCROFT', citation: 'Cockcroft DW, Gault MH. Prediction of creatinine clearance from serum creatinine. Nephron. 1976;16(1):31–41.',
+  url: 'https://pubmed.ncbi.nlm.nih.gov/1244564/', checked_scope: '抄録（式の形は、原著を検討した Scappaticci 2017 の本文と Table 1 で照合）', doi: '10.1159/000180580', pmid: '1244564', fulltext_locator_url: null,
+};
+const SCAPPATICCI: EditorialSource = {
+  source_id: 'SCAPPATICCI', citation: 'Scappaticci GB, Regal RE. Cockcroft-Gault revisited: New de-liver-ance on recommendations for use in cirrhosis. World J Hepatol. 2017;9(3):131–138.',
+  url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5295146/', checked_scope: '本文のうち原著の検討と体重の選び方、Table 1', doi: '10.4254/wjh.v9.i3.131', pmid: '28217249', fulltext_locator_url: null,
+};
+const DWORAKOWSKA: EditorialSource = {
+  source_id: 'DWORAKOWSKA', citation: 'Dworakowska AM, Małyszko J, Bujalska-Zadrożny M. Renal Dose Adjustment in European Primary Care: Clinical Nuances and Practical Challenges. J Clin Med. 2026;15(12):4737.',
+  url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC13302346/', checked_scope: '本文のうち Cockcroft-Gault 式の限界と測定法', doi: '10.3390/jcm15124737', pmid: '42355905', fulltext_locator_url: null,
+};
+const HATTA: EditorialSource = {
+  source_id: 'HATTA', citation: 'Hatta T, Hase T, Hara T, Kimura T, Kojima E, Abe T, et al. Adjustment of creatinine clearance for carboplatin dosing in Calvert’s formula and clinical efficacy for lung cancer. Cancer Med. 2023;12(15):15955–15969.',
+  url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10469651/', checked_scope: '抄録と、測定法・計算式の節', doi: '10.1002/cam4.6235', pmid: '37351560', fulltext_locator_url: null,
+};
+const BOUILLANNE: EditorialSource = {
+  source_id: 'BOUILLANNE', citation: 'Bouillanne O, Morineau G, Dupont C, Coulombel I, Vincent JP, Nicolis I, et al. Geriatric Nutritional Risk Index: a new index for evaluating at-risk elderly medical patients. Am J Clin Nutr. 2005;82(4):777–783.',
+  url: 'https://pubmed.ncbi.nlm.nih.gov/16210706/', checked_scope: '抄録（係数・Lorentz式・体重比の上限は、原著を引用した Zhang 2026 の方法で照合）', doi: '10.1093/ajcn/82.4.777', pmid: '16210706', fulltext_locator_url: null,
+};
+const ZHANG: EditorialSource = {
+  source_id: 'ZHANG', citation: 'Zhang Z, Guo Y, Bi Z, Yin K, Zhang C. Preoperative low geriatric nutritional risk index and the risk of early postoperative intensive care unit admission after orthopedic surgery: a retrospective cohort study with external validation. Front Nutr. 2026;13:2001784.',
+  url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC13816821/', checked_scope: '方法 2.3 の計算式', doi: '10.3389/fnut.2026.2001784', pmid: '43115308', fulltext_locator_url: null,
+};
+const NAKAGAWA: EditorialSource = {
+  source_id: 'NAKAGAWA', citation: 'Nakagawa N, Maruyama K, Hasebe N. Utility of Geriatric Nutritional Risk Index in Patients with Chronic Kidney Disease: A Mini-Review. Nutrients. 2021;13(11):3688.',
+  url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8624060/', checked_scope: '本文のうち計算式と理想体重の説明', doi: '10.3390/nu13113688', pmid: '34835944', fulltext_locator_url: null,
+};
+const KITABAYASHI: EditorialSource = {
+  source_id: 'KITABAYASHI', citation: 'Kitabayashi K, Yamamoto S, Narita I. Appropriate Anthropometric Indices for Geriatric Nutritional Risk Index in Predicting Mortality in Older Japanese Patients: A Comparison of the Lorentz Formula and Body Mass Index. Tohoku J Exp Med. 2024;262(4):221–228.',
+  url: 'https://pubmed.ncbi.nlm.nih.gov/38220167/', checked_scope: '抄録', doi: '10.1620/tjem.2024.J001', pmid: '38220167', fulltext_locator_url: null,
 };
 
 const TOOLS = (): MeasureTool[] => [
@@ -110,9 +142,55 @@ const TOOLS = (): MeasureTool[] => [
     sources: [MATSUO, JSN, JSNCANCER, DUBOIS],
     next: [['使っている薬をそろえる', 'medication-reconciliation'], ['薬が多いときの見直し', 'polypharmacy-overview']],
   },
+  {
+    id: 'ccr-cockcroft-gault', path: '/tools/ccr-cockcroft-gault/', name: '推算CCr（Cockcroft-Gault式）', summary: '年齢・性別・実体重・血清クレアチニンから、クレアチニンクリアランスの推算値を計算する', theme: '腎機能',
+    words: 'CCr CrCl クレアチニンクリアランス コッククロフト ゴールト CG式 腎機能 クレアチニン Cr 推算 実体重',
+    lead: '年齢、性別、実体重、血清クレアチニンから、クレアチニンクリアランス（CCr）を推算します。eGFRとは別の指標です。',
+    fields: [
+      { kind: 'number', id: 'age', hint: '18歳以上' },
+      { kind: 'sex' },
+      { kind: 'number', id: 'actual', hint: '実際に測った体重。理想体重などに置き換えない' },
+      { kind: 'number', id: 'cr', hint: '測定値のまま。切り上げや加算をしない' },
+    ],
+    formulas: [{ name: '推算CCr（mL/分）', text: '（140 − 年齢）× 実体重（kg）÷（72 × 血清クレアチニン（mg/dL））。女性は × 0.85' }],
+    notes: [
+      { head: '値が動いている間は使わない', text: 'この式は、血清クレアチニンが落ち着いていることを前提にしています。急性腎障害の初めには、実際よりかなり高い値が出ることがあります。', cite: 'SCAPPATICCI' },
+      { head: '高齢の人、筋肉が少ない人では高めに出ることがある', text: '血清クレアチニンは筋肉の量に左右されます。やせた人や長く寝ている人では、値が良く見えても腎機能が保たれているとは限りません。', cite: 'DWORAKOWSKA' },
+      { head: '体格によって誤差が大きくなる', text: '肥満や腹水があると、体重と筋肉の量の関係が崩れます。代わりにどの体重を使うかは、研究でも定まっていません。ここでは実体重だけで計算します。', cite: 'SCAPPATICCI' },
+      { head: 'クレアチニンの測り方が当時と違う', text: '式が作られた頃のJaffe法は、今の酵素法より高い値が出ます。そのため酵素法の値を入れると、CCrは高めに出やすくなります。国内には0.2 mg/dLを足す方法もありますが、ここでは足しません。', cite: 'HATTA' },
+      { head: 'eGFRと取り違えない', text: 'eGFRcrは糸球体濾過量の推算値で、ふつうは体表面積1.73 m²あたりで示します。CCrは別の量を推算した値で、単位も mL/分 です。互いに置き換えません。', cite: 'COCKCROFT' },
+      { head: '薬の量は示さない', text: 'この値だけで薬の量を決めません。添付文書が指定する腎機能の指標と計算方法を確かめ、医師や薬剤師が判断します。' },
+    ],
+    sources: [COCKCROFT, SCAPPATICCI, DWORAKOWSKA, HATTA],
+    next: [['使っている薬をそろえる', 'medication-reconciliation'], ['Beers基準を使う前提', 'pim-beers-2023'], ['糸球体濾過量の推算値を出す', 'tool:egfr-cr']],
+  },
+  {
+    id: 'gnri-lorentz', path: '/tools/gnri-lorentz/', name: 'GNRI（原著・Lorentz式）', summary: '性別・身長・実体重・血清アルブミンから、原著の方法でGNRIを計算する', theme: '低栄養',
+    words: 'GNRI Geriatric Nutritional Risk Index 高齢者栄養リスク指数 アルブミン Alb 理想体重 ローレンツ 栄養',
+    lead: '2005年の原著の方法でGNRI（Geriatric Nutritional Risk Index）を出します。理想体重はLorentz式で求めます。BMI 22を使う方法とは別の計算です。',
+    fields: [
+      { kind: 'sex' },
+      { kind: 'number', id: 'height' },
+      { kind: 'number', id: 'actual', hint: '実際に測った体重' },
+      { kind: 'number', id: 'albumin', hint: 'g/Lの値は10で割って入れる（38 g/L → 3.8 g/dL）' },
+    ],
+    formulas: [
+      { name: 'GNRI', text: '14.89 × 血清アルブミン（g/dL）＋ 41.7 ×（実体重 ÷ 理想体重）。実体重 ÷ 理想体重 が1を超えるときは1とする' },
+      { name: '理想体重（kg、Lorentz式）', text: '男性：身長（cm）− 100 −（身長 − 150）÷ 4。女性：身長（cm）− 100 −（身長 − 150）÷ 2.5' },
+    ],
+    notes: [
+      { head: 'BMI 22を使う方法と混ぜない', text: '国内の透析の研究などでは、理想体重を身長とBMI 22から求める方法も使われます。', cite: 'NAKAGAWA' },
+      { head: 'どちらの方法で出したかを残す', text: '日本の高齢の入院患者で比べた研究では、二つの方法の値に差がありました。前回と比べるときは、理想体重の求め方をそろえます。', cite: 'KITABAYASHI' },
+      { head: 'アルブミンは栄養だけでは決まらない', text: '炎症や病気があると、食事が足りていても血清アルブミンが下がることがあります。そのときはGNRIも低く出ます。', cite: 'ASPENALB' },
+      { head: 'むくみや脱水で体重が動く', text: 'むくみ、腹水、脱水があると、体重比も実際の栄養の状態とずれます。', cite: 'ESPEN' },
+      { head: '低栄養の診断には使わない', text: '原著は、入院した高齢者で合併症や死亡との関係を調べた研究です。ここでは値だけを出し、リスクの区分も低栄養かどうかも示しません。', cite: 'BOUILLANNE' },
+    ],
+    sources: [BOUILLANNE, ZHANG, NAKAGAWA, KITABAYASHI, source('ASPENALB'), source('ESPEN')],
+    next: [['アルブミンの値をどう読むか', 'albumin-and-nutrition'], ['拾い上げた後に何を調べるか', 'nutrition-screening-vs-diagnosis']],
+  },
 ];
 
 /** このビルドに出すもの。確認用のビルドでなければ空。 */
 export const measureTools = (): MeasureTool[] => (scaleIndexPath ? TOOLS() : []);
 /** 実在する行き先かどうかを、ビルドによらず確かめるための名前（テスト用）。 */
-export const MEASURE_IDS: readonly MeasureId[] = ['weight-change', 'gait-speed', 'egfr-cr'];
+export const MEASURE_IDS: readonly MeasureId[] = ['weight-change', 'gait-speed', 'egfr-cr', 'ccr-cockcroft-gault', 'gnri-lorentz'];
