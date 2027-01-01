@@ -9,11 +9,12 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import CountTool from '../../components/CountTool.astro';
 import ThresholdTool from '../../components/ThresholdTool.astro';
 import ToolCards from '../../components/ToolCards.astro';
+import ToolIndex from '../../components/ToolIndex.astro';
 import Onward from '../../components/Onward.astro';
 import ThemeGlyph from '../../components/ThemeGlyph.astro';
 import { editorialForSlug, scaleIndexPath } from '../../lib/editorial';
 import { breadcrumbJsonLd } from '../../lib/seo';
-import { articleOnward, measuresOnward, toolOnward, toolsOnward } from '../../lib/reader-paths';
+import { articleOnward, toolOnward, toolsOnward } from '../../lib/reader-paths';
 import { toolPages, toolsPreview, type ToolPage } from '../../lib/tool-pages';
 import { TOOL_LABEL } from '../../../pipeline/tools/publication';
 import { EDITORIAL_LABEL } from '../../../pipeline/editorial-publication';
@@ -110,6 +111,14 @@ const footer = page ? [
       <p class="tool-page__corrections"><a class="arrow-link" href="/corrections/">訂正窓口</a></p>
     </article>
   </Base>
+) : scaleIndexPath ? (
+  <Base title="計算ツール一覧：フレイル・栄養・腎機能" section="tools" description="J-CHS 2020、AWGS 2025、歩行速度、体重減少率・BMI、GNRI、eGFRcr、推算CCrの計算ツール。" canonicalPath="/tools/" jsonLd={[breadcrumbJsonLd(crumbs)]} noindex={noindex}>
+    <div class="wrap tool-page">
+      <Breadcrumbs items={crumbs} />
+      <ToolIndex />
+      <div class="tool-page__next"><Onward title="使う前に" id="before-title" items={toolsOnward()} /></div>
+    </div>
+  </Base>
 ) : (
   <Base title="計算ツール" section="tools" description="診断基準の判定に使う計算ツール。" canonicalPath="/tools/" jsonLd={[breadcrumbJsonLd(crumbs)]} noindex={noindex}>
     <div class="wrap tool-page">
@@ -118,8 +127,6 @@ const footer = page ? [
         <h1>計算ツール</h1>
       </header>
       <ToolCards tools={pages} />
-      {scaleIndexPath && <div class="tool-page__next"><Onward title="測定値から計算する" id="measure-title" items={measuresOnward()} /></div>}
-      {scaleIndexPath && <div class="tool-page__next"><Onward title="使う前に" id="before-title" items={toolsOnward()} /></div>}
     </div>
   </Base>
 )}
